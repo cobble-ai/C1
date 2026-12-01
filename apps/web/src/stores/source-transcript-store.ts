@@ -133,7 +133,8 @@ export function createSourceTranscriptStore(deps: SourceTranscriptDeps): StoreAp
             const cues = await deps.transcribe(media, (progress, message) =>
               patch(media.id, { status: "transcribing", progress, message }),
             );
-            return await finish(media, cues, "whisper", hash);
+            const engine = cues.every((cue) => cue.words?.length) ? "whisper-words" : "whisper";
+            return await finish(media, cues, engine, hash);
           } catch (error) {
             const cancelled = error instanceof DOMException && error.name === "AbortError";
             return put(media.id, {

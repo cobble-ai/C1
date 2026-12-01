@@ -5,9 +5,12 @@ import {
   DEFAULT_WHISPER_MODEL,
   WHISPER_MODELS,
   isWhisperModelKey,
+  webgpuWhisperDtype,
   type WhisperModelKey,
 } from "./whisper-models";
 import { ortWasmPathsFor, pickOnnxThreads } from "./whisper-threads";
+import { transcribeSpans, type WhisperOutput } from "./whisper-spans";
+import type { SpeechSpan } from "../utils/speech-spans";
 
 const MODEL_HOST = "https://huggingface.co/";
 
@@ -20,24 +23,17 @@ env.useBrowserCache = true;
 if (env.backends.onnx.wasm) env.backends.onnx.wasm.wasmPaths = ortWasmPathsFor(self.location.href, import.meta.env.DEV);
 
 let threadsConfigured = false;
-/** Desktop-only multi-threaded ONNX wasm; the main thread tells us via `desktop`. */
+/**
+ * Desktop-only multi-threaded ONNX wasm; the main thread tells us via `desktop`. The web count must be set too: left
+ * alone, onnxruntime picks several threads on a cross-origin isolated page and creating the session never finishes.
+ */
 function configureThreads(desktop: boolean): void {
   if (threadsConfigured) return;
   threadsConfigured = true;
-  if (!desktop || !self.crossOriginIsolated) return;
   const onnxWasm = env.backends.onnx.wasm;
-  if (onnxWasm) {
-    onnxWasm.numThreads = pickOnnxThreads(true, navigator.hardwareConcurrency, true);
-    onnxWasm.proxy = false;
-  }
-}
-
-interface WhisperOutput {
-  text: string;
-  chunks?: Array<{
-    text: string;
-    timestamp: [number | null, number | null];
-  }>;
+  if (!onnxWasm) return;
+  onnxWasm.numThreads = pickOnnxThreads(self.crossOriginIsolated, navigator.hardwareConcurrency, desktop);
+  if (desktop && self.crossOriginIsolated) onnxWasm.proxy = false;
 }
 
 type WhisperPipeline = (
@@ -76,6 +72,17 @@ function progressCallback(requestId: string) {
   };
 }
 
+async function hasShaderF16(): Promise<boolean> {
+  const gpu = (navigator as Navigator & {
+    gpu?: { requestAdapter(): Promise<{ features: { has(name: string): boolean } } | null> };
+  }).gpu;
+  try {
+    return (await gpu?.requestAdapter())?.features.has("shader-f16") === true;
+  } catch {
+    return false;
+  }
+}
+
 async function createWhisperModel(
   requestId: string,
   modelKey: WhisperModelKey,
@@ -90,7 +97,7 @@ async function createWhisperModel(
         modelId,
         {
           device: "webgpu",
-          dtype: "q4",
+          dtype: webgpuWhisperDtype(await hasShaderF16()),
           progress_callback: progressCallback(requestId),
         },
       );
@@ -135,6 +142,10 @@ self.onmessage = async (
     language?: string;
     model?: WhisperModelKey;
     desktop?: boolean;
+    /** Ask for a time per word. Only models exported with alignment data ("_timestamped") can give it. */
+    wordTimestamps?: boolean;
+    /** Transcribe only these stretches, each by itself; times come back in the whole recording's seconds. */
+    spans?: SpeechSpan[];
   }>,
 ) => {
   const { requestId, type, audio, language } = event.data;
@@ -151,18 +162,27 @@ self.onmessage = async (
     if (!audio?.length) throw new Error("The selected clip has no decodable audio.");
 
     post(requestId, { type: "transcription-progress", progress: 0.05 });
-    const output = await transcriber(audio, {
-      language,
-      task: "transcribe",
-      return_timestamps: true,
-      chunk_length_s: 30,
-      stride_length_s: 5,
-    });
-    const result = Array.isArray(output) ? output[0] : output;
+    const words = event.data.wordTimestamps === true && WHISPER_MODELS[modelKey].id.endsWith("_timestamped");
+    const result = await transcribeSpans(
+      audio,
+      event.data.spans,
+      async (samples) => {
+        const output = await transcriber(samples, {
+          language,
+          task: "transcribe",
+          return_timestamps: words ? "word" : true,
+          chunk_length_s: 30,
+          stride_length_s: 5,
+        });
+        return Array.isArray(output) ? output[0] : output;
+      },
+      (progress) => post(requestId, { type: "transcription-progress", progress }),
+    );
     post(requestId, {
       type: "result",
       text: result.text,
       chunks: result.chunks ?? [],
+      timestamps: words ? "word" : "phrase",
       model: modelKey,
       backend,
     });

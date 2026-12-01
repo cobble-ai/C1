@@ -1,0 +1,58 @@
+import { describe, expect, it, vi } from "vitest";
+import { transcribeSpans } from "./whisper-spans";
+import { webgpuWhisperDtype } from "./whisper-models";
+
+const RATE = 16_000;
+
+describe("transcribeSpans", () => {
+  it("runs each span by itself and returns times on the recording's clock, inside the span", async () => {
+    const run = vi.fn(async (_samples: Float32Array) => ({
+      text: " Same line.",
+      chunks: [
+        { text: " Same", timestamp: [0, 0.6] as [number, number] },
+        { text: " line.", timestamp: [0.6, 29.9] as [number, number] },
+      ],
+    }));
+    const progress = vi.fn();
+    const result = await transcribeSpans(
+      new Float32Array(10 * RATE),
+      [{ start: 1, end: 2 }, { start: 5, end: 6.5 }],
+      run,
+      progress,
+    );
+    expect(run.mock.calls.map(([samples]) => samples.length / RATE)).toEqual([1.3, 1.8]);
+    expect(result.text).toBe("Same line. Same line.");
+    expect(result.chunks!.map((chunk) => chunk.timestamp.map((t) => Number(t!.toFixed(2))))).toEqual([
+      [1, 1.45],
+      [1.45, 2],
+      [5, 5.45],
+      [5.45, 6.5],
+    ]);
+    expect(progress.mock.calls).toEqual([[0.5], [1]]);
+  });
+
+  it("fills a missing end from the span", async () => {
+    const result = await transcribeSpans(
+      new Float32Array(4 * RATE),
+      [{ start: 1, end: 3 }],
+      async () => ({ text: "a", chunks: [{ text: "a", timestamp: [0.5, null] }] }),
+      () => undefined,
+    );
+    expect(result.chunks![0].timestamp[1]).toBe(3);
+    expect(result.chunks![0].timestamp[0]).toBeCloseTo(1.35);
+  });
+
+  it("transcribes the whole recording when no spans are given", async () => {
+    const audio = new Float32Array(RATE);
+    const run = vi.fn(async () => ({ text: "all" }));
+    expect(await transcribeSpans(audio, undefined, run, () => undefined)).toEqual({ text: "all" });
+    expect(run).toHaveBeenCalledWith(audio);
+  });
+});
+
+describe("webgpuWhisperDtype", () => {
+  it("uses the 16-bit encoder only where the GPU can run it", () => {
+    expect(webgpuWhisperDtype(true)).toEqual({ encoder_model: "fp16", decoder_model_merged: "q4" });
+    expect(webgpuWhisperDtype(false)).toBe("q4");
+  });
+});

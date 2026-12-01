@@ -14,6 +14,7 @@ import {
   History,
   FolderSearch,
   Tags,
+  ListVideo,
 } from "lucide-react";
 import {
   Button,
@@ -31,6 +32,7 @@ import { useT } from "@openreel/i18n/react";
 
 const tools = [
   ["media", "Media", Film],
+  ["takes", "Takes", ListVideo],
   ["audio", "Audio", Music2],
   ["text", "Text & captions", Type],
   ["effects", "Effects", Pencil],

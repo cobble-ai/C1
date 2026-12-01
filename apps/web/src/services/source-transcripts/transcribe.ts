@@ -1,7 +1,8 @@
-import type { MediaItem, Subtitle } from "@openreel/core";
+import type { MediaItem, Subtitle, SubtitleWord } from "@openreel/core";
 import { backgroundTasks } from "@openreel/core/tasks/task-registry";
 import { loadAudioBuffer } from "../../utils/load-audio-buffer";
-import { audioBufferToWhisperSamples } from "../../utils/whisper-audio";
+import { audioBufferToWhisperSamples, WHISPER_SAMPLE_RATE } from "../../utils/whisper-audio";
+import { findSpeechSpans } from "../../utils/speech-spans";
 import { DEFAULT_WHISPER_MODEL, WHISPER_MODELS, type WhisperModelKey } from "../../workers/whisper-models";
 import { isDesktopRenderer } from "../../workers/whisper-threads";
 
@@ -12,6 +13,44 @@ interface WorkerChunk {
 
 export const mediaBlobOf = async (media: MediaItem): Promise<Blob | null> =>
   media.blob ?? (media.fileHandle ? await media.fileHandle.getFile().catch(() => null) : null);
+
+const CUE_PAUSE = 0.7;
+const CUE_MAX_WORDS = 40;
+const SENTENCE_END = /[.!?…]["')\]”’]*$/;
+
+/**
+ * Whisper word chunks as cues that keep every word's own time. A cue ends at a sentence end, a silence or a length
+ * limit.
+ */
+export function wordChunksToCues(chunks: readonly WorkerChunk[], duration: number, idPrefix: string): Subtitle[] {
+  const limit = duration > 0 ? duration : Infinity;
+  const words: SubtitleWord[] = [];
+  for (const chunk of chunks) {
+    const text = chunk.text.trim();
+    if (!text) continue;
+    const previousEnd = words[words.length - 1]?.endTime ?? 0;
+    const startTime = Math.min(limit, Math.max(0, chunk.timestamp?.[0] ?? previousEnd));
+    const endTime = Math.min(limit, Math.max(startTime, chunk.timestamp?.[1] ?? startTime + 0.2));
+    words.push({ text, startTime, endTime });
+  }
+  const cues: Subtitle[] = [];
+  let current: SubtitleWord[] = [];
+  words.forEach((word, i) => {
+    current.push(word);
+    const next = words[i + 1];
+    if (next && !SENTENCE_END.test(word.text) && next.startTime - word.endTime < CUE_PAUSE && current.length < CUE_MAX_WORDS) return;
+    const startTime = current[0].startTime;
+    cues.push({
+      id: `${idPrefix}-${cues.length}`,
+      text: current.map((w) => w.text).join(" "),
+      startTime,
+      endTime: Math.max(startTime + 0.05, word.endTime),
+      words: current,
+    });
+    current = [];
+  });
+  return cues;
+}
 
 /** Whisper phrase chunks as cues in source seconds (word timings inside a phrase are estimated by the transcript model). */
 export function chunksToCues(chunks: readonly WorkerChunk[], duration: number, idPrefix: string): Subtitle[] {
@@ -46,11 +85,13 @@ export async function transcribeMediaItem(media: MediaItem, options: TranscribeO
     });
     if (!buffer) throw new Error("The audio of this clip could not be decoded.");
     const samples = audioBufferToWhisperSamples(buffer);
+    const spans = findSpeechSpans(samples, WHISPER_SAMPLE_RATE);
+    if (!spans.length) return [];
     const worker = new Worker(new URL("../../workers/whisper-worker.ts", import.meta.url), { type: "module" });
     try {
       const requestId = crypto.randomUUID();
       options.onProgress?.(0.2, `Loading ${WHISPER_MODELS[model].shortLabel}…`);
-      const chunks = await new Promise<WorkerChunk[]>((resolve, reject) => {
+      const result = await new Promise<{ chunks: WorkerChunk[]; words: boolean }>((resolve, reject) => {
         const abort = () => reject(new DOMException("Aborted", "AbortError"));
         if (options.signal?.aborted) return abort();
         options.signal?.addEventListener("abort", abort, { once: true });
@@ -60,8 +101,10 @@ export async function transcribeMediaItem(media: MediaItem, options: TranscribeO
           if (type === "model-progress") {
             const value = Number(event.data.progress ?? 0);
             options.onProgress?.(0.2 + Math.min(1, value > 1 ? value / 100 : value) * 0.3, "Loading the speech model…");
-          } else if (type === "transcription-progress") options.onProgress?.(0.6, "Transcribing on this device…");
-          else if (type === "result") resolve((event.data.chunks as WorkerChunk[] | undefined) ?? []);
+          } else if (type === "transcription-progress")
+            options.onProgress?.(0.5 + Number(event.data.progress ?? 0) * 0.5, "Transcribing on this device…");
+          else if (type === "result")
+            resolve({ chunks: (event.data.chunks as WorkerChunk[] | undefined) ?? [], words: event.data.timestamps === "word" });
           else if (type === "error") reject(new Error(String(event.data.message ?? "Local transcription failed.")));
         });
         worker.postMessage({
@@ -71,9 +114,12 @@ export async function transcribeMediaItem(media: MediaItem, options: TranscribeO
           model,
           language: options.language,
           desktop: isDesktopRenderer(),
+          wordTimestamps: true,
+          spans,
         });
       });
-      return chunksToCues(chunks, buffer.duration, `st-${media.id.slice(0, 8)}`);
+      const toCues = result.words ? wordChunksToCues : chunksToCues;
+      return toCues(result.chunks, buffer.duration, `st-${media.id.slice(0, 8)}`);
     } finally {
       worker.terminate();
     }

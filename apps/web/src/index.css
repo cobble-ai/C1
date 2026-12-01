@@ -246,3 +246,21 @@
   pointer-events: none;
   font-weight: 500;
 }
+
+/* The Takes panel keeps the Cobble palette inside the editor workspace, whose own theme sets other colours. */
+.cobble-takes {
+  --bg: #120C0E;
+  --bg-1: #120C0E;
+  --bg-2: #1B1316;
+  --bg-3: #1B1316;
+  --border: rgb(234 224 204 / 0.16);
+  --fg: #EAE0CC;
+  --fg-2: rgb(234 224 204 / 0.78);
+  --fg-3: rgb(234 224 204 / 0.62);
+  --fg-muted: rgb(234 224 204 / 0.48);
+  --accent: #EC8E2D;
+  --secondary: 343 18% 9%;
+  --secondary-foreground: 41 42% 86%;
+  --ring: 30 83% 55%;
+  background: var(--bg);
+}

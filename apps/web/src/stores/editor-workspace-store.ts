@@ -27,6 +27,7 @@ export type AssetSection =
   | "metadata"
   | "comments"
   | "versions"
+  | "takes"
   | "templates"
   | "settings";
 

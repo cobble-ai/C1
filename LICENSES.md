@@ -5,7 +5,23 @@ Cobble Desktop adds nothing under GPL or AGPL. The editor base is MIT. Inherited
 | Name | Licence | Purpose |
 | --- | --- | --- |
 | OpenReel Video (Augustus Otu and Contributors) | MIT | Editor this repo is built on. Licence text is `LICENSE`. Credit is in the README and Help → About. |
-| Cobble Desktop changes in this repo | MIT, same terms as `LICENSE` | Product name, palette, and the notes in `ARCHITECTURE.md`. |
+| Cobble Desktop changes in this repo | MIT, same terms as `LICENSE` | Product name, palette, word-timed transcripts, takes, and the notes in `ARCHITECTURE.md`. |
+
+## Speech and takes
+
+No package was added for this milestone. These are the parts it uses that arrived with the editor, plus the model weights it downloads. Versions and package licences were read from the installed manifests; model licences from the model cards on huggingface.co.
+
+| Name | Licence | Purpose |
+| --- | --- | --- |
+| Whisper Large V3 Turbo weights, `openai/whisper-large-v3-turbo` (OpenAI) | MIT | Speech-to-text model. |
+| `onnx-community/whisper-large-v3-turbo_timestamped` | ONNX conversion of the MIT model above; its own card states no separate licence | The files the browser downloads from huggingface.co on first use and caches: about 1.6 GB with 16-bit WebGPU (fp16 encoder, q4 decoder), about 760 MB otherwise (q4). Not committed or bundled here. |
+| `@huggingface/transformers` 3.8.1 | Apache-2.0 | Runs the model in the browser. |
+| `onnxruntime-web` 1.22.0-dev | MIT | WebGPU and WASM inference under transformers.js. |
+| `idb-keyval` 6.2.2 | Apache-2.0 | Saves take choices in IndexedDB. |
+| `fake-indexeddb` 6.2.5 | Apache-2.0 | Tests only. |
+| `lucide-react` | ISC | Icons in the Takes panel. |
+
+The speech test makes its audio with the `say` command that ships with macOS. It is run by the test only and nothing from it is committed or distributed.
 
 ## Inherited from upstream, not used by the Cobble browser editor
 

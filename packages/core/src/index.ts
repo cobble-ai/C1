@@ -396,6 +396,28 @@ export type {
   SourceSearchOptions,
   SourceSearchHit,
 } from "./captions/source-transcript";
+export { buildTakeLines, TAKE_FILLERS } from "./captions/takes";
+export type { Take, TakeLine, TakeSignals, TakeSource, TakeOptions } from "./captions/takes";
+export {
+  emptyTakeBoard,
+  resolveTakeBoard,
+  defaultTake,
+  chooseTake,
+  moveTakeLine,
+  undoAgentTakeBoardChange,
+  parseTakeBoard,
+  TAKE_BOARD_VERSION,
+} from "./captions/take-board";
+export type {
+  TakeBoard,
+  BoardLine,
+  TakeActor,
+  TakeRef,
+  TakeChoice,
+  TakeOrder,
+  TakeChange,
+  TakeBoardResult,
+} from "./captions/take-board";
 export * from "./review/review-comments";
 export { nextMarker, prevMarker, markersInRange, markerAt, sortMarkers } from "./editing/marker-nav";
 export type { MarkerNavOptions } from "./editing/marker-nav";
