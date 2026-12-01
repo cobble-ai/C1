@@ -10,6 +10,7 @@ Cobble Desktop adds nothing under GPL or AGPL. The editor base is MIT. Inherited
 | `@modelcontextprotocol/node` 2.1.2 | Apache-2.0 | Node adapter for streamable HTTP, plus the localhost Host and Origin checks. Peers with server 2.4.0. |
 | `zod` 4.6.7 | MIT | Tool argument schemas for the agent bridge. |
 | `ws` 8.23.1 | MIT | WebSocket between the companion and the open editor tab. The companion does not store what it forwards. |
+| `qrcode` 1.5.4 | MIT | Draws the phone-link code on the computer. The code contains only the local page address. |
 
 ## Speech and takes
 

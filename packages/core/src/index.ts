@@ -396,6 +396,8 @@ export type {
   SourceSearchOptions,
   SourceSearchHit,
 } from "./captions/source-transcript";
+export { importCobbleHandoff } from "./handoff/import-handoff";
+export type { HandoffImport, HandoffLibraryItem, HandoffCaptions } from "./handoff/import-handoff";
 export { buildTakeLines, TAKE_FILLERS } from "./captions/takes";
 export type { Take, TakeLine, TakeSignals, TakeSource, TakeOptions } from "./captions/takes";
 export {

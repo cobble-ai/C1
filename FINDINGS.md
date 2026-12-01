@@ -40,6 +40,28 @@ Import, bins, recording, colour, effects, transitions, keyframes, masks, the mix
 2. The first transcription downloads about 1.6 GB from Hugging Face. After that the model is cached and no audio leaves the machine. A blocked download means no takes.
 3. The editor underneath is a large upstream project. The browser path no longer bundles GPL FFmpeg, but the desktop pack scripts still know how to fetch it. Shipping a desktop build without a licence review would put GPL back in the product.
 
+## Phone to the computer
+
+A QR code in the editor opens a page served by this computer. The phone picks files and sends the original bytes over WebRTC. The only thing on the computer's small local server is the connection setup, not the video. Two browser contexts on this machine moved 2 MB in 0.98 s, **2.0 MB/s**. At that rate a 2 GB shoot takes about 17 minutes. That number is not Wi-Fi: both browsers were on one computer. A quiet home 5 GHz link is often near 100 Mbit/s, which would be about 3 minutes, but this build did not reach that.
+
+It breaks in ordinary use. iOS will not keep a background tab alive when the screen locks, so a long send dies. A video that lives only in iCloud is not a file until the phone downloads it. A phone and a computer on different Wi-Fi networks, or a guest network that blocks device-to-device traffic, never meet. Mobile Safari limits how much of a multi-gigabyte file a page can hold. The page is plain HTTP, which phones increasingly warn about. Resume covers a dropped chunk inside one visit, not a locked screen. AirDrop is the better way to move a shoot today. The link is good enough for one or two clips, not a card.
+
+The hand-off file is the part worth keeping. `packages/core/src/handoff/cobble-handoff.schema.json` is a small JSON file a phone editor could write: media by name and checksum, the transcript with a time per word, the take list with the chosen attempt and the order, and the caption style. Cobble Desktop can read it. A choice in that file is manual, so the agent cannot undo it. The bytes stay outside the file. Tests cover a matching file and a checksum that does not match.
+
+## What other editors give an agent
+
+Read from their sites and repos in December 2026, not from memory.
+
+- **Compound** ([compound.mov](https://compound.mov/)) runs on a Mac and works with Claude Code, Codex, or Cursor. The model is the person's own plan. Compound Pro is $20 a month for export, posting, and storage. It picks among many takes, remembers what you liked, and has an iPhone app that sends clips to the Mac. That phone app is the thing it does better.
+- **ChatCut** ([desktop workflows](https://chatcut.io/docs/desktop-agent-workflows)) installs a local `chatcut_desktop` MCP server. Tools include `trigger_transcript`, `find_transcript`, `preview_timeline`, and `edit_item`. The person's agent pays for the model. ChatCut's own note says hosted AI can still need credits. It starts transcription itself, which we do not.
+- **invideo** ([agents.md](https://invideo.io/agents.md)) is a remote MCP server at `https://mcp.invideo.io/mcp`. You sign in with OAuth. `edit_timeline` applies a batch or nothing, and `generate` spends invideo credits. The manual editor is free. The live cursor on a shared timeline is the thing it does better.
+- **Palmier Pro** ([agent docs](https://www.palmier.io/docs/agent-and-mcp)) serves `http://127.0.0.1:19789/mcp` while the app is open. Claude Code, Codex, and Cursor use your subscription. The built-in Palmier agent uses Palmier credits. Tools include `remove_words`, `remove_silence`, and `search_media` by picture or speech. That search is the thing it does better.
+- **OpenChatCut** ([MCP post](https://openchatcut.com/blog/mcp-with-openchatcut)) is local, AGPL, at `http://localhost:5199/api/external-mcp/mcp`. The person's agent pays. Edits sit in a draft until you approve them. That approval is the thing it does better. We do not copy its code.
+- **Descript** ([MCP overview](https://help.descript.com/developers/mcp/overview)) is remote, `https://api.descript.com/v2/mcp`, OAuth, no API token. Underlord edits from a sentence. Imports and those edits spend Descript media minutes and AI credits, on top of the assistant's plan. Editing by the transcript is the thing it does better.
+- **Ponder** ([MCP article](https://ponder.ai/blog/video-editing-mcp), 30 Nov 2026) is a desktop app. It connects Claude Desktop, ChatGPT, or Codex and then its own agent watches every clip. You can run that agent on a Claude, ChatGPT, or Gemini plan you already pay for. Free to try, then a paid plan. Watching the footage for the outside assistant is the thing it does better.
+
+Copy three things: let the agent start transcription (ChatCut), cut fillers and silence as their own tools (Palmier), and put an agent edit in a draft the person accepts before it sticks (OpenChatCut). None of them hand a phone editor's chosen takes, word times, and caption style to a local desktop project with no account.
+
 ## Recommendation
 
 Keep going, on a narrow cut. Wire "choose this take" and "transcribe this clip" into the bridge, then run one real first cut with the skill and score it. Do not widen into colour, effects, or a hosted model. Stop only if that first scored cut cannot pick the keeper and keep the order.

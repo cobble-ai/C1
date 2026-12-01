@@ -6,6 +6,7 @@ import React, { useEffect, useState, useRef, useCallback } from "react";
 import { Button, Button as ShadcnButton, Dialog, DialogContent, DialogTitle, ScrollArea } from "@openreel/ui";
 
 import { AgentBridgeChip } from "../../agent-bridge/AgentBridgeChip";
+import { PhoneLinkBar } from "../../phone-link/PhoneLinkBar";
 import { BackgroundTasksIndicator } from "./BackgroundTasksPanel";
 import { Toolbar } from "./Toolbar";
 import { EditorActionRail } from "./EditorActionRail";
@@ -739,6 +740,7 @@ export const EditorInterface: React.FC = () => {
       </div>
       </div>
 
+      <PhoneLinkBar />
       <AgentBridgeChip />
       {!phone && (
         <footer data-testid="editor-status-bar" className="flex h-7 shrink-0 items-center justify-between border-t border-border bg-bg-1 px-1">

@@ -1,0 +1,43 @@
+{
+  "cobbleHandoff": 1,
+  "media": [
+    {
+      "name": "IMG_1042.MOV",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 2400000000
+    }
+  ],
+  "lines": [
+    {
+      "id": "line-screen",
+      "chosen": "screen-full",
+      "takes": [
+        {
+          "id": "screen-false-start",
+          "media": "IMG_1042.MOV",
+          "start": 0.4,
+          "end": 1.1,
+          "words": [
+            { "text": "The", "start": 0.4, "end": 0.55 },
+            { "text": "camera", "start": 0.56, "end": 0.9 }
+          ]
+        },
+        {
+          "id": "screen-full",
+          "media": "IMG_1042.MOV",
+          "start": 3.2,
+          "end": 6.4,
+          "words": [
+            { "text": "The", "start": 3.2, "end": 3.35 },
+            { "text": "camera", "start": 3.36, "end": 3.7 },
+            { "text": "has", "start": 3.71, "end": 3.9 },
+            { "text": "a", "start": 3.91, "end": 4.0 },
+            { "text": "bright", "start": 4.05, "end": 4.4 },
+            { "text": "screen.", "start": 4.45, "end": 5.1 }
+          ]
+        }
+      ]
+    }
+  ],
+  "captions": { "style": "bold", "wordsPerCaption": 3 }
+}
