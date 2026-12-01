@@ -272,6 +272,38 @@ export const bridgeTools: BridgeTool[] = [
     inputSchema: z.object({}),
   },
   {
+    name: "list_overlay_examples",
+    title: "List motion examples",
+    description: "The six code overlays you can place unchanged: title-card, lower-third, counting-number, key-phrase, building-list, call-out. They are a function of the timeline clock only.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({}),
+  },
+  {
+    name: "create_code_overlay",
+    title: "Place a code overlay",
+    description: "Place an example, or your own function of time that returns an SVG, on a start time and duration. The person can move it without seeing the code. A broken overlay reports an error and does not stop playback.",
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({
+      example: z.string().optional(),
+      code: z.string().optional(),
+      start: z.number(),
+      duration: z.number(),
+    }),
+  },
+  {
+    name: "render_overlay_frames",
+    title: "Look at overlay frames",
+    description: "Render the overlay at the given seconds from its own start. The same time always returns the same SVG. Look at three frames before you report.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({
+      id: z.string(),
+      times: z.array(z.number()).min(1).max(6),
+    }),
+  },
+  {
     name: "list_versions",
     title: "List versions",
     description: "List the cuts of this project, which one is in front, which is main, and each opening line. Edits land only on the version in front.",

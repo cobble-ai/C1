@@ -23,6 +23,10 @@ Ask at most three short questions, and only about something you cannot work out:
 - B-roll and overlays only where you are confident they show what the line is about. Look at frames and pick the moment in the clip. Empty is better than wrong.
 - Anything the person explicitly asks for is done, even against these defaults.
 
+## Motion
+
+Add motion only when asked, or where a line carries a number, a name, or a list. A few per minute at most. Never put it over the speaker's face: look at a frame first. Use an example unchanged when you are unsure. Render three frames of the overlay and look at them before reporting. Punch-in, shake, and speed ramp are named effects with a strength and a range. Do not invent code that runs on the footage.
+
 ## Versions
 
 When asked for options, make one version per option. Change one thing in each (the opening line, the pace, or the caption style) and say which. Never present near-identical versions. Look at each opening before reporting. If you can run helpers in parallel, use one helper per version, and each helper edits only its own version.

@@ -414,6 +414,11 @@ export {
   emptyEdits,
 } from "./versions/versions";
 export type { VersionSet, CutVersion, VersionEdits, VersionDiff, VersionClip, VersionCaption } from "./versions/versions";
+export { renderOverlay, overlayTime, OVERLAY_CODE_LIMIT, OVERLAY_FRAME_MS } from "./overlays/code-overlay";
+export type { CodeOverlay, OverlayFrame } from "./overlays/code-overlay";
+export { overlayExamples, overlayExampleNames } from "./overlays/examples";
+export { footageLookAt } from "./overlays/footage-effects";
+export type { FootageEffect, FootageEffectName, FootageLook } from "./overlays/footage-effects";
 export { exportVersionBundle } from "./versions/export-versions";
 export type { VersionExportFile } from "./versions/export-versions";
 export type { HandoffImport, HandoffLibraryItem, HandoffCaptions } from "./handoff/import-handoff";

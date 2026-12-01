@@ -9,6 +9,8 @@ import {
   DEFAULT_TEXT_TRANSFORM,
   mergeTimeRanges,
   planTranscriptCut,
+  overlayExampleNames,
+  renderOverlay,
   resolveTakeBoard,
   SUBTITLE_STYLE_PRESETS,
   wordRange,
@@ -35,6 +37,7 @@ import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 import { getTakesStore } from "../stores/takes-store";
 import { useTimelineStore } from "../stores/timeline-store";
 import { useUIStore } from "../stores/ui-store";
+import { overlayFromExample, useOverlays } from "../stores/overlay-store";
 import { useVersions, versionGuard } from "../stores/versions-store";
 
 export interface AgentResult {
@@ -490,6 +493,34 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (tool.startsWith("edit_")) {
     const blocked = versionGuard(str(input.versionId));
     if (blocked) return fail(blocked);
+  }
+  if (tool === "list_overlay_examples") return { text: overlayExampleNames.join(", ") };
+  if (tool === "create_code_overlay") {
+    const start = num(input.start);
+    const duration = num(input.duration);
+    if (start === undefined || duration === undefined || duration <= 0) return fail("Not done. Pass a start and a duration, in seconds.");
+    try {
+      const overlay = typeof input.code === "string"
+        ? { ...overlayFromExample("title-card", start, duration), code: input.code }
+        : overlayFromExample(str(input.example) ?? "", start, duration);
+      const probe = renderOverlay(overlay.code, 0);
+      if ("error" in probe) return fail(`Not done. ${probe.error}`);
+      useOverlays.getState().add(overlay);
+      return { text: `Done. Placed ${overlay.id} at ${secs(start)} for ${secs(duration)}. The code stays hidden unless the person opens it.` };
+    } catch (error) {
+      return fail(`Not done. ${error instanceof Error ? error.message : "The overlay was refused."}`);
+    }
+  }
+  if (tool === "render_overlay_frames") {
+    const id = str(input.id);
+    const times = Array.isArray(input.times) ? input.times.filter((time): time is number => typeof time === "number") : [];
+    const overlay = useOverlays.getState().items.find((item) => item.id === id);
+    if (!overlay) return fail("Not done. No overlay with that id.");
+    const frames = times.map((time) => {
+      const frame = renderOverlay(overlay.code, time);
+      return "error" in frame ? `${secs(time)} error: ${frame.error}` : `${secs(time)} ${frame.svg}`;
+    });
+    return { text: frames.join("\n") };
   }
   if (tool === "list_versions") {
     return { text: versions.set.versions.map((version) => `${version.id} “${version.name}”${version.id === versions.set.currentId ? " in front" : ""}${version.id === versions.set.mainId ? " main" : ""} opening “${version.edits.opening || "none"}”`).join("\n") };
