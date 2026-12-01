@@ -7,6 +7,7 @@ import { Button, Button as ShadcnButton, Dialog, DialogContent, DialogTitle, Scr
 
 import { AgentBridgeChip } from "../../agent-bridge/AgentBridgeChip";
 import { PhoneLinkBar } from "../../phone-link/PhoneLinkBar";
+import { AgentStatus } from "./AgentStatus";
 import { VersionsBar } from "./VersionsBar";
 import { BackgroundTasksIndicator } from "./BackgroundTasksPanel";
 import { Toolbar } from "./Toolbar";
@@ -741,6 +742,7 @@ export const EditorInterface: React.FC = () => {
       </div>
       </div>
 
+      <AgentStatus />
       <VersionsBar />
       <PhoneLinkBar />
       <AgentBridgeChip />

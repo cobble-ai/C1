@@ -1,4 +1,5 @@
 import { DEFAULT_BRIDGE_PORT } from "@openreel/agent-bridge";
+import { useAgentActivity } from "../stores/agent-activity-store";
 import { handleTool } from "./session";
 
 export type BridgeStatus = "offline" | "connecting" | "paired" | "refused";
@@ -113,6 +114,7 @@ async function onMessage(ws: WebSocket, raw: string): Promise<void> {
   }
   if (message.type !== "call" || !message.id || !message.tool) return;
   let result: { text: string; isError?: boolean; images?: Array<{ mimeType: string; data: string }> };
+  useAgentActivity.getState().start(message.tool, message.args ?? {});
   try {
     result = await handleTool(message.tool, message.args ?? {});
   } catch (error) {
@@ -121,6 +123,7 @@ async function onMessage(ws: WebSocket, raw: string): Promise<void> {
       text: `Can't tell. ${error instanceof Error ? error.message : "The edit failed before the project could be checked."}`,
     };
   }
+  useAgentActivity.getState().finish(result.text, result.isError === true);
   if (ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify({ type: "result", id: message.id, ...result }));
   }
