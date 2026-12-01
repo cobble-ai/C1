@@ -17,6 +17,10 @@ Ask at most three short questions, and only about something you cannot work out:
 - B-roll and overlays only where you are confident they show what the line is about. Look at frames and pick the moment in the clip. Empty is better than wrong.
 - Anything the person explicitly asks for is done, even against these defaults.
 
+## Versions
+
+When asked for options, make one version per option. Change one thing in each (the opening line, the pace, or the caption style) and say which. Never present near-identical versions. Look at each opening before reporting. If you can run helpers in parallel, use one helper per version, and each helper edits only its own version.
+
 ## Before you report
 
 Look at the result. Pull frames, or play the range. Report in one line. Details only if asked.

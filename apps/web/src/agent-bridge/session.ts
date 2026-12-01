@@ -35,6 +35,7 @@ import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 import { getTakesStore } from "../stores/takes-store";
 import { useTimelineStore } from "../stores/timeline-store";
 import { useUIStore } from "../stores/ui-store";
+import { useVersions, versionGuard } from "../stores/versions-store";
 
 export interface AgentResult {
   text: string;
@@ -485,6 +486,44 @@ async function editChecked(
 export async function handleTool(tool: string, args: unknown): Promise<AgentResult> {
   const input = isRecord(args) ? args : {};
   const store = useProjectStore.getState();
+  const versions = useVersions.getState();
+  if (tool.startsWith("edit_")) {
+    const blocked = versionGuard(str(input.versionId));
+    if (blocked) return fail(blocked);
+  }
+  if (tool === "list_versions") {
+    return { text: versions.set.versions.map((version) => `${version.id} “${version.name}”${version.id === versions.set.currentId ? " in front" : ""}${version.id === versions.set.mainId ? " main" : ""} opening “${version.edits.opening || "none"}”`).join("\n") };
+  }
+  if (tool === "create_version") {
+    const name = str(input.name);
+    if (!name) return fail("Not done. Name the version.");
+    versions.fork(name);
+    return { text: `Done. Created “${name}” from the version that was in front, and switched to it. The other versions were not changed.` };
+  }
+  if (tool === "switch_version") {
+    const versionId = str(input.versionId);
+    if (!versionId) return fail("Not done. Pass a versionId from list_versions.");
+    try { versions.switchTo(versionId); } catch (error) { return fail(`Not done. ${error instanceof Error ? error.message : "No such version."}`); }
+    return { text: `Done. ${versionId} is in front. Edits now land only there.` };
+  }
+  if (tool === "diff_versions") {
+    const versionId = str(input.versionId) ?? versions.set.currentId;
+    try { return { text: versions.diffAgainstMain(versionId).join(" ") }; } catch { return fail("Not done. That version is not in this project."); }
+  }
+  if (tool === "export_versions") {
+    const ids = Array.isArray(input.versionIds) ? input.versionIds.filter((id): id is string => typeof id === "string") : [versions.set.currentId];
+    const files = versions.exportFiles(store.project.name || "project", ids);
+    return { text: `Done. ${files.map((file) => file.name).join(", ")}. The text file lists what differs. Nothing was posted.` };
+  }
+  if (tool === "edit_opening") {
+    const versionId = str(input.versionId) ?? versions.set.currentId;
+    const opening = typeof input.opening === "string" ? input.opening : "";
+    if (!opening) return fail("Not done. Pass the opening line.");
+    try { versions.setOpening(versionId, opening); } catch (error) { return fail(`Not done. ${error instanceof Error ? error.message : "Refused."}`); }
+    const now = useVersions.getState().set.versions.find((version) => version.id === versionId);
+    if (now?.edits.opening !== opening) return fail("Not done. The opening line did not change.");
+    return { text: `Done. The opening of ${versionId} is “${opening}”.` };
+  }
   if (!store.hasOpenProject) return fail("Not done. Open a project in Cobble before using the bridge.");
   const project = store.project;
 

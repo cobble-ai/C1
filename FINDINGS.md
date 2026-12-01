@@ -1,5 +1,9 @@
 # Findings
 
+## State on arrival
+
+Prompt 1 and prompt 2 are on main. The agent bridge unit tests passed again (20). The editor builds. A model-made first cut is still **NOT TESTED**: it needs the editor open, the speech model, and a signed-in agent. `scripts/first-cut.mjs` is the command. The agent still cannot start transcription or choose a take; those stay the person's job in the Takes panel.
+
 ## What works
 
 A founder can open Cobble Desktop in the browser, drop a clip on the timeline, and let their own already-signed-in agent edit it. The companion speaks MCP on stdio and on `http://127.0.0.1:47321/mcp`. The editor tab pairs over a localhost WebSocket with a token shown in the status bar. A wrong token is refused. A second editor is refused while one is paired. A second MCP client with the same token is accepted. Edits go through the editor's own action history, one request per undo step, and the reply is Done, Not done, or Can't tell only after the new state is read.

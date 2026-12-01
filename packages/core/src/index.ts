@@ -397,6 +397,25 @@ export type {
   SourceSearchHit,
 } from "./captions/source-transcript";
 export { importCobbleHandoff } from "./handoff/import-handoff";
+export {
+  createVersionSet,
+  forkVersion,
+  renameVersion,
+  switchVersion,
+  deleteVersion,
+  makeMain,
+  editVersion,
+  undoVersion,
+  redoVersion,
+  diffVersions,
+  versionFileName,
+  currentVersion,
+  versionLength,
+  emptyEdits,
+} from "./versions/versions";
+export type { VersionSet, CutVersion, VersionEdits, VersionDiff, VersionClip, VersionCaption } from "./versions/versions";
+export { exportVersionBundle } from "./versions/export-versions";
+export type { VersionExportFile } from "./versions/export-versions";
 export type { HandoffImport, HandoffLibraryItem, HandoffCaptions } from "./handoff/import-handoff";
 export { buildTakeLines, TAKE_FILLERS } from "./captions/takes";
 export type { Take, TakeLine, TakeSignals, TakeSource, TakeOptions } from "./captions/takes";
