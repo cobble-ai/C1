@@ -23,6 +23,7 @@
       "@openreel/core/*": ["./packages/core/src/*"],
       "@openreel/agent": ["./packages/agent/src/index.ts"],
       "@openreel/agent/*": ["./packages/agent/src/*"],
+      "@openreel/agent-bridge": ["./packages/agent-bridge/src/index.ts"],
       "@openreel/creation-bindings": ["./packages/creation-bindings/src/index.ts"],
       "@openreel/creation-bindings/*": ["./packages/creation-bindings/src/*"],
       "@openreel/creation-schema": ["./packages/creation-schema/src/index.ts"],

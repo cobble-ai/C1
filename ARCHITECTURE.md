@@ -39,3 +39,62 @@ Export is `ExportEngine` (`packages/core/src/export/export-engine.ts`). It rende
 - OpenReel stays the code base. Package names stay `@openreel/*` so an `upstream` merge still applies. The name in the window, the welcome screen, the Help menu, and About is Cobble Desktop.
 - Chrome colours are only `#120C0E`, `#1B1316`, `#EAE0CC`, and `#EC8E2D`. Clip-type colours on the timeline are unchanged so video, audio, and titles stay distinguishable.
 - The person’s own agent connects over MCP. Cobble does not collect a model token and does not add telemetry.
+
+## Agent bridge
+
+The companion is `packages/agent-bridge` (`@openreel/agent-bridge`). It is a Node process the person’s already signed-in agent launches. It does not ask for a Claude, ChatGPT, or Cursor login, and it does not write the project, the media, the transcript, or the pairing token to disk.
+
+The current TypeScript SDK is v2: `@modelcontextprotocol/server` 2.4.0 and `@modelcontextprotocol/node` 2.1.2, both Apache-2.0. The node package’s latest release peers with server 2.4.0; they are not numbered in lockstep. They implement the MCP spec through 2026-07-28 and still serve a 2025-11-25 client. The npm package `@modelcontextprotocol/sdk` 1.32.2 is the maintenance line for 2025-11-25 only; its README points new servers at these v2 packages, so those are the ones pinned. Tool arguments are checked with Zod 4.6.7. The editor socket uses `ws` 8.23.1.
+
+Two transports, both on 127.0.0.1 and nowhere else:
+
+- stdio, for a host that starts the process. Claude Code uses `"type": "stdio"`. Codex uses `command` and `args` under `[mcp_servers.cobble]`.
+- Streamable HTTP at `http://127.0.0.1:47321/mcp`. Claude Code uses `"type": "http"` (or `"streamable-http"`). Codex uses `url`. Requests need `Authorization: Bearer` and the token the editor is showing. `Host` and `Origin` are checked. A missing or wrong token is refused with 401 and the token is not echoed.
+
+The editor mints the token, shows it in the status bar, and prints the launch line. The companion is started with `--token` equal to that value. The editor’s WebSocket (`ws://127.0.0.1:47321/editor`) must present the same token. A different token is closed. A second editor is refused while one is paired. If that tab drops, the same on-screen token may connect again. A new token from the status bar replaces the old one.
+
+Tool calls are forwarded to the tab and forgotten. Edits run in the page through `projectStore.executeAction`, inside `beginHistoryGroup` / `endHistoryGroup`, so one request is one undo step on the same history as a manual edit. The page then reads the project and answers Done, Not done (naming the difference), or Can’t tell. A successful action result is not, by itself, treated as proof.
+
+```json
+{
+  "mcpServers": {
+    "cobble": {
+      "type": "stdio",
+      "command": "pnpm",
+      "args": ["--filter", "@openreel/agent-bridge", "start", "--", "--token", "TOKEN_FROM_THE_EDITOR"]
+    }
+  }
+}
+```
+
+HTTP, for Claude Code or a client that does not spawn the process (start the companion yourself first):
+
+```json
+{
+  "mcpServers": {
+    "cobble": {
+      "type": "http",
+      "url": "http://127.0.0.1:47321/mcp",
+      "headers": { "Authorization": "Bearer TOKEN_FROM_THE_EDITOR" }
+    }
+  }
+}
+```
+
+Codex, in `~/.codex/config.toml`, either stdio:
+
+```toml
+[mcp_servers.cobble]
+command = "pnpm"
+args = ["--filter", "@openreel/agent-bridge", "start", "--", "--token", "TOKEN_FROM_THE_EDITOR"]
+```
+
+or streamable HTTP:
+
+```toml
+[mcp_servers.cobble]
+url = "http://127.0.0.1:47321/mcp"
+http_headers = { Authorization = "Bearer TOKEN_FROM_THE_EDITOR" }
+```
+
+Run those from this repo so `pnpm --filter` resolves. Pass `--port` only if 47321 is taken, and open the editor with `?bridgePort=` set to the same port.

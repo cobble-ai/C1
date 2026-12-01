@@ -63,6 +63,7 @@ export default defineConfig({
       "@openreel/core": path.resolve(__dirname, "../../packages/core/src"),
       "@openreel/collab": path.resolve(__dirname, "../../packages/collab/src"),
       "@openreel/agent": path.resolve(__dirname, "../../packages/agent/src"),
+      "@openreel/agent-bridge": path.resolve(__dirname, "../../packages/agent-bridge/src/index.ts"),
       "@openreel/ui": path.resolve(__dirname, "../../packages/ui/src"),
     },
   },
