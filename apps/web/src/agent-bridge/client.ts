@@ -19,6 +19,7 @@ let users = 0;
 let reconnectTimer = 0;
 let printed = false;
 const listeners = new Set<Listener>();
+let snapshot: BridgeSnapshot = { status, token, port };
 
 function mint(): string {
   const bytes = new Uint8Array(24);
@@ -27,6 +28,7 @@ function mint(): string {
 }
 
 function emit(): void {
+  snapshot = { status, token, port };
   for (const listener of listeners) listener();
 }
 
@@ -36,7 +38,7 @@ function setStatus(next: BridgeStatus): void {
 }
 
 export function getBridgeSnapshot(): BridgeSnapshot {
-  return { status, token, port };
+  return snapshot;
 }
 
 export function subscribeBridge(listener: Listener): () => void {

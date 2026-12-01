@@ -69,7 +69,7 @@ export const WHAT_YOU_CAN_DO = [
   "",
   "Read first, then edit. Every edit result starts with Done, Not done, or Can't tell. Done is only said after the new project state was checked. If it says Not done, the difference is named. Do not tell the person an edit worked unless the result says Done.",
   "",
-  "Read: read_project (name, frame size, duration), read_timeline (tracks, clips, overlays, markers), read_media (library metadata, no file bytes), read_transcript (words with start and end, in seconds), read_takes (screen, camera, and voice-over takes already in the project), read_frames (one time, or several times for a strip — the pictures are the preview at those timeline seconds).",
+  "Read: read_project (name, frame size, duration), read_timeline (tracks, clips, overlays, markers), read_media (library metadata, no file bytes), read_transcript (words with start and end, in seconds), read_takes (speech attempts with words, times, signals, and the chosen take; a hand-made choice is locked), read_frames (one time, or several times for a strip — the pictures are the preview at those timeline seconds).",
   "",
   "Edit, each call is one undo step shared with the person's own undo: edit_keep and edit_cut (by word times from read_transcript, or by {start, end} seconds), edit_trim (source in and out), edit_split, edit_reorder, edit_delete, edit_add_clip (media already in the library), edit_add_overlay (a text line or a shape), edit_captions (a named style and/or a maximum words per caption), edit_text, edit_volume (0 is silent, 1 is full), edit_speed (1 is normal).",
   "",
