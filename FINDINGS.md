@@ -66,6 +66,10 @@ Read from their sites and repos in December 2026, not from memory.
 
 Copy three things: let the agent start transcription (ChatCut), cut fillers and silence as their own tools (Palmier), and put an agent edit in a draft the person accepts before it sticks (OpenChatCut). None of them hand a phone editor's chosen takes, word times, and caption style to a local desktop project with no account.
 
+## Scores
+
+The scorer in `eval/score.ts` marks right take, order, pauses cut, captions in range, and whether versions differ in only the asked way. On the sample answer it scores 1. A swapped order scores 0 for order. **NOT TESTED** on a live agent: that still needs the editor, the speech model, and a signed-in agent. `eval/run-first-cut.mjs` is ready. The three answer keys are `eval/shoots/retakes.json` (the prompt 1 shoot), `scripted-desk.json` (a script, three B-roll scenes), and `unscripted-walk.json` (no script, one line said only once).
+
 ## Recommendation
 
 Keep going, on a narrow cut. Wire "choose this take" and "transcribe this clip" into the bridge, then run one real first cut with the skill and score it. Do not widen into colour, effects, or a hosted model. Stop only if that first scored cut cannot pick the keeper and keep the order.

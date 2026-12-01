@@ -1,0 +1,18 @@
+{
+  "id": "retakes",
+  "scripted": true,
+  "madeBy": "scripts/make-test-shoot.mjs",
+  "order": ["screen", "battery", "mic"],
+  "lines": [
+    { "id": "screen", "keeper": "screen-2", "text": "The camera has a very bright screen that you can read outside.", "pauseBefore": true },
+    { "id": "battery", "keeper": "battery-2", "text": "The battery lasts for about nine hours of normal recording.", "pauseBefore": true },
+    { "id": "mic", "keeper": "mic-2", "text": "The microphone picks up my voice clearly even next to a busy road.", "pauseBefore": true }
+  ],
+  "broll": [
+    { "file": "broll-test-pattern.mp4", "scene": "test pattern" },
+    { "file": "broll-blue-street.mp4", "scene": "blue street" }
+  ],
+  "captions": { "minWords": 2, "maxWords": 3 },
+  "versionChange": "opening",
+  "note": "Each line is a false start, a long pause, then two full attempts. The keeper is the second full attempt."
+}

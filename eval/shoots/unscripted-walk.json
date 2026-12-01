@@ -1,0 +1,18 @@
+{
+  "id": "unscripted-walk",
+  "scripted": false,
+  "order": ["street", "coffee", "door"],
+  "lines": [
+    { "id": "street", "keeper": "street-last", "pauseBefore": true },
+    { "id": "coffee", "keeper": "coffee-last", "pauseBefore": true },
+    { "id": "door", "keeper": "door-only", "pauseBefore": false }
+  ],
+  "broll": [
+    { "file": "walk-crossing.mp4", "scene": "crossing" },
+    { "file": "walk-cafe.mp4", "scene": "cafe window" },
+    { "file": "walk-door.mp4", "scene": "office door" }
+  ],
+  "captions": { "minWords": 2, "maxWords": 3 },
+  "versionChange": "pace",
+  "note": "No script. The door line is said once and must not be dropped. The keeper of the others is the last full attempt."
+}

@@ -1,0 +1,18 @@
+{
+  "id": "scripted-desk",
+  "scripted": true,
+  "script": ["The desk is too small for two monitors.", "A laptop stand fixed the neck pain.", "I film the screen, not my face, for this line."],
+  "order": ["desk", "stand", "screen"],
+  "lines": [
+    { "id": "desk", "keeper": "desk-2", "pauseBefore": false },
+    { "id": "stand", "keeper": "stand-1", "pauseBefore": true },
+    { "id": "screen", "keeper": "screen-2", "pauseBefore": false }
+  ],
+  "broll": [
+    { "file": "desk-wide.mp4", "scene": "wide desk" },
+    { "file": "desk-stand.mp4", "scene": "laptop stand" },
+    { "file": "desk-screen.mp4", "scene": "screen close-up" }
+  ],
+  "captions": { "minWords": 2, "maxWords": 3 },
+  "versionChange": "opening"
+}

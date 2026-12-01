@@ -41,6 +41,20 @@ Drop a talking-head clip into the media bin and add it to the timeline. Open **T
 
 > Make the first cut.
 
+## Versions, motion, compare
+
+Ask:
+
+> Make three versions with different hooks.
+
+Each version should change one thing, usually the opening line, and say which. Compare them in the Versions bar. Loop the first three seconds. Export these. You get files such as `project-v2-question-hook.mp4` and a text file of what differs. Nothing is posted.
+
+Ask:
+
+> Add a counting number where I say 23 users.
+
+The overlay counts to 23 in the accent colour. The agent should look at three frames of it before it tells you it is done. Move or delete it on the timeline without opening the code.
+
 ## Ten follow-ups
 
 | Ask | What should happen |
