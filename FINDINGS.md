@@ -5,7 +5,7 @@ The bridge can read the project, timeline, media library, transcript, and takes,
 These parts of the editor are on screen and have no tool yet:
 
 - Importing a file, bins, smart bins, and labels.
-- Recording a screen, camera, or voice-over take. Existing takes can be listed.
+- Recording a screen, camera, or voice-over take. Those recordings, and speech takes after a transcription, can be listed. Choosing a speech take from the bridge is not a tool yet; the Takes panel does that by hand, and that choice is locked.
 - Color, looks, scopes, and OCIO.
 - Effects, transitions, and effect presets.
 - Keyframes, the graph editor, masks, and motion tracking.

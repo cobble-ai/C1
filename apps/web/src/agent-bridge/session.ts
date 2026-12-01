@@ -1,5 +1,6 @@
 import {
   applyTimelineToolEdits,
+  buildTakeLines,
   buildTranscript,
   cutDuration,
   DEFAULT_GRAPHIC_TRANSFORM,
@@ -8,6 +9,7 @@ import {
   DEFAULT_TEXT_TRANSFORM,
   mergeTimeRanges,
   planTranscriptCut,
+  resolveTakeBoard,
   SUBTITLE_STYLE_PRESETS,
   wordRange,
   type Action,
@@ -25,9 +27,12 @@ import {
   type Expectation,
 } from "@openreel/agent-bridge";
 import { getPreviewCanvas } from "../components/editor/scopes/preview-canvas-registry";
+import { undoAgentTakeChange } from "../services/takes/bridge";
+import { takeSourcesOf } from "../services/takes/sources";
 import { isVoiceOverMediaName, listVoiceOverTakes } from "../services/voiceover/voiceover-logic";
 import { useProjectStore } from "../stores/project-store";
 import { getSourceTranscriptStore } from "../stores/source-transcript-store";
+import { getTakesStore } from "../stores/takes-store";
 import { useTimelineStore } from "../stores/timeline-store";
 import { useUIStore } from "../stores/ui-store";
 
@@ -352,7 +357,7 @@ function readTranscript(project: Project, mediaId?: string): string {
   return lines.join("\n");
 }
 
-function readTakes(project: Project): string {
+function recordedTakes(project: Project): string {
   const recorded = project.mediaLibrary.items.filter((item) => {
     if (item.type === "audio") return item.metadata?.recordedTake === "voiceover" || isVoiceOverMediaName(item.name);
     if (item.type !== "video") return false;
@@ -360,17 +365,47 @@ function readTakes(project: Project): string {
   });
   const names = new Map(project.mediaLibrary.items.map((item) => [item.id, item.name]));
   const voice = listVoiceOverTakes(project.timeline.tracks, names);
-  if (!recorded.length && !voice.length) {
-    return "There are no takes. Screen, camera, and voice-over recordings show up here after they are recorded in the editor.";
-  }
+  if (!recorded.length && !voice.length) return "";
   const lines = recorded.map((item) => {
     const kind = item.metadata?.recordedTake ?? (item.type === "audio" ? "voiceover" : "recording");
-    return `${item.id} “${item.name}” ${kind} ${secs(item.metadata.duration)} (in the library, not necessarily on the timeline).`;
+    return `Recording ${item.id} “${item.name}” ${kind} ${secs(item.metadata.duration)}.`;
   });
   for (const take of voice) {
     lines.push(`Voice-over clip ${take.clipId} “${take.name}” on ${take.trackId} at ${secs(take.startTime)} for ${secs(take.duration)}.`);
   }
   return lines.join("\n");
+}
+
+function signalsOf(take: { signals: { cutOff: boolean; restart: boolean; fillers: readonly string[]; longPauseBefore: boolean; longPauseAfter: boolean; pauseBefore: number; pauseAfter: number | null } }): string {
+  const flags = [
+    take.signals.cutOff ? "cut off" : "",
+    take.signals.restart ? "restart" : "",
+    take.signals.fillers.length ? `fillers: ${take.signals.fillers.join(", ")}` : "",
+    take.signals.longPauseBefore ? `long pause before ${take.signals.pauseBefore.toFixed(1)}s` : "",
+    take.signals.longPauseAfter && take.signals.pauseAfter !== null ? `long pause after ${take.signals.pauseAfter.toFixed(1)}s` : "",
+  ].filter(Boolean);
+  return flags.length ? ` (${flags.join("; ")})` : "";
+}
+
+async function readSpeechTakes(project: Project): Promise<string> {
+  await getSourceTranscriptStore().getState().refreshAll(project.mediaLibrary.items);
+  const sources = takeSourcesOf(project.mediaLibrary.items, getSourceTranscriptStore().getState().entries);
+  const recorded = recordedTakes(project);
+  if (!sources.length) {
+    return recorded || "There are no speech takes yet. Transcribe a clip in the Takes panel. Words, times, and the chosen attempt show up here after that.";
+  }
+  const grouped = buildTakeLines(sources);
+  const board = await getTakesStore().getState().load(project.id);
+  const lines = resolveTakeBoard(grouped, board);
+  const speech = lines.map((line, index) => {
+    const attempts = line.takes.map((take) => {
+      const chosen = take.id === line.chosen.id ? " chosen" : "";
+      const lock = line.chosenBy === "manual" && take.id === line.chosen.id ? ", locked by hand" : "";
+      return `  ${take.id}${chosen}${lock} ${secs(take.start)}–${secs(take.end)} “${take.text}”${signalsOf(take)}`;
+    });
+    return `Line ${index + 1} (${line.chosenBy}):\n${attempts.join("\n")}`;
+  });
+  return [speech.join("\n"), recorded].filter(Boolean).join("\n");
 }
 
 async function readFrames(times: number[]): Promise<AgentResult> {
@@ -457,7 +492,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (tool === "read_timeline") return { text: readTimeline(projectNow()) };
   if (tool === "read_media") return { text: readMedia(project) };
   if (tool === "read_transcript") return { text: readTranscript(projectNow(), str(input.mediaId)) };
-  if (tool === "read_takes") return { text: readTakes(projectNow()) };
+  if (tool === "read_takes") return { text: await readSpeechTakes(projectNow()) };
   if (tool === "read_frames") {
     const times = Array.isArray(input.times) ? input.times.filter((time): time is number => typeof time === "number") : [];
     if (!times.length) return fail("Not done. Pass times, in seconds, for the frames to look at.");
@@ -672,10 +707,26 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   }
 
   if (tool === "undo" || tool === "redo") {
+    if (tool === "undo") {
+      const projectId = store.project.id;
+      const board = await getTakesStore().getState().load(projectId);
+      const newest = board.history[board.history.length - 1];
+      if (newest?.by === "agent") {
+        const takeUndo = await undoAgentTakeChange();
+        const after = getTakesStore().getState().boards[projectId];
+        if (!takeUndo.ok || !after || after.history.length !== board.history.length - 1) {
+          return fail(`Not done. The agent take change is still the newest take change${takeUndo.ok ? "" : ` (${takeUndo.reason})`}.`);
+        }
+        return { text: "Done. Undid the last agent take change. A choice made by hand would have been left as it is. The timeline was not changed." };
+      }
+    }
     const before = viewFrom(projectNow());
     const result = tool === "undo" ? await store.undo() : await store.redo();
-    if (!result.success) return fail(`Not done. ${result.error?.message ?? (tool === "undo" ? "Nothing to undo." : "Nothing to redo.")}`);
-    return fromCheck(checkEdit([{ kind: "state-changed", label: tool === "undo" ? "Undid the last step." : "Redid the last step." }], before, readView()));
+    const kept = tool === "undo" && (await getTakesStore().getState().load(store.project.id)).history.at(-1)?.by === "manual"
+      ? " The newest take choice was made by hand and was left in place."
+      : "";
+    if (!result.success) return fail(`Not done. ${result.error?.message ?? (tool === "undo" ? "Nothing to undo." : "Nothing to redo.")}${kept}`);
+    return fromCheck(checkEdit([{ kind: "state-changed", label: tool === "undo" ? `Undid the last timeline step.${kept}` : "Redid the last step." }], before, readView()));
   }
 
   if (tool === "play_range") {

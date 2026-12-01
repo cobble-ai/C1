@@ -67,7 +67,7 @@ export const bridgeTools: BridgeTool[] = [
     name: "read_takes",
     title: "Read takes",
     description:
-      "Screen, camera, and voice-over takes already in this project: id, name, kind, duration, and where a take sits on the timeline. An empty list means the person has not recorded one yet.",
+      "Speech takes grouped into lines: each attempt's words, source times, signals (cut off, restart, fillers, long pauses), and which attempt is chosen. A choice marked locked was made by hand and undo will not change it. Recorded screen, camera, and voice-over clips are listed after the lines. An empty reply means nothing has been transcribed yet.",
     readOnly: true,
     destructive: false,
     inputSchema: z.object({}),
@@ -237,7 +237,7 @@ export const bridgeTools: BridgeTool[] = [
   {
     name: "undo",
     title: "Undo",
-    description: `Undo the last edit, whether a person or an agent made it. One call undoes one step. ${checkNote}`,
+    description: `Undo one step. If the newest take change was made by the agent, that choice is undone and the timeline is left alone. A take choice made by hand is never undone. Otherwise the last timeline edit is undone, whether a person or the agent made it. ${checkNote}`,
     readOnly: false,
     destructive: true,
     inputSchema: z.object({}),

@@ -1,4 +1,4 @@
-const WHISPER_SAMPLE_RATE = 16_000;
+export const WHISPER_SAMPLE_RATE = 16_000;
 
 /** Mix an AudioBuffer to mono and resample only the selected source range. */
 export function audioBufferToWhisperSamples(

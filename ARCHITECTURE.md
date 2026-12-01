@@ -24,7 +24,7 @@ OpenReel already has three agent surfaces, documented in `docs/AGENT-GUIDE.md`. 
 - A desktop MCP server inside the Electron app (`apps/desktop`), aimed at Claude Desktop, Cursor, and Cline.
 - A headless runner (`packages/agent-runner`) that edits a project file with no window open.
 
-On-device speech already exists: source transcripts use `@huggingface/transformers` in the browser, with word-level cues cached by media hash. Beat detection, scene detection, and a WebGPU upscaler also run locally. Some upstream panels can call a hosted model if a person supplies a key (speech generation, image tools). Those stay unused by Cobble.
+On-device speech already existed: source transcripts use `@huggingface/transformers` in the browser, cached by media hash (see Speech and takes). Beat detection, scene detection, and a WebGPU upscaler also run locally. Some upstream panels can call a hosted model if a person supplies a key (speech generation, image tools). Those stay unused by Cobble.
 
 PostHog was wired through `useAnalytics` and only sent events when both a key and a host were set. That hook is now a no-op. Nothing is sent.
 
@@ -98,3 +98,66 @@ http_headers = { Authorization = "Bearer TOKEN_FROM_THE_EDITOR" }
 ```
 
 Run those from this repo so `pnpm --filter` resolves. Pass `--port` only if 47321 is taken, and open the editor with `?bridgePort=` set to the same port.
+
+`read_takes` lists the speech takes (words, times, signals, and which attempt is chosen). `undo` reverts the newest take change only when an agent made it, by calling `undoAgentTakeChange()`. A manual choice returns `manual` and is left in place; the same call then undoes the last timeline step instead.
+
+## Speech and takes
+
+### Transcription
+
+Transcription stays in the browser, in the Whisper worker the editor already had (`apps/web/src/workers/whisper-worker.ts`). A local companion process was not needed. The audio is decoded and resampled in the page and handed to the worker; no audio or video is sent anywhere. The one network use is downloading the model files from huggingface.co the first time, which the browser then caches.
+
+The audio is first split where nobody is speaking (`apps/web/src/utils/speech-spans.ts`, loudness only), and each stretch of at most 28 s is transcribed by itself. This was needed for takes: run over a whole file, Whisper's word times ran straight through the silences and repeated attempts at a line went missing from the text.
+
+Two changes to the shared worker also reach auto captions:
+
+- The web build now sets onnxruntime to one WASM thread, as `pickOnnxThreads` already intended. Left unset, the cross-origin isolated page chose several threads and the model never finished loading, on WebGPU and on WASM.
+- A GPU with 16-bit shaders now gets the fp16 encoder. The 4-bit encoder took about 7 s per window on the test machine and fp16 about 1.2 s. The price is a download of about 1.6 GB in place of 760 MB.
+
+Source transcripts now ask for a time per word (`return_timestamps: "word"`, from the `_timestamped` export of Large V3 Turbo) and keep those times in the cue's `words`. Their cache record says `engine: "whisper-words"`. Older records say `"whisper"`, only had phrase times with estimated words inside, and the Takes panel offers to transcribe them again. Auto captions and multicam keep phrase timing; they do not pass the new option.
+
+### Takes
+
+`packages/core/src/captions/takes.ts` is the pure grouping module. `buildTakeLines` returns lines, each with its takes: words, source times, and signals.
+
+- A stretch ends at 0.7 s of silence, at a sentence end followed by 0.25 s, at a broken-off word, or at a change of speaker. It is also split where the speaker goes back to the opening words after a hesitation.
+- Two stretches are attempts at one line when at least 70% of their words match (contractions expanded, "um" ignored), or when a shorter one matches the opening of the longer and either broke off or was said within moments of it. Attempts may come from different files.
+- Signals: cut off (breaks off, no sentence end in a punctuated transcript, a dangling last word, or only the opening of another attempt), restart (repeated words inside the take, or abandoned and begun again), the hesitation fillers, and pauses of 1.5 s or more before or after. "Like" and "you know" are not counted as fillers.
+
+Known limits: the speech split is by loudness, so steady music or street noise can merge stretches, and a repeat inside one merged stretch may be lost. Two scripted lines that differ by a word or two will be grouped; there is no control to split or merge a group yet. The rules read English punctuation and fillers. Whisper often leaves out hesitations and can drop or merge an immediate repeat, so a signal can be missing because the transcript never had the words. Source transcription passes no language, so transformers.js treats the speech as English.
+
+### Choices, order, and the manual lock
+
+`packages/core/src/captions/take-board.ts` holds the rules. A line uses its last finished attempt until someone decides. Decisions are a take board per project: choices, line order, and a change log that records whether each change was `manual` or `agent`. A choice points at media hash and time range, so it survives re-grouping and a re-transcription that shifts times slightly.
+
+The board is saved in its own IndexedDB database (`cobble-takes`) through `apps/web/src/stores/takes-store.ts`. It is not part of the `Project` document and never enters `ActionHistory`, so project undo, redo, snapshot restores and version restores cannot change it. The cost: take choices are not yet carried in an exported project file or a duplicated project, and the panel has no undo of its own (choose again, or drag back).
+
+Everything done in the panel is `manual`. Clicking the radio of the automatic choice locks it too. Against a manual decision, an agent change returns `locked`. Locking is per line for choices; a manual reorder locks the whole order.
+
+For the bridge there is one function, `undoAgentTakeChange()` in `apps/web/src/services/takes/bridge.ts`. It undoes the newest take change only if an agent made it. If the newest change is manual it returns `{ ok: false, reason: "manual" }`; it does not skip past it to older agent changes. It has no override. The `undo` tool calls it. A manual choice stays. There is still no tool that undoes a manual choice on purpose.
+
+The Takes panel (tool rail, under Media) plays an attempt in the Source monitor from its start to its end. Choosing and reordering record decisions only; they do not edit the timeline.
+
+### Speed
+
+**PASS** (measured 2026-12-01): a five-minute (300 s) clip, from pressing Transcribe to takes on screen, with the model files already cached.
+
+| Run | Build | Time | Against real time |
+| --- | --- | --- | --- |
+| 1 | dev server | 160.0 s | 1.9x |
+| 2 | dev server | 173.7 s | 1.7x |
+| 3 | dev server | 189.7 s | 1.6x |
+| 4 (committed code) | production | 156.6 s | 1.9x |
+
+Machine: Apple M5, 16 GB, macOS 26.7.1, Google Chrome 158 headless with WebGPU (Metal), fp16 encoder, other work running (load average 3 to 9). Runs 3 and 4 passed the whole test (transcribe, group into 15 lines and 75 takes, play, choose, drag, undo). Runs 1 and 2 finished transcribing with the same counts and then failed on mistakes in the test's own panel steps, since fixed. The cost grows with the number of spoken stretches, because each is one pass of the model.
+
+First use also downloads the model: a 45 s clip took 105.3 s from an empty cache on this connection. On a production build with the cache filled, a 45 s clip took 31.9 s. The only requests that left the app were `GET`s to `huggingface.co` and its file host on the empty-cache run, and none with the cache filled.
+
+The audio was the macOS `say` voice with scripted repeats and pauses. **NOT TESTED**: recordings of people, noisy or musical backgrounds, languages other than English, speed without WebGPU or on other hardware, and the Electron desktop app.
+
+To repeat it (macOS with Chrome; run from `apps/web`):
+
+```sh
+COBBLE_SPEECH_E2E=1 COBBLE_SPEECH_PROFILE=/path/to/keep/the/model npx playwright test speech-takes --project=gpu
+# COBBLE_SPEECH_SECONDS=45 for a short run; OPENREEL_E2E_DIST=<production build> to test a build
+```

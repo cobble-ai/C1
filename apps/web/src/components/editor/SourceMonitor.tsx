@@ -311,6 +311,11 @@ export function SourceMonitor() {
       el?.pause();
       return;
     }
+    // A range (a take) may be asked for before the clip's element exists: wait for it, then start at the playhead.
+    if (store.getState().stopAt !== null) {
+      if (!el) return;
+      if (Math.abs(el.currentTime - store.getState().position) > 0.05) el.currentTime = store.getState().position;
+    }
     const nativeForward = !!el && rate > 0;
     if (el) {
       if (nativeForward) {
@@ -327,6 +332,12 @@ export function SourceMonitor() {
         next = store.getState().position + rate * dt;
         if (el) el.currentTime = Math.max(0, Math.min(duration, next));
       }
+      const stopAt = store.getState().stopAt;
+      if (stopAt !== null && next >= stopAt) {
+        store.getState().setPosition(stopAt);
+        store.getState().stop();
+        return;
+      }
       if (next >= duration - 1e-3 && rate > 0) {
         store.getState().setPosition(duration);
         store.getState().stop();
@@ -342,7 +353,7 @@ export function SourceMonitor() {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [rate, duration, mediaId]);
+  }, [rate, duration, mediaId, url]);
 
   // Stopped: park the element on the source playhead.
   useEffect(() => {

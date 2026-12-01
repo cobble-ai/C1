@@ -160,6 +160,10 @@ interface SourceMonitorState {
   shuttle: (direction: -1 | 1) => void;
   stop: () => void;
   togglePlay: () => void;
+  /** Where the running playback stops by itself (see `playRange`); null plays on. */
+  stopAt: number | null;
+  /** Play from the playhead and stop at `end` seconds. Any other transport change drops the limit. */
+  playRange: (end: number) => void;
   bindProject: (projectId: string) => void;
   /** Drop a media id (deleted from the project) from the history. */
   forgetHistory: (mediaId: string) => void;
@@ -192,11 +196,11 @@ export const useSourceMonitorStore = create<SourceMonitorState>((set, get) => ({
   bindProject: (projectId) => {
     if (get().projectId === projectId) return;
     const saved = readHistory(projectId);
-    set({ projectId, marks: readMarks(projectId), mediaId: null, externalPreview: null, position: 0, rate: 0, history: saved.history, positions: saved.positions });
+    set({ projectId, marks: readMarks(projectId), mediaId: null, externalPreview: null, position: 0, rate: 0, stopAt: null, history: saved.history, positions: saved.positions });
   },
   openExternal: (preview) =>
-    set((state) => ({ tab: "source", focus: "source", mediaId: preview.id, externalPreview: preview, position: 0, rate: 0, openNonce: state.openNonce + 1 })),
-  closeExternal: () => set((state) => (state.externalPreview ? { externalPreview: null, mediaId: null, position: 0, rate: 0 } : {})),
+    set((state) => ({ tab: "source", focus: "source", mediaId: preview.id, externalPreview: preview, position: 0, rate: 0, stopAt: null, openNonce: state.openNonce + 1 })),
+  closeExternal: () => set((state) => (state.externalPreview ? { externalPreview: null, mediaId: null, position: 0, rate: 0, stopAt: null } : {})),
   open: (mediaId, projectId, time) => {
     const state = get();
     const sameProject = state.projectId === projectId;
@@ -212,6 +216,7 @@ export const useSourceMonitorStore = create<SourceMonitorState>((set, get) => ({
       externalPreview: null,
       position: Math.max(0, time ?? (state.mediaId === mediaId && sameProject && !state.externalPreview ? state.position : positions[mediaId] ?? 0)),
       rate: 0,
+      stopAt: null,
       projectId,
       marks: sameProject ? state.marks : readMarks(projectId),
       history,
@@ -220,10 +225,12 @@ export const useSourceMonitorStore = create<SourceMonitorState>((set, get) => ({
     });
   },
   setPosition: (position) => set({ position: Math.max(0, position) }),
-  setRate: (rate) => set({ rate }),
-  shuttle: (direction) => set((s) => ({ rate: nextShuttleRate(s.rate, direction) })),
-  stop: () => set({ rate: 0 }),
-  togglePlay: () => set((s) => ({ rate: s.rate === 0 ? 1 : 0 })),
+  setRate: (rate) => set({ rate, stopAt: null }),
+  shuttle: (direction) => set((s) => ({ rate: nextShuttleRate(s.rate, direction), stopAt: null })),
+  stop: () => set({ rate: 0, stopAt: null }),
+  togglePlay: () => set((s) => ({ rate: s.rate === 0 ? 1 : 0, stopAt: null })),
+  stopAt: null,
+  playRange: (end) => set({ rate: 1, stopAt: end }),
   forgetHistory: (mediaId) => {
     const s = get();
     const history = s.history.filter((id) => id !== mediaId);
