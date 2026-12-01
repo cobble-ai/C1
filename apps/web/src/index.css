@@ -1,0 +1,248 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   Cobble Desktop — chrome tokens
+   Background #120C0E, raised #1B1316, text #EAE0CC, accent #EC8E2D.
+   Components use Tailwind utilities that map to these via tailwind.config.js.
+   ============================================================ */
+@layer base {
+  :root {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+      system-ui, sans-serif;
+    line-height: 1.5;
+    font-weight: 400;
+    letter-spacing: -0.005em;
+
+    /* density */
+    --d-text: 12.5px;
+    --d-text-sm: 11px;
+
+    /* timeline */
+    --tl-height: 58vh;
+    --tl-track: 56px;
+    --tl-rail: 196px;
+
+    /* layout */
+    --media-w: 460px;
+    --inspector-w: 360px;
+    --topbar-h: 40px;
+    --toolnav-h: 64px;
+  }
+
+  /* Cobble palette on both themes. Light keeps the same four colours. */
+  :root,
+  [data-theme="light"] {
+    color-scheme: dark;
+    --control-bg: #1B1316;
+    --text-button-bg: var(--bg-2);
+    --bg: #120C0E;
+    --bg-1: #1B1316;
+    --bg-2: #120C0E;
+    --bg-3: #1B1316;
+    --bg-elev: #1B1316;
+    --border: rgb(234 224 204 / 0.16);
+    --border-strong: rgb(234 224 204 / 0.28);
+    --fg: #EAE0CC;
+    --fg-2: rgb(234 224 204 / 0.78);
+    --fg-3: rgb(234 224 204 / 0.62);
+    --fg-muted: rgb(234 224 204 / 0.48);
+    --hover: #1B1316;
+    --selected: rgb(236 142 45 / 0.22);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.5);
+    --track-bg: #120C0E;
+    --tl-bg: #120C0E;
+    --waveform: #EC8E2D;
+    --stage-bg: #120C0E;
+    --screen-bg: #120C0E;
+
+    --accent: #EC8E2D;
+    --accent-strong: #EC8E2D;
+    --accent-soft: rgb(236 142 45 / 0.2);
+    --accent-fg: #120C0E;
+    --accent-glow: rgb(236 142 45 / 0.45);
+
+    /* clip palette */
+    --c-video: #6a9bd8;
+    --c-text: #e8a44a;
+    --c-audio: #8cc79a;
+    --c-music: #14b8a6;
+  }
+
+  [data-theme="dark"],
+  .dark {
+    color-scheme: dark;
+    --control-bg: #1B1316;
+    --bg: #120C0E;
+    --bg-1: #1B1316;
+    --bg-2: #120C0E;
+    --bg-3: #1B1316;
+    --bg-elev: #1B1316;
+    --border: rgb(234 224 204 / 0.16);
+    --border-strong: rgb(234 224 204 / 0.28);
+    --fg: #EAE0CC;
+    --fg-2: rgb(234 224 204 / 0.78);
+    --fg-3: rgb(234 224 204 / 0.62);
+    --fg-muted: rgb(234 224 204 / 0.48);
+    --hover: #1B1316;
+    --selected: rgb(236 142 45 / 0.22);
+    --shadow-sm: 0 1px 0 rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-md: 0 1px 0 rgb(0 0 0 / 0.5), 0 6px 24px rgb(0 0 0 / 0.4);
+    --shadow-lg: 0 1px 0 rgb(0 0 0 / 0.6), 0 24px 60px rgb(0 0 0 / 0.5);
+    --track-bg: #120C0E;
+    --tl-bg: #120C0E;
+    --waveform: #EC8E2D;
+    --stage-bg: #120C0E;
+    --screen-bg: #120C0E;
+    --accent: #EC8E2D;
+    --accent-strong: #EC8E2D;
+    --accent-soft: rgb(236 142 45 / 0.2);
+    --accent-fg: #120C0E;
+    --accent-glow: rgb(236 142 45 / 0.45);
+  }
+
+  [data-density="compact"] {
+    --d-text: 12px;
+    --d-text-sm: 10.5px;
+    --tl-track: 46px;
+    --tl-rail: 168px;
+    --toolnav-h: 56px;
+    --topbar-h: 36px;
+  }
+
+  /* Legacy shadcn/ui hsl tokens — kept so existing primitives
+     (DropdownMenu, Tooltip, Dialog, etc.) keep working until they
+     migrate to the new tokens. */
+  :root,
+  [data-theme="light"] {
+    --background: 340 20% 6%;
+    --foreground: 40 42% 86%;
+    --card: 340 18% 9%;
+    --card-foreground: 40 42% 86%;
+    --popover: 340 18% 9%;
+    --popover-foreground: 40 42% 86%;
+    --primary: 30 83% 55%;
+    --primary-foreground: 340 20% 6%;
+    --secondary: 340 18% 9%;
+    --secondary-foreground: 40 42% 86%;
+    --muted: 340 18% 9%;
+    --muted-foreground: 40 20% 70%;
+    --accent-hsl: 340 18% 9%;
+    --accent-foreground: 40 42% 86%;
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 40 42% 86%;
+    --input: 340 18% 14%;
+    --ring: 30 83% 55%;
+    --radius: 0.625rem;
+  }
+
+  [data-theme="dark"],
+  .dark {
+    --background: 340 20% 6%;
+    --foreground: 40 42% 86%;
+    --card: 340 18% 9%;
+    --card-foreground: 40 42% 86%;
+    --popover: 340 18% 9%;
+    --popover-foreground: 40 42% 86%;
+    --primary: 30 83% 55%;
+    --primary-foreground: 340 20% 6%;
+    --secondary: 340 18% 9%;
+    --secondary-foreground: 40 42% 86%;
+    --muted: 340 18% 9%;
+    --muted-foreground: 40 20% 70%;
+    --accent-hsl: 340 18% 9%;
+    --accent-foreground: 40 42% 86%;
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 40 42% 86%;
+    --input: 340 18% 14%;
+    --ring: 30 83% 55%;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-size: var(--d-text);
+    color: var(--fg);
+    background: var(--bg);
+    letter-spacing: -0.005em;
+  }
+
+  button { cursor: pointer; }
+}
+
+/* ---------- helper utility classes (small, layout-only) ---------- */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- scrollbar ---------- */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-corner { background: var(--bg-1); }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 99px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--fg-muted);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+}
+
+/* ---------- hover tooltip via [data-tip] ---------- */
+[data-tip] { position: relative; }
+[data-tip]:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--fg);
+  color: var(--bg-1);
+  padding: 3px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  white-space: nowrap;
+  z-index: 100;
+  pointer-events: none;
+  font-weight: 500;
+}
+
+/* Downward variant — for tools at a container's top edge where an upward
+   tooltip would be clipped by the panel's overflow. */
+[data-tip-bottom] { position: relative; }
+[data-tip-bottom]:hover::after {
+  content: attr(data-tip-bottom);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--fg);
+  color: var(--bg-1);
+  padding: 3px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  white-space: nowrap;
+  z-index: 100;
+  pointer-events: none;
+  font-weight: 500;
+}
