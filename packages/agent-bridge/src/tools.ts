@@ -1,0 +1,282 @@
+import * as z from "zod/v4";
+import { CAPTION_STYLE_NAMES } from "./protocol";
+
+const timeRange = z.object({
+  start: z.number().describe("Start, in timeline seconds."),
+  end: z.number().describe("End, in timeline seconds. Must be after start."),
+});
+
+const wordTime = z.object({
+  start: z.number().describe("Word start from read_transcript, in timeline seconds."),
+  end: z.number().describe("Word end from read_transcript, in timeline seconds."),
+  text: z.string().optional().describe("The word, so a person can see what was cut."),
+});
+
+export interface BridgeTool {
+  name: string;
+  title: string;
+  description: string;
+  readOnly: boolean;
+  destructive: boolean;
+  inputSchema: z.ZodType;
+}
+
+const checkNote =
+  "The reply starts with Done, Not done, or Can't tell, after the editor compares the project. Treat only Done as success.";
+
+export const bridgeTools: BridgeTool[] = [
+  {
+    name: "read_project",
+    title: "Read the open project",
+    description:
+      "Overview of the project open in Cobble: name, frame width and height, frame rate, duration, and how many tracks, clips, captions, and media items it has. Does not return media bytes.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({}),
+  },
+  {
+    name: "read_timeline",
+    title: "Read the timeline",
+    description:
+      "Every track and clip (id, media, start, duration, source in and out, volume, speed), plus text and shape overlays, captions, and markers. Times are timeline seconds. Use the ids from here in later edits.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({}),
+  },
+  {
+    name: "read_media",
+    title: "Read the media library",
+    description:
+      "Media already imported into this project: id, name, type (video, audio, or image), duration, and frame size. File bytes and thumbnails are not included. edit_add_clip can only place an id from this list.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({}),
+  },
+  {
+    name: "read_transcript",
+    title: "Read the transcript",
+    description:
+      "Words with start and end in timeline seconds, from the timeline captions, and from a source transcript when one is already loaded. Use these times with edit_keep and edit_cut. This does not start a transcription.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({
+      mediaId: z.string().optional().describe("Limit the source-transcript section to one media id from read_media."),
+    }),
+  },
+  {
+    name: "read_takes",
+    title: "Read takes",
+    description:
+      "Screen, camera, and voice-over takes already in this project: id, name, kind, duration, and where a take sits on the timeline. An empty list means the person has not recorded one yet.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({}),
+  },
+  {
+    name: "read_frames",
+    title: "Look at frames",
+    description:
+      "Pictures of the preview at the given timeline times, in seconds. One time is one frame. Several times are a strip in that order. Look at the images; the text only says which time each picture is.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({
+      times: z.array(z.number()).min(1).max(8).describe("Timeline times in seconds, in the order to show them."),
+    }),
+  },
+  {
+    name: "edit_keep",
+    title: "Keep only these parts",
+    description:
+      `Remove everything on the timeline outside the given words or time ranges, and close the gaps. Pass words or ranges from read_transcript (timeline seconds). One call is one undo. ${checkNote}`,
+    readOnly: false,
+    destructive: true,
+    inputSchema: z.object({
+      ranges: z.array(timeRange).optional().describe("Timeline ranges to keep."),
+      words: z.array(wordTime).optional().describe("Words to keep. Their start and end are the range."),
+      wordIndex: z.object({
+        first: z.number().int().describe("First word index from read_transcript, inclusive."),
+        last: z.number().int().describe("Last word index from read_transcript, inclusive."),
+      }).optional().describe("A contiguous run of caption words to keep."),
+    }),
+  },
+  {
+    name: "edit_cut",
+    title: "Cut these parts",
+    description:
+      `Cut the given words or time ranges out of the timeline and close the gap, the way a transcript delete does. Pass timeline seconds from read_transcript. One call is one undo. ${checkNote}`,
+    readOnly: false,
+    destructive: true,
+    inputSchema: z.object({
+      ranges: z.array(timeRange).optional(),
+      words: z.array(wordTime).optional(),
+      wordIndex: z.object({
+        first: z.number().int(),
+        last: z.number().int(),
+      }).optional().describe("Caption word indexes to cut, inclusive."),
+    }),
+  },
+  {
+    name: "edit_trim",
+    title: "Trim a clip",
+    description:
+      `Change a clip's source in point, out point, or both. Times are seconds in the source media, from read_timeline. One call is one undo. ${checkNote}`,
+    readOnly: false,
+    destructive: true,
+    inputSchema: z.object({
+      clipId: z.string().describe("Clip id from read_timeline."),
+      inPoint: z.number().optional().describe("New source in point, in seconds."),
+      outPoint: z.number().optional().describe("New source out point, in seconds."),
+    }),
+  },
+  {
+    name: "edit_split",
+    title: "Split a clip",
+    description: `Split one clip at a timeline time so it becomes two clips. ${checkNote}`,
+    readOnly: false,
+    destructive: true,
+    inputSchema: z.object({
+      clipId: z.string(),
+      time: z.number().describe("Timeline time in seconds, strictly inside the clip."),
+    }),
+  },
+  {
+    name: "edit_reorder",
+    title: "Move a clip",
+    description: `Move a clip to a new timeline start, and optionally onto another track. ${checkNote}`,
+    readOnly: false,
+    destructive: true,
+    inputSchema: z.object({
+      clipId: z.string(),
+      startTime: z.number().describe("New timeline start, in seconds."),
+      trackId: z.string().optional().describe("Track id to move onto. Omit to stay on the same track."),
+    }),
+  },
+  {
+    name: "edit_delete",
+    title: "Delete clips",
+    description: `Delete clips by id. ripple true closes the gap; false leaves it. ${checkNote}`,
+    readOnly: false,
+    destructive: true,
+    inputSchema: z.object({
+      clipIds: z.array(z.string()).min(1),
+      ripple: z.boolean().optional().describe("Close the gap left behind. Default false."),
+    }),
+  },
+  {
+    name: "edit_add_clip",
+    title: "Add a library clip",
+    description: `Place media that is already in the library onto a track at a timeline time. This cannot import a file from disk. ${checkNote}`,
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({
+      mediaId: z.string().describe("Media id from read_media."),
+      trackId: z.string().describe("Track id from read_timeline."),
+      startTime: z.number(),
+      duration: z.number().optional().describe("Timeline length in seconds. Omit to use the media's own length."),
+    }),
+  },
+  {
+    name: "edit_add_overlay",
+    title: "Add text or a shape",
+    description: `Add a text line or a rectangle (or another simple shape) on a track at a timeline time. ${checkNote}`,
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({
+      kind: z.enum(["text", "shape"]),
+      trackId: z.string(),
+      startTime: z.number(),
+      duration: z.number().optional().describe("Seconds. Default 5."),
+      text: z.string().optional().describe("The words, when kind is text."),
+      shapeType: z.enum(["rectangle", "circle", "ellipse", "triangle", "arrow", "line", "star"]).optional(),
+    }),
+  },
+  {
+    name: "edit_captions",
+    title: "Caption style and length",
+    description: `Set the caption style, the maximum words per caption, or both. Styles: ${CAPTION_STYLE_NAMES.join(", ")}. pop-words highlights one word at a time. Words per caption regroups the existing caption words and does not transcribe. ${checkNote}`,
+    readOnly: false,
+    destructive: true,
+    inputSchema: z.object({
+      style: z.enum(CAPTION_STYLE_NAMES).optional(),
+      wordsPerCaption: z.number().int().min(1).max(12).optional(),
+    }),
+  },
+  {
+    name: "edit_text",
+    title: "Change overlay text",
+    description: `Replace the words of a text overlay. The id comes from read_timeline. ${checkNote}`,
+    readOnly: false,
+    destructive: true,
+    inputSchema: z.object({
+      clipId: z.string(),
+      text: z.string().describe("The new words."),
+    }),
+  },
+  {
+    name: "edit_volume",
+    title: "Set clip volume",
+    description: `Set a clip's volume. 0 is silent and 1 is full. ${checkNote}`,
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({
+      clipId: z.string(),
+      volume: z.number().min(0).max(1),
+    }),
+  },
+  {
+    name: "edit_speed",
+    title: "Set clip speed",
+    description: `Set a clip's playback speed. 1 is normal, 2 is twice as fast, 0.5 is half speed. Allowed range is 0.1 to 16. ${checkNote}`,
+    readOnly: false,
+    destructive: true,
+    inputSchema: z.object({
+      clipId: z.string(),
+      speed: z.number().min(0.1).max(16),
+    }),
+  },
+  {
+    name: "undo",
+    title: "Undo",
+    description: `Undo the last edit, whether a person or an agent made it. One call undoes one step. ${checkNote}`,
+    readOnly: false,
+    destructive: true,
+    inputSchema: z.object({}),
+  },
+  {
+    name: "redo",
+    title: "Redo",
+    description: `Redo the last undone step. ${checkNote}`,
+    readOnly: false,
+    destructive: true,
+    inputSchema: z.object({}),
+  },
+  {
+    name: "play_range",
+    title: "Play a range",
+    description:
+      "Play the timeline from start to end, in seconds, and loop that range. The reply says whether playback actually started.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({
+      start: z.number().describe("Start, in timeline seconds."),
+      end: z.number().describe("End, in timeline seconds."),
+    }),
+  },
+  {
+    name: "export_project",
+    title: "Open export",
+    description:
+      "Open the editor's export dialog so the person can choose a format and save. This does not write a file by itself. The reply says whether the dialog opened.",
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({}),
+  },
+  {
+    name: "what_can_you_do",
+    title: "What you can do",
+    description: "List the editing tools on this bridge and the editor features they do not cover. Call this when you are unsure. It does not read or change the project.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({}),
+  },
+];

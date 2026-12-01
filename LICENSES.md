@@ -6,6 +6,10 @@ Cobble Desktop adds nothing under GPL or AGPL. The editor base is MIT. Inherited
 | --- | --- | --- |
 | OpenReel Video (Augustus Otu and Contributors) | MIT | Editor this repo is built on. Licence text is `LICENSE`. Credit is in the README and Help → About. |
 | Cobble Desktop changes in this repo | MIT, same terms as `LICENSE` | Product name, palette, and the notes in `ARCHITECTURE.md`. |
+| `@modelcontextprotocol/server` 2.4.0 | Apache-2.0 | MCP server SDK. Tools, stdio, and the 2025-11-25 / 2026-07-28 protocol. |
+| `@modelcontextprotocol/node` 2.1.2 | Apache-2.0 | Node adapter for streamable HTTP, plus the localhost Host and Origin checks. Peers with server 2.4.0. |
+| `zod` 4.6.7 | MIT | Tool argument schemas for the agent bridge. |
+| `ws` 8.23.1 | MIT | WebSocket between the companion and the open editor tab. The companion does not store what it forwards. |
 
 ## Inherited from upstream, not used by the Cobble browser editor
 

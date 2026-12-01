@@ -26,6 +26,7 @@
     "@huggingface/transformers": "3.8.1",
     "@mediapipe/tasks-vision": "^0.10.35",
     "@openreel/agent": "workspace:*",
+    "@openreel/agent-bridge": "workspace:*",
     "@openreel/collab": "workspace:*",
     "@openreel/core": "workspace:*",
     "@openreel/i18n": "workspace:*",

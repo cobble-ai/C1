@@ -1,0 +1,709 @@
+import {
+  applyTimelineToolEdits,
+  buildTranscript,
+  cutDuration,
+  DEFAULT_GRAPHIC_TRANSFORM,
+  DEFAULT_SHAPE_STYLE,
+  DEFAULT_TEXT_STYLE,
+  DEFAULT_TEXT_TRANSFORM,
+  mergeTimeRanges,
+  planTranscriptCut,
+  SUBTITLE_STYLE_PRESETS,
+  wordRange,
+  type Action,
+  type Project,
+  type ShapeClip,
+  type ShapeType,
+  type Subtitle,
+  type TextClip,
+  type TimeRange,
+} from "@openreel/core";
+import {
+  checkEdit,
+  runAsOneUndoStep,
+  type EditorView,
+  type Expectation,
+} from "@openreel/agent-bridge";
+import { getPreviewCanvas } from "../components/editor/scopes/preview-canvas-registry";
+import { isVoiceOverMediaName, listVoiceOverTakes } from "../services/voiceover/voiceover-logic";
+import { useProjectStore } from "../stores/project-store";
+import { getSourceTranscriptStore } from "../stores/source-transcript-store";
+import { useTimelineStore } from "../stores/timeline-store";
+import { useUIStore } from "../stores/ui-store";
+
+export interface AgentResult {
+  text: string;
+  isError?: boolean;
+  images?: Array<{ mimeType: string; data: string }>;
+}
+
+const SHAPES = new Set(["rectangle", "circle", "ellipse", "triangle", "arrow", "line", "star"]);
+const TAKE_NAME = /^(Screen|Webcam)_\d{8}T\d{6}\.webm$/;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function num(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function str(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+function action(type: string, params: object): Action {
+  return { type, id: crypto.randomUUID(), timestamp: Date.now(), params: params as Action["params"] };
+}
+
+function secs(n: number): string {
+  return `${Math.round(n * 1000) / 1000}s`;
+}
+
+function wordCount(cue: Subtitle): number {
+  const timed = (cue.words ?? []).filter((word) => word.text.trim()).length;
+  if (timed) return timed;
+  const text = cue.text.trim();
+  return text ? text.split(/\s+/).length : 0;
+}
+
+function viewFrom(project: Project): EditorView {
+  const clips = project.timeline.tracks.flatMap((track) =>
+    track.clips.map((clip) => ({
+      id: clip.id,
+      trackId: track.id,
+      mediaId: clip.mediaId,
+      startTime: clip.startTime,
+      duration: clip.duration,
+      inPoint: clip.inPoint,
+      outPoint: clip.outPoint,
+      volume: clip.volume,
+      speed: clip.speed ?? 1,
+    })),
+  );
+  let duration = project.timeline.duration ?? 0;
+  for (const clip of clips) duration = Math.max(duration, clip.startTime + clip.duration);
+  for (const clip of project.textClips ?? []) duration = Math.max(duration, clip.startTime + clip.duration);
+  const playback = useTimelineStore.getState();
+  return {
+    duration,
+    clips,
+    textClips: (project.textClips ?? []).map((clip) => ({
+      id: clip.id,
+      trackId: clip.trackId,
+      text: clip.text,
+      startTime: clip.startTime,
+    })),
+    shapeClips: (project.shapeClips ?? []).map((clip) => ({
+      id: clip.id,
+      startTime: clip.startTime,
+      shapeType: clip.shapeType,
+    })),
+    subtitles: (project.timeline.subtitles ?? []).map((cue) => ({
+      id: cue.id,
+      text: cue.text,
+      startTime: cue.startTime,
+      endTime: cue.endTime,
+      wordCount: wordCount(cue),
+      style: cue.style
+        ? {
+            fontFamily: cue.style.fontFamily,
+            fontSize: cue.style.fontSize,
+            color: cue.style.color,
+            position: cue.style.position,
+          }
+        : undefined,
+      animationStyle: cue.animationStyle,
+    })),
+    playback: {
+      state: playback.playbackState,
+      playhead: playback.playheadPosition,
+      loopEnabled: playback.loopEnabled,
+      loopStart: playback.loopStart,
+      loopEnd: playback.loopEnd,
+      locked: playback.playbackLockedReason,
+    },
+    modal: useUIStore.getState().activeModal,
+  };
+}
+
+function projectNow(): Project {
+  const store = useProjectStore.getState();
+  const project = store.project;
+  const full = store.getFullProject();
+  return {
+    ...project,
+    textClips: project.textClips?.length ? project.textClips : full.textClips ?? [],
+    shapeClips: project.shapeClips?.length ? project.shapeClips : full.shapeClips ?? [],
+  };
+}
+
+function readView(): EditorView | null {
+  const store = useProjectStore.getState();
+  if (!store.hasOpenProject) return null;
+  return viewFrom(projectNow());
+}
+
+function fail(text: string): AgentResult {
+  return { text, isError: true };
+}
+
+function fromCheck(check: { status: string; summary: string }, note?: string): AgentResult {
+  const text = note && check.status !== "done" ? `${check.summary} ${note}` : check.summary;
+  return { text, isError: check.status !== "done" };
+}
+
+async function runGrouped(description: string, actions: Action[]): Promise<string | undefined> {
+  const store = useProjectStore.getState();
+  let error: string | undefined;
+  await runAsOneUndoStep(store, description, async () => {
+    for (const next of actions) {
+      const result = await useProjectStore.getState().executeAction(next);
+      if (!result.success) {
+        error = result.error?.message ?? `${next.type} was rejected.`;
+        break;
+      }
+    }
+  });
+  return error;
+}
+
+function rangesOf(args: Record<string, unknown>, project: Project): { ranges: TimeRange[] } | { error: string } {
+  const ranges: TimeRange[] = [];
+  const given = Array.isArray(args.ranges) ? args.ranges : [];
+  const words = Array.isArray(args.words) ? args.words : [];
+  for (const range of given) {
+    if (!isRecord(range)) return { error: "Not done. A range was not a start and end." };
+    const start = num(range.start);
+    const end = num(range.end);
+    if (start === undefined || end === undefined || end <= start) {
+      return { error: "Not done. Each range needs an end after its start, in seconds." };
+    }
+    ranges.push({ start, end });
+  }
+  for (const word of words) {
+    if (!isRecord(word)) return { error: "Not done. A word was missing its times." };
+    const start = num(word.start);
+    const end = num(word.end);
+    if (start === undefined || end === undefined || end <= start) {
+      return { error: "Not done. Each word needs an end after its start, in seconds." };
+    }
+    ranges.push({ start, end });
+  }
+  if (isRecord(args.wordIndex)) {
+    const first = num(args.wordIndex.first);
+    const last = num(args.wordIndex.last);
+    if (first === undefined || last === undefined) {
+      return { error: "Not done. wordIndex needs a first and last index from read_transcript." };
+    }
+    try {
+      ranges.push(wordRange(buildTranscript(project.timeline.subtitles ?? []), first, last));
+    } catch (error) {
+      return { error: `Not done. ${error instanceof Error ? error.message : "Those words are not in the transcript."}` };
+    }
+  }
+  if (!ranges.length) return { error: "Not done. Pass ranges, words, or a wordIndex from read_transcript." };
+  return { ranges: mergeTimeRanges(ranges) };
+}
+
+function contentEnd(project: Project): number {
+  let end = project.timeline.duration ?? 0;
+  for (const track of project.timeline.tracks) {
+    for (const clip of track.clips) end = Math.max(end, clip.startTime + clip.duration);
+  }
+  return end;
+}
+
+function outside(span: { start: number; end: number }, keep: TimeRange[]): TimeRange[] {
+  const merged = mergeTimeRanges(
+    keep
+      .filter((range) => range.end > span.start && range.start < span.end)
+      .map((range) => ({
+        start: Math.max(span.start, range.start),
+        end: Math.min(span.end, range.end),
+      })),
+  );
+  const cuts: TimeRange[] = [];
+  let cursor = span.start;
+  for (const range of merged) {
+    if (range.start > cursor + 0.001) cuts.push({ start: cursor, end: range.start });
+    cursor = Math.max(cursor, range.end);
+  }
+  if (span.end > cursor + 0.001) cuts.push({ start: cursor, end: span.end });
+  return cuts;
+}
+
+async function applyPlan(label: string, project: Project, ranges: TimeRange[]): Promise<AgentResult> {
+  let plan;
+  try {
+    plan = planTranscriptCut(project, ranges, crypto.randomUUID(), label);
+  } catch (error) {
+    return fail(`Not done. ${error instanceof Error ? error.message : "The edit was refused."}`);
+  }
+  if (!plan.edits.length) return fail("Not done. Nothing on the timeline overlaps those times.");
+  const expected = viewFrom(applyTimelineToolEdits(project, plan.edits));
+  const before = viewFrom(project);
+  const error = await runGrouped(label, [
+    action("timeline/toolEdit", { edits: plan.edits, label: plan.label }),
+  ]);
+  const after = readView();
+  return fromCheck(
+    checkEdit(
+      [{
+        kind: "timeline",
+        label,
+        clips: expected.clips,
+        subtitles: (expected.subtitles ?? []).map((cue) => ({
+          id: cue.id,
+          text: cue.text,
+          startTime: cue.startTime,
+          endTime: cue.endTime,
+          wordCount: cue.wordCount,
+        })),
+      }],
+      before,
+      after,
+    ),
+    error,
+  );
+}
+
+function mediaName(project: Project, mediaId: string): string {
+  return project.mediaLibrary.items.find((item) => item.id === mediaId)?.name ?? mediaId;
+}
+
+function readProject(project: Project): string {
+  const view = viewFrom(project);
+  return [
+    `Project “${project.name}”.`,
+    `Frame ${project.settings.width}×${project.settings.height} at ${project.settings.frameRate} fps.`,
+    `Timeline ${secs(view.duration)}.`,
+    `${project.timeline.tracks.length} tracks, ${view.clips.length} clips, ${(project.textClips ?? []).length} text overlays, ${(project.shapeClips ?? []).length} shapes, ${(project.timeline.subtitles ?? []).length} captions, ${project.mediaLibrary.items.length} media items.`,
+  ].join(" ");
+}
+
+function readTimeline(project: Project): string {
+  const lines: string[] = [`Timeline ${secs(viewFrom(project).duration)}.`];
+  for (const track of project.timeline.tracks) {
+    lines.push(`Track ${track.id} “${track.name}” (${track.type}${track.locked ? ", locked" : ""}).`);
+    for (const clip of track.clips) {
+      lines.push(
+        `  Clip ${clip.id} media ${clip.mediaId} “${mediaName(project, clip.mediaId)}” at ${secs(clip.startTime)} for ${secs(clip.duration)}, source ${secs(clip.inPoint)}–${secs(clip.outPoint)}, volume ${clip.volume}, speed ${clip.speed ?? 1}.`,
+      );
+    }
+  }
+  for (const clip of project.textClips ?? []) {
+    lines.push(`Text ${clip.id} on ${clip.trackId} at ${secs(clip.startTime)} for ${secs(clip.duration)}: “${clip.text}”.`);
+  }
+  for (const clip of project.shapeClips ?? []) {
+    lines.push(`Shape ${clip.id} (${clip.shapeType}) on ${clip.trackId} at ${secs(clip.startTime)} for ${secs(clip.duration)}.`);
+  }
+  for (const cue of project.timeline.subtitles ?? []) {
+    lines.push(`Caption ${cue.id} ${secs(cue.startTime)}–${secs(cue.endTime)}: “${cue.text}”.`);
+  }
+  for (const marker of project.timeline.markers ?? []) {
+    lines.push(`Marker ${marker.id} at ${secs(marker.time)}: ${marker.label}.`);
+  }
+  return lines.join("\n");
+}
+
+function readMedia(project: Project): string {
+  if (!project.mediaLibrary.items.length) return "The media library is empty. Import a file in the editor before adding a clip.";
+  return project.mediaLibrary.items
+    .map((item) => {
+      const size = item.type === "audio" ? "" : ` ${item.metadata.width}×${item.metadata.height}`;
+      return `${item.id} “${item.name}” ${item.type}${size} ${secs(item.metadata.duration)}`;
+    })
+    .join("\n");
+}
+
+function readTranscript(project: Project, mediaId?: string): string {
+  const lines: string[] = [];
+  const captions = buildTranscript(project.timeline.subtitles ?? []);
+  if (captions.words.length) {
+    lines.push("Timeline captions (seconds on the timeline):");
+    captions.words.forEach((word, index) => {
+      lines.push(`${index}. “${word.text}” ${secs(word.start)}–${secs(word.end)}`);
+    });
+  } else {
+    lines.push("There are no caption words on the timeline.");
+  }
+  const entries = getSourceTranscriptStore().getState().entries;
+  const items = project.mediaLibrary.items.filter((item) => !mediaId || item.id === mediaId);
+  for (const item of items) {
+    const entry = entries[item.id];
+    const words = entry?.transcript?.words ?? [];
+    if (!words.length) continue;
+    lines.push(`Source transcript for ${item.id} “${item.name}” (source seconds, and timeline seconds when a clip covers them):`);
+    for (const word of words) {
+      const placed = project.timeline.tracks.flatMap((track) => track.clips).find((clip) => {
+        if (clip.mediaId !== item.id) return false;
+        return word.start >= clip.inPoint - 0.01 && word.end <= clip.outPoint + 0.01;
+      });
+      const timeline = placed
+        ? ` timeline ${secs(placed.startTime + (word.start - placed.inPoint) / (placed.speed || 1))}–${secs(placed.startTime + (word.end - placed.inPoint) / (placed.speed || 1))}`
+        : "";
+      lines.push(`“${word.text}” source ${secs(word.start)}–${secs(word.end)}${timeline}`);
+    }
+  }
+  if (lines.length === 1 && !captions.words.length) {
+    lines.push("No source transcript is loaded either. Transcribe in the editor, then read again.");
+  }
+  return lines.join("\n");
+}
+
+function readTakes(project: Project): string {
+  const recorded = project.mediaLibrary.items.filter((item) => {
+    if (item.type === "audio") return item.metadata?.recordedTake === "voiceover" || isVoiceOverMediaName(item.name);
+    if (item.type !== "video") return false;
+    return Boolean(item.metadata?.recordedTake) || TAKE_NAME.test(item.name);
+  });
+  const names = new Map(project.mediaLibrary.items.map((item) => [item.id, item.name]));
+  const voice = listVoiceOverTakes(project.timeline.tracks, names);
+  if (!recorded.length && !voice.length) {
+    return "There are no takes. Screen, camera, and voice-over recordings show up here after they are recorded in the editor.";
+  }
+  const lines = recorded.map((item) => {
+    const kind = item.metadata?.recordedTake ?? (item.type === "audio" ? "voiceover" : "recording");
+    return `${item.id} “${item.name}” ${kind} ${secs(item.metadata.duration)} (in the library, not necessarily on the timeline).`;
+  });
+  for (const take of voice) {
+    lines.push(`Voice-over clip ${take.clipId} “${take.name}” on ${take.trackId} at ${secs(take.startTime)} for ${secs(take.duration)}.`);
+  }
+  return lines.join("\n");
+}
+
+async function readFrames(times: number[]): Promise<AgentResult> {
+  const canvas = getPreviewCanvas();
+  if (!canvas || canvas.width < 2 || canvas.height < 2) {
+    return fail("Can't tell what those frames show. The preview canvas is not on screen.");
+  }
+  const images: Array<{ mimeType: string; data: string }> = [];
+  const notes: string[] = [];
+  const timeline = useTimelineStore.getState();
+  timeline.pause();
+  for (const time of times) {
+    timeline.seekTo(Math.max(0, time));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    const scale = Math.min(1, 640 / canvas.width);
+    const frame = document.createElement("canvas");
+    frame.width = Math.max(1, Math.round(canvas.width * scale));
+    frame.height = Math.max(1, Math.round(canvas.height * scale));
+    const context = frame.getContext("2d");
+    if (!context) {
+      notes.push(`Can't tell about ${secs(time)}. The preview could not be copied.`);
+      continue;
+    }
+    context.drawImage(canvas, 0, 0, frame.width, frame.height);
+    const url = frame.toDataURL("image/jpeg", 0.72);
+    const data = url.split(",")[1] ?? "";
+    if (!data) {
+      notes.push(`Can't tell about ${secs(time)}. The preview was empty.`);
+      continue;
+    }
+    images.push({ mimeType: "image/jpeg", data });
+    notes.push(`Frame at ${secs(time)}.`);
+  }
+  return { text: notes.join(" "), images, isError: images.length === 0 };
+}
+
+function chunkCues(cues: readonly Subtitle[], maxWords: number): Subtitle[] {
+  const next: Subtitle[] = [];
+  for (const cue of cues) {
+    const words = cue.words?.filter((word) => word.text.trim()) ?? [];
+    const tokens = words.length
+      ? words.map((word) => ({ text: word.text.trim(), start: word.startTime, end: word.endTime }))
+      : cue.text.trim().split(/\s+/).filter(Boolean).map((text, index, all) => {
+          const span = (cue.endTime - cue.startTime) / all.length;
+          return { text, start: cue.startTime + index * span, end: cue.startTime + (index + 1) * span };
+        });
+    if (tokens.length <= maxWords) {
+      next.push(cue);
+      continue;
+    }
+    for (let index = 0; index < tokens.length; index += maxWords) {
+      const slice = tokens.slice(index, index + maxWords);
+      next.push({
+        ...cue,
+        id: index === 0 ? cue.id : crypto.randomUUID(),
+        text: slice.map((word) => word.text).join(" "),
+        startTime: slice[0].start,
+        endTime: slice[slice.length - 1].end,
+        words: slice.map((word) => ({ text: word.text, startTime: word.start, endTime: word.end })),
+      });
+    }
+  }
+  return next;
+}
+
+async function editChecked(
+  description: string,
+  actions: Action[],
+  expectations: Expectation[],
+  before: EditorView,
+): Promise<AgentResult> {
+  const error = await runGrouped(description, actions);
+  return fromCheck(checkEdit(expectations, before, readView()), error);
+}
+
+export async function handleTool(tool: string, args: unknown): Promise<AgentResult> {
+  const input = isRecord(args) ? args : {};
+  const store = useProjectStore.getState();
+  if (!store.hasOpenProject) return fail("Not done. Open a project in Cobble before using the bridge.");
+  const project = store.project;
+
+  if (tool === "read_project") return { text: readProject(projectNow()) };
+  if (tool === "read_timeline") return { text: readTimeline(projectNow()) };
+  if (tool === "read_media") return { text: readMedia(project) };
+  if (tool === "read_transcript") return { text: readTranscript(projectNow(), str(input.mediaId)) };
+  if (tool === "read_takes") return { text: readTakes(projectNow()) };
+  if (tool === "read_frames") {
+    const times = Array.isArray(input.times) ? input.times.filter((time): time is number => typeof time === "number") : [];
+    if (!times.length) return fail("Not done. Pass times, in seconds, for the frames to look at.");
+    return readFrames(times);
+  }
+
+  if (tool === "edit_keep" || tool === "edit_cut") {
+    const resolved = rangesOf(input, project);
+    if ("error" in resolved) return fail(resolved.error);
+    if (tool === "edit_cut") {
+      return applyPlan(`Cut ${secs(cutDuration(resolved.ranges))}.`, project, resolved.ranges);
+    }
+    const end = contentEnd(project);
+    if (end <= 0) return fail("Not done. The timeline is empty, so there is nothing to keep.");
+    const cuts = outside({ start: 0, end }, resolved.ranges);
+    if (!cuts.length) return { text: "Done. The timeline already contains only those parts." };
+    return applyPlan(`Kept the requested parts and removed ${secs(cutDuration(cuts))}.`, project, cuts);
+  }
+
+  if (tool === "edit_trim") {
+    const clipId = str(input.clipId);
+    const inPoint = num(input.inPoint);
+    const outPoint = num(input.outPoint);
+    if (!clipId || (inPoint === undefined && outPoint === undefined)) {
+      return fail("Not done. Pass a clipId and an inPoint, an outPoint, or both.");
+    }
+    const before = viewFrom(project);
+    return editChecked("Trim clip", [action("clip/trim", { clipId, ...(inPoint !== undefined ? { inPoint } : {}), ...(outPoint !== undefined ? { outPoint } : {}) })], [
+      { kind: "trim", clipId, inPoint, outPoint },
+    ], before);
+  }
+
+  if (tool === "edit_split") {
+    const clipId = str(input.clipId);
+    const time = num(input.time);
+    if (!clipId || time === undefined) return fail("Not done. Pass a clipId and a time in seconds.");
+    const before = viewFrom(project);
+    return editChecked("Split clip", [action("clip/split", { clipId, time })], [{ kind: "split", clipId, time }], before);
+  }
+
+  if (tool === "edit_reorder") {
+    const clipId = str(input.clipId);
+    const startTime = num(input.startTime);
+    const trackId = str(input.trackId);
+    if (!clipId || startTime === undefined) return fail("Not done. Pass a clipId and a startTime in seconds.");
+    const before = viewFrom(project);
+    return editChecked(
+      "Move clip",
+      [action("clip/move", { clipId, startTime, ...(trackId ? { trackId } : {}) })],
+      [{ kind: "moved", clipId, startTime, trackId }],
+      before,
+    );
+  }
+
+  if (tool === "edit_delete") {
+    const clipIds = Array.isArray(input.clipIds) ? input.clipIds.filter((id): id is string => typeof id === "string") : [];
+    if (!clipIds.length) return fail("Not done. Pass clipIds to delete.");
+    const ripple = input.ripple === true;
+    const before = viewFrom(project);
+    const actions: Action[] = [];
+    const media = clipIds.filter((id) => project.timeline.tracks.some((track) => track.clips.some((clip) => clip.id === id)));
+    const texts = clipIds.filter((id) => (project.textClips ?? []).some((clip) => clip.id === id));
+    const shapes = clipIds.filter((id) => (project.shapeClips ?? []).some((clip) => clip.id === id));
+    const known = new Set([...media, ...texts, ...shapes]);
+    const missing = clipIds.filter((id) => !known.has(id));
+    if (missing.length) return fail(`Not done. These ids are not clips on the timeline: ${missing.join(", ")}.`);
+    if (ripple) {
+      const ordered = [...media].sort((a, b) => {
+        const start = (id: string) => project.timeline.tracks.flatMap((track) => track.clips).find((clip) => clip.id === id)?.startTime ?? 0;
+        return start(b) - start(a);
+      });
+      for (const clipId of ordered) actions.push(action("clip/rippleDelete", { clipId }));
+    } else if (media.length) {
+      actions.push(action("clip/removeBatch", { clipIds: media }));
+    }
+    for (const clipId of texts) actions.push(action("text/remove", { clipId }));
+    for (const clipId of shapes) actions.push(action("shape/remove", { clipId }));
+    if (!actions.length) return fail(`Not done. None of those ids are clips on the timeline: ${clipIds.join(", ")}.`);
+    return editChecked("Delete clips", actions, [{ kind: "deleted", clipIds }], before);
+  }
+
+  if (tool === "edit_add_clip") {
+    const mediaId = str(input.mediaId);
+    const trackId = str(input.trackId);
+    const startTime = num(input.startTime);
+    const duration = num(input.duration);
+    if (!mediaId || !trackId || startTime === undefined) {
+      return fail("Not done. Pass mediaId, trackId, and startTime. The media must already be in the library.");
+    }
+    const before = viewFrom(project);
+    return editChecked(
+      "Add clip",
+      [action("clip/add", { trackId, mediaId, startTime, ...(duration !== undefined ? { duration } : {}) })],
+      [{ kind: "added-clip", mediaId, trackId, startTime }],
+      before,
+    );
+  }
+
+  if (tool === "edit_add_overlay") {
+    const kind = input.kind === "shape" ? "shape" : input.kind === "text" ? "text" : undefined;
+    const trackId = str(input.trackId);
+    const startTime = num(input.startTime);
+    const duration = num(input.duration) ?? 5;
+    const text = typeof input.text === "string" ? input.text : "";
+    if (!kind || !trackId || startTime === undefined) return fail("Not done. Pass kind (text or shape), trackId, and startTime.");
+    if (kind === "text" && !text.trim()) return fail("Not done. Pass the words to put on screen.");
+    const shapeType = str(input.shapeType) ?? "rectangle";
+    if (kind === "shape" && !SHAPES.has(shapeType)) return fail(`Not done. shapeType must be one of ${[...SHAPES].join(", ")}.`);
+    const before = viewFrom(project);
+    const actions: Action[] = [];
+    if (!project.timeline.tracks.some((track) => track.id === trackId)) {
+      actions.push(action("track/add", { trackId, trackType: kind === "text" ? "text" : "graphics", name: kind === "text" ? "Text" : "Graphics" }));
+    }
+    if (kind === "text") {
+      const clip: TextClip = {
+        id: crypto.randomUUID(),
+        trackId,
+        startTime,
+        duration,
+        text,
+        style: DEFAULT_TEXT_STYLE,
+        transform: DEFAULT_TEXT_TRANSFORM,
+        keyframes: [],
+      };
+      actions.push(action("text/create", { clip }));
+      return editChecked("Add text", actions, [{ kind: "added-text", text, startTime }], before);
+    }
+    const clip: ShapeClip = {
+      id: crypto.randomUUID(),
+      type: "shape",
+      shapeType: shapeType as ShapeType,
+      trackId,
+      startTime,
+      duration,
+      style: DEFAULT_SHAPE_STYLE,
+      transform: DEFAULT_GRAPHIC_TRANSFORM,
+      keyframes: [],
+    };
+    actions.push(action("shape/create", { clip }));
+    return editChecked("Add shape", actions, [{ kind: "added-shape", startTime, shapeType }], before);
+  }
+
+  if (tool === "edit_captions") {
+    const styleName = str(input.style);
+    const wordsPerCaption = num(input.wordsPerCaption);
+    if (!styleName && wordsPerCaption === undefined) {
+      return fail("Not done. Pass a style, a wordsPerCaption, or both.");
+    }
+    const before = viewFrom(project);
+    const expectations: Expectation[] = [];
+    const actions: Action[] = [];
+    let cues = project.timeline.subtitles ?? [];
+    if (wordsPerCaption !== undefined) {
+      if (!Number.isInteger(wordsPerCaption) || wordsPerCaption < 1) {
+        return fail("Not done. wordsPerCaption must be a whole number of at least 1.");
+      }
+      cues = chunkCues(cues, wordsPerCaption);
+      expectations.push({ kind: "words-per-caption", maxWords: wordsPerCaption });
+    }
+    if (styleName) {
+      const preset = styleName === "pop-words" ? SUBTITLE_STYLE_PRESETS.modern : SUBTITLE_STYLE_PRESETS[styleName];
+      if (!preset) return fail(`Not done. Unknown caption style “${styleName}”.`);
+      if (wordsPerCaption !== undefined) {
+        cues = cues.map((cue) => ({
+          ...cue,
+          style: preset,
+          ...(styleName === "pop-words" ? { animationStyle: "word-highlight" as const } : {}),
+        }));
+      } else {
+        actions.push(action("subtitle/setStyle", { style: preset }));
+        if (styleName === "pop-words") {
+          cues = cues.map((cue) => ({ ...cue, animationStyle: "word-highlight" as const }));
+        }
+      }
+      expectations.push({
+        kind: "caption-style",
+        fontFamily: preset.fontFamily,
+        fontSize: preset.fontSize,
+        color: preset.color,
+        position: preset.position,
+        ...(styleName === "pop-words" ? { animationStyle: "word-highlight" } : {}),
+      });
+    }
+    if (wordsPerCaption !== undefined || styleName === "pop-words") {
+      actions.unshift(action("subtitle/setAll", { subtitles: cues }));
+    }
+    return editChecked("Edit captions", actions, expectations, before);
+  }
+
+  if (tool === "edit_text") {
+    const clipId = str(input.clipId);
+    const text = typeof input.text === "string" ? input.text : undefined;
+    if (!clipId || text === undefined) return fail("Not done. Pass a clipId and the new text.");
+    const before = viewFrom(project);
+    return editChecked("Edit text", [action("text/update", { clipId, updates: { text } })], [{ kind: "text", clipId, text }], before);
+  }
+
+  if (tool === "edit_volume") {
+    const clipId = str(input.clipId);
+    const volume = num(input.volume);
+    if (!clipId || volume === undefined) return fail("Not done. Pass a clipId and a volume from 0 (silent) to 1 (full).");
+    const before = viewFrom(project);
+    return editChecked("Set volume", [action("audio/setVolume", { clipId, volume })], [{ kind: "volume", clipId, volume }], before);
+  }
+
+  if (tool === "edit_speed") {
+    const clipId = str(input.clipId);
+    const speed = num(input.speed);
+    if (!clipId || speed === undefined) return fail("Not done. Pass a clipId and a speed from 0.1 to 16.");
+    const before = viewFrom(project);
+    return editChecked("Set speed", [action("clip/setSpeed", { clipId, speed })], [{ kind: "speed", clipId, speed }], before);
+  }
+
+  if (tool === "undo" || tool === "redo") {
+    const before = viewFrom(projectNow());
+    const result = tool === "undo" ? await store.undo() : await store.redo();
+    if (!result.success) return fail(`Not done. ${result.error?.message ?? (tool === "undo" ? "Nothing to undo." : "Nothing to redo.")}`);
+    return fromCheck(checkEdit([{ kind: "state-changed", label: tool === "undo" ? "Undid the last step." : "Redid the last step." }], before, readView()));
+  }
+
+  if (tool === "play_range") {
+    const start = num(input.start);
+    const end = num(input.end);
+    if (start === undefined || end === undefined || end <= start) {
+      return fail("Not done. Pass a start and a later end, in seconds.");
+    }
+    const timeline = useTimelineStore.getState();
+    if (timeline.playbackLockedReason) return fail(`Not done. Playback is locked (${timeline.playbackLockedReason}).`);
+    timeline.pause();
+    timeline.setLoopRange(start, end);
+    timeline.setLoopEnabled(true);
+    timeline.seekTo(start);
+    timeline.play();
+    return fromCheck(checkEdit([{ kind: "playing", start, end }], viewFrom(project), readView()));
+  }
+
+  if (tool === "export_project") {
+    useUIStore.getState().openModal("export");
+    return fromCheck(
+      checkEdit(
+        [{ kind: "modal", id: "export", label: "The export dialog is open. Nothing has been saved yet. Choose the format there and save." }],
+        viewFrom(project),
+        readView(),
+      ),
+    );
+  }
+
+  return fail(`Not done. There is no tool named ${tool}. Call what_can_you_do.`);
+}

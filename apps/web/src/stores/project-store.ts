@@ -759,7 +759,12 @@ let autoSaveNotificationsInitialized = false;
  * Create the project store
  */
 const TITLE_ENGINE_SYNC_ACTIONS = new Set<string>([
+  "text/create",
   "text/update",
+  "text/remove",
+  "shape/create",
+  "shape/update",
+  "shape/remove",
   "style/applyText",
   "style/restoreText",
   "style/applyCaption",
