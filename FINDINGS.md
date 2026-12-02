@@ -14,6 +14,30 @@ Tests, this machine, this run: `pnpm test` passed in every package except web. W
 
 One first cut of the retakes shoot was run through the bridge with Claude Code headless (`claude -p`, this machine's signed-in plan, only the Cobble tools plus the playbook). The editor transcribed the 38-second clip in 239.5s (the speech model was not already in that browser profile), paired, and Claude exited 0 after 20 tool calls and about 30s of model time. `edit_keep` was **Done**: the three full attempts stayed and 28.2s was removed, leaving 9.38s. `edit_captions` was **Not done**: there were no caption words to style. B-roll was added and then undone. This run is not a scored round. The log is in `eval/runs/arrival/` and is not committed.
 
+## Closed-loop runs
+
+Round 1 ran one tuning shoot, `retakes`, through Claude Code headless. The other two tuning shoots and the holdout were not run: they have answer keys, and the holdout media script exists, but only the retakes clip was on the timeline. One agent run, about 4.6 minutes of wall time after the speech model was cached (transcription 20.5s, then seven prompts). Logs are in `eval/runs/1/retakes/` and are not committed.
+
+| Part | Score | What happened |
+| --- | --- | --- |
+| Takes | 1 | The three kept ranges are the last full attempt of each line. |
+| Order | 1 | Screen, then battery, then mic. |
+| Pauses | 1 | 37s of raw audio became 9.23s. The false starts are gone. |
+| Captions | 0 | `edit_captions` had nothing to style. |
+| Three hooks | fail | Four versions got different opening labels. Switching version did not change the timeline, and later edits reordered the one shared cut. |
+| Counting number | fail | The overlay tool answered `Unexpected token 'const'` in the browser. The agent then used Bash, Read, and Edit. |
+| Tighter pauses | fail | The timeline got 0.45s shorter and the line order changed. |
+| Undo | fail | One undo was not the whole reply. The agent kept editing. |
+| Export | pass | Four named files, v1 through v4, plus the text diff. Nothing was posted. |
+
+Cause class for this round: **tool**. Two tools reported success or a syntax error for work the page did not do. `edit_captions` could not create captions from words already inside the clips. The overlay renderer used `return (const …)` in the browser, which is a syntax error; the Node tests never took that path. Both are fixed, and the follow-up checks were not changed. Versions still share one timeline. That is the next tool failure, not fixed in this round.
+
+Wanted tools, from the log: a caption tool that places words (the agent asked, and the tool refused), an overlay that renders in the page (it tried, then opened the repo with Bash), and a version switch that actually changes the picture.
+
+Holdout against tuning: not comparable yet. The holdout was written before this round and was not scored. No claim about overfitting.
+
+The ceiling after this one shoot is the tools. The model kept the right takes when the tool could express that. It could not finish captions, a number on screen, or a real second version.
+
 ## State on arrival
 
 Prompt 1 and prompt 2 are on main. The agent bridge unit tests passed again (20). The editor builds. A model-made first cut is still **NOT TESTED**: it needs the editor open, the speech model, and a signed-in agent. `scripts/first-cut.mjs` is the command. The agent still cannot start transcription or choose a take; those stay the person's job in the Takes panel.

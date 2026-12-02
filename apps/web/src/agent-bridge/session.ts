@@ -37,6 +37,7 @@ import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 import { getTakesStore } from "../stores/takes-store";
 import { useTimelineStore } from "../stores/timeline-store";
 import { useUIStore } from "../stores/ui-store";
+import { cuesFromPlacedWords } from "./caption-cues";
 import { overlayFromExample, useOverlays } from "../stores/overlay-store";
 import { useVersions, versionGuard } from "../stores/versions-store";
 
@@ -447,6 +448,27 @@ async function readFrames(times: number[]): Promise<AgentResult> {
   return { text: notes.join(" "), images, isError: images.length === 0 };
 }
 
+function placedTranscriptWords(project: Project): Array<{ text: string; start: number; end: number }> {
+  const entries = getSourceTranscriptStore().getState().entries;
+  const placed: Array<{ text: string; start: number; end: number }> = [];
+  for (const item of project.mediaLibrary.items) {
+    for (const word of entries[item.id]?.transcript?.words ?? []) {
+      const clip = project.timeline.tracks.flatMap((track) => track.clips).find((candidate) => {
+        if (candidate.mediaId !== item.id) return false;
+        return word.start >= candidate.inPoint - 0.01 && word.end <= candidate.outPoint + 0.01;
+      });
+      if (!clip || !word.text.trim()) continue;
+      const speed = clip.speed || 1;
+      placed.push({
+        text: word.text,
+        start: clip.startTime + (word.start - clip.inPoint) / speed,
+        end: clip.startTime + (word.end - clip.inPoint) / speed,
+      });
+    }
+  }
+  return placed;
+}
+
 function chunkCues(cues: readonly Subtitle[], maxWords: number): Subtitle[] {
   const next: Subtitle[] = [];
   for (const cue of cues) {
@@ -715,7 +737,14 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     const expectations: Expectation[] = [];
     const actions: Action[] = [];
     let cues = project.timeline.subtitles ?? [];
-    if (wordsPerCaption !== undefined) {
+    const created = cues.length === 0;
+    if (created) {
+      const placed = placedTranscriptWords(project);
+      if (!placed.length) return fail("Not done. There are no caption words on the timeline and no transcript words inside the clips.");
+      const perCaption = wordsPerCaption ?? 3;
+      cues = cuesFromPlacedWords(placed, perCaption).map((cue) => ({ id: crypto.randomUUID(), ...cue }));
+      expectations.push({ kind: "words-per-caption", maxWords: perCaption });
+    } else if (wordsPerCaption !== undefined) {
       if (!Number.isInteger(wordsPerCaption) || wordsPerCaption < 1) {
         return fail("Not done. wordsPerCaption must be a whole number of at least 1.");
       }
@@ -725,7 +754,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     if (styleName) {
       const preset = styleName === "pop-words" ? SUBTITLE_STYLE_PRESETS.modern : SUBTITLE_STYLE_PRESETS[styleName];
       if (!preset) return fail(`Not done. Unknown caption style “${styleName}”.`);
-      if (wordsPerCaption !== undefined) {
+      if (created || wordsPerCaption !== undefined) {
         cues = cues.map((cue) => ({
           ...cue,
           style: preset,
@@ -746,7 +775,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
         ...(styleName === "pop-words" ? { animationStyle: "word-highlight" } : {}),
       });
     }
-    if (wordsPerCaption !== undefined || styleName === "pop-words") {
+    if (created || wordsPerCaption !== undefined || styleName === "pop-words") {
       actions.unshift(action("subtitle/setAll", { subtitles: cues }));
     }
     return editChecked("Edit captions", actions, expectations, before);

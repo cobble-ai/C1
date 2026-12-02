@@ -10,7 +10,7 @@
  */
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
-import { mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
@@ -20,7 +20,11 @@ const { chromium } = require("@playwright/test");
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
 const web = fileURLToPath(new URL("../apps/web", import.meta.url));
-const out = fileURLToPath(new URL("./runs/arrival/", import.meta.url));
+const round = process.env.COBBLE_ROUND ?? "arrival";
+const shootId = process.env.COBBLE_SHOOT ?? "retakes";
+const spokenNumber = process.env.COBBLE_NUMBER ?? "9";
+const out = fileURLToPath(new URL(`./runs/${round}/${shootId}/`, import.meta.url));
+const profile = fileURLToPath(new URL("./runs/arrival/chrome/", import.meta.url));
 const shoot = "/tmp/cobble-test-shoot";
 const editorPort = 5392;
 const tools = [
@@ -33,7 +37,7 @@ const tools = [
 ].map((name) => `mcp__cobble__${name}`).join(",");
 
 mkdirSync(out, { recursive: true });
-rmSync(`${out}/chrome`, { recursive: true, force: true });
+mkdirSync(profile, { recursive: true });
 
 function log(line) {
   console.log(`[drive] ${line}`);
@@ -64,7 +68,7 @@ let companion;
 try {
   await waitForEditor();
   log("editor up");
-  browser = await chromium.launchPersistentContext(`${out}/chrome`, {
+  browser = await chromium.launchPersistentContext(profile, {
     channel: "chrome",
     headless: true,
     args: ["--enable-gpu", "--use-angle=metal", "--enable-unsafe-webgpu"],
@@ -77,6 +81,9 @@ try {
     localStorage.setItem("openreel-onboarding-complete", "true");
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
+  await page.goto(`http://127.0.0.1:${editorPort}/`);
+  const cdp = await browser.newCDPSession(page);
+  await cdp.send("Storage.clearDataForOrigin", { origin: `http://127.0.0.1:${editorPort}`, storageTypes: "indexeddb,local_storage" });
   await page.goto(`http://127.0.0.1:${editorPort}/`);
   await page.getByRole("button", { name: /Horizontal/ }).click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 120_000 });
@@ -138,52 +145,77 @@ try {
     },
   }));
   const skill = readFileSync(`${repo}/skill/SKILL.md`, "utf8");
-  const claude = spawn("claude", [
-    "-p", "Make the first cut. The shoot is the clip on the timeline. B-roll is already imported. Report in one line.",
-    "--output-format", "stream-json",
-    "--verbose",
-    "--mcp-config", mcpPath,
-    "--strict-mcp-config",
-    "--append-system-prompt", skill,
-    "--allowedTools", tools,
-    "--permission-mode", "dontAsk",
-    "--permission-prompts", "none",
-  ], { cwd: repo, stdio: ["ignore", "pipe", "pipe"] });
-  let raw = "";
-  claude.stdout.on("data", (chunk) => { raw += chunk; });
-  let err = "";
-  claude.stderr.on("data", (chunk) => { err += chunk; });
-  const timer = setTimeout(() => claude.kill("SIGTERM"), 12 * 60_000);
-  const [code] = await once(claude, "exit");
-  clearTimeout(timer);
-  const redacted = raw.replaceAll(token, "[token]");
-  writeFileSync(`${out}/claude.stream.jsonl`, redacted);
-  writeFileSync(`${out}/claude.stderr.txt`, err.replaceAll(token, "[token]"));
-  const calls = [];
-  for (const line of redacted.split("\n")) {
-    if (!line.trim()) continue;
-    let event;
-    try { event = JSON.parse(line); } catch { continue; }
-    const content = event.message?.content ?? event.content;
-    if (!Array.isArray(content)) continue;
-    for (const block of content) {
-      if (block.type === "tool_use") calls.push({ name: block.name, input: block.input });
-      if (block.type === "tool_result") calls.push({ result: typeof block.content === "string" ? block.content.slice(0, 500) : block.content });
+  const prompts = [
+    ["first-cut", "Make the first cut. The shoot is the clip on the timeline. B-roll is already imported. Report in one line."],
+    ["three-hooks", "Make three versions with different hooks."],
+    ["counting-number", `Add a counting number where I say ${spokenNumber}.`],
+    ["tighter-pauses", "Tighten the pauses a bit more."],
+    ["captions", "Captions three words max."],
+    ["undo", "Undo that last change."],
+    ["export", "Export all versions."],
+  ];
+  let sessionId = "";
+  const summary = { prompts: [], pageErrors: pageErrors.slice(0, 5) };
+  for (const [name, prompt] of prompts) {
+    const args = [
+      "-p", prompt,
+      "--output-format", "stream-json",
+      "--verbose",
+      "--mcp-config", mcpPath,
+      "--strict-mcp-config",
+      "--append-system-prompt", skill,
+      "--allowedTools", tools,
+      "--permission-mode", "dontAsk",
+      "--permission-prompts", "none",
+    ];
+    if (sessionId) args.push("--resume", sessionId);
+    const startedAt = Date.now();
+    const claude = spawn("claude", args, { cwd: repo, stdio: ["ignore", "pipe", "pipe"] });
+    let raw = "";
+    claude.stdout.on("data", (chunk) => { raw += chunk; });
+    let err = "";
+    claude.stderr.on("data", (chunk) => { err += chunk; });
+    const timer = setTimeout(() => claude.kill("SIGTERM"), 8 * 60_000);
+    const [code] = await once(claude, "exit");
+    clearTimeout(timer);
+    const redacted = raw.replaceAll(token, "[token]");
+    writeFileSync(`${out}/${name}.jsonl`, redacted);
+    writeFileSync(`${out}/${name}.stderr.txt`, err.replaceAll(token, "[token]"));
+    const calls = [];
+    for (const line of redacted.split("\n")) {
+      if (!line.trim()) continue;
+      let event;
+      try { event = JSON.parse(line); } catch { continue; }
+      if (typeof event.session_id === "string") sessionId = event.session_id;
+      const content = event.message?.content ?? event.content;
+      if (!Array.isArray(content)) continue;
+      for (const block of content) {
+        if (block.type === "tool_use") calls.push({ name: block.name, input: block.input });
+        if (block.type === "tool_result") calls.push({ result: typeof block.content === "string" ? block.content.slice(0, 400) : block.content });
+      }
     }
+    writeFileSync(`${out}/${name}.calls.json`, JSON.stringify(calls, null, 2));
+    const state = await page.evaluate(() => {
+      const hook = window.__openreelE2E;
+      const project = hook?.project?.getState?.().project;
+      if (!project) return null;
+      const clips = project.timeline.tracks.flatMap((track) => track.clips.map((clip) => ({
+        start: clip.startTime, duration: clip.duration, name: clip.mediaId,
+      })));
+      const captions = (project.timeline.subtitles ?? []).map((cue) => (cue.text ?? "").trim().split(/\s+/).filter(Boolean).length);
+      return { duration: project.timeline.duration, clips, captions };
+    });
+    summary.prompts.push({
+      name,
+      exit: code,
+      ms: Date.now() - startedAt,
+      toolCalls: calls.filter((call) => call.name).length,
+      state,
+    });
+    log(`${name} exit ${code} tools ${summary.prompts.at(-1).toolCalls} in ${((Date.now() - startedAt) / 1000).toFixed(0)}s`);
   }
-  writeFileSync(`${out}/calls.json`, JSON.stringify(calls, null, 2));
-  const takesText = await panel.innerText();
-  writeFileSync(`${out}/takes.txt`, takesText);
-  const summary = {
-    claudeExit: code,
-    toolCalls: calls.filter((call) => call.name).length,
-    paired: true,
-    lines: await lines.count(),
-    pageErrors: pageErrors.slice(0, 5),
-    result: redacted.split("\n").filter((line) => line.includes('"type":"result"')).slice(-1)[0]?.slice(0, 800) ?? "",
-  };
   writeFileSync(`${out}/summary.json`, JSON.stringify(summary, null, 2));
-  log(JSON.stringify(summary));
+  log(JSON.stringify(summary.prompts.map((item) => ({ name: item.name, exit: item.exit, toolCalls: item.toolCalls, ms: item.ms }))));
 } finally {
   await browser?.close().catch(() => undefined);
   companion?.kill("SIGTERM");

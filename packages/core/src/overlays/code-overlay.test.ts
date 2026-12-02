@@ -18,6 +18,7 @@ describe("code overlays", () => {
     expect(renderOverlay(overlayExamples["counting-number"], 1.5)).toMatchObject({ svg: expect.stringContaining(">23<") });
     expect(renderOverlay(overlayExamples["title-card"], 0)).toMatchObject({ svg: expect.not.stringContaining("The bright screen") });
     expect(renderOverlay(overlayExamples["title-card"], 0.4)).toMatchObject({ svg: expect.stringContaining("The bright screen") });
+    expect(renderOverlay(overlayExamples["counting-number"], 1.5, "function")).toMatchObject({ svg: expect.stringContaining(">23<") });
   });
 
   it("matches preview and export because both use the timeline clock", () => {

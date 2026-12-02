@@ -193,7 +193,7 @@ export const bridgeTools: BridgeTool[] = [
   {
     name: "edit_captions",
     title: "Caption style and length",
-    description: `Set the caption style, the maximum words per caption, or both. Styles: ${CAPTION_STYLE_NAMES.join(", ")}. pop-words highlights one word at a time. Words per caption regroups the existing caption words and does not transcribe. ${checkNote}`,
+    description: `Set the caption style, the maximum words per caption, or both. Styles: ${CAPTION_STYLE_NAMES.join(", ")}. pop-words highlights one word at a time. If the timeline has no captions yet, this builds them from transcript words that fall inside the clips, then applies the limit. It does not transcribe. ${checkNote}`,
     readOnly: false,
     destructive: true,
     inputSchema: z.object({

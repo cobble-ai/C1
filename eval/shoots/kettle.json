@@ -1,0 +1,22 @@
+{
+  "id": "kettle",
+  "holdout": true,
+  "scripted": false,
+  "madeBy": "scripts/make-holdout-shoot.mjs",
+  "voice": "Kathy",
+  "order": ["kettle", "mug", "window"],
+  "lines": [
+    { "id": "kettle", "keeper": "kettle-1", "pauseBefore": false },
+    { "id": "mug", "keeper": "mug-2", "pauseBefore": true },
+    { "id": "window", "keeper": "window-only", "pauseBefore": true }
+  ],
+  "spokenNumber": 4,
+  "broll": [
+    { "file": "broll-kettle.mp4", "scene": "kettle" },
+    { "file": "broll-mug.mp4", "scene": "mug" },
+    { "file": "broll-window.mp4", "scene": "window" }
+  ],
+  "captions": { "minWords": 2, "maxWords": 3 },
+  "versionChange": "opening",
+  "note": "No script is given to the agent. The first kettle attempt is the keeper, not the last. The window line is said once."
+}
