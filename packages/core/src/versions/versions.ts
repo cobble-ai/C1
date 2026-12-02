@@ -95,6 +95,15 @@ export function makeMain(set: VersionSet, id: string): VersionSet {
   return { ...set, mainId: id, currentId: id };
 }
 
+/** Write a version's saved cut without adding an undo step. Used when the live timeline is stored. */
+export function replaceEdits(set: VersionSet, versionId: string, edits: VersionEdits): VersionSet {
+  if (!set.versions.some((version) => version.id === versionId)) throw new Error(`No version ${versionId}.`);
+  return {
+    ...set,
+    versions: set.versions.map((version) => version.id === versionId ? { ...version, edits: clone(edits) } : version),
+  };
+}
+
 /** Change one version. Any other id is refused, and that version is not read or written. */
 export function editVersion(set: VersionSet, versionId: string, change: (edits: VersionEdits) => VersionEdits): VersionSet {
   if (versionId !== set.currentId) {

@@ -499,6 +499,16 @@ export class ActionHistory {
     return [...this.redoStack];
   }
 
+  /** Swap the stacks when the editor changes version. The other version keeps its own. */
+  replaceStacks(undo: readonly HistoryEntry[], redo: readonly HistoryEntry[]): void {
+    this.undoStack = undo.map((entry) => ({ ...entry }));
+    this.redoStack = redo.map((entry) => ({ ...entry }));
+    this.currentGroupId = null;
+    this.groupDepth = 0;
+    this.burstKey = null;
+    this.notify();
+  }
+
   clear(): void {
     this.undoStack = [];
     this.redoStack = [];

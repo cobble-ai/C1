@@ -22,6 +22,9 @@ const base = (): VersionEdits => ({
 
 const bytes = (version: { id: string; edits: VersionEdits }) => new TextEncoder().encode(JSON.stringify(version.edits));
 
+// These tests check the stored cut only. They passed while switching version
+// left the on-screen timeline unchanged. The browser test
+// e2e/agent-bridge-tools.spec.ts reads the timeline after a switch.
 describe("versions", () => {
   it("keeps an edit inside the version it was aimed at", () => {
     let set = createVersionSet(base());

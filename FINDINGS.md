@@ -1,5 +1,19 @@
 # Findings
 
+## Prompt 4b
+
+The tool bugs were reproduced in a browser through the bridge, on a port the test chose. `e2e/agent-bridge-tools.spec.ts` failed first: after a trim, switching back to v1 left the clip at 3 seconds, and one undo left one of the two edits in place. After the fix, that file passed (8.8s and 7.4s). The full web suite then passed: 573 files, 3,626 tests, 7 skipped. The original MCP end-to-end test passed on its own free port (14.7s).
+
+| Bug | Cause | Result |
+| --- | --- | --- |
+| Switching version did not change the timeline | `switchVersion` only changed which id was current. The project timeline was a different object, and prompt 3's tests asserted the stored cut, never the timeline or the export. | PASS. A switch now puts that version's clips back on the timeline and swaps in that version's own undo stack. The browser test reads the timeline after the switch. |
+| Overlay `const` error, and the code could see the page | The browser path compiled the overlay with `return (const …)`, which is a syntax error. Node tests never took that path. The path that did run was `new Function` on the page, so the code could see `document` and `fetch`. | PASS. The browser test places a function that uses `const` and reads `typeof document` and `typeof fetch`. The frame is `undefined:undefined`. The code now runs in a worker. Those names are local undefined bindings, and the project is not sent in. |
+| A non-reorder edit could change line order | Nothing checked the order after an edit. "Tighten the pauses" was free to move clips, and the reply still said Done. | PASS in the unit test for the check. Every edit except an explicit reorder now compares clip ids and rolls the edit back if the order changed. A browser run of that rollback was not added. |
+| One request took more than one undo | Each tool opened and closed its own history group. Two tools in one turn were two undo steps. | PASS. Tools that arrive within the same turn share one group. The browser test changes volume and speed, waits, undoes once, and the speed is back to 1. |
+| Captions | The builder can now place words that sit inside clips, and it stops at a sentence end instead of borrowing the next sentence. | PASS in the unit test. Not run again through the bridge on a real transcript in this prompt. |
+
+The scored loop was not started again. Round 1 of prompt 4b would be all three tuning shoots plus the holdout, and that round was not opened, so it is not half-finished.
+
 ## State on arrival (prompt 4)
 
 The editor did not build, and a blank page plus a companion that dropped its port were already in the working tree. Those are fixed and committed as `8d3c0e69`. After that, the production build succeeds (Vite, 17s) and the headless MCP test passes (10.3s, one scripted client, every tool).

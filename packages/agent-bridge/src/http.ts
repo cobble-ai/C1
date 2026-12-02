@@ -87,9 +87,10 @@ export function startBridgeHttp(options: {
         port,
         address,
         close: () =>
-          new Promise<void>((done, fail) => {
+          new Promise<void>((done) => {
             sockets.close();
-            server.close((error) => (error ? fail(error) : done()));
+            server.closeAllConnections();
+            server.close(() => done());
           }),
       });
     });

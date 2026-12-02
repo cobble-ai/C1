@@ -98,7 +98,7 @@ export const shape = (clips: ClipState[]) =>
  */
 export const importInput = (page: Page): Locator => page.locator('[data-tour="assets"] input[type="file"]');
 
-export async function openEditor(page: Page, fixturePath = FIXTURE_PATH): Promise<void> {
+export async function openEditor(page: Page, fixturePath = FIXTURE_PATH, entry = "/"): Promise<void> {
   await page.addInitScript(() => {
     try {
       localStorage.setItem("openreel-onboarding-complete", "true");
@@ -118,7 +118,7 @@ export async function openEditor(page: Page, fixturePath = FIXTURE_PATH): Promis
     };
     page.on("load", onLoad);
     try {
-      await page.goto("/");
+      await page.goto(entry);
       await page.getByRole("button", { name: /Horizontal/ }).click();
       entered = true;
       await openEditorBody(page, fixturePath);

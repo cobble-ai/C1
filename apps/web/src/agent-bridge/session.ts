@@ -10,7 +10,6 @@ import {
   mergeTimeRanges,
   planTranscriptCut,
   overlayExampleNames,
-  renderOverlay,
   resolveTakeBoard,
   SUBTITLE_STYLE_PRESETS,
   wordRange,
@@ -38,6 +37,9 @@ import { getTakesStore } from "../stores/takes-store";
 import { useTimelineStore } from "../stores/timeline-store";
 import { useUIStore } from "../stores/ui-store";
 import { cuesFromPlacedWords } from "./caption-cues";
+import { clipIdsInOrder, orderKept } from "./line-order";
+import { renderOverlayIsolated } from "./overlay-sandbox";
+import { forkOntoNewVersion, rememberVersion, switchToVersion } from "./version-timeline";
 import { overlayFromExample, useOverlays } from "../stores/overlay-store";
 import { useVersions, versionGuard } from "../stores/versions-store";
 
@@ -253,9 +255,15 @@ async function applyPlan(label: string, project: Project, ranges: TimeRange[]): 
   if (!plan.edits.length) return fail("Not done. Nothing on the timeline overlaps those times.");
   const expected = viewFrom(applyTimelineToolEdits(project, plan.edits));
   const before = viewFrom(project);
+  const order = idsNow();
   const error = await runGrouped(label, [
     action("timeline/toolEdit", { edits: plan.edits, label: plan.label }),
   ]);
+  if (!orderKept(order, idsNow())) {
+    await useProjectStore.getState().undo();
+    return fail(`Not done. That edit changed the line order (${order.join(", ")} became ${idsNow().join(", ")}). It was rolled back.`);
+  }
+  if (!error) rememberVersion();
   const after = readView();
   return fromCheck(
     checkEdit(
@@ -498,13 +506,25 @@ function chunkCues(cues: readonly Subtitle[], maxWords: number): Subtitle[] {
   return next;
 }
 
+function idsNow(): string[] {
+  const project = projectNow();
+  return clipIdsInOrder(project.timeline.tracks.flatMap((track) => track.clips));
+}
+
 async function editChecked(
   description: string,
   actions: Action[],
   expectations: Expectation[],
   before: EditorView,
+  preserveOrder = true,
 ): Promise<AgentResult> {
+  const order = idsNow();
   const error = await runGrouped(description, actions);
+  if (preserveOrder && !orderKept(order, idsNow())) {
+    await useProjectStore.getState().undo();
+    return fail(`Not done. That edit changed the line order (${order.join(", ")} became ${idsNow().join(", ")}). It was rolled back.`);
+  }
+  if (!error) rememberVersion();
   return fromCheck(checkEdit(expectations, before, readView()), error);
 }
 
@@ -525,7 +545,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
       const overlay = typeof input.code === "string"
         ? { ...overlayFromExample("title-card", start, duration), code: input.code }
         : overlayFromExample(str(input.example) ?? "", start, duration);
-      const probe = renderOverlay(overlay.code, 0);
+      const probe = await renderOverlayIsolated(overlay.code, 0);
       if ("error" in probe) return fail(`Not done. ${probe.error}`);
       useOverlays.getState().add(overlay);
       return { text: `Done. Placed ${overlay.id} at ${secs(start)} for ${secs(duration)}. The code stays hidden unless the person opens it.` };
@@ -538,10 +558,11 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     const times = Array.isArray(input.times) ? input.times.filter((time): time is number => typeof time === "number") : [];
     const overlay = useOverlays.getState().items.find((item) => item.id === id);
     if (!overlay) return fail("Not done. No overlay with that id.");
-    const frames = times.map((time) => {
-      const frame = renderOverlay(overlay.code, time);
-      return "error" in frame ? `${secs(time)} error: ${frame.error}` : `${secs(time)} ${frame.svg}`;
-    });
+    const frames: string[] = [];
+    for (const time of times) {
+      const frame = await renderOverlayIsolated(overlay.code, time);
+      frames.push("error" in frame ? `${secs(time)} error: ${frame.error}` : `${secs(time)} ${frame.svg}`);
+    }
     return { text: frames.join("\n") };
   }
   if (tool === "list_versions") {
@@ -550,14 +571,14 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (tool === "create_version") {
     const name = str(input.name);
     if (!name) return fail("Not done. Name the version.");
-    versions.fork(name);
+    forkOntoNewVersion(name);
     return { text: `Done. Created “${name}” from the version that was in front, and switched to it. The other versions were not changed.` };
   }
   if (tool === "switch_version") {
     const versionId = str(input.versionId);
     if (!versionId) return fail("Not done. Pass a versionId from list_versions.");
-    try { versions.switchTo(versionId); } catch (error) { return fail(`Not done. ${error instanceof Error ? error.message : "No such version."}`); }
-    return { text: `Done. ${versionId} is in front. Edits now land only there.` };
+    try { switchToVersion(versionId); } catch (error) { return fail(`Not done. ${error instanceof Error ? error.message : "No such version."}`); }
+    return { text: `Done. ${versionId} is in front. The timeline on screen is that version.` };
   }
   if (tool === "diff_versions") {
     const versionId = str(input.versionId) ?? versions.set.currentId;
@@ -636,6 +657,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
       [action("clip/move", { clipId, startTime, ...(trackId ? { trackId } : {}) })],
       [{ kind: "moved", clipId, startTime, trackId }],
       before,
+      false,
     );
   }
 

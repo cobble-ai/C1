@@ -1,4 +1,5 @@
 import { DEFAULT_BRIDGE_PORT } from "@openreel/agent-bridge";
+import { useProjectStore } from "../stores/project-store";
 import { useAgentActivity } from "../stores/agent-activity-store";
 import { handleTool } from "./session";
 
@@ -21,6 +22,20 @@ let reconnectTimer = 0;
 let printed = false;
 const listeners = new Set<Listener>();
 let snapshot: BridgeSnapshot = { status, token, port };
+let openTurn = "";
+
+function openAgentTurn(turn: string): void {
+  if (openTurn === turn) return;
+  closeAgentTurn();
+  openTurn = turn;
+  useProjectStore.getState().beginHistoryGroup("Agent request");
+}
+
+function closeAgentTurn(): void {
+  if (!openTurn) return;
+  openTurn = "";
+  useProjectStore.getState().endHistoryGroup();
+}
 
 function mint(): string {
   const bytes = new Uint8Array(24);
@@ -112,7 +127,12 @@ async function onMessage(ws: WebSocket, raw: string): Promise<void> {
     ws.close();
     return;
   }
+  if (message.type === "turn-end") {
+    closeAgentTurn();
+    return;
+  }
   if (message.type !== "call" || !message.id || !message.tool) return;
+  openAgentTurn(typeof (message as { turn?: string }).turn === "string" ? (message as { turn: string }).turn : message.id);
   let result: { text: string; isError?: boolean; images?: Array<{ mimeType: string; data: string }> };
   useAgentActivity.getState().start(message.tool, message.args ?? {});
   try {

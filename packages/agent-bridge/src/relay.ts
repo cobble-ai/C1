@@ -19,8 +19,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * Forwards one tool call to the paired editor tab and forgets it.
  * Project, media, and transcript bytes are not stored here.
  */
+const TURN_GAP_MS = 1_200;
+
 export class EditorRelay {
   private paired: WebSocket | null = null;
+  private turnId = randomUUID();
+  private turnAt = 0;
+  private turnTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly pending = new Map<
     string,
     { resolve: (result: BridgeResult) => void; reject: (error: Error) => void; timer: NodeJS.Timeout }
@@ -101,7 +106,15 @@ export class EditorRelay {
       };
     }
     const id = randomUUID();
-    const call: ToolCall = { type: "call", id, tool, args };
+    const now = Date.now();
+    if (now - this.turnAt > TURN_GAP_MS) this.turnId = randomUUID();
+    this.turnAt = now;
+    if (this.turnTimer) clearTimeout(this.turnTimer);
+    this.turnTimer = setTimeout(() => {
+      this.turnTimer = null;
+      if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "turn-end" }));
+    }, TURN_GAP_MS);
+    const call: ToolCall = { type: "call", id, tool, args, turn: this.turnId };
     const result = await new Promise<BridgeResult>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);

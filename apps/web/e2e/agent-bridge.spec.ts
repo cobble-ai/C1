@@ -1,9 +1,20 @@
+import { createServer } from "node:net";
 import { expect, test } from "@playwright/test";
 import { PairingGate } from "../../../packages/agent-bridge/src/pairing";
 import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
 import { startBridgeHttp, type BridgeHttp } from "../../../packages/agent-bridge/src/http";
 import { openEditor } from "./helpers";
-import { DEFAULT_BRIDGE_PORT } from "../../../packages/agent-bridge/src/protocol";
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      const port = address && typeof address === "object" ? address.port : 0;
+      server.close(() => resolve(port));
+    });
+  });
+}
 
 /**
  * A scripted MCP client against a headless editor: every tool, undo, a wrong token,
@@ -42,8 +53,8 @@ class Mcp {
 
 test("a scripted MCP client drives the headless editor", async ({ page }) => {
   test.setTimeout(180_000);
-  const port = DEFAULT_BRIDGE_PORT;
-  await openEditor(page);
+  const port = await freePort();
+  await openEditor(page, undefined, `/?bridgePort=${port}`);
 
   const chip = page.getByTestId("agent-bridge-chip");
   await expect(chip).toBeVisible();

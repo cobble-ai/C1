@@ -33,6 +33,12 @@ export interface ToolCall {
   id: string;
   tool: string;
   args: unknown;
+  /** Tools that share a turn are one undo step. A new turn starts after a gap. */
+  turn?: string;
+}
+
+export interface TurnEnd {
+  type: "turn-end";
 }
 
 export interface ToolReply {
@@ -44,7 +50,7 @@ export interface ToolReply {
 }
 
 export type EditorMessage = EditorHello | ToolReply;
-export type CompanionMessage = CompanionHello | ToolCall;
+export type CompanionMessage = CompanionHello | ToolCall | TurnEnd;
 
 export const CAPTION_STYLE_NAMES = [
   "default",

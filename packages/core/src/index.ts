@@ -405,6 +405,7 @@ export {
   deleteVersion,
   makeMain,
   editVersion,
+  replaceEdits,
   undoVersion,
   redoVersion,
   diffVersions,
