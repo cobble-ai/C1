@@ -28,6 +28,7 @@ export function PhoneLinkBar() {
   const [received, setReceived] = useState({ name: "", bytes: 0 });
 
   useEffect(() => {
+    if (typeof RTCPeerConnection === "undefined") return;
     let closed = false;
     const pc = new RTCPeerConnection({ iceServers: [] });
     const files = new Map<string, Incoming>();
@@ -83,7 +84,7 @@ export function PhoneLinkBar() {
         channel.send(JSON.stringify({ type: "ack", id: chunk.id, offset: incoming.received }));
         setProgress(`${incoming.name} ${incoming.size ? Math.round((100 * incoming.received) / incoming.size) : 0}%`);
         if (incoming.received === incoming.size) {
-          const blob = new Blob(incoming.parts, { type: incoming.mime });
+          const blob = new Blob(incoming.parts.map((part) => Uint8Array.from(part)), { type: incoming.mime });
           incoming.parts = [];
           setReceived({ name: incoming.name, bytes: incoming.size });
           void useProjectStore.getState().importMedia(new File([blob], incoming.name, { type: incoming.mime })).catch(() => undefined);

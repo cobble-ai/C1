@@ -1,5 +1,5 @@
-import { chooseTake, emptyTakeBoard, resolveTakeBoard, type TakeBoard, type TakeLine } from "../captions/take-board";
-import type { Take as SpokenTake } from "../captions/takes";
+import { chooseTake, emptyTakeBoard, resolveTakeBoard, type TakeBoard } from "../captions/take-board";
+import type { Take as SpokenTake, TakeLine } from "../captions/takes";
 
 export interface HandoffLibraryItem {
   id: string;
@@ -69,7 +69,7 @@ export function importCobbleHandoff(raw: unknown, library: readonly HandoffLibra
       if (!item || !hash || item.sha256 !== hash) continue;
       const words = take.words.flatMap((word, index) => {
         if (!isRecord(word) || typeof word.text !== "string" || typeof word.start !== "number" || typeof word.end !== "number") return [];
-        return [{ id: `${take.id}#${index}`, subtitleId: String(take.id), index, text: word.text, start: word.start, end: word.end }];
+        return [{ id: `${take.id}#${index}`, subtitleId: String(take.id), index, text: word.text, start: word.start, end: word.end, estimated: false }];
       });
       takes.push({
         id: take.id,
@@ -106,7 +106,12 @@ export function importCobbleHandoff(raw: unknown, library: readonly HandoffLibra
     : null;
   if (!captions) problems.push("Caption style or words per caption is not one Cobble knows.");
   const resolved = resolveTakeBoard(lines, board);
-  const kept = resolved.every((line, index) => line.chosen.id === (raw.lines[index] as { chosen?: string }).chosen || line.chosenBy === "manual");
+  const sourceLines = Array.isArray(raw.lines) ? raw.lines : [];
+  const kept = resolved.every((line, index) => {
+    const source = sourceLines[index];
+    const chosen = isRecord(source) && typeof source.chosen === "string" ? source.chosen : undefined;
+    return line.chosen.id === chosen || line.chosenBy === "manual";
+  });
   return {
     ok: problems.length === 0 && missing.length === 0 && kept,
     problems,

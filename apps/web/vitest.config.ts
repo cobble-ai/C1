@@ -50,6 +50,8 @@ export default defineConfig({
       "@openreel/core": path.resolve(__dirname, "../../packages/core/src"),
       "@openreel/collab": path.resolve(__dirname, "../../packages/collab/src"),
       "@openreel/agent": path.resolve(__dirname, "../../packages/agent/src"),
+      // The dev server aliases this. The package is not a web dependency, so the test runner cannot resolve it on its own.
+      "@openreel/phone-link/wire": path.resolve(__dirname, "../../packages/phone-link/src/wire.js"),
     },
   },
 });

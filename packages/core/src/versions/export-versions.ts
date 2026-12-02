@@ -19,7 +19,7 @@ export function exportVersionBundle(
   const main = set.versions.find((version) => version.id === set.mainId) ?? currentVersion(set);
   const files: VersionExportFile[] = [];
   const notes: string[] = [`Versions of ${projectName}`, ""];
-  chosen.forEach((version, index) => {
+  chosen.forEach((version) => {
     const number = set.versions.findIndex((item) => item.id === version.id) + 1;
     const name = versionFileName(projectName, number, version.name);
     files.push({ name, bytes: encode(version) });

@@ -17,6 +17,7 @@
       "@openreel/agent": ["../../packages/agent/src/index.ts"],
       "@openreel/agent/*": ["../../packages/agent/src/*"],
       "@openreel/agent-bridge": ["../../packages/agent-bridge/src/index.ts"],
+      "@openreel/phone-link/wire": ["../../packages/phone-link/src/wire.d.ts"],
       "@openreel/ui": ["../../packages/ui/src/index.ts"],
       "@openreel/ui/*": ["../../packages/ui/src/*"]
     }

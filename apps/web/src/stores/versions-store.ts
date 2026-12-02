@@ -30,7 +30,7 @@ interface VersionsState {
   exportFiles: (projectName: string, ids: string[]) => { name: string; bytes: Uint8Array }[];
 }
 
-export const useVersions = create<VersionsState>((set) => ({
+export const useVersions = create<VersionsState>((set, get) => ({
   set: createVersionSet(emptyEdits()),
   fork: (name) => set((state) => ({ set: forkVersion(state.set, name) })),
   rename: (id, name) => set((state) => ({ set: renameVersion(state.set, id, name) })),
@@ -41,12 +41,12 @@ export const useVersions = create<VersionsState>((set) => ({
   undoCurrent: () => set((state) => ({ set: undoVersion(state.set) })),
   redoCurrent: () => set((state) => ({ set: redoVersion(state.set) })),
   diffAgainstMain: (id) => {
-    const versions = useVersions.getState().set;
+    const versions = get().set;
     const main = versions.versions.find((version) => version.id === versions.mainId)!;
     const other = versions.versions.find((version) => version.id === id)!;
     return diffVersions(main, other).lines;
   },
-  exportFiles: (projectName, ids) => exportVersionBundle(useVersions.getState().set, projectName, ids, (version) => new TextEncoder().encode(JSON.stringify(version.edits))),
+  exportFiles: (projectName, ids) => exportVersionBundle(get().set, projectName, ids, (version) => new TextEncoder().encode(JSON.stringify(version.edits))),
 }));
 
 export function versionGuard(versionId: string | undefined): string | null {

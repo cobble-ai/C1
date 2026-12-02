@@ -15,7 +15,7 @@ export function VersionsBar() {
     const name = useProjectStore.getState().project.name || "project";
     const ids = chosen.length ? chosen.map((version) => version.id) : [current.id];
     for (const file of versions.exportFiles(name, ids)) {
-      const blob = new Blob([file.bytes]);
+      const blob = new Blob([Uint8Array.from(file.bytes)]);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;

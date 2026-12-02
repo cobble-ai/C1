@@ -46,5 +46,20 @@ console.error(
     `The editor connects to ws://${BRIDGE_HOST}:${http.port}/editor. Nothing is written to disk.`,
 );
 
-await serveStdio(() => createBridgeServer(relay));
-await http.close();
+// serveStdio returns as soon as it is listening. It does not wait for Claude
+// to disconnect. Closing the HTTP server here drops the editor socket while
+// the status bar is still trying to pair.
+const stdio = serveStdio(() => createBridgeServer(relay));
+let stopping = false;
+async function stop(): Promise<void> {
+  if (stopping) return;
+  stopping = true;
+  await stdio.close().catch(() => undefined);
+  await http.close().catch(() => undefined);
+}
+const shutDown = (): void => {
+  void stop().finally(() => process.exit(0));
+};
+process.stdin.on("end", shutDown);
+process.stdin.on("close", shutDown);
+if (process.stdin.readableEnded || process.stdin.destroyed) shutDown();
