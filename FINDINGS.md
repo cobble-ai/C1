@@ -1,5 +1,19 @@
 # Findings
 
+## State on arrival (prompt 4)
+
+The editor did not build, and a blank page plus a companion that dropped its port were already in the working tree. Those are fixed and committed as `8d3c0e69`. After that, the production build succeeds (Vite, 17s) and the headless MCP test passes (10.3s, one scripted client, every tool).
+
+What was wrong, before the fix:
+
+- `serveStdio` returns as soon as it is listening. The companion then closed the editor port, so the status bar flipped between Connecting and Companion not running, and tool calls answered "The editor is not paired."
+- The overlay sandbox imported Node's `vm` at the top of a module the browser loads, so `http://localhost:5173` was a white screen.
+- The version store called itself while it was being created, so its type collapsed and `tsc` failed. The phone bar imported `@openreel/phone-link/wire`, which the test runner and `tsc` could not see, and it constructed `RTCPeerConnection` in unit tests that have none. Handoff words were missing the `estimated` flag.
+
+Tests, this machine, this run: `pnpm test` passed in every package except web. Web was 3,620 passed and 7 skipped, with 2 suites that failed to load on the phone-link import. After the alias and the WebRTC guard, those two files were run again: 3 tests passed. The whole web suite was not repeated. Core was 597 files passed, 1 skipped. The agent bridge was 21 tests passed.
+
+One first cut of the retakes shoot was run through the bridge with Claude Code headless (`claude -p`, this machine's signed-in plan, only the Cobble tools plus the playbook). The editor transcribed the 38-second clip in 239.5s (the speech model was not already in that browser profile), paired, and Claude exited 0 after 20 tool calls and about 30s of model time. `edit_keep` was **Done**: the three full attempts stayed and 28.2s was removed, leaving 9.38s. `edit_captions` was **Not done**: there were no caption words to style. B-roll was added and then undone. This run is not a scored round. The log is in `eval/runs/arrival/` and is not committed.
+
 ## State on arrival
 
 Prompt 1 and prompt 2 are on main. The agent bridge unit tests passed again (20). The editor builds. A model-made first cut is still **NOT TESTED**: it needs the editor open, the speech model, and a signed-in agent. `scripts/first-cut.mjs` is the command. The agent still cannot start transcription or choose a take; those stay the person's job in the Takes panel.

@@ -36,6 +36,8 @@ yarn-error.log*
 # Testing
 coverage/
 .nyc_output/
+eval/runs/
+eval/real/
 
 # Temporary files
 *.tmp
