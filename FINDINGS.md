@@ -90,6 +90,51 @@ Tuning shoots only. 21 headless agent runs.
 
 Mean of the tuning totals: 0.97 (round 3: 0.93). On walk, the relaxed version now counts as a pace change. Its captions moved with the voice, coffee line at 6.88s against 5.88s in Main, and the agent checked frames. The tight version is still "mixed": it leaves a 0.2s B-roll scrap at 2.46s, a real flash on screen. The tighter-pauses misses are the scorer's blind spot from rounds 2 and 3. On walk the agent took the gaps from about 0.1s to 0.05s, and measured silence fell 0.04s, under the check's 0.05s.
 
+### Final round
+
+The holdout again, on the code after round 4. 7 headless agent runs. Its logs were not read at any point: only `score.json` numbers.
+
+| Shoot | Takes | Order | Pauses | Captions | Versions | Total | Follow-ups failed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| kettle, round 1 | 0.67 | 1 | 1 | 1 | 0.5 | 0.83 | three hooks, tighter pauses, undo |
+| kettle, final | 0.67 | 1 | 1 | 1 | 1 | 0.93 | three hooks (main has no opening), undo |
+
+### Prompt 4c summary
+
+**Why it stopped.** Round 4 was the last round allowed. Not every score reached its target. The cut parts are at 1 on every tuning shoot, except one versions score of 0.5. The holdout's take choice is still wrong, and the follow-ups still fail in the ways named above.
+
+| Round | retakes | scripted-desk | unscripted-walk | Tuning mean | kettle (holdout) |
+| --- | --- | --- | --- | --- | --- |
+| 1 (no fix) | 0.77 | 0.76 | 0.98 (0.78 as first scored) | 0.84 | 0.83 |
+| 2 (opening shows, tool) | 0.97 | 0.96 | 0.88 | 0.94 | not run |
+| 3 (even captions, tool) | 1 | 1 | 0.80 | 0.93 | not run |
+| 4 (captions follow audio, tool) | 1 | 1 | 0.90 | 0.97 | not run |
+| Final | not run | not run | not run | not run | 0.93 |
+
+**Overfitting.** Tuning rose by 0.13 and the holdout by 0.10. The holdout gain is all in versions (0.5 to 1): the opening fix carried over to a shoot it was never tuned on. Its one miss is a take choice that none of the tuning shoots exercise. The kettle keeper is the first attempt, and the second is complete but begins with "Um". The agent kept the second in both runs. Nothing was tuned on that, so I see no sign of overfitting. One holdout shoot run twice is too little to rule it out.
+
+**What limits quality now.** The tools, then the scorer. The model picked the right take on all 12 tuning runs, kept the order every time, and reported every tool gap honestly. It never faked a hook, and it said when its counter did not show. The holdout take miss is the playbook: "the last full attempt is usually the keeper" says nothing about a filler word inside a full take. Transcription was not the limit: every take list held the lines the agent needed. It is slow, though, from 350 to 920s per shoot, because the speech model is fetched again for each new editor origin.
+
+**Run-to-run variation is large.** Walk went 0.98, 0.88, 0.80, 0.90 with two different fixes in between, and the versions part moved most. Each round is one run per shoot, so a change of 0.1 on one shoot is within noise.
+
+**Wanted tools, from the agents' own reports:**
+
+1. Overlays the picture actually draws, and a way to remove one. Nine of 13 counting-number runs said the number was not in the frames, and several left a wrong counter they could not delete.
+2. A counting overlay that takes its number and its label. The built-in example always counts to 23 "users", and agents refused to place it for "nine" or "two".
+3. A way to look at an exported file. Agents said they could not open the MP4 they exported, so an export is reported unseen.
+
+**NOT TESTED.**
+
+- Real footage: `eval/real/` does not exist.
+- Exported files: only their names are checked. Nothing opened an MP4.
+- Overlays in the picture or the export: nothing draws them, so every counting-number pass is a check on stored code only.
+- The `applyPlan` path (`edit_keep`, `edit_cut`) does not move captions. The agents' pause cuts ran through it, and the scorer only counted silence; it never checked captions against those cuts.
+- Silence inside each voice piece is invisible to the scorer, so "tighter pauses" fails when an agent trims a breath.
+- `apps/desktop`: 41 export integration tests fail on this machine's ffmpeg 9.1 (`-vsync`), so those tests do not run here.
+- Whether Main counts as one of the "three versions": the check counts it and fails. Left unchanged.
+
+**Effort.** 100 headless agent runs finished: 28 in round 1, 21 in each of rounds 2 to 4, and 7 in the final round. A further 3 started in the discarded holdout run, only 2 of which finished. Elapsed time from the first run to the final score: about 1 hour 57 minutes, with up to four shoots at once. The runs alone add up to 12,395s (3.4 hours), of which transcription was about 76%.
+
 ## Prompt 4b
 
 The tool bugs were reproduced in a browser through the bridge, on a port the test chose. `e2e/agent-bridge-tools.spec.ts` failed first: after a trim, switching back to v1 left the clip at 3 seconds, and one undo left one of the two edits in place. After the fix, that file passed (8.8s and 7.4s). The full web suite then passed: 573 files, 3,626 tests, 7 skipped. The original MCP end-to-end test passed on its own free port (14.7s).
