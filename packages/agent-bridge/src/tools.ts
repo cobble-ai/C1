@@ -346,7 +346,7 @@ export const bridgeTools: BridgeTool[] = [
   {
     name: "edit_opening",
     title: "Change the opening line",
-    description: "Set the opening line of the version in front. Pass versionId only for that version. A different version is refused.",
+    description: "Set the opening line of the version in front and show it as a title over its first seconds. The clips do not move, so a hook made this way changes only the opening. Pass versionId only for that version. A different version is refused.",
     readOnly: false,
     destructive: true,
     inputSchema: z.object({

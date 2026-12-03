@@ -86,6 +86,42 @@ test("switching version changes the timeline the bridge reads", async ({ page })
   }
 });
 
+test("an opening line is on screen in its own version only, and the clips do not move", async ({ page }) => {
+  test.setTimeout(180_000);
+  const port = await freePort();
+  await openEditor(page, undefined, `/?bridgePort=${port}`);
+  const chip = page.getByTestId("agent-bridge-chip");
+  await expect(chip).toBeVisible();
+  const token = (await chip.locator("code").innerText()).trim();
+  const gate = new PairingGate();
+  gate.arm(token);
+  const relay = new EditorRelay(gate);
+  let http: BridgeHttp | undefined;
+  const titles = () => page.evaluate(() => {
+    const hook = (window as unknown as { __openreelE2E: { project: { getState(): { project: { textClips?: Array<{ text: string; startTime: number }> } } } } }).__openreelE2E;
+    return (hook.project.getState().project.textClips ?? []).map((clip) => `${clip.text}@${clip.startTime}`);
+  });
+  try {
+    http = await startBridgeHttp({ port, gate, relay });
+    await expect(chip).toContainText("Paired", { timeout: 15_000 });
+    const mcp = new Mcp(`http://127.0.0.1:${port}/mcp`, token);
+    const clip = clipLine(await mcp.call("read_timeline"));
+    expect(await mcp.call("create_version", { name: "Question hook" })).toMatch(/^Done/);
+    expect(await mcp.call("edit_opening", { opening: "Why is this so loud?" })).toMatch(/^Done.*shown as a title/);
+    expect(await titles()).toEqual(["Why is this so loud?@0"]);
+    expect(clipLine(await mcp.call("read_timeline"))).toEqual(clip);
+    expect(await mcp.call("switch_version", { versionId: "v1" })).toMatch(/^Done/);
+    expect(await titles()).toEqual([]);
+    expect(await mcp.call("edit_opening", { opening: "Three things I learned." })).toMatch(/^Done/);
+    expect(await mcp.call("switch_version", { versionId: "v2" })).toMatch(/^Done/);
+    expect(await titles()).toEqual(["Why is this so loud?@0"]);
+    expect(await mcp.call("switch_version", { versionId: "v1" })).toMatch(/^Done/);
+    expect(await titles()).toEqual(["Three things I learned.@0"]);
+  } finally {
+    await Promise.race([http?.close(), new Promise((resolve) => setTimeout(resolve, 1_000))]);
+  }
+});
+
 test("one agent request is one undo, and an overlay cannot see the page", async ({ page }) => {
   test.setTimeout(180_000);
   const port = await freePort();

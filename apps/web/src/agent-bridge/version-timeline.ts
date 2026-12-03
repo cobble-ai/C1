@@ -1,4 +1,5 @@
 import { currentVersion, replaceEdits, type VersionEdits } from "@openreel/core";
+import { useEngineStore } from "../stores/engine-store";
 import { useProjectStore } from "../stores/project-store";
 import { useVersions } from "../stores/versions-store";
 
@@ -10,6 +11,8 @@ interface SavedClip {
 interface Memory {
   clips: SavedClip[];
   subtitles: unknown[];
+  /** Titles, including the opening line, belong to one version. */
+  textClips: unknown[];
   undo: unknown[];
   redo: unknown[];
 }
@@ -25,6 +28,7 @@ function capture(): Memory {
   return {
     clips,
     subtitles: structuredClone(store.project.timeline.subtitles ?? []),
+    textClips: structuredClone(useEngineStore.getState().getTitleEngine()?.getAllTextClips() ?? store.project.textClips ?? []),
     undo: structuredClone(history.getHistoryEntries()),
     redo: structuredClone(history.getRedoEntries()),
   };
@@ -67,6 +71,7 @@ function install(saved: Memory): void {
     return {
       project: {
         ...state.project,
+        textClips: structuredClone(saved.textClips) as typeof state.project.textClips,
         modifiedAt: Date.now(),
         timeline: {
           ...state.project.timeline,
@@ -79,6 +84,7 @@ function install(saved: Memory): void {
       },
     };
   });
+  useEngineStore.getState().getTitleEngine()?.loadTextClips(structuredClone(saved.textClips) as never[]);
   const history = useProjectStore.getState().actionExecutor.getHistory();
   history.replaceStacks(saved.undo as never[], saved.redo as never[]);
 }
@@ -102,6 +108,7 @@ export function forkOntoNewVersion(name: string): void {
   memory.set(arrived, {
     clips: structuredClone(copied?.clips ?? []),
     subtitles: structuredClone(copied?.subtitles ?? []),
+    textClips: structuredClone(copied?.textClips ?? []),
     undo: [],
     redo: [],
   });

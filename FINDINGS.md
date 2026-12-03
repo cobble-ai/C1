@@ -35,6 +35,28 @@ All four shoots, before any fix. 28 headless agent runs.
 
 Transcription took 350 to 870s per shoot. The speech model is cached per origin, and each run's editor port is new, so the model is fetched again every run.
 
+### Round 2
+
+**Fix, cause class tool.** `edit_opening` now shows the opening line as a title over the first 3s of that version. Each version keeps its own titles, so a switch swaps them. The clips do not move. Files: `apps/web/src/agent-bridge/session.ts`, `version-timeline.ts`, and the tool description in `packages/agent-bridge/src/tools.ts`. A new browser test in `e2e/agent-bridge-tools.spec.ts` checks the title is in its own version only after two switches, and the clip is unchanged. That spec passed: 3 of 3. Full suite: every package passed except `apps/desktop`, which failed 41 ffmpeg integration tests because this machine's ffmpeg 9.1 rejects `-vsync`. That app does not load the bridge. Web: 573 files, 3,626 passed, 7 skipped. Type check: one existing error in `version-timeline.ts` (line 26), there before this change too.
+
+Tuning shoots only. 21 headless agent runs.
+
+| Shoot | Takes | Order | Pauses | Captions | Versions | Total | Follow-ups failed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| retakes | 1 | 1 | 1 | 0.85 | 1 | 0.97 | three hooks (main has no opening), counting number |
+| scripted-desk | 1 | 1 | 1 | 0.80 | 1 | 0.96 | three hooks (main has no opening), tighter pauses |
+| unscripted-walk | 1 | 1 | 1 | 0.92 | 0.5 | 0.88 | three paces (one version mixed), tighter pauses |
+
+Mean of the tuning totals: 0.84 in round 1 (rescored), 0.94 in round 2. The opening fix is what moved: both hook agents made three versions with a title each, and looked at the frames. The title shows in the picture: a pulled frame at 1.5s reads "9 hours on one charge." over the cut.
+
+What still fails:
+
+- **Three hooks (check as written).** Both agents kept Main and added three hooked versions. The check reads every version, and Main has no opening, so it fails. Not changed. Whether Main counts is a question for the person who wrote the check.
+- **Counting number (tool).** The built-in counting example always counts to 23 and says "users". The retakes and desk agents both refused to use it for "nine" and "two". There is no tool to remove a placed overlay, and nothing draws overlays. On desk the check passed anyway, because it looks for the digit 2 in the code, and "23" has one. A false pass.
+- **Captions (tool).** Unchanged: a one-word caption at a sentence end.
+- **Captions do not follow a retime (tool).** On walk, the relaxed version's captions run about 1s ahead of the speech from the second line on. The agent said so.
+- **Tighter pauses.** On walk the agent asked which version to tighten, and nobody answers a headless run (model). On desk it tightened every version by 0.38s, but the scorer counted only 0.03s less silence. The scorer knows only the pauses I put between pieces, not the voice's own silence at the start and end of each piece (scorer).
+
 ## Prompt 4b
 
 The tool bugs were reproduced in a browser through the bridge, on a port the test chose. `e2e/agent-bridge-tools.spec.ts` failed first: after a trim, switching back to v1 left the clip at 3 seconds, and one undo left one of the two edits in place. After the fix, that file passed (8.8s and 7.4s). The full web suite then passed: 573 files, 3,626 tests, 7 skipped. The original MCP end-to-end test passed on its own free port (14.7s).

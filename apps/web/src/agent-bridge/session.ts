@@ -596,7 +596,25 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     try { versions.setOpening(versionId, opening); } catch (error) { return fail(`Not done. ${error instanceof Error ? error.message : "Refused."}`); }
     const now = useVersions.getState().set.versions.find((version) => version.id === versionId);
     if (now?.edits.opening !== opening) return fail("Not done. The opening line did not change.");
-    return { text: `Done. The opening of ${versionId} is “${opening}”.` };
+    // Show it: a title over the first seconds of this version. The clips do not move.
+    const project = useProjectStore.getState().project;
+    const textTrack = project.timeline.tracks.find((track) => track.type === "text");
+    const trackId = textTrack?.id ?? "titles";
+    const shown = Math.min(3, Math.max(1, project.timeline.duration || 3));
+    const actions: Action[] = [];
+    if (!textTrack) actions.push(action("track/add", { trackId, trackType: "text", name: "Titles" }));
+    for (const clip of project.textClips ?? []) {
+      if (clip.id.startsWith("opening-")) actions.push(action("text/remove", { clipId: clip.id }));
+    }
+    const id = `opening-${versionId}-${Date.now()}`;
+    const clip: TextClip = { id, trackId, startTime: 0, duration: shown, text: opening, style: DEFAULT_TEXT_STYLE, transform: DEFAULT_TEXT_TRANSFORM, keyframes: [] };
+    actions.push(action("text/create", { clip }));
+    const error = await runGrouped("Opening line", actions);
+    if (error) return fail(`Not done. The opening was saved but is not on screen. ${error}`);
+    rememberVersion();
+    const placed = (useProjectStore.getState().project.textClips ?? []).find((item) => item.id === id);
+    if (placed?.text !== opening) return fail("Can't tell. The opening was saved, but its title was not found on the timeline.");
+    return { text: `Done. The opening of ${versionId} is “${opening}”, shown as a title from 0s to ${secs(shown)}. The clips did not move.` };
   }
   if (!store.hasOpenProject) return fail("Not done. Open a project in Cobble before using the bridge.");
   const project = store.project;
