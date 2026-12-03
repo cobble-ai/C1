@@ -36,7 +36,7 @@ import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 import { getTakesStore } from "../stores/takes-store";
 import { useTimelineStore } from "../stores/timeline-store";
 import { useUIStore } from "../stores/ui-store";
-import { cuesFromPlacedWords } from "./caption-cues";
+import { cuesFromPlacedWords, evenSizes } from "./caption-cues";
 import { clipIdsInOrder, orderKept } from "./line-order";
 import { renderOverlayIsolated } from "./overlay-sandbox";
 import { forkOntoNewVersion, rememberVersion, switchToVersion } from "./version-timeline";
@@ -491,11 +491,13 @@ function chunkCues(cues: readonly Subtitle[], maxWords: number): Subtitle[] {
       next.push(cue);
       continue;
     }
-    for (let index = 0; index < tokens.length; index += maxWords) {
-      const slice = tokens.slice(index, index + maxWords);
+    let index = 0;
+    for (const size of evenSizes(tokens.length, maxWords)) {
+      const slice = tokens.slice(index, index + size);
+      index += size;
       next.push({
         ...cue,
-        id: index === 0 ? cue.id : crypto.randomUUID(),
+        id: index === size ? cue.id : crypto.randomUUID(),
         text: slice.map((word) => word.text).join(" "),
         startTime: slice[0].start,
         endTime: slice[slice.length - 1].end,

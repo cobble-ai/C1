@@ -57,6 +57,25 @@ What still fails:
 - **Captions do not follow a retime (tool).** On walk, the relaxed version's captions run about 1s ahead of the speech from the second line on. The agent said so.
 - **Tighter pauses.** On walk the agent asked which version to tighten, and nobody answers a headless run (model). On desk it tightened every version by 0.38s, but the scorer counted only 0.03s less silence. The scorer knows only the pauses I put between pieces, not the voice's own silence at the start and end of each piece (scorer).
 
+### Round 3
+
+**Fix, cause class tool.** Captions are split evenly within a sentence, so 4 words at three a caption are 2 + 2, not 3 + 1, and 10 words are 3 + 3 + 2 + 2. A one-word caption is left only when the sentence is one word. Files: `apps/web/src/agent-bridge/caption-cues.ts` and `chunkCues` in `session.ts`. The existing unit test expected "The camera has" + "road", the stray-word split this fixes, so its expectation changed. A new test covers the even split. Full suite: the same 41 ffmpeg failures in `apps/desktop`, everything else passed. Web: 3,627 passed. Same single existing type error.
+
+Tuning shoots only. 21 headless agent runs.
+
+| Shoot | Takes | Order | Pauses | Captions | Versions | Total | Follow-ups failed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| retakes | 1 | 1 | 1 | 1 | 1 | 1 | three hooks (main has no opening) |
+| scripted-desk | 1 | 1 | 1 | 1 | 1 | 1 | three hooks (main has no opening), tighter pauses, undo |
+| unscripted-walk | 1 | 1 | 1 | 1 | 0 | 0.8 | three paces |
+
+Mean of the tuning totals: 0.93, against 0.94 in round 2. Captions went to 1 on all three shoots. Walk's versions score went from 0.5 to 0, which cancels that out. So by the stop rule, this is one round with no improvement.
+
+- **Walk versions (tool).** For the relaxed version the agent moved the audio later, and the captions stayed where they were, 0.65s behind. It said so and called the result two paces, not three. The tight version again left a 0.27s B-roll scrap. This is the third time captions failed to follow a clip move: retakes in round 1, walk in rounds 2 and 3.
+- **Desk tighter pauses (scorer).** The agent took 0.38s out of every version. Measured silence did not change, because that silence sits inside the voice pieces. Same as round 2.
+- **Desk undo (check as written).** The captions request changed nothing, so the agent undid the pause trim, the last real change. The check expects the state from before the captions request.
+- **Counting number.** The check passed on all three. On retakes the agent wrote its own counter to 9 "hours", but it still is not in any frame it pulled: nothing draws overlays.
+
 ## Prompt 4b
 
 The tool bugs were reproduced in a browser through the bridge, on a port the test chose. `e2e/agent-bridge-tools.spec.ts` failed first: after a trim, switching back to v1 left the clip at 3 seconds, and one undo left one of the two edits in place. After the fix, that file passed (8.8s and 7.4s). The full web suite then passed: 573 files, 3,626 tests, 7 skipped. The original MCP end-to-end test passed on its own free port (14.7s).
