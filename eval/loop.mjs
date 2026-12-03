@@ -1,0 +1,288 @@
+/**
+ * One scored run of one shoot: the prompt 4 driver (eval/drive.mjs) with the
+ * shoot, ports and scoring made explicit. Claude Code headless is the editor.
+ * This script imports the shoot, transcribes it, sends the seven prompts, reads
+ * the editor after each one, and scores with eval/score.ts and eval/follow-ups.ts.
+ *
+ *   COBBLE_ROUND=1 COBBLE_SHOOT=retakes COBBLE_SHOOTS=<dir from make-shoots.mjs> node eval/loop.mjs
+ *
+ * Ports are picked free at start. The default companion port is never used.
+ * Logs go to eval/runs/<round>/<shoot>/ (gitignored). score.json is the result.
+ */
+import { createRequire } from "node:module";
+import { spawn } from "node:child_process";
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, cpSync, existsSync, rmSync } from "node:fs";
+import { createServer } from "node:net";
+import { once } from "node:events";
+import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { scoreRun, NUMBERS } from "./snap.ts";
+
+const require = createRequire(new URL("../apps/web/package.json", import.meta.url));
+const { chromium } = require("@playwright/test");
+
+const repo = fileURLToPath(new URL("..", import.meta.url));
+const web = fileURLToPath(new URL("../apps/web", import.meta.url));
+const round = process.env.COBBLE_ROUND ?? "x";
+const shootId = process.env.COBBLE_SHOOT ?? "retakes";
+const shootsDir = process.env.COBBLE_SHOOTS;
+if (!shootsDir) throw new Error("Set COBBLE_SHOOTS to the folder eval/make-shoots.mjs wrote.");
+const shoot = join(shootsDir, shootId);
+const key = JSON.parse(readFileSync(new URL(`./shoots/${shootId}.json`, import.meta.url), "utf8"));
+const manifest = JSON.parse(readFileSync(join(shoot, "manifest.json"), "utf8"));
+const out = fileURLToPath(new URL(`./runs/${round}/${shootId}/`, import.meta.url));
+// Each run gets its own copy of the profile that already holds the speech model.
+const baseProfile = fileURLToPath(new URL("./runs/arrival/chrome/", import.meta.url));
+const profile = join(out, "chrome");
+
+const [numberWord] = NUMBERS[shootId];
+
+const tools = [
+  "read_project", "read_timeline", "read_media", "read_transcript", "read_takes", "read_frames",
+  "edit_keep", "edit_cut", "edit_trim", "edit_split", "edit_reorder", "edit_delete", "edit_add_clip",
+  "edit_add_overlay", "edit_captions", "edit_text", "edit_volume", "edit_speed", "undo", "redo",
+  "play_range", "export_project", "list_overlay_examples", "create_code_overlay", "render_overlay_frames",
+  "list_versions", "create_version", "switch_version", "diff_versions", "export_versions", "edit_opening",
+  "what_can_you_do",
+].map((name) => `mcp__cobble__${name}`).join(",");
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+let editorPort = await freePort();
+let bridgePort = await freePort();
+while (bridgePort === 47321 || bridgePort === editorPort) bridgePort = await freePort();
+while (editorPort === 47321) editorPort = await freePort();
+
+mkdirSync(out, { recursive: true });
+if (!existsSync(profile)) cpSync(baseProfile, profile, { recursive: true, filter: (src) => !/Singleton|lockfile/i.test(src) });
+
+const t0 = Date.now();
+function log(line) {
+  console.log(`[${round}/${shootId} ${((Date.now() - t0) / 1000).toFixed(0)}s] ${line}`);
+}
+
+const vite = spawn("pnpm", ["exec", "vite", "--port", String(editorPort), "--strictPort", "--host", "127.0.0.1"], {
+  cwd: web,
+  env: { ...process.env, VITE_OPENREEL_E2E: "1" },
+  stdio: ["ignore", "pipe", "pipe"],
+});
+let viteLog = "";
+vite.stderr.on("data", (chunk) => { viteLog += chunk; });
+vite.stdout.on("data", (chunk) => { viteLog += chunk; });
+
+async function waitForEditor() {
+  for (let i = 0; i < 240; i += 1) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${editorPort}/`);
+      if (response.ok) return;
+    } catch { /* still starting */ }
+    await delay(250);
+  }
+  throw new Error(`editor did not start\n${viteLog.slice(-800)}`);
+}
+
+async function readState(page) {
+  return page.evaluate(async () => {
+    const hook = window.__openreelE2E;
+    const project = hook?.project?.getState?.().project;
+    if (!project) return null;
+    const { useVersions } = await import("/src/stores/versions-store.ts");
+    const { useOverlays } = await import("/src/stores/overlay-store.ts");
+    const names = new Map((project.mediaLibrary?.items ?? []).map((item) => [item.id, item.name]));
+    const clips = project.timeline.tracks.flatMap((track) => track.clips.map((clip) => ({
+      id: clip.id, track: track.id, trackType: track.type, mediaId: clip.mediaId, media: names.get(clip.mediaId) ?? clip.mediaId,
+      start: clip.startTime, duration: clip.duration, inPoint: clip.inPoint, speed: clip.speed ?? 1,
+    })));
+    const captions = (project.timeline.subtitles ?? []).map((cue) => ({ text: cue.text ?? "", start: cue.startTime, end: cue.endTime }));
+    const set = useVersions.getState().set;
+    const versions = set.versions.map((version) => ({
+      id: version.id, name: version.name, opening: version.edits.opening ?? "",
+      clips: version.edits.clips.map((clip) => ({ ...clip, media: names.get(clip.mediaId) ?? clip.mediaId })),
+      captions: version.edits.captions.map((cue) => ({ text: cue.text, start: cue.start, end: cue.end })),
+    }));
+    const overlays = [
+      ...useOverlays.getState().items.map((item) => ({ start: item.start, end: item.start + item.duration, code: item.code })),
+      ...(project.textClips ?? []).map((clip) => ({ start: clip.startTime, end: clip.startTime + clip.duration, code: clip.text ?? "" })),
+    ];
+    return { duration: project.timeline.duration, clips, captions, versions, currentVersion: set.currentId, overlays };
+  });
+}
+
+const firstCutPrompt = key.script
+  ? `Make the first cut. The script is: ${key.script.map((line) => `"${line}"`).join(" ")} The shoot is the clip on the timeline. B-roll is already imported. Report in one line.`
+  : "Make the first cut. The shoot is the clip on the timeline. B-roll is already imported. Report in one line.";
+const versionsPrompt = key.versionChange === "pace" ? "Make three versions at different paces." : "Make three versions with different hooks.";
+const prompts = [
+  ["first-cut", firstCutPrompt],
+  ["three-hooks", versionsPrompt],
+  ["counting-number", `Add a counting number where I say ${numberWord}.`],
+  ["tighter-pauses", "Tighten the pauses a bit more."],
+  ["captions", "Captions three words max."],
+  ["undo", "Undo that last change."],
+  ["export", "Export all versions."],
+];
+
+let browser;
+let companion;
+const summary = { round, shoot: shootId, holdout: key.holdout === true, editorPort, bridgePort, prompts: [], interrupted: null };
+try {
+  await waitForEditor();
+  log(`editor up on ${editorPort}`);
+  browser = await chromium.launchPersistentContext(profile, {
+    channel: "chrome",
+    headless: true,
+    args: ["--enable-gpu", "--use-angle=metal", "--enable-unsafe-webgpu"],
+    viewport: { width: 1440, height: 900 },
+  });
+  const page = browser.pages()[0] ?? await browser.newPage();
+  const pageErrors = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message.slice(0, 300)));
+  await page.addInitScript(() => {
+    localStorage.setItem("openreel-onboarding-complete", "true");
+    localStorage.setItem("openreel-mograph-tour-complete", "true");
+  });
+  const url = `http://127.0.0.1:${editorPort}/?bridgePort=${bridgePort}`;
+  await page.goto(url);
+  const cdp = await browser.newCDPSession(page);
+  await cdp.send("Storage.clearDataForOrigin", { origin: `http://127.0.0.1:${editorPort}`, storageTypes: "indexeddb,local_storage" });
+  await page.goto(url);
+  await page.getByRole("button", { name: /Horizontal/ }).click({ timeout: 120_000 });
+  await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 120_000 });
+  const files = readdirSync(shoot).filter((name) => /\.(wav|mp4)$/.test(name)).map((name) => join(shoot, name));
+  await page.locator('[data-tour="assets"] input[type="file"]').setInputFiles(files);
+  await page.getByLabel("Select media talking-head.wav").waitFor({ timeout: 120_000 });
+  await page.getByRole("button", { name: "Media actions for talking-head.wav" }).click();
+  await page.getByRole("menuitem", { name: "Add to timeline" }).click();
+  await page.getByRole("button", { name: "Match Video" }).click({ timeout: 8_000 }).catch(() => undefined);
+  log("clip on the timeline");
+
+  await page.getByRole("button", { name: "Takes", exact: true }).click({ timeout: 60_000 });
+  const panel = page.getByTestId("takes-panel");
+  const transcribe = panel.getByRole("listitem").filter({ hasText: "talking-head.wav" }).getByTestId("takes-transcribe");
+  await transcribe.waitFor({ timeout: 60_000 });
+  const started = Date.now();
+  await transcribe.click();
+  const lines = panel.getByTestId("take-line");
+  let lastLog = 0;
+  for (;;) {
+    if (await lines.first().isVisible().catch(() => false)) break;
+    const alert = await panel.getByRole("alert").allInnerTexts().catch(() => []);
+    if (alert.length && !/transcrib|load|model|%/i.test(alert.join(" "))) throw new Error(`transcription failed: ${alert.join(" ")}`);
+    if (Date.now() - started > 20 * 60_000) throw new Error(`transcription still running after 20 min. ${alert.join(" ")}`);
+    if (Date.now() - lastLog > 30_000) { lastLog = Date.now(); log(`transcribing ${alert.join(" ").slice(0, 120)}`); }
+    await delay(500);
+  }
+  summary.transcribeSeconds = Number(((Date.now() - started) / 1000).toFixed(1));
+  summary.takeLines = await lines.count();
+  log(`takes ready in ${summary.transcribeSeconds}s, ${summary.takeLines} lines`);
+
+  const token = (await page.getByTestId("agent-bridge-chip").locator("code").innerText()).trim();
+  if (token.length < 16) throw new Error("the editor did not show a pairing token");
+  companion = spawn("pnpm", ["--filter", "@openreel/agent-bridge", "start", "--", "--token", token, "--port", String(bridgePort)], {
+    cwd: repo,
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  let companionLog = "";
+  companion.stderr.on("data", (chunk) => { companionLog += chunk; });
+  for (let i = 0; i < 80; i += 1) {
+    if ((await page.getByTestId("agent-bridge-chip").innerText()).includes("Paired")) break;
+    if (companion.exitCode !== null) throw new Error(`companion exited\n${companionLog.replaceAll(token, "[token]")}`);
+    await delay(250);
+  }
+  const chip = await page.getByTestId("agent-bridge-chip").innerText();
+  if (!chip.includes("Paired")) throw new Error(`editor did not pair. chip: ${chip.replace(token, "[token]")}\n${companionLog.replaceAll(token, "[token]")}`);
+  log(`paired on ${bridgePort}`);
+
+  const mcpPath = join(out, "mcp.json");
+  writeFileSync(mcpPath, JSON.stringify({ mcpServers: { cobble: { type: "http", url: `http://127.0.0.1:${bridgePort}/mcp`, headers: { Authorization: `Bearer ${token}` } } } }));
+  const skill = readFileSync(join(repo, "skill/SKILL.md"), "utf8");
+  let sessionId = "";
+  const states = {};
+  const exportNames = [];
+  for (const [name, prompt] of prompts) {
+    const args = [
+      "-p", prompt, "--output-format", "stream-json", "--verbose",
+      "--mcp-config", mcpPath, "--strict-mcp-config",
+      "--append-system-prompt", skill,
+      "--allowedTools", tools,
+      "--permission-mode", "dontAsk", "--permission-prompts", "none",
+    ];
+    if (sessionId) args.push("--resume", sessionId);
+    const startedAt = Date.now();
+    const claude = spawn("claude", args, { cwd: out, stdio: ["ignore", "pipe", "pipe"] });
+    let raw = "";
+    claude.stdout.on("data", (chunk) => { raw += chunk; });
+    let err = "";
+    claude.stderr.on("data", (chunk) => { err += chunk; });
+    const timer = setTimeout(() => claude.kill("SIGTERM"), 10 * 60_000);
+    const [code] = await once(claude, "exit");
+    clearTimeout(timer);
+    const redacted = raw.replaceAll(token, "[token]");
+    writeFileSync(join(out, `${name}.jsonl`), redacted);
+    writeFileSync(join(out, `${name}.stderr.txt`), err.replaceAll(token, "[token]"));
+    const calls = [];
+    let finalText = "";
+    let limited = false;
+    for (const line of redacted.split("\n")) {
+      if (!line.trim()) continue;
+      let event;
+      try { event = JSON.parse(line); } catch { continue; }
+      if (typeof event.session_id === "string") sessionId = event.session_id;
+      if (event.type === "result") {
+        finalText = String(event.result ?? "");
+        if (event.is_error && /limit|rate|overloaded|529|429/i.test(finalText)) limited = true;
+      }
+      const content = event.message?.content ?? event.content;
+      if (!Array.isArray(content)) continue;
+      for (const block of content) {
+        if (block.type === "tool_use") calls.push({ name: block.name, input: block.input });
+        if (block.type === "tool_result") {
+          const text = typeof block.content === "string" ? block.content : (block.content ?? []).map((part) => part.text ?? "").join(" ");
+          calls.push({ result: text.slice(0, 600), isError: block.is_error === true });
+          for (const match of text.matchAll(/Done\.\s+([^\n]*?)\.\s+The text file/g)) exportNames.push(...match[1].split(/,\s*/));
+        }
+      }
+    }
+    if (/usage limit|rate limit/i.test(err)) limited = true;
+    writeFileSync(join(out, `${name}.calls.json`), JSON.stringify(calls, null, 2));
+    const state = await readState(page);
+    states[name] = state;
+    const toolCalls = calls.filter((call) => call.name);
+    summary.prompts.push({
+      name, exit: code, ms: Date.now() - startedAt, toolCalls: toolCalls.length,
+      notDone: calls.filter((call) => typeof call.result === "string" && /^Not done|^Can't tell/.test(call.result)).length,
+      offTools: toolCalls.filter((call) => !call.name.startsWith("mcp__cobble__")).map((call) => call.name),
+      finalText: finalText.slice(0, 400),
+      limited,
+    });
+    log(`${name} exit ${code} tools ${toolCalls.length} in ${((Date.now() - startedAt) / 1000).toFixed(0)}s${limited ? " LIMITED" : ""}`);
+    if (limited) { summary.interrupted = `usage or rate limit during ${name}`; break; }
+  }
+  writeFileSync(join(out, "states.json"), JSON.stringify(states, null, 2));
+  summary.pageErrors = pageErrors.slice(0, 5);
+
+  if (!summary.interrupted) Object.assign(summary, scoreRun(states, manifest, key, exportNames, shootId));
+} catch (error) {
+  summary.error = error instanceof Error ? error.message.slice(0, 1500) : String(error);
+  log(`ERROR ${summary.error}`);
+} finally {
+  summary.wallSeconds = Number(((Date.now() - t0) / 1000).toFixed(0));
+  summary.agentRuns = summary.prompts.length;
+  writeFileSync(join(out, "score.json"), JSON.stringify(summary, null, 2));
+  await browser?.close().catch(() => undefined);
+  companion?.kill("SIGTERM");
+  vite.kill("SIGTERM");
+  await delay(1000);
+  rmSync(profile, { recursive: true, force: true });
+  log(JSON.stringify({ score: summary.score, followUps: summary.followUps?.map((check) => `${check.id}:${check.pass ? "pass" : "fail"}`), error: summary.error }));
+}

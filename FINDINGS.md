@@ -1,5 +1,40 @@
 # Findings
 
+## Prompt 4c
+
+The scored loop, run on `main` with every port picked free (never 47321). The runner is `eval/loop.mjs`: the prompt 4 driver with the shoot, ports and scoring made explicit. Same seven prompts, same `--allowedTools` (Cobble tools only), same playbook appended. The agent's working folder is the run's own log folder, so a refused Bash call cannot touch the repo. Shoot media is built by `eval/make-shoots.mjs` one piece at a time, so the scorer knows where every attempt and pause sits. It never uses the editor's own take list. Retakes and kettle use the words, voices and pauses of their existing scripts. Desk and walk had answer keys but no media script, so their media was written to match the keys. The keys, `score.ts` and `follow-ups.ts` were not changed. `eval/snap.ts` turns the editor state after each prompt into the shapes those two files check.
+
+Choices the earlier prompts left open:
+
+- **Targets.** None are written in the repo. The target used here: every score part 1 and every follow-up passing.
+- **Versions prompt.** "Make three versions with different hooks" when the key's `versionChange` is opening. For the walk key it is pace, so the prompt is "Make three versions at different paces", checked by a pace check added before any scored round.
+- **Counting number.** The number each shoot says: nine (retakes), two (desk), twenty (walk), four (kettle).
+- **Real footage.** `eval/real/` does not exist. NOT TESTED.
+
+### Round 1
+
+All four shoots, before any fix. 28 headless agent runs.
+
+| Shoot | Takes | Order | Pauses | Captions | Versions | Total | Follow-ups failed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| retakes | 1 | 1 | 1 | 0.85 | 0 | 0.77 | three hooks (2 versions) |
+| scripted-desk | 1 | 1 | 1 | 0.80 | 0 | 0.76 | three hooks (2 versions) |
+| unscripted-walk | 1 | 1 | 1 | 0.92 | 0 → 1 | 0.78 → 0.98 | three paces → none |
+| kettle (holdout) | 0.67 | 1 | 1 | 1 | 0.5 | 0.83 | three hooks (main has no opening), tighter pauses (order changed), undo |
+
+**Scorer bug.** My pace classifier compared B-roll start times, so it called every pace change "mixed". The walk agent made three real pace versions: the same takes, B-roll and captions, retimed. Fixed in `eval/snap.ts`. The numbers after the arrow are the same saved states, scored again with `eval/rescore.mjs`. No agent ran again for that.
+
+**Interrupted run, discarded.** The first holdout run was going when I edited app source for round 2, and its dev server could hot-reload the change mid-prompt. I stopped it after two prompts and moved it to `eval/runs/r1/kettle.discarded/`, unread. Kettle was then run again from the start on the committed code. The table shows that second run. From then on, no source is edited while a run is live.
+
+**What failed, from the tuning logs only:**
+
+- **Versions (tool).** `edit_opening` sets a label in the versions bar and nothing else: not the picture, not the export. Both opening-shoot agents saw that a real hook meant moving clips. When they moved one, the captions stayed where they were, and no tool deletes or moves a caption. Both made one extra version and said so, instead of faking three.
+- **Counting number (false pass).** The check passed in all four shoots. It reads the overlay store, and nothing in the preview or export draws that store. Every tuning agent reported that its number did not show in the frames it pulled. The check is not changed. This pass is not a working feature.
+- **Captions (tool).** A caption stops at a sentence end, so a sentence of 4 or 7 words leaves a one-word caption. The keys ask for 2 to 3 words.
+- **Holdout takes (playbook).** The kettle keeper is the first attempt; the agent kept the second. The playbook says "the last full attempt is usually the keeper". Recorded, not tuned on.
+
+Transcription took 350 to 870s per shoot. The speech model is cached per origin, and each run's editor port is new, so the model is fetched again every run.
+
 ## Prompt 4b
 
 The tool bugs were reproduced in a browser through the bridge, on a port the test chose. `e2e/agent-bridge-tools.spec.ts` failed first: after a trim, switching back to v1 left the clip at 3 seconds, and one undo left one of the two edits in place. After the fix, that file passed (8.8s and 7.4s). The full web suite then passed: 573 files, 3,626 tests, 7 skipped. The original MCP end-to-end test passed on its own free port (14.7s).
