@@ -119,7 +119,7 @@ The holdout again, on the code after round 4. 7 headless agent runs. Its logs we
 
 **Wanted tools, from the agents' own reports:**
 
-1. Overlays the picture actually draws, and a way to remove one. Nine of 13 counting-number runs said the number was not in the frames, and several left a wrong counter they could not delete.
+1. Overlays the picture actually draws, and a way to remove one. Of the 12 tuning counting-number runs, 8 said the number was not in the preview or could not be confirmed. The other 4 left a wrong built-in counter they could not delete.
 2. A counting overlay that takes its number and its label. The built-in example always counts to 23 "users", and agents refused to place it for "nine" or "two".
 3. A way to look at an exported file. Agents said they could not open the MP4 they exported, so an export is reported unseen.
 
