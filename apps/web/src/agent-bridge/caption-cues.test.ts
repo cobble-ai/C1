@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cuesFromPlacedWords, evenSizes } from "./caption-cues";
+import { cuesFromPlacedWords, evenSizes, followSpeech } from "./caption-cues";
 
 describe("cues from words already on the timeline", () => {
   it("groups in time order and never puts more than the limit in one cue", () => {
@@ -44,5 +44,23 @@ describe("cues from words already on the timeline", () => {
     const cues = cuesFromPlacedWords(words, 3);
     expect(cues.map((cue) => cue.words.length)).toEqual([3, 3, 2, 2]);
     expect(cues.map((cue) => cue.text).join(" ")).toBe(words.map((word) => word.text).join(" "));
+  });
+
+  it("moves caption words with their audio, and drops words whose audio is gone", () => {
+    const cue = (text: string, start: number) => {
+      const words = text.split(" ").map((word, index) => ({ text: word, startTime: start + index * 0.4, endTime: start + index * 0.4 + 0.3 }));
+      return { id: text, text, startTime: words[0].startTime, endTime: words[words.length - 1].endTime, words };
+    };
+    const cues = [cue("I stop for", 5.1), cue("coffee every day.", 6.3)];
+    const before = [{ id: "b", mediaId: "voice", start: 5, duration: 3, inPoint: 18, speed: 1 }];
+    // The clip moves 0.7s later: every word moves 0.7s.
+    const later = followSpeech(cues, before, [{ ...before[0], start: 5.7 }]);
+    expect(later.map((item) => item.startTime.toFixed(2))).toEqual(["5.80", "7.00"]);
+    expect(later.map((item) => item.text)).toEqual(["I stop for", "coffee every day."]);
+    // The clip is trimmed to its first 1.2s: the words after that are gone.
+    const trimmed = followSpeech(cues, before, [{ ...before[0], duration: 1.2 }]);
+    expect(trimmed.map((item) => item.text)).toEqual(["I stop for"]);
+    // Words over no speech clip stay where they are.
+    expect(followSpeech([cue("A title", 0)], before, [{ ...before[0], start: 9 }])[0].startTime).toBe(0);
   });
 });

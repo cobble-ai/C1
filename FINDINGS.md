@@ -76,6 +76,20 @@ Mean of the tuning totals: 0.93, against 0.94 in round 2. Captions went to 1 on 
 - **Desk undo (check as written).** The captions request changed nothing, so the agent undid the pause trim, the last real change. The check expects the state from before the captions request.
 - **Counting number.** The check passed on all three. On retakes the agent wrote its own counter to 9 "hours", but it still is not in any frame it pulled: nothing draws overlays.
 
+### Round 4
+
+**Fix, cause class tool.** After any clip edit (move, trim, split, delete, speed), each caption word goes back over the audio it came from, in the same undo step. A word whose audio was cut is dropped. Only clips whose media has a transcript count, so B-roll over the same moment does not pull captions with it. Files: `followSpeech` in `apps/web/src/agent-bridge/caption-cues.ts`, and `runGrouped` / `editChecked` in `session.ts`. `edit_keep` and `edit_cut` go through `applyPlan`, which was not changed. Unit tests cover a moved clip, a trimmed one, and words over no speech clip. Both bridge browser specs passed (4 of 4), so one request is still one undo. Full suite: the same 41 ffmpeg failures in `apps/desktop`, everything else passed. Web: 3,628 passed.
+
+Tuning shoots only. 21 headless agent runs.
+
+| Shoot | Takes | Order | Pauses | Captions | Versions | Total | Follow-ups failed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| retakes | 1 | 1 | 1 | 1 | 1 | 1 | three hooks (main has no opening) |
+| scripted-desk | 1 | 1 | 1 | 1 | 1 | 1 | three hooks (main has no opening), tighter pauses |
+| unscripted-walk | 1 | 1 | 1 | 1 | 0.5 | 0.9 | three paces, tighter pauses, undo |
+
+Mean of the tuning totals: 0.97 (round 3: 0.93). On walk, the relaxed version now counts as a pace change. Its captions moved with the voice, coffee line at 6.88s against 5.88s in Main, and the agent checked frames. The tight version is still "mixed": it leaves a 0.2s B-roll scrap at 2.46s, a real flash on screen. The tighter-pauses misses are the scorer's blind spot from rounds 2 and 3. On walk the agent took the gaps from about 0.1s to 0.05s, and measured silence fell 0.04s, under the check's 0.05s.
+
 ## Prompt 4b
 
 The tool bugs were reproduced in a browser through the bridge, on a port the test chose. `e2e/agent-bridge-tools.spec.ts` failed first: after a trim, switching back to v1 left the clip at 3 seconds, and one undo left one of the two edits in place. After the fix, that file passed (8.8s and 7.4s). The full web suite then passed: 573 files, 3,626 tests, 7 skipped. The original MCP end-to-end test passed on its own free port (14.7s).

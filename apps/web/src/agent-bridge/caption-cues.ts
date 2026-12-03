@@ -55,3 +55,56 @@ export function cuesFromPlacedWords(words: readonly PlacedWord[], maxWords: numb
   }
   return cues;
 }
+
+export interface SpeechClip {
+  id: string;
+  mediaId: string;
+  start: number;
+  duration: number;
+  inPoint: number;
+  speed: number;
+}
+
+interface CueLike {
+  text: string;
+  startTime: number;
+  endTime: number;
+  words?: Array<{ text: string; startTime: number; endTime: number }>;
+}
+
+/**
+ * Captions follow the speech they were made from. Each word is placed again at
+ * the time its audio now plays. A word whose audio is gone is dropped, and a
+ * cue with no words left is dropped. Words not over a speech clip stay put.
+ */
+export function followSpeech<T extends CueLike>(cues: readonly T[], before: readonly SpeechClip[], after: readonly SpeechClip[]): T[] {
+  const at = (time: number): number | null => {
+    const from = before.find((clip) => time >= clip.start && time < clip.start + clip.duration);
+    if (!from) return time;
+    const source = from.inPoint + (time - from.start) * (from.speed || 1);
+    const inside = (clip: SpeechClip) => clip.mediaId === from.mediaId && source >= clip.inPoint && source < clip.inPoint + clip.duration * (clip.speed || 1);
+    const to = after.find((clip) => clip.id === from.id && inside(clip)) ?? after.find(inside);
+    if (!to) return null;
+    return to.start + (source - to.inPoint) / (to.speed || 1);
+  };
+  const out: T[] = [];
+  for (const cue of cues) {
+    const words = cue.words?.length ? cue.words : [{ text: cue.text, startTime: cue.startTime, endTime: cue.endTime }];
+    const moved = words.flatMap((word) => {
+      const mid = (word.startTime + word.endTime) / 2;
+      const next = at(mid);
+      if (next === null) return [];
+      const shift = next - mid;
+      return [{ ...word, startTime: word.startTime + shift, endTime: word.endTime + shift }];
+    });
+    if (!moved.length) continue;
+    out.push({
+      ...cue,
+      text: cue.words?.length ? moved.map((word) => word.text).join(" ") : cue.text,
+      startTime: moved[0].startTime,
+      endTime: moved[moved.length - 1].endTime,
+      ...(cue.words?.length ? { words: moved } : {}),
+    });
+  }
+  return out.sort((a, b) => a.startTime - b.startTime);
+}

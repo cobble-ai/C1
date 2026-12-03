@@ -36,7 +36,7 @@ import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 import { getTakesStore } from "../stores/takes-store";
 import { useTimelineStore } from "../stores/timeline-store";
 import { useUIStore } from "../stores/ui-store";
-import { cuesFromPlacedWords, evenSizes } from "./caption-cues";
+import { cuesFromPlacedWords, evenSizes, followSpeech, type SpeechClip } from "./caption-cues";
 import { clipIdsInOrder, orderKept } from "./line-order";
 import { renderOverlayIsolated } from "./overlay-sandbox";
 import { forkOntoNewVersion, rememberVersion, switchToVersion } from "./version-timeline";
@@ -165,19 +165,44 @@ function fromCheck(check: { status: string; summary: string }, note?: string): A
   return { text, isError: check.status !== "done" };
 }
 
-async function runGrouped(description: string, actions: Action[]): Promise<string | undefined> {
+async function runGrouped(description: string, actions: Action[], then?: () => Action[]): Promise<string | undefined> {
   const store = useProjectStore.getState();
   let error: string | undefined;
   await runAsOneUndoStep(store, description, async () => {
-    for (const next of actions) {
-      const result = await useProjectStore.getState().executeAction(next);
-      if (!result.success) {
-        error = result.error?.message ?? `${next.type} was rejected.`;
-        break;
+    for (const next of [...actions, ...(then ? [null] : [])]) {
+      const steps = next ? [next] : then?.() ?? [];
+      for (const step of steps) {
+        const result = await useProjectStore.getState().executeAction(step);
+        if (!result.success) {
+          error = result.error?.message ?? `${step.type} was rejected.`;
+          break;
+        }
       }
+      if (error) break;
     }
   });
   return error;
+}
+
+/** Clips whose media has a transcript: the ones captions are made from. */
+function speechClips(project: Project): SpeechClip[] {
+  const entries = getSourceTranscriptStore().getState().entries;
+  return project.timeline.tracks.flatMap((track) => track.clips)
+    .filter((clip) => (entries[clip.mediaId]?.transcript?.words?.length ?? 0) > 0)
+    .map((clip) => ({ id: clip.id, mediaId: clip.mediaId, start: clip.startTime, duration: clip.duration, inPoint: clip.inPoint, speed: clip.speed ?? 1 }));
+}
+
+/** After a clip edit, put each caption word back over the audio it came from. */
+function captionsFollow(project: Project): () => Action[] {
+  const cues = project.timeline.subtitles ?? [];
+  const before = speechClips(project);
+  return () => {
+    if (!cues.length) return [];
+    const now = projectNow();
+    const moved = followSpeech(cues, before, speechClips(now));
+    const same = JSON.stringify(moved.map((cue) => [cue.text, cue.startTime, cue.endTime])) === JSON.stringify((now.timeline.subtitles ?? []).map((cue) => [cue.text, cue.startTime, cue.endTime]));
+    return same ? [] : [action("subtitle/setAll", { subtitles: moved })];
+  };
 }
 
 function rangesOf(args: Record<string, unknown>, project: Project): { ranges: TimeRange[] } | { error: string } {
@@ -521,7 +546,8 @@ async function editChecked(
   preserveOrder = true,
 ): Promise<AgentResult> {
   const order = idsNow();
-  const error = await runGrouped(description, actions);
+  const moves = actions.some((next) => next.type.startsWith("clip/") || next.type === "timeline/toolEdit");
+  const error = await runGrouped(description, actions, moves ? captionsFollow(projectNow()) : undefined);
   if (preserveOrder && !orderKept(order, idsNow())) {
     await useProjectStore.getState().undo();
     return fail(`Not done. That edit changed the line order (${order.join(", ")} became ${idsNow().join(", ")}). It was rolled back.`);
