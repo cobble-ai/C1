@@ -26,23 +26,23 @@
 }
 [data-theme="dark"],
 .dark {
-  --bg: #120C0E;
-  --bg-1: #1B1316;
-  --bg-2: #120C0E;
-  --bg-3: #1B1316;
-  --bg-elev: #1B1316;
-  --border: rgb(234 224 204 / 0.16);
-  --border-strong: rgb(234 224 204 / 0.28);
+  --bg: #121212;
+  --bg-1: #1A1A1A;
+  --bg-2: #232323;
+  --bg-3: #232323;
+  --bg-elev: #232323;
+  --border: #2C2C2C;
+  --border-strong: #2C2C2C;
   --fg: #EAE0CC;
-  --fg-2: rgb(234 224 204 / 0.78);
-  --fg-3: rgb(234 224 204 / 0.62);
-  --fg-muted: rgb(234 224 204 / 0.48);
-  --hover: #1B1316;
-  --selected: rgb(236 142 45 / 0.22);
-  --track-bg: #120C0E;
-  --tl-bg: #120C0E;
-  --stage-bg: #120C0E;
-  --screen-bg: #120C0E;
+  --fg-2: #9A9488;
+  --fg-3: #9A9488;
+  --fg-muted: #9A9488;
+  --hover: #232323;
+  --selected: #4C1620;
+  --track-bg: #121212;
+  --tl-bg: #121212;
+  --stage-bg: #121212;
+  --screen-bg: #121212;
   --accent: #EC8E2D;
   --accent-strong: #EC8E2D;
   --accent-soft: rgb(236 142 45 / 0.2);
@@ -71,6 +71,7 @@
   color-scheme: dark;
 }
 .editor-shell {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 12px;
   line-height: 1.4;
   letter-spacing: -0.015em;
@@ -158,8 +159,8 @@
   color: var(--fg);
 }
 .workspace-rail-button.is-active {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: #4C1620;
+  color: #EAE0CC;
 }
 .workspace-rail-button:first-child.is-active {
   background: var(--ai-selected-bg);
@@ -174,6 +175,7 @@
   letter-spacing: normal;
 }
 .workspace-brand {
+  color: #EC8E2D;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1341,6 +1343,20 @@
 }
 .workspace-topbar[class*="workspace-native"] input {
   -webkit-app-region: no-drag;
+}
+.cobble-timeline-extra,
+.workspace-timeline-toolbar > button[aria-label^="Slip"],
+.workspace-timeline-toolbar > button[aria-label^="Rolling"],
+.workspace-timeline-toolbar > button[aria-label^="Slide"],
+.workspace-timeline-toolbar > button[aria-label^="Rate"],
+.workspace-timeline-toolbar > button[aria-label^="Track select"],
+.workspace-timeline-toolbar > button[aria-label^="Hand"],
+.workspace-timeline-toolbar > button[aria-label^="Audio scrub"],
+.workspace-timeline-toolbar > button[aria-label^="Linked"],
+.workspace-timeline-toolbar > button[aria-label^="Add marker"],
+.workspace-timeline-toolbar > button[aria-label^="Split"],
+.workspace-timeline-toolbar > button[aria-label^="Delete"] {
+  display: none;
 }
 .workspace-timeline-toolbar {
   display: flex;

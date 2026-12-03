@@ -42,6 +42,7 @@ function load(populated = false) {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.setItem("cobble-show-openreel-extras", "1");
   vi.mocked(generateBackgroundBlob).mockReset();
   useProjectStore.setState(originals);
   load();
@@ -83,7 +84,9 @@ describe("media library preservation", () => {
     useProjectStore.getState().loadProject({ ...project, settings: { ...project.settings, width: 1280, height: 720 } });
     const generated = deferred<Blob>(); vi.mocked(generateBackgroundBlob).mockReturnValueOnce(generated.promise);
     const imported = vi.fn().mockResolvedValue({ success: true, actionId: "background" }); const added = vi.fn().mockResolvedValue({ success: true });
-    useProjectStore.setState({ importMedia: imported, addClipToNewTrack: added }); render(<AssetsPanel />);
+    useProjectStore.setState({ importMedia: imported, addClipToNewTrack: added });
+    localStorage.setItem("cobble-show-openreel-extras", "1");
+    render(<AssetsPanel />);
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Stock" }), { button: 0, ctrlKey: false });
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Backgrounds" }), { button: 0, ctrlKey: false });
     const button = screen.getByRole("button", { name: BACKGROUND_PRESETS[0].name });

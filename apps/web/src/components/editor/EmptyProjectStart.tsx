@@ -211,7 +211,7 @@ export const EmptyProjectStart = memo(function EmptyProjectStart() {
         {sameOwner(failure, owner) && <p role="alert">{failure!.message}</p>}
         <footer>
           <p>{t("Or drop footage anywhere to match its format")}</p>
-          <Button disabled={busy} onClick={() => void create()}>
+          <Button variant="secondary" disabled={busy} onClick={() => void create()}>
             {t("Create project")}
           </Button>
         </footer>

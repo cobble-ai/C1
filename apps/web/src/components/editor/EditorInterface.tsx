@@ -8,8 +8,6 @@ import { Button, Button as ShadcnButton, Dialog, DialogContent, DialogTitle, Scr
 import { AgentBridgeChip } from "../../agent-bridge/AgentBridgeChip";
 import { PhoneLinkBar } from "../../phone-link/PhoneLinkBar";
 import { AgentStatus } from "./AgentStatus";
-import { VersionsBar } from "./VersionsBar";
-import { BackgroundTasksIndicator } from "./BackgroundTasksPanel";
 import { Toolbar } from "./Toolbar";
 import { EditorActionRail } from "./EditorActionRail";
 import { AssetsPanel } from "./AssetsPanel";
@@ -178,6 +176,7 @@ export const EditorInterface: React.FC = () => {
   const tourRequested = useTourHostRequested();
   const tourHostWanted = tourRequested || (typeof window !== "undefined" && window.openreel?.platform !== "desktop");
   const [compactPanel, setCompactPanel] = useState<"timeline" | "media" | "inspector" | "chat">("timeline");
+  const [phoneImportOpen, setPhoneImportOpen] = useState(false);
   const [hasOpenedChat, setHasOpenedChat] = useState(false);
   const { initialized, initializing, initError, initStatus, retry } =
     useEditorInitialization();
@@ -189,6 +188,11 @@ export const EditorInterface: React.FC = () => {
   useAudioOutputDevice();
   // Onboarding Pro row: apply the workspace picked on the welcome screen, once.
   useEffect(() => { applyPendingWorkspace(); }, []);
+  useEffect(() => {
+    const open = () => setPhoneImportOpen(true);
+    window.addEventListener("cobble:phone", open);
+    return () => window.removeEventListener("cobble:phone", open);
+  }, []);
   usePreviewProxyPreference();
   useEffect(() => startProxyIngest(), []);
   useMediaWaveforms(initialized);
@@ -637,12 +641,15 @@ export const EditorInterface: React.FC = () => {
         <div
           id="editor-panel-inspector"
           hidden={compact && compactPanel !== "inspector"}
-          className="editor-panel bg-bg-1 min-w-0 min-h-0 overflow-hidden workspace-surface"
+          className="editor-panel bg-bg-1 min-w-0 min-h-0 overflow-hidden workspace-surface flex flex-col"
           style={{ gridArea: "inspector" }}
         >
+          <div className="min-h-0 flex-1 overflow-hidden">
           <PanelErrorBoundary name="Inspector">
             {chatVisible && !compact ? <React.Suspense fallback={null}><ChangesPanel /></React.Suspense> : <InspectorPanel />}
           </PanelErrorBoundary>
+          </div>
+          {!compact && <div className="shrink-0 border-t border-border" data-testid="agent-dock"><AgentStatus /><AgentBridgeChip /></div>}
         </div></>
 
         {(chatVisible || hasOpenedChat) && (
@@ -742,14 +749,16 @@ export const EditorInterface: React.FC = () => {
       </div>
       </div>
 
-      <AgentStatus />
-      <VersionsBar />
-      <PhoneLinkBar />
-      <AgentBridgeChip />
-      {!phone && (
-        <footer data-testid="editor-status-bar" className="flex h-7 shrink-0 items-center justify-between border-t border-border bg-bg-1 px-1">
-          <BackgroundTasksIndicator />
-        </footer>
+      {phoneImportOpen && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/50" role="dialog" aria-label={t("Import from phone")}>
+          <div className="w-[360px] rounded-md border border-border bg-bg-1 p-3">
+            <div className="mb-2 flex items-center justify-between text-sm">
+              <span>{t("Import from phone (experimental)")}</span>
+              <ShadcnButton variant="ghost" type="button" onClick={() => setPhoneImportOpen(false)}>{t("Close")}</ShadcnButton>
+            </div>
+            <PhoneLinkBar />
+          </div>
+        </div>
       )}
 
       {phone && <React.Suspense fallback={<div style={{ height: 66, flexShrink: 0 }} role="status" aria-label={t("Loading mobile tools")}/>}><MobileEditorTools onPanel={openCompactPanel}/></React.Suspense>}

@@ -58,7 +58,7 @@ test("a scripted MCP client drives the headless editor", async ({ page }) => {
 
   const chip = page.getByTestId("agent-bridge-chip");
   await expect(chip).toBeVisible();
-  const token = (await chip.locator("code").innerText()).trim();
+  const token = (await chip.locator("code").first().textContent() ?? "").trim();
   expect(token.length).toBeGreaterThanOrEqual(16);
 
   const gate = new PairingGate();
