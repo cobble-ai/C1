@@ -63,8 +63,6 @@ test.describe("the five riskiest gaps", () => {
   test.setTimeout(180_000);
 
   test("R1 export versions: the files the reply names reach the person as playable video", async ({ page }) => {
-
-    test.fail(true, "Open finding, docs/AUDIT.md H4");
     const bridge = await openBridged(page);
     try {
       const downloads: Download[] = [];
@@ -100,8 +98,6 @@ test.describe("the five riskiest gaps", () => {
   });
 
   test("R2 code overlay: after Done, the overlay is in the picture", async ({ page }) => {
-
-    test.fail(true, "Open finding, docs/AUDIT.md H5");
     const bridge = await openBridged(page);
     try {
       await pictureAt(page, 1, "clean");

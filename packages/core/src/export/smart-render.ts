@@ -527,6 +527,10 @@ export function planSmartRender(input: SmartRenderPlanInput): SmartRenderPlan {
       ...(project.timeline.subtitles ?? [])
         .filter((subtitle) => subtitle.startTime < span.b - EPS && subtitle.endTime > span.a + EPS)
         .map((subtitle) => ({ a: subtitle.startTime, b: subtitle.endTime })),
+      // Motion overlays (code overlays) are drawn over the whole frame while they run.
+      ...(project.codeOverlays ?? [])
+        .filter((overlay) => overlay.start < span.b - EPS && overlay.start + overlay.duration > span.a + EPS)
+        .map((overlay) => ({ a: overlay.start, b: overlay.start + overlay.duration })),
     ];
     for (const free of subtract(span, covers)) {
       // Whole output frames inside the free interval.

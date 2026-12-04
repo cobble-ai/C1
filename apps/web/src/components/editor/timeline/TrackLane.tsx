@@ -23,6 +23,7 @@ import { GraphicClipComponent } from "./GraphicClipComponent";
 import { KeyframeTrack } from "./KeyframeTrack";
 import { TransitionHandle } from "./TransitionHandle";
 import { AdjustmentLayerTimelineItem } from "./AdjustmentLayerTimelineItem";
+import { CodeOverlayTimelineItem } from "./CodeOverlayTimelineItem";
 import { resolveTransitionHandles } from "./transition-handles";
 import { calculateSnap } from "./utils";
 import { useTimelineStore } from "../../../stores/timeline-store";
@@ -164,6 +165,12 @@ export const TrackLane: React.FC<TrackLaneProps> = React.memo(function TrackLane
   const adjustmentLayers = useMemo(
     () => (projectAdjustmentLayers ?? []).filter((layer) => layer.trackId === track.id),
     [projectAdjustmentLayers, track.id],
+  );
+  const projectCodeOverlays = useProjectStore((state) => state.project.codeOverlays);
+  // Motion overlays cover the whole frame, so they sit on the top lane.
+  const codeOverlays = useMemo(
+    () => (allTracks[0]?.id === track.id ? projectCodeOverlays ?? [] : []),
+    [allTracks, projectCodeOverlays, track.id],
   );
   const frameRate = useProjectStore((state) => state.project.settings.frameRate);
   const mediaItems = useProjectStore((state) => state.project.mediaLibrary.items);
@@ -560,6 +567,9 @@ export const TrackLane: React.FC<TrackLaneProps> = React.memo(function TrackLane
             />
           );
         })}
+        {codeOverlays.map((overlay) => (
+          <CodeOverlayTimelineItem key={overlay.id} overlay={overlay} pixelsPerSecond={pixelsPerSecond} frameRate={frameRate} />
+        ))}
         {visibleHandles.map((handle) => (
             <TransitionHandle
               key={

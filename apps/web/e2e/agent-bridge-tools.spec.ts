@@ -147,17 +147,17 @@ test("one agent request is one undo, and an overlay cannot see the page", async 
     expect(after.historyLength).toBe(started);
     expect(after.tracks.flatMap((track) => track.clips).find((item) => item.id === clip.id)?.speed ?? 1).toBe(1);
 
+    // The sandbox returns pixels only, so the overlay answers by failing: it throws if it can see the page.
     const placed = await mcp.call("create_code_overlay", {
       start: 0,
       duration: 2,
-      code: "function (t) { const seen = typeof document + ':' + typeof fetch; return '<svg xmlns=\"http://www.w3.org/2000/svg\">' + seen + String(t) + '</svg>'; }",
+      code: "function (t) { if (typeof document !== 'undefined' || typeof fetch !== 'undefined' || typeof window !== 'undefined') throw new Error('can see the page'); return '<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>'; }",
     });
     expect(placed).toMatch(/^Done/);
     const id = /Placed (\S+)/.exec(placed)?.[1];
-    const frame = await mcp.call("render_overlay_frames", { id, times: [0.2] });
-    expect(frame).not.toMatch(/undefined is not defined|Unexpected token/);
-    expect(frame).not.toContain("object:");
-    expect(frame).toContain("undefined:undefined");
+    const frame = await mcp.call("render_overlay_frames", { id, times: [0.2, 1.5] });
+    expect(frame).not.toMatch(/failed|can see the page/);
+    expect(frame).toContain("Overlay at 0.2s");
   } finally {
     await Promise.race([http?.close(), new Promise((resolve) => setTimeout(resolve, 1_000))]);
   }

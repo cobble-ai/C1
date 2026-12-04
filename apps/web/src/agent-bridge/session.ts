@@ -9,7 +9,10 @@ import {
   DEFAULT_TEXT_TRANSFORM,
   mergeTimeRanges,
   planTranscriptCut,
-  overlayExampleNames,
+  overlayTemplateNames,
+  overlayTemplates,
+  type CodeOverlay,
+  type OverlayParam,
   resolveTakeBoard,
   SUBTITLE_STYLE_PRESETS,
   wordRange,
@@ -38,9 +41,10 @@ import { useTimelineStore } from "../stores/timeline-store";
 import { useUIStore } from "../stores/ui-store";
 import { cuesFromPlacedWords, evenSizes, followSpeech, type SpeechClip } from "./caption-cues";
 import { clipIdsInOrder, orderKept } from "./line-order";
-import { renderOverlayIsolated } from "./overlay-sandbox";
+import { renderInSandbox } from "./overlay-sandbox";
+import { overlayErrors } from "./overlay-renderer";
+import { exportedFile, exportedNames, exportVersionsAsVideo, framesOfFile } from "./export-mp4";
 import { forkOntoNewVersion, rememberVersion, switchToVersion } from "./version-timeline";
-import { overlayFromExample, useOverlays } from "../stores/overlay-store";
 import { useVersions, versionGuard } from "../stores/versions-store";
 
 export interface AgentResult {
@@ -278,12 +282,16 @@ async function applyPlan(label: string, project: Project, ranges: TimeRange[]): 
     return fail(`Not done. ${error instanceof Error ? error.message : "The edit was refused."}`);
   }
   if (!plan.edits.length) return fail("Not done. Nothing on the timeline overlaps those times.");
-  const expected = viewFrom(applyTimelineToolEdits(project, plan.edits));
+  const cut = applyTimelineToolEdits(project, plan.edits);
+  // Captions follow the words they were made from; words whose audio was cut go with it.
+  const cues = project.timeline.subtitles ?? [];
+  const followed = cues.length ? followSpeech(cues, speechClips(project), speechClips(cut)) : [];
+  const expected = viewFrom(cues.length ? { ...cut, timeline: { ...cut.timeline, subtitles: followed } } : cut);
   const before = viewFrom(project);
   const order = idsNow();
   const error = await runGrouped(label, [
     action("timeline/toolEdit", { edits: plan.edits, label: plan.label }),
-  ]);
+  ], cues.length ? captionsFollow(project) : undefined);
   if (!orderKept(order, idsNow())) {
     await useProjectStore.getState().undo();
     return fail(`Not done. That edit changed the line order (${order.join(", ")} became ${idsNow().join(", ")}). It was rolled back.`);
@@ -346,6 +354,9 @@ function readTimeline(project: Project): string {
   }
   for (const marker of project.timeline.markers ?? []) {
     lines.push(`Marker ${marker.id} at ${secs(marker.time)}: ${marker.label}.`);
+  }
+  for (const overlay of project.codeOverlays ?? []) {
+    lines.push(`Motion overlay ${overlay.id} (${overlay.template ?? "custom code"}) at ${secs(overlay.start)} for ${secs(overlay.duration)}.`);
   }
   return lines.join("\n");
 }
@@ -458,6 +469,12 @@ async function readFrames(times: number[]): Promise<AgentResult> {
   for (const time of times) {
     timeline.seekTo(Math.max(0, time));
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    // Wait until the preview says the frame at this time is on the canvas (it can take a while when
+    // the compositor draws motion overlays), up to 4 s.
+    const live = () => getPreviewCanvas() ?? canvas;
+    for (let waited = 0; waited < 4_000 && live().getAttribute("aria-busy") === "true"; waited += 40) {
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    }
     await new Promise((resolve) => setTimeout(resolve, 80));
     const scale = Math.min(1, 640 / canvas.width);
     const frame = document.createElement("canvas");
@@ -468,7 +485,7 @@ async function readFrames(times: number[]): Promise<AgentResult> {
       notes.push(`Can't tell about ${secs(time)}. The preview could not be copied.`);
       continue;
     }
-    context.drawImage(canvas, 0, 0, frame.width, frame.height);
+    context.drawImage(live(), 0, 0, frame.width, frame.height);
     const url = frame.toDataURL("image/jpeg", 0.72);
     const data = url.split(",")[1] ?? "";
     if (!data) {
@@ -557,10 +574,118 @@ async function editChecked(
 }
 
 /**
- * Agent-written overlay code. Off until the sandbox in Part 2 of prompt 6
- * passes every attack test (AUDIT.md C1, M3). Bundled examples still run.
+ * Agent-written overlay code. On only while the sandbox (overlay-sandbox.ts)
+ * passes every attack test in e2e/overlay-sandbox.spec.ts (AUDIT.md C1, M3).
  */
-const CUSTOM_OVERLAY_CODE = false;
+export const CUSTOM_OVERLAY_CODE = true;
+
+const PROBE_SIZE = { width: 640, height: 360 };
+
+/** Render the first, middle and last frame. The first error, or null. */
+async function probeOverlay(overlay: CodeOverlay): Promise<string | null> {
+  const end = Math.max(0, overlay.duration - 1 / 30);
+  const frames = await renderInSandbox({ code: overlay.code, params: overlay.params ?? {}, size: PROBE_SIZE, times: [0, end / 2, end], seed: `${overlay.id}|${overlay.code}` });
+  const failed = frames.find((frame) => "error" in frame);
+  return failed && "error" in failed ? failed.error : null;
+}
+
+function cleanParams(value: unknown): Record<string, OverlayParam> | string {
+  if (value === undefined) return {};
+  if (!isRecord(value)) return "params must be an object of names to values.";
+  const out: Record<string, OverlayParam> = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (typeof entry === "string" || typeof entry === "boolean" || (typeof entry === "number" && Number.isFinite(entry))) out[key] = entry;
+    else if (Array.isArray(entry) && entry.every((item) => typeof item === "string")) out[key] = entry as string[];
+    else return `params.${key} must be text, a number, true or false, or a list of text.`;
+  }
+  if (JSON.stringify(out).length > 8_000) return "params are too long.";
+  return out;
+}
+
+let overlayCount = 0;
+
+async function placeOverlay(tool: string, input: Record<string, unknown>): Promise<AgentResult> {
+  const start = num(input.start);
+  const duration = num(input.duration);
+  if (start === undefined || duration === undefined || start < 0 || duration <= 0) return fail("Not done. Pass a start of 0 or more and a duration above 0, in seconds.");
+  const params = cleanParams(input.params);
+  if (typeof params === "string") return fail(`Not done. ${params}`);
+  const templateName = str(input.template) ?? str(input.example);
+  const custom = typeof input.code === "string" && !templateName;
+  if (custom && !CUSTOM_OVERLAY_CODE) {
+    return fail("Not done. Custom overlay code is switched off because its sandbox has not passed every attack test. Place a template with place_overlay_template.");
+  }
+  if (tool === "place_overlay_template" && !templateName) return fail("Not done. Pass a template name from list_overlay_examples.");
+  const template = templateName ? overlayTemplates[templateName] : undefined;
+  if (templateName && !template) return fail(`Not done. No template named ${templateName}. These exist: ${overlayTemplateNames.join(", ")}.`);
+  if (!custom && !template) return fail("Not done. Pass a template, or code.");
+  const overlay: CodeOverlay = {
+    id: `motion-${Date.now().toString(36)}-${(overlayCount += 1)}`,
+    start,
+    duration,
+    code: template ? template.code : String(input.code),
+    params: template ? { ...template.params, ...params } : params,
+    ...(templateName ? { template: templateName } : {}),
+  };
+  const broken = await probeOverlay(overlay);
+  if (broken) return fail(`Not done. The overlay failed in the sandbox: ${broken}`);
+  const error = await runGrouped(templateName ? `Add ${templateName}` : "Add motion overlay", [action("codeOverlay/setAll", { overlays: [...(projectNow().codeOverlays ?? []), overlay] })]);
+  if (error) return fail(`Not done. ${error}`);
+  rememberVersion();
+  return { text: `Done. Placed ${overlay.id} (${templateName ?? "custom code"}) at ${secs(start)} for ${secs(duration)}. Look at it with render_overlay_frames or read_frames.` };
+}
+
+async function editOverlay(input: Record<string, unknown>): Promise<AgentResult> {
+  const id = str(input.id);
+  const overlays = projectNow().codeOverlays ?? [];
+  const current = overlays.find((item) => item.id === id);
+  if (!current) return fail("Not done. No overlay with that id. Call list_code_overlays.");
+  const params = cleanParams(input.params);
+  if (typeof params === "string") return fail(`Not done. ${params}`);
+  if (typeof input.code === "string" && !CUSTOM_OVERLAY_CODE) {
+    return fail("Not done. Custom overlay code is switched off because its sandbox has not passed every attack test. Change params, start or duration.");
+  }
+  const start = num(input.start) ?? current.start;
+  const duration = num(input.duration) ?? current.duration;
+  if (start < 0 || duration <= 0) return fail("Not done. The start must be 0 or more and the duration above 0.");
+  const next: CodeOverlay = {
+    ...current,
+    start,
+    duration,
+    params: { ...(current.params ?? {}), ...params },
+    ...(typeof input.code === "string" ? { code: input.code, template: undefined } : {}),
+  };
+  const broken = await probeOverlay(next);
+  if (broken) return fail(`Not done. With that change the overlay fails: ${broken}. Nothing was changed.`);
+  const error = await runGrouped("Edit motion overlay", [action("codeOverlay/setAll", { overlays: overlays.map((item) => (item.id === id ? next : item)) })]);
+  if (error) return fail(`Not done. ${error}`);
+  rememberVersion();
+  return { text: `Done. ${id} is at ${secs(start)} for ${secs(duration)} with params ${JSON.stringify(next.params)}.` };
+}
+
+/** Overlay frames as pictures on grey, so white shows. */
+async function overlayFrames(overlay: CodeOverlay, times: number[]): Promise<AgentResult> {
+  if (!times.length) return fail("Not done. Pass times, in seconds from the overlay's start.");
+  const frames = await renderInSandbox({ code: overlay.code, params: overlay.params ?? {}, size: PROBE_SIZE, times, seed: `${overlay.id}|${overlay.code}` });
+  const images: Array<{ mimeType: string; data: string }> = [];
+  const notes: string[] = [];
+  for (const frame of frames) {
+    if ("error" in frame) {
+      notes.push(`${secs(frame.time)} failed: ${frame.error}`);
+      continue;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = PROBE_SIZE.width;
+    canvas.height = PROBE_SIZE.height;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "#6b6b6b";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(frame.bitmap, 0, 0);
+    images.push({ mimeType: "image/jpeg", data: canvas.toDataURL("image/jpeg", 0.8).split(",")[1] ?? "" });
+    notes.push(`Overlay at ${secs(frame.time)} from its start, on grey.`);
+  }
+  return { text: notes.join("\n"), images, isError: images.length === 0 };
+}
 
 export async function handleTool(tool: string, args: unknown): Promise<AgentResult> {
   const input = isRecord(args) ? args : {};
@@ -570,37 +695,65 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     const blocked = versionGuard(str(input.versionId));
     if (blocked) return fail(blocked);
   }
-  if (tool === "list_overlay_examples") return { text: overlayExampleNames.join(", ") };
-  if (tool === "create_code_overlay") {
-    const start = num(input.start);
-    const duration = num(input.duration);
-    if (start === undefined || duration === undefined || duration <= 0) return fail("Not done. Pass a start and a duration, in seconds.");
-    if (typeof input.code === "string" && !CUSTOM_OVERLAY_CODE) {
-      return fail("Not done. Custom overlay code is switched off until its sandbox passes its attack tests. Place an example from list_overlay_examples.");
+  if (tool === "list_overlay_examples") {
+    return {
+      text: overlayTemplateNames.map((name) => `${name}: ${overlayTemplates[name].description} Defaults ${JSON.stringify(overlayTemplates[name].params)}.`).join("\n")
+        + "\nPlace one with place_overlay_template. To write your own, copy a template's code from read_overlay_code and change it.",
+    };
+  }
+  if (tool === "place_overlay_template" || tool === "create_code_overlay") return placeOverlay(tool, input);
+  if (tool === "edit_code_overlay") return editOverlay(input);
+  if (tool === "remove_code_overlay") {
+    const id = str(input.id);
+    const overlays = projectNow().codeOverlays ?? [];
+    if (!overlays.some((item) => item.id === id)) return fail("Not done. No overlay with that id. Call list_code_overlays.");
+    const error = await runGrouped("Remove motion overlay", [action("codeOverlay/setAll", { overlays: overlays.filter((item) => item.id !== id) })]);
+    if (error) return fail(`Not done. ${error}`);
+    rememberVersion();
+    return { text: `Done. Removed ${id}.` };
+  }
+  if (tool === "list_code_overlays") {
+    const now = projectNow();
+    const errors = overlayErrors(now);
+    const overlays = now.codeOverlays ?? [];
+    if (!overlays.length) return { text: "There are no motion overlays." };
+    return {
+      text: overlays.map((item) => `${item.id} ${item.template ?? "custom code"} at ${secs(item.start)} for ${secs(item.duration)} params ${JSON.stringify(item.params ?? {})}${errors.has(item.id) ? ` FAILED: ${errors.get(item.id)}` : ""}`).join("\n"),
+    };
+  }
+  if (tool === "read_overlay_error") {
+    const id = str(input.id);
+    const overlay = (projectNow().codeOverlays ?? []).find((item) => item.id === id);
+    if (!overlay) return fail("Not done. No overlay with that id. Call list_code_overlays.");
+    const known = overlayErrors(projectNow()).get(overlay.id);
+    if (known) return { text: `${overlay.id} failed: ${known}` };
+    const probe = await probeOverlay(overlay);
+    return { text: probe ? `${overlay.id} failed: ${probe}` : `${overlay.id} has no error. Its start, middle and end frames render.` };
+  }
+  if (tool === "read_overlay_code") {
+    const name = str(input.template);
+    const id = str(input.id);
+    if (name) {
+      const template = overlayTemplates[name];
+      return template ? { text: template.code } : fail(`Not done. No template named ${name}. Call list_overlay_examples.`);
     }
-    try {
-      const overlay = typeof input.code === "string"
-        ? { ...overlayFromExample("title-card", start, duration), code: input.code }
-        : overlayFromExample(str(input.example) ?? "", start, duration);
-      const probe = await renderOverlayIsolated(overlay.code, 0);
-      if ("error" in probe) return fail(`Not done. ${probe.error}`);
-      useOverlays.getState().add(overlay);
-      return { text: `Done. Placed ${overlay.id} at ${secs(start)} for ${secs(duration)}. The code stays hidden unless the person opens it.` };
-    } catch (error) {
-      return fail(`Not done. ${error instanceof Error ? error.message : "The overlay was refused."}`);
-    }
+    const overlay = (projectNow().codeOverlays ?? []).find((item) => item.id === id);
+    return overlay ? { text: overlay.code } : fail("Not done. Pass a template name or an overlay id.");
   }
   if (tool === "render_overlay_frames") {
     const id = str(input.id);
     const times = Array.isArray(input.times) ? input.times.filter((time): time is number => typeof time === "number") : [];
-    const overlay = useOverlays.getState().items.find((item) => item.id === id);
-    if (!overlay) return fail("Not done. No overlay with that id.");
-    const frames: string[] = [];
-    for (const time of times) {
-      const frame = await renderOverlayIsolated(overlay.code, time);
-      frames.push("error" in frame ? `${secs(time)} error: ${frame.error}` : `${secs(time)} ${frame.svg}`);
-    }
-    return { text: frames.join("\n") };
+    const overlay = (projectNow().codeOverlays ?? []).find((item) => item.id === id);
+    if (!overlay) return fail("Not done. No overlay with that id. Call list_code_overlays.");
+    return overlayFrames(overlay, times);
+  }
+  if (tool === "read_export_frames") {
+    const times = Array.isArray(input.times) ? input.times.filter((time): time is number => typeof time === "number") : [];
+    if (!times.length) return fail("Not done. Pass times, in seconds of the exported file.");
+    const file = exportedFile(str(input.file));
+    if (!file) return fail(`Not done. ${exportedNames().length ? `No exported file named that. These exist: ${exportedNames().join(", ")}.` : "Nothing has been exported yet. Call export_versions first."}`);
+    const { images, notes } = await framesOfFile(file.blob, times);
+    return { text: [`From ${file.name}.`, ...notes].join("\n"), images };
   }
   if (tool === "list_versions") {
     return { text: versions.set.versions.map((version) => `${version.id} “${version.name}”${version.id === versions.set.currentId ? " in front" : ""}${version.id === versions.set.mainId ? " main" : ""} opening “${version.edits.opening || "none"}”`).join("\n") };
@@ -623,8 +776,18 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   }
   if (tool === "export_versions") {
     const ids = Array.isArray(input.versionIds) ? input.versionIds.filter((id): id is string => typeof id === "string") : [versions.set.currentId];
-    const files = versions.exportFiles(store.project.name || "project", ids);
-    return { text: `Done. ${files.map((file) => file.name).join(", ")}. The text file lists what differs. Nothing was posted.` };
+    const unknown = ids.filter((id) => !versions.set.versions.some((version) => version.id === id));
+    if (!ids.length || unknown.length) return fail(`Not done. ${unknown.length ? `No version ${unknown.join(", ")}.` : "Name at least one version."} Call list_versions.`);
+    let files;
+    try {
+      files = await exportVersionsAsVideo(ids);
+    } catch (error) {
+      return fail(`Not done. ${error instanceof Error ? error.message : "The export failed."} No file was saved.`);
+    }
+    const broken = files.flatMap((file) => file.overlayErrors.map((line) => `${file.name} drew without ${line}`));
+    return {
+      text: `Done. Saved ${files.map((file) => `${file.name} (${Math.round(file.blob.size / 1024)} KB)`).join(", ")} as downloads. The text file lists what differs. Nothing was posted. Look at the files with read_export_frames.${broken.length ? ` Overlays that failed and were left out: ${broken.join("; ")}.` : ""}`,
+    };
   }
   if (tool === "edit_opening") {
     const versionId = str(input.versionId) ?? versions.set.currentId;

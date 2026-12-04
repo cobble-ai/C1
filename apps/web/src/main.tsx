@@ -12,6 +12,10 @@ import { compositionIdFromHash } from "./services/linked-comp-protocol";
 import { segmentWorkerFromHash } from "./services/export-queue/segment-worker-protocol";
 import { initWebI18n } from "./i18n/init";
 import { followLanguageDictionary } from "@openreel/i18n/translate";
+import { installOverlayPainter } from "./agent-bridge/overlay-renderer";
+
+// Code overlays are drawn by one painter for the preview, playback and export.
+installOverlayPainter();
 
 performance.mark("openreel:entry");
 initWebI18n();

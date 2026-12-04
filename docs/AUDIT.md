@@ -2,6 +2,33 @@
 
 Audited: `main` at `c3ab36cb`, on 3 December 2026, on branch `audit`. No app code was changed. `ui-touchup` was not audited.
 
+## Status after prompt 6
+
+Every finding below is fixed. Each audit test that was marked as an expected failure now passes without the marker; none are left. Run them with `OPENREEL_E2E_PORT=<free port> pnpm exec playwright test -c playwright.audit.config.ts audit-` in `apps/web`, and `pnpm exec vitest run` in `packages/agent-bridge` and `packages/phone-link`.
+
+| Finding | Fix | Test now passing |
+| --- | --- | --- |
+| C1 | Overlay code runs in a fresh worker inside a sandboxed iframe (opaque origin, `default-src 'none'`), with every network, storage, messaging and timer global removed, the built-ins frozen, a fixed clock and seeded randomness. Only pixels come back. | S1 to S5, S8, plus S9 to S15 for routes the audit did not try |
+| H1 | Phone link off unless started with `COBBLE_PHONE_LINK=1` and enabled in the editor; `/session` only for the editor's Origin and a loopback Host; no `*`; received files wait for **Add to project**. | P1, P2, L2, L3 |
+| H2 | The QR is an `<img>` of an SVG data URL. | P3 |
+| H3 | Challenge and response: both ends prove the token with an HMAC over fresh nonces; the token is never sent; an unproven listener gets nothing. | B3 |
+| H4 | `export_versions` and **Export these** render each version to a real MP4 through the editor's video engine. | R1 |
+| H5 | Code overlays are saved in the project, drawn by the one compositor the preview and export share, listed by `read_timeline`, and shown on the timeline. | R2 |
+| H6 | A version saves and restores its clips, captions, titles and motion overlays; the bar calls the same switch as the tool. | R3, F2 |
+| H7 | One agent call is one history group named for its request, with no timers left open. | R4, F1 |
+| H8 | The saved clip is typed as `Clip`. | `pnpm build` |
+| M1 | (fixed in 4c) The opening line is shown as a title. | R5 |
+| M2 | New text tracks go in front. | F9 |
+| M3 | A fresh worker and iframe per render job; one overlay cannot leave anything for the next. | S6 |
+| M4 | Origin and Host checked on the WebSocket upgrade. | N3, N4, B5, B6 |
+| M5 | Token not logged, taken from the environment or a 600 file, `--token` refused; eval `mcp.json` is 600 and deleted. | B1, N12 |
+| M6 | 24 h expiry, lockout after five wrong tries, 16 KB before pairing, nothing read after a refusal. | N5 to N10 |
+| M7 | One phone per token, lockout on wrong tokens. | L4, L5 |
+| M8 | Caption style and animation are part of the edit check and the version diff; new captions report Done. | F3, F4, F5 |
+| G1 | `FINDINGS.md` now says the hand-off file is a library only. | reading |
+| G2 | The punch-in, shake and speed-ramp sentence is gone from both playbooks. | reading |
+| G3 | The phone spec takes free ports. | phone-link.spec |
+
 ## Answers first
 
 | Question | Answer |

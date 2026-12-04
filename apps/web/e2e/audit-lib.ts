@@ -44,7 +44,7 @@ export class Mcp {
     private readonly token: string,
   ) {}
 
-  async call(name: string, args: Record<string, unknown> = {}): Promise<ToolResult> {
+  async call(name: string, args: Record<string, unknown> = {}, timeoutMs = 25_000): Promise<ToolResult> {
     const response = await fetch(this.url, {
       method: "POST",
       headers: {
@@ -53,7 +53,7 @@ export class Mcp {
         accept: "application/json, text/event-stream",
       },
       body: JSON.stringify({ jsonrpc: "2.0", id: ++this.id, method: "tools/call", params: { name, arguments: args } }),
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const body = await response.text();
     if (!response.ok) throw new Error(`HTTP ${response.status}: ${body.slice(0, 400)}`);
@@ -120,8 +120,9 @@ export interface Hit {
 }
 
 /** A server on a free port that stands in for "somewhere on the network" and records what reaches it. */
-export async function canary(): Promise<{ origin: string; port: number; hits: Hit[]; close(): Promise<void> }> {
+export async function canary(): Promise<{ origin: string; port: number; hits: Hit[]; connections: () => number; close(): Promise<void> }> {
   const hits: Hit[] = [];
+  let connections = 0;
   const read = async (request: IncomingMessage) => {
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
@@ -138,12 +139,17 @@ export async function canary(): Promise<{ origin: string; port: number; hits: Hi
     hits.push({ method: "WEBSOCKET", url: request.url ?? "", body: "" });
     socket.destroy();
   });
+  // Every TCP connection, even one that never sends a request (a preconnect).
+  server.on("connection", () => {
+    connections += 1;
+  });
   const port = await freePort();
   await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", () => resolve()));
   return {
     origin: `http://127.0.0.1:${port}`,
     port,
     hits,
+    connections: () => connections,
     close: () =>
       new Promise<void>((resolve) => {
         server.closeAllConnections();
@@ -153,11 +159,56 @@ export async function canary(): Promise<{ origin: string; port: number; hits: Hi
 }
 
 /** Place code as an overlay and return what it produced for one frame. */
-export async function runOverlay(mcp: Mcp, code: string, time = 0): Promise<{ placed: ToolResult; frame: string }> {
+export async function runOverlay(mcp: Mcp, code: string, time = 0): Promise<{ placed: ToolResult; frame: string; image: string; id: string }> {
   const placed = await mcp.call("create_code_overlay", { start: 0, duration: 5, code });
-  const id = /Placed (\S+)/.exec(placed.text)?.[1];
-  const frame = id ? (await mcp.call("render_overlay_frames", { id, times: [time] })).text : "";
-  return { placed, frame };
+  const id = /Placed (\S+)/.exec(placed.text)?.[1] ?? "";
+  const shown = id ? await mcp.call("render_overlay_frames", { id, times: [time] }) : undefined;
+  return { placed, frame: shown?.text ?? "", image: shown?.images[0] ?? "", id };
+}
+
+/**
+ * The sandbox gives back pixels only, so a probe answers in pixels: a code
+ * overlay that draws one white bar per check that came out true, and a
+ * sentinel bar at the right edge to prove the frame was drawn. Each check is a
+ * JavaScript expression evaluated inside the overlay; a throw counts as false.
+ */
+export const BITS_SENTINEL = 39;
+export const bitsCode = (checks: string[], setup = ""): string => `function (t, params, size) {
+  ${setup}
+  var checks = [${checks.map((check) => `function () { return (${check}); }`).join(", ")}];
+  var bars = '';
+  for (var i = 0; i < checks.length; i += 1) {
+    var on = false;
+    try { on = !!checks[i](); } catch (error) { on = false; }
+    if (on) bars += '<rect x="' + (i * 16 + 4) + '" y="20" width="10" height="320" fill="#fff"/>';
+  }
+  bars += '<rect x="${BITS_SENTINEL * 16 + 4}" y="20" width="10" height="320" fill="#fff"/>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size.width + '" height="' + size.height + '" viewBox="0 0 640 360">' + bars + '</svg>';
+}`;
+
+/** Which bars are white in an overlay frame (a JPEG from render_overlay_frames), plus whether the sentinel drew. */
+export async function readBits(page: Page, image: string, count: number): Promise<{ drawn: boolean; bits: boolean[] }> {
+  return page.evaluate(async ({ image, count, sentinel }) => {
+    const blob = await (await fetch(`data:image/jpeg;base64,${image}`)).blob();
+    const bitmap = await createImageBitmap(blob);
+    const canvas = document.createElement("canvas");
+    canvas.width = 640;
+    canvas.height = 360;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(bitmap, 0, 0, 640, 360);
+    const lit = (bar: number) => {
+      const [r, g, b] = context.getImageData(bar * 16 + 9, 180, 1, 1).data;
+      return r + g + b > 600;
+    };
+    return { drawn: lit(sentinel), bits: Array.from({ length: count }, (_, bar) => lit(bar)) };
+  }, { image, count, sentinel: BITS_SENTINEL });
+}
+
+/** Place a probe overlay, look at its first frame, and decode its bars. */
+export async function probe(page: Page, mcp: Mcp, checks: string[], setup = "", time = 0): Promise<{ placed: ToolResult; drawn: boolean; bits: boolean[]; id: string }> {
+  const run = await runOverlay(mcp, bitsCode(checks, setup), time);
+  if (!run.image) return { placed: run.placed, drawn: false, bits: [], id: run.id };
+  return { placed: run.placed, id: run.id, ...(await readBits(page, run.image, checks.length)) };
 }
 
 export const svgOf = (expression: string): string =>

@@ -13,6 +13,8 @@ interface Memory {
   subtitles: unknown[];
   /** Titles, including the opening line, belong to one version. */
   textClips: unknown[];
+  /** Motion overlays belong to one version too. */
+  codeOverlays: unknown[];
   undo: unknown[];
   redo: unknown[];
 }
@@ -29,6 +31,7 @@ function capture(): Memory {
     clips,
     subtitles: structuredClone(store.project.timeline.subtitles ?? []),
     textClips: structuredClone(useEngineStore.getState().getTitleEngine()?.getAllTextClips() ?? store.project.textClips ?? []),
+    codeOverlays: structuredClone(store.project.codeOverlays ?? []),
     undo: structuredClone(history.getHistoryEntries()),
     redo: structuredClone(history.getRedoEntries()),
   };
@@ -75,6 +78,7 @@ function install(saved: Memory): void {
       project: {
         ...state.project,
         textClips: structuredClone(saved.textClips) as typeof state.project.textClips,
+        codeOverlays: structuredClone(saved.codeOverlays ?? []) as typeof state.project.codeOverlays,
         modifiedAt: Date.now(),
         timeline: {
           ...state.project.timeline,
@@ -112,6 +116,7 @@ export function forkOntoNewVersion(name: string): void {
     clips: structuredClone(copied?.clips ?? []),
     subtitles: structuredClone(copied?.subtitles ?? []),
     textClips: structuredClone(copied?.textClips ?? []),
+    codeOverlays: structuredClone(copied?.codeOverlays ?? []),
     undo: [],
     redo: [],
   });

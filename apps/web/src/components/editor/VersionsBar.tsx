@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { currentVersion, versionLength } from "@openreel/core";
 import { useVersions } from "../../stores/versions-store";
-import { useProjectStore } from "../../stores/project-store";
 import { forkOntoNewVersion, switchToVersion } from "../../agent-bridge/version-timeline";
+import { exportVersionsAsVideo } from "../../agent-bridge/export-mp4";
 
 /** Switch, compare, and export cuts. Playback of the openings shares one clock. */
 export function VersionsBar() {
@@ -12,17 +12,16 @@ export function VersionsBar() {
   const [compare, setCompare] = useState<string[]>([]);
   const [loop, setLoop] = useState(false);
   const chosen = set.versions.filter((version) => compare.includes(version.id)).slice(0, 3);
-  const download = () => {
-    const name = useProjectStore.getState().project.name || "project";
+  const [exporting, setExporting] = useState<string | null>(null);
+  // The same renderer as the agent's export_versions: real MP4s, one per version.
+  const download = async () => {
     const ids = chosen.length ? chosen.map((version) => version.id) : [current.id];
-    for (const file of versions.exportFiles(name, ids)) {
-      const blob = new Blob([Uint8Array.from(file.bytes)]);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = file.name;
-      link.click();
-      URL.revokeObjectURL(url);
+    setExporting("Exporting…");
+    try {
+      await exportVersionsAsVideo(ids);
+      setExporting(null);
+    } catch (error) {
+      setExporting(`Export failed: ${error instanceof Error ? error.message : "unknown error"}`);
     }
   };
   return (
@@ -38,7 +37,8 @@ export function VersionsBar() {
         <button type="button" onClick={() => versions.makeMainVersion(current.id)}>Make main</button>
         <button type="button" onClick={() => setCompare(set.versions.slice(0, 3).map((version) => version.id))}>Compare</button>
         <button type="button" onClick={() => setLoop((value) => !value)}>{loop ? "Looping 3s" : "Loop first 3s"}</button>
-        <button type="button" onClick={download}>Export these</button>
+        <button type="button" disabled={exporting === "Exporting…"} onClick={() => void download()}>Export these</button>
+        {exporting && <span data-testid="versions-export-status">{exporting}</span>}
       </div>
       {chosen.length > 1 && (
         <div data-testid="version-compare" className="mt-1 grid gap-2" style={{ gridTemplateColumns: `repeat(${chosen.length}, minmax(0, 1fr))` }}>

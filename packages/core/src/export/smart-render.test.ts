@@ -201,7 +201,7 @@ describe("planSmartRender", () => {
     expect(plan(p, source({ color: { matrix: null, transfer: null, fullRange: null } })).eligible).toBe(true);
   });
 
-  it("re-encodes where an adjustment layer, a subtitle or a mask is over the clip", () => {
+  it("re-encodes where an adjustment layer, a subtitle, a motion overlay or a mask is over the clip", () => {
     const base = project([clip({ id: "c1", startTime: 0, duration: 20 })]);
     const adjustment = { id: "adj", trackId: "t2", startTime: 8, duration: 4, effects: [] };
     const withAdjustment = plan({ ...base, adjustmentLayers: [adjustment] as never });
@@ -209,6 +209,9 @@ describe("planSmartRender", () => {
     const subtitle = { id: "s", text: "hi", startTime: 8, endTime: 12 };
     const withSubtitle = plan({ ...base, timeline: { ...base.timeline, subtitles: [subtitle] as never } });
     expect(withSubtitle.segments.some((s) => s.kind === "encode" && s.startFrame === 240 && s.endFrame === 360)).toBe(true);
+    const overlay = { id: "o", start: 8, duration: 4, code: "function () {}" };
+    const withOverlay = plan({ ...base, codeOverlays: [overlay] as never });
+    expect(withOverlay.segments.some((s) => s.kind === "encode" && s.startFrame === 240 && s.endFrame === 360)).toBe(true);
     expect(plan({ ...base, masks: [{ id: "m", clipId: "c1" }] as never }).eligible).toBe(false);
   });
 

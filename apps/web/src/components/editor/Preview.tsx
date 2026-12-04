@@ -2969,7 +2969,10 @@ export const Preview: React.FC = () => {
         timelineTracks,
         mediaClipHasVisual,
       );
-      const needsCompositor = isAcesProject() || timelineTracks.some((track) =>
+      // Motion overlays are drawn by the export compositor, so the preview shows the exported frame.
+      const needsCompositor = isAcesProject() || (project.codeOverlays ?? []).some((overlay) =>
+        time >= overlay.start && time < overlay.start + overlay.duration,
+      ) || timelineTracks.some((track) =>
         !track.hidden &&
         track.clips.some(
           (clip) =>
