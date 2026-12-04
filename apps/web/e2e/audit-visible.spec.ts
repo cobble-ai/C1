@@ -51,6 +51,14 @@ async function loadTranscript(page: Page): Promise<void> {
   });
 }
 
+/** The merged UI keeps the versions bar in the Versions panel of the left rail. */
+async function versionsBar(page: Page) {
+  const bar = page.getByTestId("versions-bar");
+  if (!(await bar.isVisible())) await page.getByRole("navigation", { name: "Editor tools" }).getByRole("button", { name: "Versions", exact: true }).click();
+  await bar.waitFor();
+  return bar;
+}
+
 test.describe("the five riskiest gaps", () => {
   test.setTimeout(180_000);
 
@@ -69,7 +77,7 @@ test.describe("the five riskiest gaps", () => {
       console.log(`[R1] files delivered by the tool: ${JSON.stringify(fromTool)}`);
 
       downloads.length = 0;
-      await page.getByTestId("versions-bar").getByRole("button", { name: "Export these" }).click();
+      await (await versionsBar(page)).getByRole("button", { name: "Export these" }).click();
       await page.waitForTimeout(3_000);
       const fromButton: Array<{ name: string; head: string; isMp4: boolean }> = [];
       for (const download of downloads) {
@@ -147,8 +155,6 @@ test.describe("the five riskiest gaps", () => {
   });
 
   test("R4 one request is one undo, with the pause a real model leaves between tools", async ({ page }) => {
-
-    test.fail(true, "Open finding, docs/AUDIT.md H7");
     const bridge = await openBridged(page);
     try {
       const clip = firstClip((await bridge.mcp.call("read_timeline")).text);
@@ -194,8 +200,6 @@ test.describe("further visible-result checks", () => {
   test.setTimeout(180_000);
 
   test("F1 a companion that quits mid-request leaves the person's own undo intact", async ({ page }) => {
-
-    test.fail(true, "Open finding, docs/AUDIT.md H7");
     await blockReservedPorts(page.context());
     const port = await freePort();
     await openEditor(page, undefined, `/?bridgePort=${port}`);
@@ -203,8 +207,10 @@ test.describe("further visible-result checks", () => {
     const token = (await chip.locator("code").innerText()).trim();
     // The shipped entry point, run the way an agent runs it: closing stdin is the agent quitting.
     const root = fileURLToPath(new URL("../../../packages/agent-bridge/", import.meta.url));
-    const companion = spawn(process.execPath, [`${root}node_modules/tsx/dist/cli.mjs`, "src/main.ts", "--port", String(port), "--token", token], {
+    const companion = spawn(process.execPath, [`${root}node_modules/tsx/dist/cli.mjs`, "src/main.ts", "--port", String(port)], {
       cwd: root,
+      // The documented way since the M5 fix: token and editor origin in the environment.
+      env: { ...process.env, COBBLE_BRIDGE_TOKEN: token, COBBLE_EDITOR_ORIGIN: new URL(page.url()).origin },
       stdio: ["pipe", "ignore", "pipe"],
     });
     try {
@@ -240,14 +246,12 @@ test.describe("further visible-result checks", () => {
   });
 
   test("F2 versions bar: clicking a version puts that cut on the timeline", async ({ page }) => {
-
-    test.fail(true, "Open finding, docs/AUDIT.md H6");
     const bridge = await openBridged(page);
     try {
       const clip = firstClip((await bridge.mcp.call("read_timeline")).text);
       await bridge.mcp.call("create_version", { name: "Shorter" });
       expect((await bridge.mcp.call("edit_trim", { clipId: clip.id, outPoint: clip.duration / 2 })).text).toMatch(/^Done/);
-      await page.getByTestId("versions-bar").getByRole("button", { name: /^Main/ }).click();
+      await (await versionsBar(page)).getByRole("button", { name: /^Main/ }).click();
       await page.waitForTimeout(1_000);
       const shown = (await readState(page)).tracks.flatMap((track) => track.clips)[0];
       console.log(`[F2] clip duration on screen after clicking Main: ${shown.duration}s (Main is ${clip.duration}s)`);
@@ -258,8 +262,6 @@ test.describe("further visible-result checks", () => {
   });
 
   test("F3 first captions: when they appear on the timeline, the reply says Done", async ({ page }) => {
-
-    test.fail(true, "Open finding, docs/AUDIT.md M8");
     const bridge = await openBridged(page);
     try {
       await loadTranscript(page);
@@ -275,8 +277,6 @@ test.describe("further visible-result checks", () => {
   });
 
   test("F4 undoing a caption style says it worked when it did", async ({ page }) => {
-
-    test.fail(true, "Open finding, docs/AUDIT.md M8");
     const bridge = await openBridged(page);
     try {
       await page.evaluate(() =>
@@ -303,8 +303,6 @@ test.describe("further visible-result checks", () => {
   });
 
   test("F5 diff_versions names a caption style that differs", async ({ page }) => {
-
-    test.fail(true, "Open finding, docs/AUDIT.md M8");
     const bridge = await openBridged(page);
     try {
       await loadTranscript(page);
@@ -374,8 +372,6 @@ test.describe("further visible-result checks", () => {
   });
 
   test("F9 text added on a track the tool had to create is visible after Done", async ({ page }) => {
-
-    test.fail(true, "Open finding, docs/AUDIT.md M2");
     const bridge = await openBridged(page);
     try {
       await pictureAt(page, 1, "bare");

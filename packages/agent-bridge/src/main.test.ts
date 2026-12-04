@@ -32,8 +32,9 @@ describe("agent bridge process", () => {
   it("keeps the editor socket open while stdin is held, then exits when stdin closes", async () => {
     const port = await freePort();
     const tsx = fileURLToPath(new URL("../node_modules/tsx/dist/cli.mjs", import.meta.url));
-    const child = spawn(process.execPath, [tsx, "src/main.ts", "--port", String(port), "--token", "0123456789abcdef"], {
+    const child = spawn(process.execPath, [tsx, "src/main.ts", "--port", String(port)], {
       cwd: fileURLToPath(new URL("..", import.meta.url)),
+      env: { ...process.env, COBBLE_BRIDGE_TOKEN: "0123456789abcdef" },
       stdio: ["pipe", "pipe", "pipe"],
     });
     let stderr = "";
@@ -57,5 +58,19 @@ describe("agent bridge process", () => {
     const [code] = (await once(child, "exit")) as [number | null];
     expect(code).toBe(0);
     expect(await portOpen(port)).toBe(false);
+  }, 20_000);
+
+  it("refuses a token on the command line, where ps shows it", async () => {
+    const tsx = fileURLToPath(new URL("../node_modules/tsx/dist/cli.mjs", import.meta.url));
+    const child = spawn(process.execPath, [tsx, "src/main.ts", "--port", "0", "--token", "0123456789abcdef"], {
+      cwd: fileURLToPath(new URL("..", import.meta.url)),
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    let stderr = "";
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", (chunk: string) => (stderr += chunk));
+    const [code] = (await once(child, "exit")) as [number | null];
+    expect(code).toBe(1);
+    expect(stderr).toMatch(/process list/);
   }, 20_000);
 });

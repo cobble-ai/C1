@@ -1,24 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { overlayExampleNames, overlayExamples } from "./examples";
+import { overlayExampleNames, overlayExamples, overlayTemplates } from "./examples";
 import { footageLookAt } from "./footage-effects";
 import { overlayTime, renderOverlay, type CodeOverlay } from "./code-overlay";
 
-const card: CodeOverlay = { id: "o1", start: 2, duration: 3, code: overlayExamples["title-card"], x: 0, y: 0, width: 640, height: 360 };
+const card: CodeOverlay = { id: "o1", start: 2, duration: 3, code: overlayExamples["title-card"], params: { text: "Card" } };
 
 describe("code overlays", () => {
   it("renders each example on the clock, with a transparent canvas", () => {
     for (const name of overlayExampleNames) {
-      const early = renderOverlay(overlayExamples[name], 0);
-      const later = renderOverlay(overlayExamples[name], 1);
+      const params = overlayTemplates[name].params;
+      const early = renderOverlay(overlayExamples[name], 0, "auto", params);
+      const later = renderOverlay(overlayExamples[name], 1, "auto", params);
       expect(early, name).toHaveProperty("svg");
       expect("svg" in early && early.svg.startsWith("<svg")).toBe(true);
       expect("svg" in early && early.svg.includes("background")).toBe(false);
-      expect(later).toEqual(renderOverlay(overlayExamples[name], 1));
+      expect(later).toEqual(renderOverlay(overlayExamples[name], 1, "auto", params));
+      // White with a soft shadow, no accent colour.
+      expect("svg" in later && later.svg.includes('fill="#FFFFFF"'), name).toBe(true);
+      expect("svg" in later && later.svg.includes("feDropShadow"), name).toBe(true);
     }
-    expect(renderOverlay(overlayExamples["counting-number"], 1.5)).toMatchObject({ svg: expect.stringContaining(">23<") });
-    expect(renderOverlay(overlayExamples["title-card"], 0)).toMatchObject({ svg: expect.not.stringContaining("The bright screen") });
-    expect(renderOverlay(overlayExamples["title-card"], 0.4)).toMatchObject({ svg: expect.stringContaining("The bright screen") });
-    expect(renderOverlay(overlayExamples["counting-number"], 1.5, "function")).toMatchObject({ svg: expect.stringContaining(">23<") });
+    // The counting number takes its target, label and duration; nothing is hard-coded.
+    const count = { to: 4, label: "minutes", duration: 1 };
+    expect(renderOverlay(overlayExamples["counting-number"], 1.5, "auto", count)).toMatchObject({ svg: expect.stringContaining(">4<") });
+    expect(renderOverlay(overlayExamples["counting-number"], 1.5, "auto", count)).toMatchObject({ svg: expect.stringContaining(">minutes<") });
+    expect(renderOverlay(overlayExamples["counting-number"], 0, "auto", count)).toMatchObject({ svg: expect.stringContaining(">0<") });
+    expect(renderOverlay(overlayExamples["counting-number"], 1.5, "function", { to: 250000, label: "views", duration: 1 })).toMatchObject({ svg: expect.stringContaining(">250,000<") });
+    expect(overlayExamples["counting-number"]).not.toMatch(/23|users/);
+    expect(renderOverlay(overlayExamples["title-card"], 0.4, "auto", { text: "The bright screen" })).toMatchObject({ svg: expect.stringContaining("The bright screen") });
   });
 
   it("matches preview and export because both use the timeline clock", () => {
@@ -28,7 +36,8 @@ describe("code overlays", () => {
     expect(overlayTime(card, 1)).toBeNull();
   });
 
-  it("blocks network, storage, the wall clock, and a long loop", () => {
+  // The Node helper only; the browser sandbox has its own attack tests in real Chrome.
+  it("the Node test helper blocks network, storage, the wall clock, and a long loop", () => {
     expect(renderOverlay("function () { fetch('https://example.com'); }", 0).error).toMatch(/network/);
     expect(renderOverlay("function () { localStorage.setItem('a', 'b'); }", 0).error).toMatch(/storage/);
     expect(renderOverlay("function () { Date.now(); }", 0).error).toMatch(/wall clock/);

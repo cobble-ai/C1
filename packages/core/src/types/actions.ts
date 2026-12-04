@@ -557,6 +557,7 @@ export type MotionAction =
 // Adjustment-layer actions (project-level overlay effects layers)
 export type AdjustmentAction =
   | { type: "adjustment/setAll"; params: { layers: AdjustmentLayer[] } }
+  | { type: "codeOverlay/setAll"; params: { overlays: import("../overlays/code-overlay").CodeOverlay[] } }
   | { type: "mask/setAll"; params: { masks: Mask[] } }
   | { type: "particle/setAll"; params: { effects: ParticleEffect[] } }
   | { type: "multicam/setAll"; params: { groups: MultiCamGroup[] } }

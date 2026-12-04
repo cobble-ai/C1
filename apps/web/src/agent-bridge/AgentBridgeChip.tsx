@@ -1,11 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { copyBridgeToken, getBridgeSnapshot, rotateBridgeToken, startAgentBridge, subscribeBridge } from "./client";
+import { copyConnectCommand, getBridgeSnapshot, rotateBridgeToken, startAgentBridge, subscribeBridge } from "./client";
 
 const STATUS: Record<ReturnType<typeof getBridgeSnapshot>["status"], string> = {
   offline: "Companion not running",
   connecting: "Connecting",
   paired: "Paired",
   refused: "Token refused — restart the companion with this token",
+  impostor: "Something else is on the bridge port and could not prove it has this token. Nothing was sent to it.",
 };
 
 /** Shows the one-time token the companion must be started with. The token is not saved. */
@@ -32,11 +33,11 @@ export function AgentBridgeChip() {
         type="button"
         className="text-fg-2 hover:text-fg"
         onClick={() => {
-          const command = `pnpm --filter @openreel/agent-bridge start -- --token ${snapshot.token}`;
-          void navigator.clipboard.writeText(command).then(() => {
+          void copyConnectCommand().then((ok) => {
+            if (!ok) return;
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1200);
-          }).catch(() => undefined);
+          });
         }}
       >
         {copied ? "Copied" : "Copy connect command"}

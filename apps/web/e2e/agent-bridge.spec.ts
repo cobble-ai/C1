@@ -66,7 +66,7 @@ test("a scripted MCP client drives the headless editor", async ({ page }) => {
   const relay = new EditorRelay(gate);
   let http: BridgeHttp | undefined;
   try {
-    http = await startBridgeHttp({ port, gate, relay });
+    http = await startBridgeHttp({ port, gate, relay, editorOrigins: [new URL(page.url()).origin] });
     await expect(chip).toContainText("Paired", { timeout: 15_000 });
 
     const wrong = await fetch(`http://127.0.0.1:${port}/mcp`, {

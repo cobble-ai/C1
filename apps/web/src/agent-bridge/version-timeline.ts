@@ -49,12 +49,15 @@ function editsFrom(versionId: string, saved: Memory): VersionEdits {
       volume: Number(entry.clip.volume ?? 1),
       speed: Number(entry.clip.speed ?? 1),
     })),
-    captions: (saved.subtitles as Array<{ id: string; text: string; startTime: number; endTime: number }>).map((cue) => ({
+    captions: (saved.subtitles as Array<{ id: string; text: string; startTime: number; endTime: number; style?: Record<string, unknown>; animationStyle?: string }>).map((cue) => ({
       id: cue.id,
       text: cue.text,
       start: cue.startTime,
       end: cue.endTime,
-      style: "default",
+      // What the viewer sees of the style, so two caption styles are a difference (AUDIT.md M8).
+      style: cue.style || cue.animationStyle
+        ? JSON.stringify([cue.style?.fontFamily, cue.style?.fontSize, cue.style?.color, cue.style?.position, cue.animationStyle ?? null])
+        : "default",
     })),
     broll: [],
   };

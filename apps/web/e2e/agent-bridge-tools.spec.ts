@@ -63,7 +63,7 @@ test("switching version changes the timeline the bridge reads", async ({ page })
   const relay = new EditorRelay(gate);
   let http: BridgeHttp | undefined;
   try {
-    http = await startBridgeHttp({ port, gate, relay });
+    http = await startBridgeHttp({ port, gate, relay, editorOrigins: [new URL(page.url()).origin] });
     await expect(chip).toContainText("Paired", { timeout: 15_000 });
     const mcp = new Mcp(`http://127.0.0.1:${port}/mcp`, token);
     const before = await mcp.call("read_timeline");
@@ -102,7 +102,7 @@ test("an opening line is on screen in its own version only, and the clips do not
     return (hook.project.getState().project.textClips ?? []).map((clip) => `${clip.text}@${clip.startTime}`);
   });
   try {
-    http = await startBridgeHttp({ port, gate, relay });
+    http = await startBridgeHttp({ port, gate, relay, editorOrigins: [new URL(page.url()).origin] });
     await expect(chip).toContainText("Paired", { timeout: 15_000 });
     const mcp = new Mcp(`http://127.0.0.1:${port}/mcp`, token);
     const clip = clipLine(await mcp.call("read_timeline"));
@@ -133,7 +133,7 @@ test("one agent request is one undo, and an overlay cannot see the page", async 
   const relay = new EditorRelay(gate);
   let http: BridgeHttp | undefined;
   try {
-    http = await startBridgeHttp({ port, gate, relay });
+    http = await startBridgeHttp({ port, gate, relay, editorOrigins: [new URL(page.url()).origin] });
     await expect(chip).toContainText("Paired", { timeout: 15_000 });
     const mcp = new Mcp(`http://127.0.0.1:${port}/mcp`, token);
     const timeline = await mcp.call("read_timeline");

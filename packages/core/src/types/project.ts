@@ -136,6 +136,8 @@ export interface Project {
   /** What Apply Default Transition uses; absent means Cross dissolve. */
   readonly defaultTransition?: DefaultTransition;
   readonly particleEffects?: ParticleEffect[];
+  /** Agent or template animations written as code, drawn by the sandboxed overlay renderer. */
+  readonly codeOverlays?: import("../overlays/code-overlay").CodeOverlay[];
   readonly multicamGroups?: MultiCamGroup[];
   /**
    * Premiere-style multi-camera sources (synced angles). Optional: absent on

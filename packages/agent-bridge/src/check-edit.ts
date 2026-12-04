@@ -257,8 +257,13 @@ function checkOne(
         cues.map((cue) => cue.text.trim()).filter(Boolean).join(" ").replace(/\s+/g, " ");
       const beforeWords = flatten(before.subtitles ?? []);
       const afterCues = after.subtitles ?? [];
-      if (!beforeWords) return cantTell("There were no caption words to regroup.");
       const long = afterCues.find((cue) => cue.wordCount > expectation.maxWords);
+      if (!beforeWords) {
+        // First captions, made from the transcript (AUDIT.md M8: this used to say Can't tell).
+        if (!afterCues.length) return notDone("No captions were made.");
+        if (long) return notDone(`A new caption has ${long.wordCount} words (“${long.text}”). The maximum is ${expectation.maxWords}.`);
+        return done(`Made ${afterCues.length} captions from the transcript, at most ${expectation.maxWords} words each.`);
+      }
       if (long) {
         return notDone(
           `A caption still has ${long.wordCount} words (“${long.text}”). The maximum is ${expectation.maxWords}.`,
@@ -345,7 +350,8 @@ function fingerprint(view: EditorView): string {
     clips: view.clips.map((item) => [item.id, item.trackId, item.startTime, item.duration, item.volume, item.speed, item.inPoint, item.outPoint]),
     text: (view.textClips ?? []).map((item) => [item.id, item.text, item.startTime]),
     shapes: (view.shapeClips ?? []).map((item) => [item.id, item.startTime, item.shapeType]),
-    cues: (view.subtitles ?? []).map((item) => [item.id, item.text, item.startTime, item.endTime, item.wordCount]),
+    // Style and animation are part of what the person sees (AUDIT.md M8: undoing a style looked like no change).
+    cues: (view.subtitles ?? []).map((item) => [item.id, item.text, item.startTime, item.endTime, item.wordCount, item.style ?? null, item.animationStyle ?? null]),
   });
 }
 

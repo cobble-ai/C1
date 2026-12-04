@@ -1,3 +1,4 @@
+import { phoneLinkEnabled } from "../../cobble-extras";
 import { TimelineImportDialog } from "./TimelineImportDialog";
 import { InterchangeExportReportDialog } from "./InterchangeExportReportDialog";
 import { InterchangeExportDialog } from "./InterchangeExportDialog";
@@ -189,7 +190,8 @@ export const EditorInterface: React.FC = () => {
   // Onboarding Pro row: apply the workspace picked on the welcome screen, once.
   useEffect(() => { applyPendingWorkspace(); }, []);
   useEffect(() => {
-    const open = () => setPhoneImportOpen(true);
+    // The phone link is off unless its flag is set (AUDIT.md H1, H2).
+    const open = () => { if (phoneLinkEnabled()) setPhoneImportOpen(true); };
     window.addEventListener("cobble:phone", open);
     return () => window.removeEventListener("cobble:phone", open);
   }, []);

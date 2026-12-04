@@ -134,6 +134,7 @@ const prompts = [
 
 let browser;
 let companion;
+let mcpFile = "";
 const summary = { round, shoot: shootId, holdout: key.holdout === true, editorPort, bridgePort, prompts: [], interrupted: null };
 try {
   await waitForEditor();
@@ -188,8 +189,10 @@ try {
 
   const token = (await page.getByTestId("agent-bridge-chip").locator("code").innerText()).trim();
   if (token.length < 16) throw new Error("the editor did not show a pairing token");
-  companion = spawn("pnpm", ["--filter", "@openreel/agent-bridge", "start", "--", "--token", token, "--port", String(bridgePort)], {
+  companion = spawn("pnpm", ["--filter", "@openreel/agent-bridge", "start", "--", "--port", String(bridgePort)], {
     cwd: repo,
+    // The token goes in the environment, never on a command line (AUDIT.md M5).
+    env: { ...process.env, COBBLE_BRIDGE_TOKEN: token, COBBLE_EDITOR_ORIGIN: new URL(page.url()).origin },
     stdio: ["pipe", "pipe", "pipe"],
   });
   let companionLog = "";
@@ -204,7 +207,9 @@ try {
   log(`paired on ${bridgePort}`);
 
   const mcpPath = join(out, "mcp.json");
-  writeFileSync(mcpPath, JSON.stringify({ mcpServers: { cobble: { type: "http", url: `http://127.0.0.1:${bridgePort}/mcp`, headers: { Authorization: `Bearer ${token}` } } } }));
+  // Readable by this user only, and deleted when the run ends (AUDIT.md M5).
+  writeFileSync(mcpPath, JSON.stringify({ mcpServers: { cobble: { type: "http", url: `http://127.0.0.1:${bridgePort}/mcp`, headers: { Authorization: `Bearer ${token}` } } } }), { mode: 0o600 });
+  mcpFile = mcpPath;
   const skill = readFileSync(join(repo, "skill/SKILL.md"), "utf8");
   let sessionId = "";
   const states = {};
@@ -284,5 +289,6 @@ try {
   vite.kill("SIGTERM");
   await delay(1000);
   rmSync(profile, { recursive: true, force: true });
+  if (mcpFile) rmSync(mcpFile, { force: true });
   log(JSON.stringify({ score: summary.score, followUps: summary.followUps?.map((check) => `${check.id}:${check.pass ? "pass" : "fail"}`), error: summary.error }));
 }

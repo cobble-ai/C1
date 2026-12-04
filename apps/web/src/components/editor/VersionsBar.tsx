@@ -2,6 +2,7 @@ import { useState } from "react";
 import { currentVersion, versionLength } from "@openreel/core";
 import { useVersions } from "../../stores/versions-store";
 import { useProjectStore } from "../../stores/project-store";
+import { forkOntoNewVersion, switchToVersion } from "../../agent-bridge/version-timeline";
 
 /** Switch, compare, and export cuts. Playback of the openings shares one clock. */
 export function VersionsBar() {
@@ -29,11 +30,11 @@ export function VersionsBar() {
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">Versions</span>
         {set.versions.map((version) => (
-          <button key={version.id} type="button" className={version.id === set.currentId ? "text-accent" : "text-fg-2"} onClick={() => versions.switchTo(version.id)}>
+          <button key={version.id} type="button" className={version.id === set.currentId ? "text-accent" : "text-fg-2"} onClick={() => switchToVersion(version.id)}>
             {version.name}{version.id === set.mainId ? " · main" : ""}
           </button>
         ))}
-        <button type="button" onClick={() => versions.fork("New hook")}>New from this</button>
+        <button type="button" onClick={() => forkOntoNewVersion("New hook")}>New from this</button>
         <button type="button" onClick={() => versions.makeMainVersion(current.id)}>Make main</button>
         <button type="button" onClick={() => setCompare(set.versions.slice(0, 3).map((version) => version.id))}>Compare</button>
         <button type="button" onClick={() => setLoop((value) => !value)}>{loop ? "Looping 3s" : "Loop first 3s"}</button>

@@ -556,6 +556,12 @@ async function editChecked(
   return fromCheck(checkEdit(expectations, before, readView()), error);
 }
 
+/**
+ * Agent-written overlay code. Off until the sandbox in Part 2 of prompt 6
+ * passes every attack test (AUDIT.md C1, M3). Bundled examples still run.
+ */
+const CUSTOM_OVERLAY_CODE = false;
+
 export async function handleTool(tool: string, args: unknown): Promise<AgentResult> {
   const input = isRecord(args) ? args : {};
   const store = useProjectStore.getState();
@@ -569,6 +575,9 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     const start = num(input.start);
     const duration = num(input.duration);
     if (start === undefined || duration === undefined || duration <= 0) return fail("Not done. Pass a start and a duration, in seconds.");
+    if (typeof input.code === "string" && !CUSTOM_OVERLAY_CODE) {
+      return fail("Not done. Custom overlay code is switched off until its sandbox passes its attack tests. Place an example from list_overlay_examples.");
+    }
     try {
       const overlay = typeof input.code === "string"
         ? { ...overlayFromExample("title-card", start, duration), code: input.code }
@@ -630,7 +639,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     const trackId = textTrack?.id ?? "titles";
     const shown = Math.min(3, Math.max(1, project.timeline.duration || 3));
     const actions: Action[] = [];
-    if (!textTrack) actions.push(action("track/add", { trackId, trackType: "text", name: "Titles" }));
+    if (!textTrack) actions.push(action("track/add", { trackId, trackType: "text", name: "Titles", position: 0 }));
     for (const clip of project.textClips ?? []) {
       if (clip.id.startsWith("opening-")) actions.push(action("text/remove", { clipId: clip.id }));
     }
@@ -764,7 +773,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     const before = viewFrom(project);
     const actions: Action[] = [];
     if (!project.timeline.tracks.some((track) => track.id === trackId)) {
-      actions.push(action("track/add", { trackId, trackType: kind === "text" ? "text" : "graphics", name: kind === "text" ? "Text" : "Graphics" }));
+      actions.push(action("track/add", { trackId, trackType: kind === "text" ? "text" : "graphics", name: kind === "text" ? "Text" : "Graphics", position: 0 }));
     }
     if (kind === "text") {
       const clip: TextClip = {

@@ -8,6 +8,12 @@ import QRCode from "qrcode";
 
 export const PHONE_LINK_PORT = 47322;
 const MAX_SIGNAL_BYTES = 64 * 1024;
+/** Where the editor may be served from when nobody says otherwise (same list as the agent bridge). */
+export const DEFAULT_EDITOR_ORIGINS = ["app://openreel", "http://localhost:5173", "http://127.0.0.1:5173"];
+/** Wrong tokens allowed before every token request is refused for a while. */
+const FREE_FAILURES = 5;
+const FIRST_LOCK_MS = 5_000;
+const LONGEST_LOCK_MS = 5 * 60_000;
 
 export interface PhoneLink {
   port: number;
@@ -50,8 +56,31 @@ async function readBody(req: IncomingMessage, limit: number): Promise<Buffer> {
  * Serves the phone page and exchanges WebRTC signalling for one session.
  * File bytes are not accepted here.
  */
-export async function startPhoneLink(options?: { port?: number; advertiseHost?: string }): Promise<PhoneLink> {
+export async function startPhoneLink(options?: { port?: number; advertiseHost?: string; editorOrigins?: string[] }): Promise<PhoneLink> {
   const token = randomBytes(16).toString("hex");
+  const editors = new Set(options?.editorOrigins?.length ? options.editorOrigins : DEFAULT_EDITOR_ORIGINS);
+  /** The phone that used the token first. Only it may signal as the phone afterwards. */
+  let phoneKey = "";
+  let failures = 0;
+  let lockedUntil = 0;
+  let lockMs = FIRST_LOCK_MS;
+  const wrongToken = () => {
+    failures += 1;
+    if (failures >= FREE_FAILURES) {
+      lockedUntil = Date.now() + lockMs;
+      lockMs = Math.min(LONGEST_LOCK_MS, lockMs * 2);
+      failures = 0;
+    }
+  };
+  const hostIsHere = (host: string | undefined) =>
+    host === `127.0.0.1:${listeningPort()}` || host === `localhost:${listeningPort()}`;
+  /**
+   * The editor page (an Origin the editor is served from) or a program on this
+   * computer (no Origin; a web page always sends one), over loopback, naming
+   * this computer as Host.
+   */
+  const fromEditor = (req: IncomingMessage) =>
+    loopback(req.socket.remoteAddress) && hostIsHere(req.headers.host) && (req.headers.origin === undefined || editors.has(req.headers.origin));
   const advertise = options?.advertiseHost ?? lanHost();
   const here = dirname(fileURLToPath(import.meta.url));
   const wire = readFileSync(join(here, "wire.js"));
@@ -75,12 +104,29 @@ export async function startPhoneLink(options?: { port?: number; advertiseHost?: 
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
-    res.setHeader("access-control-allow-origin", "*");
-    res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
-    res.setHeader("access-control-allow-headers", "content-type");
+    // Only the editor's own origin is told it may read replies. No wildcard (AUDIT.md H1).
+    const origin = typeof req.headers.origin === "string" ? req.headers.origin : "";
+    if (origin && editors.has(origin)) {
+      res.setHeader("access-control-allow-origin", origin);
+      res.setHeader("vary", "origin");
+      res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+      res.setHeader("access-control-allow-headers", "content-type");
+    }
     if (req.method === "OPTIONS") {
-      res.writeHead(204).end();
+      res.writeHead(origin && editors.has(origin) ? 204 : 403).end();
       return;
+    }
+    const tokenPath = /^\/(p|signal)\/([^/]+)$/.exec(url.pathname);
+    if (tokenPath) {
+      if (Date.now() < lockedUntil) {
+        res.writeHead(429).end("Too many wrong links. Wait a minute.");
+        return;
+      }
+      if (tokenPath[2] !== token) {
+        wrongToken();
+        res.writeHead(404).end("Not found");
+        return;
+      }
     }
     try {
       if (req.method === "GET" && url.pathname === "/wire.js") {
@@ -98,9 +144,14 @@ export async function startPhoneLink(options?: { port?: number; advertiseHost?: 
           res.writeHead(403).end("The session card is only on this computer.");
           return;
         }
+        // Only the editor page gets the token: its Host is this computer and its Origin is the editor's (H1, DNS rebinding).
+        if (!fromEditor(req)) {
+          res.writeHead(403).end("The session card is only for the Cobble editor.");
+          return;
+        }
         const link = `http://${advertise}:${listeningPort()}/p/${token}`;
         const qr = await QRCode.toString(link, { type: "svg", margin: 1, width: 196 });
-        res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*" });
+        res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
         res.end(JSON.stringify({ token, url: link, qr }));
         return;
       }
@@ -110,12 +161,35 @@ export async function startPhoneLink(options?: { port?: number; advertiseHost?: 
           const message = JSON.parse(raw.toString("utf8")) as Signal;
           if (message.from !== "desk" && message.from !== "phone") throw new Error("bad role");
           if (!message.body || typeof message.body !== "object") throw new Error("bad signal");
+          if (message.from === "desk" && !fromEditor(req)) {
+            res.writeHead(403).end("Only the editor signals as this computer.");
+            return;
+          }
+          if (message.from === "phone") {
+            // The first phone to use the token gets a key; every later phone message must carry it (M7).
+            const key = req.headers["x-phone-key"];
+            if (!phoneKey) {
+              phoneKey = randomBytes(16).toString("hex");
+              res.setHeader("x-phone-key", phoneKey);
+            } else if (key !== phoneKey) {
+              res.writeHead(403).end("This link is already in use by another phone.");
+              return;
+            }
+          }
           push(message);
           res.writeHead(204).end();
           return;
         }
         if (req.method === "GET") {
           const role = url.searchParams.get("role") === "phone" ? "phone" : "desk";
+          if (role === "desk" && !fromEditor(req)) {
+            res.writeHead(403).end("Only the editor reads this computer's signals.");
+            return;
+          }
+          if (role === "phone" && (!phoneKey || req.headers["x-phone-key"] !== phoneKey)) {
+            res.writeHead(403).end("This link is already in use by another phone.");
+            return;
+          }
           const after = Number(url.searchParams.get("after") ?? 0);
           const queued = log.find((entry) => entry.role === role && entry.n > after);
           if (queued) {
@@ -164,7 +238,7 @@ export async function startPhoneLink(options?: { port?: number; advertiseHost?: 
 }
 
 function json(res: ServerResponse, body: unknown): void {
-  res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*" });
+  res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
   res.end(JSON.stringify(body));
 }
 
@@ -200,8 +274,17 @@ const channel = pc.createDataChannel("files");
 channel.binaryType = "arraybuffer";
 const acked = new Map();
 const waiters = new Map();
+let phoneKey = "";
+let sending = Promise.resolve();
+// One at a time: the first message gets this phone's key, and every later one carries it.
 function sendSignal(body) {
-  return fetch("/signal/" + token, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ from: "phone", body }) });
+  sending = sending.then(async () => {
+    const headers = { "content-type": "application/json" };
+    if (phoneKey) headers["x-phone-key"] = phoneKey;
+    const response = await fetch("/signal/" + token, { method: "POST", headers, body: JSON.stringify({ from: "phone", body }) });
+    phoneKey = phoneKey || response.headers.get("x-phone-key") || "";
+  }).catch(() => undefined);
+  return sending;
 }
 pc.onicecandidate = (event) => { if (event.candidate) void sendSignal({ kind: "ice", candidate: event.candidate.toJSON() }); };
 channel.onmessage = (event) => {
@@ -264,7 +347,8 @@ await pc.setLocalDescription(offer);
 await sendSignal({ kind: "offer", sdp: pc.localDescription });
 let after = 0;
 while (pc.connectionState !== "closed") {
-  const response = await fetch("/signal/" + token + "?role=phone&after=" + after);
+  const response = await fetch("/signal/" + token + "?role=phone&after=" + after, { headers: { "x-phone-key": phoneKey } });
+  if (!response.ok) { status.textContent = "This link is already in use by another phone."; break; }
   const message = await response.json();
   if (!message || !message.body) continue;
   after = message.n;

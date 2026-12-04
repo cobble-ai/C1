@@ -416,7 +416,9 @@ export {
 } from "./versions/versions";
 export type { VersionSet, CutVersion, VersionEdits, VersionDiff, VersionClip, VersionCaption } from "./versions/versions";
 export { renderOverlay, overlayTime, OVERLAY_CODE_LIMIT, OVERLAY_FRAME_MS } from "./overlays/code-overlay";
-export type { CodeOverlay, OverlayFrame } from "./overlays/code-overlay";
+export type { CodeOverlay, OverlayFrame, OverlayParam } from "./overlays/code-overlay";
+export { setOverlayPainter, paintCodeOverlays, type OverlayPainter } from "./overlays/overlay-layer";
+export { overlayTemplates, overlayTemplateNames, type OverlayTemplate } from "./overlays/examples";
 export { overlayExamples, overlayExampleNames } from "./overlays/examples";
 export { footageLookAt } from "./overlays/footage-effects";
 export type { FootageEffect, FootageEffectName, FootageLook } from "./overlays/footage-effects";

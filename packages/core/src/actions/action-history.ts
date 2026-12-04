@@ -315,7 +315,12 @@ export class ActionHistory {
       .filter((s) => s.stackIndex >= 0);
   }
 
-  beginGroup(_description?: string): string {
+  /**
+   * Open a group. Pass `id` to continue an earlier group with the same id: the
+   * entries join it only while nothing else was pushed in between, because
+   * undo takes the newest run of one id (agent requests use this).
+   */
+  beginGroup(_description?: string, id?: string): string {
     // A transaction opened while a coalescing burst is live gets its own group,
     // so its first push is not detached from the rest of the transaction.
     if (this.burstKey !== null && !this.openingBurst) this.endBurst();
@@ -323,7 +328,7 @@ export class ActionHistory {
       this.groupDepth += 1;
       return this.currentGroupId;
     }
-    this.currentGroupId = `group-${Date.now()}-${++this.groupSequence}`;
+    this.currentGroupId = id ?? `group-${Date.now()}-${++this.groupSequence}`;
     this.groupDepth = 1;
     return this.currentGroupId;
   }

@@ -297,7 +297,7 @@ export interface ProjectState {
     moves: Array<{ clipId: string; startTime: number; trackId?: string }>,
     options?: { coalesceKey?: string },
   ) => Promise<ActionResult>;
-  beginHistoryGroup: (description?: string) => void;
+  beginHistoryGroup: (description?: string, id?: string) => void;
   endHistoryGroup: () => void;
   closeGapBeforeClip: (clipId: string) => Promise<ActionResult>;
   consolidateTrack: (trackId: string) => Promise<ActionResult>;

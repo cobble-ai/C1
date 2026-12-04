@@ -93,7 +93,7 @@ export async function openBridged(page: Page): Promise<Bridge> {
   const token = (await chip.locator("code").innerText()).trim();
   const gate = new PairingGate();
   gate.arm(token);
-  const http = await startBridgeHttp({ port, gate, relay: new EditorRelay(gate) }).catch((error) => {
+  const http = await startBridgeHttp({ port, gate, relay: new EditorRelay(gate), editorOrigins: [new URL(page.url()).origin] }).catch((error) => {
     throw new Error(`could not start the companion on ${port}: ${String(error)}`);
   });
   // The relay must be the one the server was started with.
@@ -180,4 +180,17 @@ export async function otherSite(): Promise<{ url: string; port: number; close():
         server.close(() => resolve());
       }),
   };
+}
+
+/**
+ * The phone link is off by default. Turn on its flag before the editor loads,
+ * then open File → Import from phone, which starts the bar polling.
+ */
+export async function allowPhoneLink(page: Page): Promise<void> {
+  await page.addInitScript(() => window.localStorage.setItem("cobble-phone-link", "1"));
+}
+
+export async function openPhoneLink(page: Page): Promise<void> {
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("cobble:phone")));
+  await page.getByTestId("phone-link").waitFor();
 }

@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } fro
 import { openEditorProject } from "../../services/project-replacement";
 import { openMediaImport } from "../../services/open-media-import";
 import { toast } from "../../stores/notification-store";
+import { phoneLinkEnabled } from "../../cobble-extras";
 import { ArrowLeft, ChevronRight, Menu } from "lucide-react";
 import {
   Button,
@@ -132,10 +133,10 @@ export function EditorMenuBar({
         action: openMediaImport,
         shortcut: "⌘I",
       },
-      {
+      ...(phoneLinkEnabled() ? [{
         label: t("Import from phone (experimental)"),
         action: () => window.dispatchEvent(new CustomEvent("cobble:phone")),
-      },
+      }] : []),
       ...(typeof window !== "undefined" && window.localStorage.getItem("cobble-show-openreel-extras") === "1" ? [{
         label: t("Record screen or camera…"),
         action: () => ui().openModal("recorder"),

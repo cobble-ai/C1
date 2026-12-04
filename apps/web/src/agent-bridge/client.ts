@@ -2,8 +2,9 @@ import { DEFAULT_BRIDGE_PORT } from "@openreel/agent-bridge";
 import { useProjectStore } from "../stores/project-store";
 import { useAgentActivity } from "../stores/agent-activity-store";
 import { handleTool } from "./session";
+import { newNonce, proof, sameHex } from "./handshake";
 
-export type BridgeStatus = "offline" | "connecting" | "paired" | "refused";
+export type BridgeStatus = "offline" | "connecting" | "paired" | "refused" | "impostor";
 
 export interface BridgeSnapshot {
   status: BridgeStatus;
@@ -19,23 +20,10 @@ let port = DEFAULT_BRIDGE_PORT;
 let socket: WebSocket | null = null;
 let users = 0;
 let reconnectTimer = 0;
-let printed = false;
 const listeners = new Set<Listener>();
 let snapshot: BridgeSnapshot = { status, token, port };
-let openTurn = "";
-
-function openAgentTurn(turn: string): void {
-  if (openTurn === turn) return;
-  closeAgentTurn();
-  openTurn = turn;
-  useProjectStore.getState().beginHistoryGroup("Agent request");
-}
-
-function closeAgentTurn(): void {
-  if (!openTurn) return;
-  openTurn = "";
-  useProjectStore.getState().endHistoryGroup();
-}
+/** The key a dropped socket pairs again with. Derived in the first handshake; never sent. */
+let session = "";
 
 function mint(): string {
   const bytes = new Uint8Array(24);
@@ -62,16 +50,15 @@ export function subscribeBridge(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
-function printOnce(): void {
-  if (printed) return;
-  printed = true;
-  console.info(
-    `[cobble] Agent bridge token: ${token}\n` +
-      `Start the companion with:\n` +
-      `  pnpm --filter @openreel/agent-bridge start -- --token ${token}\n` +
-      `Streamable HTTP: http://127.0.0.1:${port}/mcp\n` +
-      `Authorization: Bearer ${token}`,
-  );
+/**
+ * The command that starts the companion for this tab. The token goes in the
+ * environment (a command line shows in ps), with this page's origin, which the
+ * companion's socket will accept and nothing else.
+ */
+export function connectCommand(): string {
+  const origin = window.location.origin;
+  const port_ = port === DEFAULT_BRIDGE_PORT ? "" : ` -- --port ${port}`;
+  return `COBBLE_BRIDGE_TOKEN=${token} COBBLE_EDITOR_ORIGIN=${origin} pnpm --filter @openreel/agent-bridge start${port_}`;
 }
 
 function disconnect(): void {
@@ -86,16 +73,17 @@ function connect(): void {
     return;
   }
   if (!token) token = mint();
-  printOnce();
   disconnect();
   setStatus("connecting");
   const ws = new WebSocket(`ws://127.0.0.1:${port}/editor`);
   socket = ws;
+  const handshake = { nonce: newNonce(), proven: false };
   ws.onopen = () => {
-    ws.send(JSON.stringify({ type: "hello", token }));
+    // The token is never sent. The companion must prove it holds it first.
+    ws.send(JSON.stringify({ type: "hello", nonce: handshake.nonce }));
   };
   ws.onmessage = (event) => {
-    void onMessage(ws, String(event.data));
+    void onMessage(ws, String(event.data), handshake);
   };
   ws.onclose = () => {
     if (socket !== ws) return;
@@ -111,14 +99,37 @@ function connect(): void {
   };
 }
 
-async function onMessage(ws: WebSocket, raw: string): Promise<void> {
-  let message: { type?: string; reason?: string; id?: string; tool?: string; args?: unknown };
+/** Calls run one at a time, in the order they arrived. */
+let queue: Promise<void> = Promise.resolve();
+
+async function onMessage(ws: WebSocket, raw: string, handshake: { nonce: string; proven: boolean }): Promise<void> {
+  let message: { type?: string; reason?: string; id?: string; tool?: string; args?: unknown; mode?: string; nonce?: string; proof?: string; turn?: string };
   try {
     message = JSON.parse(raw) as typeof message;
   } catch {
     return;
   }
+  if (message.type === "challenge" && !handshake.proven && typeof message.nonce === "string" && typeof message.proof === "string") {
+    const key = message.mode === "session" ? session : message.mode === "token" ? token : "";
+    const expected = key ? await proof(key, "companion", handshake.nonce, message.nonce) : "";
+    if (!key || !sameHex(expected, message.proof)) {
+      // Whatever is on this port does not hold our secret. Tell it nothing more.
+      setStatus("impostor");
+      ws.close();
+      return;
+    }
+    handshake.proven = true;
+    if (message.mode === "token") session = await proof(token, "session", handshake.nonce, message.nonce);
+    ws.send(JSON.stringify({ type: "prove", proof: await proof(key, "editor", handshake.nonce, message.nonce) }));
+    return;
+  }
   if (message.type === "paired") {
+    // Only a companion that proved itself can pair this tab.
+    if (!handshake.proven) {
+      setStatus("impostor");
+      ws.close();
+      return;
+    }
     setStatus("paired");
     return;
   }
@@ -127,14 +138,24 @@ async function onMessage(ws: WebSocket, raw: string): Promise<void> {
     ws.close();
     return;
   }
-  if (message.type === "turn-end") {
-    closeAgentTurn();
-    return;
-  }
   if (message.type !== "call" || !message.id || !message.tool) return;
-  openAgentTurn(typeof (message as { turn?: string }).turn === "string" ? (message as { turn: string }).turn : message.id);
+  if (!handshake.proven || status !== "paired") return;
+  const call = { id: message.id, tool: message.tool, args: message.args ?? {}, turn: typeof message.turn === "string" ? message.turn : message.id };
+  queue = queue.then(() => runCall(ws, call));
+  await queue;
+}
+
+/**
+ * One call is one history group whose id is the agent's request (turn). Calls
+ * of one request that follow each other join into one undo step. Nothing stays
+ * open between calls, so anything the person does in between is its own step,
+ * and a companion that goes away leaves nothing open.
+ */
+async function runCall(ws: WebSocket, message: { id: string; tool: string; args: unknown; turn: string }): Promise<void> {
   let result: { text: string; isError?: boolean; images?: Array<{ mimeType: string; data: string }> };
   useAgentActivity.getState().start(message.tool, message.args ?? {});
+  const store = useProjectStore.getState();
+  store.beginHistoryGroup("Agent request", `agent-${message.turn}`);
   try {
     result = await handleTool(message.tool, message.args ?? {});
   } catch (error) {
@@ -142,6 +163,8 @@ async function onMessage(ws: WebSocket, raw: string): Promise<void> {
       isError: true,
       text: `Can't tell. ${error instanceof Error ? error.message : "The edit failed before the project could be checked."}`,
     };
+  } finally {
+    useProjectStore.getState().endHistoryGroup();
   }
   useAgentActivity.getState().finish(result.text, result.isError === true);
   if (ws.readyState === WebSocket.OPEN) {
@@ -169,15 +192,14 @@ export function startAgentBridge(): () => void {
 
 export function rotateBridgeToken(): void {
   token = mint();
-  printed = false;
-  printOnce();
+  session = "";
   emit();
   connect();
 }
 
-export async function copyBridgeToken(): Promise<boolean> {
+export async function copyConnectCommand(): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(token);
+    await navigator.clipboard.writeText(connectCommand());
     return true;
   } catch {
     return false;

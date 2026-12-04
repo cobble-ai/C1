@@ -52,9 +52,7 @@ describe("phone link", () => {
     });
   });
 
-  // Open finding, docs/AUDIT.md H1: expected to fail until fixed.
-
-  it.fails("L2 does not let another web origin read the session card", async () => {
+  it("L2 does not let another web origin read the session card", async () => {
     await withLink(async (link) => {
       const seen = await get("127.0.0.1", link.port, "/session", { origin: "https://evil.example" });
       console.log(`[L2] Origin https://evil.example: status ${seen.status}, access-control-allow-origin "${seen.allowOrigin}", token in body: ${seen.body.includes(link.token)}`);
@@ -62,9 +60,7 @@ describe("phone link", () => {
     });
   });
 
-  // Open finding, docs/AUDIT.md H1: expected to fail until fixed.
-
-  it.fails("L3 refuses a foreign Host, which is what DNS rebinding sends", async () => {
+  it("L3 refuses a foreign Host, which is what DNS rebinding sends", async () => {
     await withLink(async (link) => {
       const seen = await get("127.0.0.1", link.port, "/session", { host: `rebind.evil.example:${link.port}` });
       console.log(`[L3] Host rebind.evil.example: status ${seen.status}, token in body: ${seen.body.includes(link.token)}`);
@@ -72,9 +68,7 @@ describe("phone link", () => {
     });
   });
 
-  // Open finding, docs/AUDIT.md M7: expected to fail until fixed.
-
-  it.fails("L4 wrong tokens are slowed or locked out", async () => {
+  it("L4 wrong tokens are slowed or locked out", async () => {
     await withLink(async (link) => {
       let plain = 0;
       for (let guess = 0; guess < 200; guess += 1) {
@@ -85,9 +79,7 @@ describe("phone link", () => {
     });
   }, 30_000);
 
-  // Open finding, docs/AUDIT.md M7: expected to fail until fixed.
-
-  it.fails("L5 the token admits one phone, not every later client that learns it", async () => {
+  it("L5 the token admits one phone, not every later client that learns it", async () => {
     await withLink(async (link) => {
       expect(await signal(link, "offer")).toBe(204);
       const second = await signal(link, "offer");

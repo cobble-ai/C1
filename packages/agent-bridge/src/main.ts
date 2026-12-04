@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { assertLoopbackHost } from "./bind";
 import { startBridgeHttp } from "./http";
@@ -15,14 +16,29 @@ function arg(name: string): string | undefined {
 const hostArg = arg("--host");
 if (hostArg) assertLoopbackHost(hostArg);
 
-const token = arg("--token") ?? process.env.COBBLE_BRIDGE_TOKEN ?? "";
-if (!token) {
+if (process.argv.includes("--token")) {
+  // Anyone on this computer can read a command line (ps). The token goes in the environment or a file.
   console.error(
-    "Cobble agent bridge needs the one-time token shown in the editor status bar.\n" +
-      "  pnpm --filter @openreel/agent-bridge start -- --token <token>",
+    "--token is no longer accepted: it puts the token in the process list.\n" +
+      "Use the connect command from the editor's Agent section, which sets COBBLE_BRIDGE_TOKEN, or --token-file <file>.",
   );
   process.exit(1);
 }
+const tokenFile = arg("--token-file");
+const token = (tokenFile ? readFileSync(tokenFile, "utf8") : process.env.COBBLE_BRIDGE_TOKEN ?? "").trim();
+// Do not hand the token on to anything this process starts.
+delete process.env.COBBLE_BRIDGE_TOKEN;
+if (!token) {
+  console.error(
+    "Cobble agent bridge needs the token shown in the editor's Agent section.\n" +
+      "  COBBLE_BRIDGE_TOKEN=<token> pnpm --filter @openreel/agent-bridge start",
+  );
+  process.exit(1);
+}
+const editorOrigins = (arg("--editor-origin") ?? process.env.COBBLE_EDITOR_ORIGIN ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 const portArg = arg("--port");
 const port = portArg ? Number(portArg) : DEFAULT_BRIDGE_PORT;
@@ -40,7 +56,7 @@ try {
 }
 
 const relay = new EditorRelay(gate);
-const http = await startBridgeHttp({ port, gate, relay });
+const http = await startBridgeHttp({ port, gate, relay, editorOrigins });
 console.error(
   `Cobble agent bridge on http://${BRIDGE_HOST}:${http.port}${MCP_PATH} (streamable HTTP) and stdio. ` +
     `The editor connects to ws://${BRIDGE_HOST}:${http.port}/editor. Nothing is written to disk.`,
@@ -49,6 +65,8 @@ console.error(
 // serveStdio returns as soon as it is listening. It does not wait for Claude
 // to disconnect. Closing the HTTP server here drops the editor socket while
 // the status bar is still trying to pair.
+// One stdio client is one session: its calls form one request until it goes quiet.
+relay.newTurn();
 const stdio = serveStdio(() => createBridgeServer(relay));
 let stopping = false;
 async function stop(): Promise<void> {

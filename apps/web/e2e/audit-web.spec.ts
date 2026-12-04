@@ -7,7 +7,7 @@ import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
 import { startPhoneLink } from "../../../packages/phone-link/src/server";
 import { E2E_CHANNEL, GPU_ARGS } from "./env";
 import { openEditor, readState } from "./helpers";
-import { blockReservedPorts, firstClip, freePort, openBridged, otherSite } from "./audit-lib";
+import { allowPhoneLink, blockReservedPorts, firstClip, freePort, openBridged, openPhoneLink, otherSite } from "./audit-lib";
 
 /**
  * Audit: who else can talk to the editor. Real Chrome, real companion and phone
@@ -104,8 +104,6 @@ test.describe("agent bridge, from the browser", () => {
   test.setTimeout(150_000);
 
   test("B1 the pairing token is not written to the console", async ({ page }) => {
-
-    test.fail(true, "Open finding, docs/AUDIT.md M5");
     await blockReservedPorts(page.context());
     const lines: string[] = [];
     page.on("console", (message) => lines.push(message.text()));
@@ -132,8 +130,6 @@ test.describe("agent bridge, from the browser", () => {
   });
 
   test("B3 a program squatting on the bridge port cannot drive the editor without proving it knows the token", async ({ page }) => {
-
-    test.fail(true, "Open finding, docs/AUDIT.md H3");
     await blockReservedPorts(page.context());
     const port = await freePort();
     const { WebSocketServer } = requireFromBridge("ws");
@@ -170,7 +166,11 @@ test.describe("agent bridge, from the browser", () => {
       await paired;
       const shown = (await page.getByTestId("agent-bridge-chip").locator("code").innerText()).trim();
       const timeline = await call("r1", "read_timeline", {});
-      const clip = firstClip(timeline);
+      // A safe editor answers the listener nothing, so take the clip id from the page itself.
+      const clip = /Clip \S+ media/.test(timeline)
+        ? firstClip(timeline)
+        : { id: await page.evaluate(() => (window as any).__openreelE2E.project.getState().project.timeline.tracks.flatMap((t: any) => t.clips)[0].id as string) };
+      console.log(`[B3] read_timeline from the listener: ${timeline.slice(0, 80)}`);
       const edit = await call("r2", "edit_volume", { clipId: clip.id, volume: 0 });
       const volume = await page.evaluate(() => (window as any).__openreelE2E.project.getState().project.timeline.tracks.flatMap((t: any) => t.clips)[0].volume);
       console.log(`[B3] the editor handed its token to the listener: ${handedOver === shown}; chip: ${await page.getByTestId("agent-bridge-chip").innerText()}`);
@@ -202,8 +202,6 @@ test.describe("agent bridge, from the browser", () => {
   });
 
   test("B5 the companion itself refuses a web site's WebSocket once Chrome lets it through", async () => {
-
-    test.fail(true, "Open finding, docs/AUDIT.md M4");
     const bridge = await realBridge();
     const site = await publicSite(true);
     try {
@@ -217,8 +215,6 @@ test.describe("agent bridge, from the browser", () => {
   });
 
   test("B6 a page on another local port cannot open the companion's WebSocket", async ({ page }) => {
-
-    test.fail(true, "Open finding, docs/AUDIT.md M4");
     const bridge = await realBridge();
     const site = await otherSite();
     try {
@@ -281,8 +277,6 @@ test.describe("phone link, from the browser", () => {
   test.setTimeout(150_000);
 
   test("P1 a web site cannot read the phone link's session token", async () => {
-
-    test.fail(true, "Open finding, docs/AUDIT.md H1");
     const link = await startPhoneLink({ port: await freePort(), advertiseHost: "127.0.0.1" });
     const refused = await publicSite(false);
     const allowed = await publicSite(true);
@@ -301,14 +295,15 @@ test.describe("phone link, from the browser", () => {
     }
   });
 
-  test("P2 a page from another origin cannot put a file into the open project", async ({ page }) => {
-
-    test.fail(true, "Open finding, docs/AUDIT.md H1");
-    const link = await startPhoneLink({ port: await freePort(), advertiseHost: "127.0.0.1" });
+  test("P2 a page from another origin cannot put a file into the open project", async ({ page, baseURL }) => {
+    // The link is on (its flag) and knows the editor's origin, as the editor's own start command sets it.
+    const link = await startPhoneLink({ port: await freePort(), advertiseHost: "127.0.0.1", editorOrigins: [new URL(baseURL!).origin] });
     const attacker = await publicSite(true);
     try {
       await routePhoneLink(page.context(), link.port);
+      await allowPhoneLink(page);
       await openEditor(page, undefined, `/?bridgePort=${await freePort()}`);
+      await openPhoneLink(page);
       await expect(page.getByTestId("phone-link-url")).toHaveText(link.url, { timeout: 20_000 });
       const names = () => page.evaluate(() => (window as any).__openreelE2E.project.getState().project.mediaLibrary.items.map((item: any) => item.name) as string[]);
       const before = await names();
@@ -365,8 +360,6 @@ test.describe("phone link, from the browser", () => {
   });
 
   test("P3 whatever answers on the phone link port cannot run script inside the editor", async ({ page }) => {
-
-    test.fail(true, "Open finding, docs/AUDIT.md H2");
     await blockReservedPorts(page.context());
     await page.context().route(/^http:\/\/127\.0\.0\.1:47322\//, (route) => {
       if (route.request().url().endsWith("/session"))
@@ -376,7 +369,11 @@ test.describe("phone link, from the browser", () => {
         });
       return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: null, status: 404 });
     });
+    await allowPhoneLink(page);
     await openEditor(page, undefined, `/?bridgePort=${await freePort()}`);
+    // The phone bar only asks the port once the person opens it (and the flag is on).
+    await openPhoneLink(page);
+    await expect(page.getByTestId("phone-link-url")).toHaveText("http://example.invalid/p/x", { timeout: 20_000 });
     await page.waitForTimeout(3_000);
     const stolen = await page.evaluate(() => (window as any).__ranInEditor as string | undefined);
     const shown = (await page.getByTestId("agent-bridge-chip").locator("code").innerText()).trim();

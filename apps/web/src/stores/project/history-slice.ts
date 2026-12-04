@@ -64,8 +64,8 @@ export function createHistorySlice(
   } = deps;
 
   return {
-    beginHistoryGroup: (description?: string) => {
-      get().actionExecutor.getHistory().beginGroup(description);
+    beginHistoryGroup: (description?: string, id?: string) => {
+      get().actionExecutor.getHistory().beginGroup(description, id);
     },
 
     endHistoryGroup: () => {

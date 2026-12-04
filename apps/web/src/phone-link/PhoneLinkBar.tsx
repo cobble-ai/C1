@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { acceptChunk, decodeChunk } from "@openreel/phone-link/wire";
 import { useProjectStore } from "../stores/project-store";
 
-const PORT = 47322;
+/** The phone link's port: 47322, or `?phonePort=` (tests use a free port). */
+function phonePort(): number {
+  const requested = Number(new URLSearchParams(window.location.search).get("phonePort"));
+  return Number.isInteger(requested) && requested > 0 && requested < 65536 ? requested : 47322;
+}
 
 interface SessionCard {
   url: string;
@@ -23,7 +27,10 @@ interface Incoming {
  * file over WebRTC. This computer only exchanges the connection details.
  */
 export function PhoneLinkBar() {
+  const PORT = phonePort();
   const [card, setCard] = useState<SessionCard | null>(null);
+  /** Files that arrived and wait for the person to add them. Nothing is imported without a click (AUDIT.md H1). */
+  const [waiting, setWaiting] = useState<File[]>([]);
   const [progress, setProgress] = useState("");
   const [received, setReceived] = useState({ name: "", bytes: 0 });
 
@@ -87,7 +94,8 @@ export function PhoneLinkBar() {
           const blob = new Blob(incoming.parts.map((part) => Uint8Array.from(part)), { type: incoming.mime });
           incoming.parts = [];
           setReceived({ name: incoming.name, bytes: incoming.size });
-          void useProjectStore.getState().importMedia(new File([blob], incoming.name, { type: incoming.mime })).catch(() => undefined);
+          const file = new File([blob], incoming.name, { type: incoming.mime });
+          setWaiting((list) => [...list, file]);
         }
       };
     };
@@ -133,13 +141,32 @@ export function PhoneLinkBar() {
       <span className="font-medium text-fg">From phone</span>
       {card ? (
         <>
-          <span className="inline-flex h-12 w-12 shrink-0 bg-bg-1" data-testid="phone-link-qr" dangerouslySetInnerHTML={{ __html: card.qr }} />
+          {/* An image cannot run script, whatever answered on the port (AUDIT.md H2). */}
+          <img className="h-12 w-12 shrink-0 bg-bg-1" data-testid="phone-link-qr" alt="QR code for the phone" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(card.qr)}`} />
           <span className="min-w-0 flex-1 truncate" data-testid="phone-link-url">{card.url}</span>
         </>
       ) : (
-        <span>Start the phone link, then this code appears. pnpm --filter @openreel/phone-link start</span>
+        <span>Start the phone link, then this code appears. COBBLE_PHONE_LINK=1 pnpm --filter @openreel/phone-link start</span>
       )}
       <span data-testid="phone-link-received" data-bytes={received.bytes} data-name={received.name}>{progress}</span>
+      {waiting.map((file, index) => (
+        <span key={`${file.name}-${index}`} className="flex items-center gap-1" data-testid="phone-link-waiting">
+          <span className="truncate">{file.name}</span>
+          <button
+            type="button"
+            className="text-fg hover:text-accent"
+            onClick={() => {
+              setWaiting((list) => list.filter((item) => item !== file));
+              void useProjectStore.getState().importMedia(file).catch(() => undefined);
+            }}
+          >
+            Add to project
+          </button>
+          <button type="button" className="text-fg-2 hover:text-fg" onClick={() => setWaiting((list) => list.filter((item) => item !== file))}>
+            Discard
+          </button>
+        </span>
+      ))}
     </div>
   );
 }

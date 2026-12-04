@@ -7,6 +7,7 @@ import {
   withDisplaySpace,
 } from "./sequence-par";
 import { drawCaption } from "../captions/caption-layout";
+import { paintCodeOverlays } from "../overlays/overlay-layer";
 import { sampleToUprightBitmap } from "../media/rotation";
 import { estimateDecoderBytes, getMemoryGovernor } from "../device/memory-governor";
 import { applyInputTransformToBitmap, inputTransformFor, type InputTransform } from "../color/input-transform";
@@ -1669,6 +1670,10 @@ export class VideoEngine {
     withDisplaySpace(ctx, width, this.sequencePixelAspect, (layoutWidth) => {
       drawProjectParticles(ctx, project, time, layoutWidth, height);
     });
+
+    // Code overlays: above every track and the particles, below the captions. The same call serves the
+    // preview, playback and export (overlays/overlay-layer.ts).
+    await paintCodeOverlays(ctx, project, time, width, height);
 
     for (const subtitle of activeSubtitles) {
       this.renderSubtitleToCanvasCtx(ctx, subtitle, width, height);

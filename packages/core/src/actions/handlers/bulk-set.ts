@@ -182,6 +182,34 @@ const subtitleSetAll: ActionHandler = {
   },
 };
 
+const codeOverlaySetAll: ActionHandler = {
+  type: "codeOverlay/setAll",
+  validate(action: Action): ValidationResult {
+    const overlays = (action.params as { overlays?: unknown }).overlays;
+    if (!Array.isArray(overlays)) {
+      return { valid: false, errors: [{ code: "INVALID_PARAMS", message: "overlays must be a list", path: "params.overlays" }] };
+    }
+    for (const overlay of overlays as Array<Record<string, unknown>>) {
+      if (typeof overlay?.id !== "string" || typeof overlay.code !== "string" || typeof overlay.start !== "number" || typeof overlay.duration !== "number" || overlay.duration <= 0 || overlay.start < 0) {
+        return { valid: false, errors: [{ code: "INVALID_PARAMS", message: "each overlay needs an id, code, a start of at least 0 and a positive duration", path: "params.overlays" }] };
+      }
+    }
+    return { valid: true, errors: [] };
+  },
+  apply(action: Action, project: Project): void {
+    const params = action.params as { overlays: unknown[] };
+    (project as unknown as Record<string, unknown[]>).codeOverlays = structuredClone(params.overlays ?? []);
+  },
+  invert(action: Action, projectBefore: Project): Action | null {
+    return {
+      type: "codeOverlay/setAll",
+      id: `inverse-${action.id}`,
+      timestamp: Date.now(),
+      params: { overlays: structuredClone(projectBefore.codeOverlays ?? []) },
+    } as Action;
+  },
+};
+
 const adjustmentSetAll: ActionHandler = {
   type: "adjustment/setAll",
   validate(): ValidationResult {
@@ -306,6 +334,7 @@ for (const handler of [
   subtitleReplace,
   subtitleSetAll,
   adjustmentSetAll,
+  codeOverlaySetAll,
   maskSetAll,
   particleSetAll,
   multicamSetAll,

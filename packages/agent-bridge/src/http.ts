@@ -1,10 +1,10 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { localhostHostValidation, localhostOriginValidation, NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node";
+import { NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node";
 import { WebSocketServer, type WebSocket } from "ws";
 import { assertLoopbackHost, isLoopbackAddress } from "./bind";
 import type { PairingGate } from "./pairing";
 import { BRIDGE_HOST, EDITOR_SOCKET_PATH, MCP_PATH } from "./protocol";
-import type { EditorRelay } from "./relay";
+import { UNPAIRED_MAX_BYTES, type EditorRelay } from "./relay";
 import { createBridgeServer } from "./mcp";
 
 export interface BridgeHttp {
@@ -26,37 +26,98 @@ function refuse(res: ServerResponse, status: number, message: string): void {
   res.end(JSON.stringify({ error: message }));
 }
 
+/**
+ * Where the editor is served from, when nobody says otherwise: the desktop
+ * app and the Vite dev server's default port. Anything else is passed with
+ * --editor-origin or COBBLE_EDITOR_ORIGIN (the editor's "Copy connect
+ * command" includes it).
+ */
+export const DEFAULT_EDITOR_ORIGINS = ["app://openreel", "http://localhost:5173", "http://127.0.0.1:5173"];
+
+/** The Host header names this computer and this port, and nothing else (DNS rebinding sends another name). */
+function hostIsLoopback(host: string | undefined, port: number): boolean {
+  if (!host) return false;
+  return host === `127.0.0.1:${port}` || host === `localhost:${port}` || host === `[::1]:${port}`;
+}
+
+/** An editor page sends its Origin. A program (the agent, curl) sends none. Everyone else is refused. */
+function originAllowed(origin: string | undefined, editors: Set<string>): boolean {
+  if (origin === undefined) return true;
+  return editors.has(origin);
+}
+
+/** Whether a JSON-RPC body starts a new MCP client session. */
+function startsSession(body: unknown): boolean {
+  const messages = Array.isArray(body) ? body : [body];
+  return messages.some((message) => typeof message === "object" && message !== null && (message as { method?: unknown }).method === "initialize");
+}
+
+async function readJson(req: IncomingMessage, limit: number): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as string);
+    size += buf.length;
+    if (size > limit) throw new Error("too large");
+    chunks.push(buf);
+  }
+  const text = Buffer.concat(chunks).toString("utf8");
+  return text ? (JSON.parse(text) as unknown) : undefined;
+}
+
 export function startBridgeHttp(options: {
   port: number;
   gate: PairingGate;
   relay: EditorRelay;
+  /** Origins the editor page may connect from. Defaults to DEFAULT_EDITOR_ORIGINS. */
+  editorOrigins?: string[];
 }): Promise<BridgeHttp> {
   assertLoopbackHost(BRIDGE_HOST);
-  const validateHost = localhostHostValidation();
-  const validateOrigin = localhostOriginValidation();
-  const sockets = new WebSocketServer({ noServer: true });
+  const editors = new Set(options.editorOrigins?.length ? options.editorOrigins : DEFAULT_EDITOR_ORIGINS);
+  let boundPort = options.port;
+  const sockets = new WebSocketServer({ noServer: true, maxPayload: UNPAIRED_MAX_BYTES });
 
   const server: Server = createServer(async (req, res) => {
     if (!isLoopbackAddress(req.socket.remoteAddress)) {
       refuse(res, 403, "The agent bridge only accepts connections from this computer.");
       return;
     }
-    if (!validateHost(req, res) || !validateOrigin(req, res)) return;
+    if (!hostIsLoopback(req.headers.host, boundPort)) {
+      refuse(res, 403, "Wrong Host. The agent bridge answers only to 127.0.0.1 and localhost.");
+      return;
+    }
+    if (!originAllowed(req.headers.origin, editors)) {
+      refuse(res, 403, "This origin may not use the agent bridge.");
+      return;
+    }
 
     const path = (req.url ?? "/").split("?")[0];
     if (path !== MCP_PATH) {
       refuse(res, 404, "MCP is served at /mcp.");
       return;
     }
-    if (!options.gate.matches(bearer(req))) {
-      refuse(res, 401, "Wrong or missing pairing token. Use Authorization: Bearer and the token the editor is showing.");
+    const decision = options.gate.check(bearer(req));
+    if (!decision.ok) {
+      if (decision.reason === "locked") refuse(res, 429, "Too many wrong tokens. Try again in a minute.");
+      else if (decision.reason === "expired") refuse(res, 401, "The pairing token has expired. In the editor, make a new token and restart the companion with it.");
+      else refuse(res, 401, "Wrong or missing pairing token. Use Authorization: Bearer and the token the editor is showing.");
       return;
     }
 
+    let body: unknown;
+    if (req.method === "POST") {
+      try {
+        body = await readJson(req, 4 * 1024 * 1024);
+      } catch {
+        refuse(res, 400, "The request body is not JSON.");
+        return;
+      }
+      if (startsSession(body)) options.relay.newTurn();
+    }
     const mcp = createBridgeServer(options.relay);
     const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     await mcp.connect(transport);
-    await transport.handleRequest(req, res);
+    await transport.handleRequest(req, res, body);
     res.on("close", () => {
       void mcp.close().catch(() => undefined);
     });
@@ -72,6 +133,12 @@ export function startBridgeHttp(options: {
       socket.destroy();
       return;
     }
+    // MCP 2026-07-28: servers MUST validate Origin on all incoming connections.
+    if (!hostIsLoopback(req.headers.host, boundPort) || !originAllowed(req.headers.origin, editors)) {
+      socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+      socket.destroy();
+      return;
+    }
     sockets.handleUpgrade(req, socket, head, (ws: WebSocket) => {
       options.relay.handleConnection(ws);
     });
@@ -82,6 +149,7 @@ export function startBridgeHttp(options: {
     server.listen(options.port, BRIDGE_HOST, () => {
       const listening = server.address();
       const port = listening && typeof listening === "object" ? listening.port : options.port;
+      boundPort = port;
       const address = listening && typeof listening === "object" ? listening.address : BRIDGE_HOST;
       resolve({
         port,

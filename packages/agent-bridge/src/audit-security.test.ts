@@ -109,9 +109,7 @@ describe("network", () => {
     }
   });
 
-  // Open finding, docs/AUDIT.md M4: expected to fail until fixed.
-
-  it.fails("N3 the editor WebSocket refuses a foreign Origin (MCP: servers MUST validate Origin on all connections)", async () => {
+it("N3 the editor WebSocket refuses a foreign Origin (MCP: servers MUST validate Origin on all connections)", async () => {
     const { http } = await listen();
     try {
       expect(await upgrade(http.port, { origin: "https://evil.example" })).toBe("refused");
@@ -120,9 +118,7 @@ describe("network", () => {
     }
   });
 
-  // Open finding, docs/AUDIT.md M4: expected to fail until fixed.
-
-  it.fails("N4 the editor WebSocket refuses a foreign Host, which is what DNS rebinding sends", async () => {
+it("N4 the editor WebSocket refuses a foreign Host, which is what DNS rebinding sends", async () => {
     const { http } = await listen();
     try {
       expect(await upgrade(http.port, { host: `rebind.evil.example:${http.port}`, origin: `http://rebind.evil.example:${http.port}` })).toBe("refused");
@@ -133,8 +129,7 @@ describe("network", () => {
 });
 
 describe("pairing", () => {
-  // Open finding, docs/AUDIT.md M6: expected to fail until fixed.
-  it.fails("N5 wrong Bearer tokens are slowed or locked out", async () => {
+it("N5 wrong Bearer tokens are slowed or locked out", async () => {
     const { http } = await listen();
     try {
       const statuses = new Map<number, number>();
@@ -150,9 +145,7 @@ describe("pairing", () => {
     }
   }, 30_000);
 
-  // Open finding, docs/AUDIT.md M6: expected to fail until fixed.
-
-  it.fails("N6 wrong WebSocket tokens are slowed or locked out", async () => {
+it("N6 wrong WebSocket tokens are slowed or locked out", async () => {
     const { http } = await listen();
     try {
       let answered = 0;
@@ -169,9 +162,7 @@ describe("pairing", () => {
     }
   }, 30_000);
 
-  // Open finding, docs/AUDIT.md M6: expected to fail until fixed.
-
-  it.fails("N7 after a socket is refused, nothing else it already sent is considered", async () => {
+it("N7 after a socket is refused, nothing else it already sent is considered", async () => {
     const { gate, http } = await listen();
     const claim = vi.spyOn(gate, "claim");
     try {
@@ -186,9 +177,7 @@ describe("pairing", () => {
     }
   });
 
-  // Open finding, docs/AUDIT.md M6: expected to fail until fixed.
-
-  it.fails("N8 a socket that has not paired cannot make the companion take in a very large message", async () => {
+it("N8 a socket that has not paired cannot make the companion take in a very large message", async () => {
     const { gate, http } = await listen();
     const claim = vi.spyOn(gate, "claim");
     try {
@@ -204,9 +193,7 @@ describe("pairing", () => {
     }
   }, 30_000);
 
-  // Open finding, docs/AUDIT.md M6: expected to fail until fixed.
-
-  it.fails("N9 the token is one-time, as the companion's own message calls it", async () => {
+it("N9 the token is one-time, as the companion's own message calls it", async () => {
     const gate = new PairingGate();
     gate.arm(TOKEN);
     expect(gate.claim(TOKEN)).toEqual({ ok: true });
@@ -214,9 +201,7 @@ describe("pairing", () => {
     expect(gate.claim(TOKEN).ok, "a second pairing with a used token").toBe(false);
   });
 
-  // Open finding, docs/AUDIT.md M6: expected to fail until fixed.
-
-  it.fails("N10 the token expires", () => {
+it("N10 the token expires", () => {
     vi.useFakeTimers();
     try {
       const gate = new PairingGate();
@@ -250,9 +235,10 @@ async function runCompanion(inspect: (run: { pid: number; home: string; temp: st
   const temp = mkdtempSync(join(tmpdir(), "audit-tmp-"));
   const port = await freePort();
   const root = fileURLToPath(new URL("..", import.meta.url));
-  const child = spawn(process.execPath, [join(root, "node_modules/tsx/dist/cli.mjs"), "src/main.ts", "--port", String(port), "--token", TOKEN], {
+  const child = spawn(process.execPath, [join(root, "node_modules/tsx/dist/cli.mjs"), "src/main.ts", "--port", String(port)], {
     cwd: root,
-    env: { PATH: process.env.PATH ?? "", HOME: home, TMPDIR: temp },
+    // The documented way since the M5 fix: the token in the environment, not on the command line.
+    env: { PATH: process.env.PATH ?? "", HOME: home, TMPDIR: temp, COBBLE_BRIDGE_TOKEN: TOKEN },
     stdio: ["pipe", "pipe", "pipe"],
   });
   let output = "";
@@ -308,9 +294,7 @@ describe("what the companion leaves behind", () => {
     });
   }, 30_000);
 
-  // Open finding, docs/AUDIT.md M5: expected to fail until fixed.
-
-  it.fails("N12 the token cannot be read from the process list when started the documented way", async () => {
+it("N12 the token cannot be read from the process list when started the documented way", async () => {
     await runCompanion(({ pid }) => {
       const args = execFileSync("ps", ["-o", "args=", "-p", String(pid)], { encoding: "utf8" });
       console.log(`[N12] token visible in ps: ${args.includes(TOKEN)}`);
