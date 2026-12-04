@@ -17,7 +17,9 @@ import { once } from "node:events";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { scoreRun, NUMBERS } from "./snap.ts";
+import { scoreRun, splitVoice, NUMBERS } from "./snap.ts";
+import { scoreVisible } from "./visible.mjs";
+import { spawnSync } from "node:child_process";
 
 const require = createRequire(new URL("../apps/web/package.json", import.meta.url));
 const { chromium } = require("@playwright/test");
@@ -30,7 +32,23 @@ const shootsDir = process.env.COBBLE_SHOOTS;
 if (!shootsDir) throw new Error("Set COBBLE_SHOOTS to the folder eval/make-shoots.mjs wrote.");
 const shoot = join(shootsDir, shootId);
 const key = JSON.parse(readFileSync(new URL(`./shoots/${shootId}.json`, import.meta.url), "utf8"));
-const manifest = JSON.parse(readFileSync(join(shoot, "manifest.json"), "utf8"));
+const rawManifest = JSON.parse(readFileSync(join(shoot, "manifest.json"), "utf8"));
+// Silences inside each voice piece, from its own audio, so the scorer sees pauses inside a line (snap.ts splitVoice).
+function silencesIn(file) {
+  // silencedetect reports on stderr.
+  const text = spawnSync("ffmpeg", ["-v", "info", "-i", file, "-af", "silencedetect=noise=-40dB:d=0.12", "-f", "null", "-"], { encoding: "utf8" }).stderr;
+  const out = [];
+  let start = null;
+  for (const line of text.split("\n")) {
+    const a = /silence_start: ([\d.]+)/.exec(line);
+    const b = /silence_end: ([\d.]+)/.exec(line);
+    if (a) start = Number(a[1]);
+    if (b && start !== null) { out.push({ start, end: Number(b[1]) }); start = null; }
+  }
+  return out;
+}
+const speechFile = join(shoot, "talking-head.wav");
+const manifest = splitVoice(rawManifest, silencesIn(speechFile));
 const out = fileURLToPath(new URL(`./runs/${round}/${shootId}/`, import.meta.url));
 // Each run gets its own copy of the profile that already holds the speech model.
 const baseProfile = fileURLToPath(new URL("./runs/arrival/chrome/", import.meta.url));
@@ -42,7 +60,9 @@ const tools = [
   "read_project", "read_timeline", "read_media", "read_transcript", "read_takes", "read_frames",
   "edit_keep", "edit_cut", "edit_trim", "edit_split", "edit_reorder", "edit_delete", "edit_add_clip",
   "edit_add_overlay", "edit_captions", "edit_text", "edit_volume", "edit_speed", "undo", "redo",
-  "play_range", "export_project", "list_overlay_examples", "create_code_overlay", "render_overlay_frames",
+  "play_range", "export_project", "list_overlay_examples", "place_overlay_template", "create_code_overlay",
+  "edit_code_overlay", "remove_code_overlay", "list_code_overlays", "read_overlay_error", "read_overlay_code",
+  "render_overlay_frames", "read_export_frames",
   "list_versions", "create_version", "switch_version", "diff_versions", "export_versions", "edit_opening",
   "what_can_you_do",
 ].map((name) => `mcp__cobble__${name}`).join(",");
@@ -97,7 +117,6 @@ async function readState(page) {
     const project = hook?.project?.getState?.().project;
     if (!project) return null;
     const { useVersions } = await import("/src/stores/versions-store.ts");
-    const { useOverlays } = await import("/src/stores/overlay-store.ts");
     const names = new Map((project.mediaLibrary?.items ?? []).map((item) => [item.id, item.name]));
     const clips = project.timeline.tracks.flatMap((track) => track.clips.map((clip) => ({
       id: clip.id, track: track.id, trackType: track.type, mediaId: clip.mediaId, media: names.get(clip.mediaId) ?? clip.mediaId,
@@ -111,8 +130,8 @@ async function readState(page) {
       captions: version.edits.captions.map((cue) => ({ text: cue.text, start: cue.start, end: cue.end })),
     }));
     const overlays = [
-      ...useOverlays.getState().items.map((item) => ({ start: item.start, end: item.start + item.duration, code: item.code })),
-      ...(project.textClips ?? []).map((clip) => ({ start: clip.startTime, end: clip.startTime + clip.duration, code: clip.text ?? "" })),
+      ...(project.codeOverlays ?? []).map((item) => ({ start: item.start, end: item.start + item.duration, code: `${item.code}\n${JSON.stringify(item.params ?? {})}`, template: item.template, params: item.params ?? {} })),
+      ...(project.textClips ?? []).map((clip) => ({ start: clip.startTime, end: clip.startTime + clip.duration, code: clip.text ?? "", text: clip.text ?? "" })),
     ];
     return { duration: project.timeline.duration, clips, captions, versions, currentVersion: set.currentId, overlays };
   });
@@ -254,7 +273,7 @@ try {
         if (block.type === "tool_result") {
           const text = typeof block.content === "string" ? block.content : (block.content ?? []).map((part) => part.text ?? "").join(" ");
           calls.push({ result: text.slice(0, 600), isError: block.is_error === true });
-          for (const match of text.matchAll(/Done\.\s+([^\n]*?)\.\s+The text file/g)) exportNames.push(...match[1].split(/,\s*/));
+          for (const match of text.matchAll(/Done\.\s+(?:Saved\s+)?([^\n]*?)(?:\s+as downloads)?\.\s+The text file/g)) exportNames.push(...match[1].split(/,\s*/).map((name) => name.replace(/\s*\([^)]*\)$/, "")));
         }
       }
     }
@@ -277,6 +296,34 @@ try {
   summary.pageErrors = pageErrors.slice(0, 5);
 
   if (!summary.interrupted) Object.assign(summary, scoreRun(states, manifest, key, exportNames, shootId));
+
+  // What a person gets: the MP4 files the export made, copied out of the page and scored by eye and ear.
+  if (!summary.interrupted) {
+    const exported = await page.evaluate(async () => {
+      const { exportedNames, exportedFile } = await import("/src/agent-bridge/export-mp4.ts");
+      const out = [];
+      for (const name of exportedNames()) {
+        const file = exportedFile(name);
+        if (!file || !name.endsWith(".mp4")) continue;
+        const bytes = new Uint8Array(await file.blob.arrayBuffer());
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        out.push({ name, data: btoa(binary) });
+      }
+      return out;
+    });
+    const filesDir = join(out, "exported");
+    mkdirSync(filesDir, { recursive: true });
+    const files = exported.map((file) => {
+      const path = join(filesDir, file.name);
+      writeFileSync(path, Buffer.from(file.data, "base64"));
+      return { name: file.name, path };
+    });
+    summary.exportedFiles = files.map((file) => file.name);
+    summary.visible = files.length
+      ? scoreVisible({ files, state: states.export, manifest, key, speechFile, work: join(out, "frames") })
+      : { summary: { files: 0, total: 0, note: "no MP4 was exported" }, files: [] };
+  }
 } catch (error) {
   summary.error = error instanceof Error ? error.message.slice(0, 1500) : String(error);
   log(`ERROR ${summary.error}`);
@@ -290,5 +337,5 @@ try {
   await delay(1000);
   rmSync(profile, { recursive: true, force: true });
   if (mcpFile) rmSync(mcpFile, { force: true });
-  log(JSON.stringify({ score: summary.score, followUps: summary.followUps?.map((check) => `${check.id}:${check.pass ? "pass" : "fail"}`), error: summary.error }));
+  log(JSON.stringify({ score: summary.score, visible: summary.visible?.summary, followUps: summary.followUps?.map((check) => `${check.id}:${check.pass ? "pass" : "fail"}`), error: summary.error }));
 }

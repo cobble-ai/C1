@@ -1,5 +1,104 @@
 # Findings
 
+## Prompt 6
+
+Merge, make it safe, make overlays real, score what people see. All on `main`, every port free (never 47321).
+
+### Part 0: merge
+
+- **Build.** `pnpm build` failed in `tsc` (AUDIT.md H8): `version-timeline.ts` cast a `Clip` to `Record<string, unknown>`. It is typed as `Clip` now. The `ui-touchup` merge then left an unused import that broke it again; removed.
+- **ffmpeg.** The 41 desktop failures were mostly not `-vsync`. ffmpeg 9.1 removed `-vsync` and also refuses `-thread_queue_size` before an input. `passthroughFrames()` probes for `-fps_mode` (5.1+) and falls back to `-vsync 0`; `fitArgs()` drops the input `-thread_queue_size` only on an ffmpeg that refuses it. Desktop suite: 873 passed.
+- **audit.** Merged with its 49 tests. 36 failed and were marked as expected failures, each naming its AUDIT.md finding.
+- **ui-touchup.** Merged with no conflicts. `scripts/tool-coverage.mjs` compares the tools the bridge offers with the ones the editor handles: 32 of 32 then, 39 of 39 now.
+
+### Part 1: safe
+
+Every high and critical bridge finding is fixed, and each audit test went from expected failure to passing. The full table is in `docs/AUDIT.md`, "Status after prompt 6". The attack reproductions were run again in real Chrome (`playwright.audit.config.ts`, channel `chrome`), and each now fails to do what it did before.
+
+- **Pairing.** The editor never sends the token. On `hello` it sends a nonce. The companion answers with its own nonce and an HMAC of both, keyed by the token. The editor checks it, then proves itself the same way. A listener that cannot prove it holds the token gets nothing; the chip says "Something else is on the bridge port" (B3). The token pairs once; a dropped tab re-pairs with a session key derived in that handshake. Tokens expire after 24 h. Five wrong tries lock the gate, starting at 5 s and doubling to 5 min (N5: 5 answers of 401, then 195 of 429).
+- **Origin and Host.** The WebSocket upgrade and `/mcp` accept only a loopback Host on the bound port and an editor Origin (`app://openreel`, `localhost:5173`, `127.0.0.1:5173`, or `--editor-origin` / `COBBLE_EDITOR_ORIGIN`).
+- **Messages.** 16 KB until paired, 64 MB after. Nothing is read after a refusal (N7: 1 of 20 checked).
+- **Token handling.** Not logged. `--token` is refused because the process list shows it. Use `COBBLE_BRIDGE_TOKEN` (deleted from the environment once read) or `--token-file`. Eval runs write `mcp.json` as mode 600 and delete it. The 17 old token files under `eval/runs` are deleted.
+- **Undo.** Each agent call runs in a history group named for its request. A new MCP session, or 60 s idle, starts a new request. Nothing stays open between calls, so a person's own edit is never folded into an agent's undo (R4, F1).
+- **Phone link.** Off by default: `phone-link start` exits unless `COBBLE_PHONE_LINK=1` or `--enable`, and the editor shows the menu entry only with `localStorage["cobble-phone-link"] = "1"`. Fixing it was small, so it is fixed too: `/session` answers only the editor's Origin on a loopback Host, with no `*`. The first phone gets a key that later requests must carry. Wrong tokens lock out. The QR code is an image. Received files wait for **Add to project**.
+- **Custom overlay code** was switched off for Part 1. Part 2 switched it back on after its sandbox passed.
+- Lower findings: M1 (fixed in 4c), M2, M8, G1 (the FINDINGS claim corrected), G2 (sentence removed), G3.
+
+### Part 2: overlays
+
+**Sandbox.** QuickJS could not be installed: the package registry refused connections from the sandboxed shell, and running outside the sandbox was not allowed. So the sandbox is built from browser parts, and each guarantee is an attack test in real Chrome (`e2e/audit-overlay.spec.ts`, S1 to S15). All pass, so **custom code is on**.
+
+| Guarantee | How | Proven by |
+| --- | --- | --- |
+| Nothing in | The code is compiled fresh for each frame as `frame(t, params, size)`. It runs in a worker whose network, storage, messaging, timer, `navigator`, `location`, `crypto` and `performance` globals are deleted from the global and its prototypes before the code runs. | S1: none of 34 globals reachable by any spelling. S9: exactly three arguments. S5: the editor heard nothing. |
+| Nothing out | The worker lives in an iframe with `sandbox="allow-scripts"` (opaque origin) and a CSP of `default-src 'none'`. The SVG the code returns is drawn inside the iframe as an image, which cannot run script or load anything. Only an ImageBitmap comes back. An error is the only text, at most 300 characters on one line. | S2: 20 script routes. S10: 10 SVG routes (image, CSS import, font, `use`, `feImage`, `foreignObject` with img, iframe, stylesheet, dns-prefetch, preconnect). Recorder requests: 0. TCP connections: 0. S11, S12. |
+| No storage | None reachable. The global and the built-ins are frozen, so nothing carries to the next frame or overlay. | S3, S4 (saved footage unchanged), S6, S13 |
+| Cannot hang | 400 ms per frame and a start limit inside the iframe (the worker is killed). A job limit in the editor removes the iframe. A failed overlay draws nothing, turns red on the timeline with its error, and playback and export go on. SVG is capped at 2 MB. | S7 (editor answered in 426 ms during a `while(true)`), S8, S14 |
+| Deterministic | `Date` and `Date.now` are fixed at 2000-01-01, `performance.now` is the frame time, and `Math.random` is seeded by the overlay and the frame. | S15: the same frame gives the same random bits in a new sandbox. |
+
+Not covered: the sandbox depends on Chrome's iframe sandbox and CSP. Safari and Firefox were not tested. Rasterising is the browser's own SVG image code.
+
+**One renderer.** Overlays live in the project (`codeOverlays`, the undoable `codeOverlay/setAll`), are kept per version, and are saved in the project file. The video engine's compositor draws them above every track and below captions. The export uses it. The preview uses the same compositor for any frame where an overlay is active, so the preview is the exported frame. Smart render used to copy untouched source frames straight into the export, overlays and all ignored; it now re-encodes under an overlay, as it does under captions.
+
+**Templates and tools.** Six templates, white with a soft shadow and no accent colour: title card, lower third, counting number (`to`, `label`, `duration`, `from`, `prefix`, `suffix`), key phrase, building list, call-out. Tools: `list_overlay_examples`, `place_overlay_template`, `create_code_overlay`, `edit_code_overlay`, `remove_code_overlay`, `list_code_overlays`, `read_overlay_error`, `read_overlay_code`, `render_overlay_frames` (now pictures), and `read_export_frames` (frames decoded from the exported MP4 itself, in the same form as `read_frames`). `export_versions` and **Export these** now render real MP4s (H4). Captions follow their words through `edit_keep` and `edit_cut`.
+
+**Browser tests** (`e2e/overlay-templates.spec.ts`, real Chrome). Changed pixels against the same frame without overlays, out of 57,600:
+
+| Overlay | Preview in range | Preview after | Export in range | Export after |
+| --- | --- | --- | --- | --- |
+| title-card | 602 | 0 | 629 | 13 |
+| lower-third | 2180 | 0 | 2171 | 18 |
+| counting-number | 444 | 0 | 470 | 0 |
+| key-phrase | 484 | 0 | 522 | 0 |
+| building-list | 331 | 0 | 361 | 0 |
+| call-out | 278 | 0 | 278 | 0 |
+| custom | 4148 | 0 | 4152 | 0 |
+
+All seven survive a save and a reopen in a fresh browser context. A broken overlay shows its error in `list_code_overlays`, in `read_overlay_error` and on the timeline, while the export finishes with the title card next to it drawn (630 pixels).
+
+**Status.** Web suite: 3,628 passed. Core: 7,186 passed. Bridge: 35 passed. MCP, audit, overlay and phone-link browser specs: 46 of 46 passed. `pnpm build` passes. Tool coverage: 39 of 39.
+
+### Part 3: scoring what people see
+
+**The scorer reads the exported MP4** (`eval/visible.mjs`, called by `eval/loop.mjs` after the export prompt). The old state-based scorer still runs, and both are reported. `eval/loop.mjs` copies every MP4 the export made out of the page and scores each one:
+
+- **Length.** The file's duration against its version's timeline, within 0.15 s.
+- **Order and takes, by ear.** From each version's timeline, the scorer works out which audio should play at each moment. It then checks the file plays that audio there (loudness-envelope correlation of at least 0.8, within ±50 ms). A line is heard when at least 70% of its planned voice is found. Order is judged on Main, as the old scorer judges the first cut, since a hook version may open on another line. Attempts with the same words count as the same take, because a listener cannot tell them apart.
+- **Captions, by eye.** Tesseract OCR on the frame at each caption's middle. A caption is visible when half its words are read.
+- **Overlays, by eye.** OCR at three quarters of each overlay or title in the version in front. A counting number must show its target digits, read in the band where the template draws them. Custom code with no text is not counted.
+- **Pauses, by ear.** Silences between lines and inside each line.
+
+Two scorer errors turned up on this round's own files and were fixed before the holdout ran. Both changed scores in the scorer's favour, so both are named here.
+
+1. The first version matched short voice fragments anywhere in the file. A 0.4 s "Um," matches almost anything, so it picked wrong attempts and missed lines whose breaths the agent had trimmed.
+2. It also judged hook versions against the script order.
+
+The tuning shoots' files were then scored again with the fixed scorer, from their saved MP4s. The holdout was scored live with it.
+
+Known false negatives: OCR misses some two- and three-word captions that are plainly on screen ("to a" on retakes, checked by eye on the frame). The captions score is therefore a lower bound.
+
+**The pause blind spot, fixed** (`eval/snap.ts` `splitVoice`). A voice piece in the manifest was one span, so a pause inside it, and an edit that trimmed it, were invisible. Each voice piece is now split at the silences in its own audio (ffmpeg `silencedetect`, -40 dB, at least 0.12 s). Each inside pause is then classed as missed (still 0.6 s or more), trimmed (was 0.6 s or more), a trimmed breath, or a kept breath. The old silence measure and check are unchanged; `tighter-pauses-inside` uses all silence. Unit tests: `packages/core/src/eval/pauses.test.ts`. Rescoring 4c round 4 with it: the "tighter pauses" misses on desk and walk were trimmed breaths, and `tighter-pauses-inside` passes on all four 4c runs.
+
+**Final round.** Three tuning shoots and the holdout, one run each, 28 headless agent runs. The playbook gained the motion steps above. The first launch crashed before any agent ran: `loop.mjs` read `silencedetect` from stdout, which is empty. It was fixed and launched again. Kettle's first try stopped at the 20-minute transcription limit with four shoots transcribing at once. It was run again alone, from the start, and that run is the one reported. The holdout's logs were not read; only `score.json` numbers.
+
+| Shoot | 4c score | Prompt 6 score | Visible score | Visible: length, order, takes, captions, overlays | Follow-ups failed |
+| --- | --- | --- | --- | --- | --- |
+| retakes | 1 | 0.80 | 0.98 | 1, 1, 1, 0.92, 1 | three hooks, tighter pauses |
+| scripted-desk | 1 | 1 | 1 | 1, 1, 1, 1, 1 | three hooks (main has no opening), undo |
+| unscripted-walk | 0.90 | 0.90 | 1 | 1, 1, 1, 1, 1 | three paces, counting number, tighter pauses |
+| Tuning mean | 0.97 | 0.90 | 0.99 | | |
+| kettle (holdout) | 0.93 | 0.93 | 0.91 | 1, 1, 0.67, 0.89, 1 | three hooks (main has no opening) |
+
+What these say, plainly:
+
+- **The old score dropped on retakes, 1 to 0.80.** All of it is the versions part. This time the agent made its hooks by reordering lines, not by changing the opening, so the scorer calls them "mixed". The cut itself is right, and the files prove it: right length, right takes, right order on Main, captions on screen, the "9 hours" counter read from the file. One run per shoot, so this is within the run-to-run swing 4c measured (walk went 0.98, 0.88, 0.80, 0.90).
+- **The visible score is not a stricter test of the same thing.** It checks what the old one cannot: that the files exist, play the planned audio and show the captions and overlays. It does not judge whether the versions differ in the right way; only the old score does. Read the two side by side.
+- **Overlays are now real.** In 4c, 8 of 12 counting-number runs said the number was not in the preview. This round, every agent placed a counting-number template (18 placements in all, no custom code), and in each shoot the number was read by OCR from the exported file of the version in front: 9, 2, 20 and 4. Other versions' files were not checked for overlays. The old counting-number check failed on walk because it looks only at the version in front when the number is said.
+- **The holdout's take miss is the same as in 4c.** It keeps the second kettle attempt, which starts with "Um". The visible score agrees: takes 0.67.
+- **Transcription is still the slow part.** 470 s alone, and 690 to 1,191 s with four shoots at once.
+
+NOT TESTED: real footage (`eval/real/` does not exist); exported files from the desktop (Electron) export path; Safari and Firefox; captions and pauses in a version exported at a different speed (the planned-audio check skips clips not at 1x); custom code written by the agent in a scored run (none of the agents wrote any; all used templates).
+
 ## Prompt 4c
 
 The scored loop, run on `main` with every port picked free (never 47321). The runner is `eval/loop.mjs`: the prompt 4 driver with the shoot, ports and scoring made explicit. Same seven prompts, same `--allowedTools` (Cobble tools only), same playbook appended. The agent's working folder is the run's own log folder, so a refused Bash call cannot touch the repo. Shoot media is built by `eval/make-shoots.mjs` one piece at a time, so the scorer knows where every attempt and pause sits. It never uses the editor's own take list. Retakes and kettle use the words, voices and pauses of their existing scripts. Desk and walk had answer keys but no media script, so their media was written to match the keys. The keys, `score.ts` and `follow-ups.ts` were not changed. `eval/snap.ts` turns the editor state after each prompt into the shapes those two files check.
@@ -237,7 +336,7 @@ A QR code in the editor opens a page served by this computer. The phone picks fi
 
 It breaks in ordinary use. iOS will not keep a background tab alive when the screen locks, so a long send dies. A video that lives only in iCloud is not a file until the phone downloads it. A phone and a computer on different Wi-Fi networks, or a guest network that blocks device-to-device traffic, never meet. Mobile Safari limits how much of a multi-gigabyte file a page can hold. The page is plain HTTP, which phones increasingly warn about. Resume covers a dropped chunk inside one visit, not a locked screen. AirDrop is the better way to move a shoot today. The link is good enough for one or two clips, not a card.
 
-The hand-off file is the part worth keeping. `packages/core/src/handoff/cobble-handoff.schema.json` is a small JSON file a phone editor could write: media by name and checksum, the transcript with a time per word, the take list with the chosen attempt and the order, and the caption style. Cobble Desktop can read it. A choice in that file is manual, so the agent cannot undo it. The bytes stay outside the file. Tests cover a matching file and a checksum that does not match.
+The hand-off file is the part worth keeping. `packages/core/src/handoff/cobble-handoff.schema.json` is a small JSON file a phone editor could write: media by name and checksum, the transcript with a time per word, the take list with the chosen attempt and the order, and the caption style. Core can parse and check it (`importCobbleHandoff`), but nothing in the app calls that yet: it is a library, not an import (corrected in prompt 6, AUDIT.md G1). A choice in that file is manual, so the agent cannot undo it. The bytes stay outside the file. Tests cover a matching file and a checksum that does not match.
 
 ## What other editors give an agent
 
