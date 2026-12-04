@@ -81,24 +81,7 @@ const EmptyState: React.FC = () => {
   return (
     <div className="workspace-inspector-empty">
       <h2>{t("Nothing selected")}</h2>
-      <p>{t("Select a clip, title or transition to edit it here.")}</p>
-      <div className="workspace-shortcuts">
-        <h3>{t("KEYBOARD SHORTCUTS")}</h3>
-        {[
-          ["Play / pause", "Space"],
-          ["Shuttle", "J K L"],
-          ["Mark in / out", "I O"],
-          ["Blade tool", "B"],
-          ["Selection tool", "V"],
-          ["Add marker", "M"],
-          ["Undo", "⌘ Z"],
-        ].map(([label, key]) => (
-          <div key={label}>
-            <span>{t(label)}</span>
-            <kbd>{key}</kbd>
-          </div>
-        ))}
-      </div>
+      <p>{t("Select a clip, title or transition to edit it here. Shortcuts are under Help.")}</p>
     </div>
   );
 };

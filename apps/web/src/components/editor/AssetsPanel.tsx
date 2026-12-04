@@ -35,6 +35,7 @@ import { enqueueImportBatch, takeNextImportBatch, type PendingImportBatch } from
 import { importCinemaDngSequence, looksLikeCinemaDngFrame } from "../../services/cinemadng-sequence";
 import { AspectRatioMatchDialog } from "./dialogs/AspectRatioMatchDialog";
 import { VersionsPanel } from "./VersionsPanel";
+import { VersionsBar } from "./VersionsBar";
 import { TemplatesTab } from "./panels/TemplatesTab";
 import {
   EffectsPanel,
@@ -1346,13 +1347,13 @@ export const AssetsPanel: React.FC = () => {
           >
             <WorkspaceTabs label="Media sources" value={mediaSource} onChange={(value) => {
               setMediaSource(value);
-            }} options={[{value:"project",label:<>{t("Project")} {mediaItems.length > 0 && <span className="workspace-count">{mediaItems.length}</span>}</>},{value:"stock",label:t("Stock")},{value:"recordings",label:t("Recordings")}]} />
+            }} options={[{value:"project",label:<>{t("Project")} {mediaItems.length > 0 && <span className="workspace-count">{mediaItems.length}</span>}</>}, ...(typeof window !== "undefined" && window.localStorage.getItem("cobble-show-openreel-extras") === "1" ? [{value:"stock",label:t("Stock")},{value:"recordings",label:t("Recordings")}] : [])]} />
             <div className="flex flex-col flex-1 min-h-0" {...workspaceTabPanel("Media sources",mediaSource)}>{mediaSource === "stock" ? <WorkspaceStockPanel backgrounds={BACKGROUND_PRESETS} onImportBackground={handleImportBackground} generatingBackground={generatingBackground} /> : mediaSource === "recordings" ? <RecordingsPanel items={mediaItems} onVoiceOver={openVoiceOver} onRecord={() => openModal("recorder")} onAddToTimeline={(item) => handleAddToTimeline(item)} onOpenInSource={(item) => openInSourceMonitor(item.id)} /> : <>
             <div className="workspace-media-browser flex flex-col shrink-0">
               <div className="workspace-media-toolbar flex gap-1.5">
                 <label className="workspace-search"><MediaLibraryIcon name="search" /><Input ref={searchInputRef} aria-label={t("Search media")} placeholder={t("Search media")} value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} /></label>
                 <ShadcnButton variant="secondary" className="h-[30px] shrink-0 px-2.5 text-[13px] gap-1.5" aria-label={t("Import media")} onClick={triggerFileInput}><MediaLibraryIcon name="import" />{t("Import")}</ShadcnButton>
-                <DropdownMenu>
+                {typeof window !== "undefined" && window.localStorage.getItem("cobble-show-openreel-extras") === "1" && <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <ShadcnButton variant="secondary" className="h-[30px] shrink-0 gap-1 px-2 text-xs"><MediaLibraryIcon name="record" />{t("Record")}</ShadcnButton>
                   </DropdownMenuTrigger>
@@ -1360,7 +1361,7 @@ export const AssetsPanel: React.FC = () => {
                     <DropdownMenuItem onSelect={openVoiceOver}><AudioLibraryIcon name="voiceover" />{t("Record voice-over")}</DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => openModal("recorder")}><MediaLibraryIcon name="record-start" />{t("Record screen or camera")}</DropdownMenuItem>
                   </DropdownMenuContent>
-                </DropdownMenu>
+                </DropdownMenu>}
               </div>
               <div className="workspace-chips">{[["all","All"],["video","Video"],["audio","Audio"],["image","Images"]].map(([value,label]) => <ShadcnButton key={value} variant="ghost" aria-pressed={mediaFilter===value} onClick={() => setMediaFilter(value)}>{t(label)}</ShadcnButton>)}</div>
             </div>
@@ -1481,7 +1482,7 @@ export const AssetsPanel: React.FC = () => {
                       <span><MediaLibraryIcon name="empty-upload" /></span><strong>{mediaItems.length ? (panelData.searching || mediaFilter !== "all" || showOnlyMissing ? t("No matching media") : t("This bin is empty")) : t("Drop video, audio or images")}</strong>
                       <p>{t("MP4, MOV, WebM, MP3, WAV, PNG, JPG")}<br />{t("Files stay on your device")}</p>
                     </ShadcnButton>
-                    {!mediaItems.length && <div className="workspace-other-starts">
+                    {!mediaItems.length && typeof window !== "undefined" && window.localStorage.getItem("cobble-show-openreel-extras") === "1" && <div className="workspace-other-starts">
                       <h3>{t("OTHER WAYS TO START")}</h3>
                       <ShadcnButton variant="secondary" className="workspace-start-link" onClick={() => openModal("recorder")}><span className="workspace-start-icon"><MediaLibraryIcon name="record-start" /></span><span>{t("Record screen or camera")}<small>{t("Webcam, screen, or both")}</small></span></ShadcnButton>
                       <ShadcnButton variant="secondary" className="workspace-start-link" onClick={() => setMediaSource("stock")}><span className="workspace-start-icon"><MediaLibraryIcon name="stock-start" /></span><span>{t("Browse stock footage")}<small>{t("Free clips, music and SFX")}</small></span></ShadcnButton>
@@ -1579,6 +1580,7 @@ export const AssetsPanel: React.FC = () => {
       case "versions":
         return (
           <div className="flex min-h-0 flex-1 flex-col bg-background-secondary content-area-fix">
+            <VersionsBar />
             <VersionsPanel key={projectId} />
           </div>
         );

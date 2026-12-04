@@ -48,6 +48,8 @@ docs/*
 !docs/superpowers/
 !docs/android-port/
 !docs/ui-rewrite/
+!docs/ui/
+!docs/ui/**
 .worktrees/
 # Project-specific
 /public/projects/

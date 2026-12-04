@@ -57,7 +57,7 @@ test("switching version changes the timeline the bridge reads", async ({ page })
   await openEditor(page, undefined, `/?bridgePort=${port}`);
   const chip = page.getByTestId("agent-bridge-chip");
   await expect(chip).toBeVisible();
-  const token = (await chip.locator("code").innerText()).trim();
+  const token = (await chip.locator("code").first().textContent() ?? "").trim();
   const gate = new PairingGate();
   gate.arm(token);
   const relay = new EditorRelay(gate);
@@ -127,7 +127,7 @@ test("one agent request is one undo, and an overlay cannot see the page", async 
   const port = await freePort();
   await openEditor(page, undefined, `/?bridgePort=${port}`);
   const chip = page.getByTestId("agent-bridge-chip");
-  const token = (await chip.locator("code").innerText()).trim();
+  const token = (await chip.locator("code").first().textContent() ?? "").trim();
   const gate = new PairingGate();
   gate.arm(token);
   const relay = new EditorRelay(gate);

@@ -1078,7 +1078,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
       <div className="workspace-timeline-toolbar">
         <TLTool title={t("Selection tool (V)")} active={tool === "select"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("select")}><MousePointer2 size={17} /></TLTool>
         <TLTool title={t("Blade tool (B)")} active={tool === "blade"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("blade")}><Scissors size={16} /></TLTool>
-        <TLTool title={t("Ripple trim (R)")} active={tool === "ripple"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("ripple")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4" /></svg></TLTool>
+        <span className="cobble-timeline-extra"><TLTool title={t("Ripple trim (R)")} active={tool === "ripple"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("ripple")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4" /></svg></TLTool></span>
         <TLTool title={t("Slip (Y)")} active={tool === "slip"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("slip")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7.5 6h9A1.5 1.5 0 0 1 18 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 16.5v-9A1.5 1.5 0 0 1 7.5 6zM2 12h3M19 12h3" /></svg></TLTool>
         <TLTool title={t("Rolling edit (Shift+N)")} active={tool === "roll"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("roll")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v16M8 9l-4 3 4 3M16 9l4 3-4 3M4 12h16" /></svg></TLTool>
         <TLTool title={t("Slide (U)")} active={tool === "slide"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("slide")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 7h6v10H9zM3 12h3M18 12h3M4.5 10.5 3 12l1.5 1.5M19.5 10.5 21 12l-1.5 1.5" /></svg></TLTool>
@@ -1104,6 +1104,22 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
         <ShadcnPopover>
           <PopoverTrigger asChild><ShadcnButton variant="ghost" size="icon-sm" aria-label={t("More timeline tools")}><MoreHorizontal size={16} /></ShadcnButton></PopoverTrigger>
           <PopoverContent side="top" align="start" aria-label={t("More timeline tools")} className={cn("w-[720px] max-w-[calc(100vw-24px)] p-0", phone && "mobile-timeline-advanced-popover")}>
+          <div className="flex flex-wrap gap-1 border-b border-border p-2">
+            {([
+              ["ripple", "Ripple"],
+              ["slip", "Slip"],
+              ["roll", "Roll"],
+              ["slide", "Slide"],
+              ["stretch", "Speed"],
+              ["hand", "Hand"],
+            ] as const).map(([id, label]) => (
+              <ShadcnButton key={id} variant="ghost" size="sm" type="button" onClick={() => useEditorWorkspaceStore.getState().setTimelineTool(id)}>{t(label)}</ShadcnButton>
+            ))}
+            <ShadcnButton variant="ghost" size="sm" type="button" onClick={toggleScrubAudio}>{t("Scrub audio")}</ShadcnButton>
+            <ShadcnButton variant="ghost" size="sm" type="button" onClick={() => { void addMarkerAtPlayhead(); }}>{t("Marker")}</ShadcnButton>
+            <ShadcnButton variant="ghost" size="sm" type="button" onClick={handleSplit}>{t("Split")}</ShadcnButton>
+            <ShadcnButton variant="ghost" size="sm" type="button" onClick={handleDelete}>{t("Delete")}</ShadcnButton>
+          </div>
           <div className="workspace-timeline-advanced">      <div className="flex items-center h-12 px-4 gap-4 bg-bg-1 border-b border-border shrink-0 relative z-50">
         <TLTool onClick={undo} disabled={!canUndo()} title={t("Undo (⌘Z)")}>
           <Undo2 size={16} aria-hidden />

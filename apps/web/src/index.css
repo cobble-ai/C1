@@ -4,13 +4,12 @@
 
 /* ============================================================
    Cobble Desktop — chrome tokens
-   Background #120C0E, raised #1B1316, text #EAE0CC, accent #EC8E2D.
+   Surfaces are neutral greys. Bone text, maroon for a selection, amber only for Export, the playhead, the selection outline and the wordmark.
    Components use Tailwind utilities that map to these via tailwind.config.js.
    ============================================================ */
 @layer base {
   :root {
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
-      system-ui, sans-serif;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     line-height: 1.5;
     font-weight: 400;
     letter-spacing: -0.005em;
@@ -35,34 +34,34 @@
   :root,
   [data-theme="light"] {
     color-scheme: dark;
-    --control-bg: #1B1316;
+    --control-bg: #232323;
     --text-button-bg: var(--bg-2);
-    --bg: #120C0E;
-    --bg-1: #1B1316;
-    --bg-2: #120C0E;
-    --bg-3: #1B1316;
-    --bg-elev: #1B1316;
-    --border: rgb(234 224 204 / 0.16);
-    --border-strong: rgb(234 224 204 / 0.28);
+    --bg: #121212;
+    --bg-1: #1A1A1A;
+    --bg-2: #232323;
+    --bg-3: #232323;
+    --bg-elev: #232323;
+    --border: #2C2C2C;
+    --border-strong: #2C2C2C;
     --fg: #EAE0CC;
-    --fg-2: rgb(234 224 204 / 0.78);
-    --fg-3: rgb(234 224 204 / 0.62);
-    --fg-muted: rgb(234 224 204 / 0.48);
-    --hover: #1B1316;
-    --selected: rgb(236 142 45 / 0.22);
+    --fg-2: #9A9488;
+    --fg-3: #9A9488;
+    --fg-muted: #9A9488;
+    --hover: #232323;
+    --selected: #4C1620;
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
     --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.4);
     --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.5);
-    --track-bg: #120C0E;
-    --tl-bg: #120C0E;
-    --waveform: #EC8E2D;
-    --stage-bg: #120C0E;
-    --screen-bg: #120C0E;
+    --track-bg: #121212;
+    --tl-bg: #121212;
+    --waveform: #9A9488;
+    --stage-bg: #121212;
+    --screen-bg: #121212;
 
     --accent: #EC8E2D;
     --accent-strong: #EC8E2D;
     --accent-soft: rgb(236 142 45 / 0.2);
-    --accent-fg: #120C0E;
+    --accent-fg: #121212;
     --accent-glow: rgb(236 142 45 / 0.45);
 
     /* clip palette */
@@ -75,32 +74,32 @@
   [data-theme="dark"],
   .dark {
     color-scheme: dark;
-    --control-bg: #1B1316;
-    --bg: #120C0E;
-    --bg-1: #1B1316;
-    --bg-2: #120C0E;
-    --bg-3: #1B1316;
-    --bg-elev: #1B1316;
-    --border: rgb(234 224 204 / 0.16);
-    --border-strong: rgb(234 224 204 / 0.28);
+    --control-bg: #232323;
+    --bg: #121212;
+    --bg-1: #1A1A1A;
+    --bg-2: #232323;
+    --bg-3: #232323;
+    --bg-elev: #232323;
+    --border: #2C2C2C;
+    --border-strong: #2C2C2C;
     --fg: #EAE0CC;
-    --fg-2: rgb(234 224 204 / 0.78);
-    --fg-3: rgb(234 224 204 / 0.62);
-    --fg-muted: rgb(234 224 204 / 0.48);
-    --hover: #1B1316;
-    --selected: rgb(236 142 45 / 0.22);
+    --fg-2: #9A9488;
+    --fg-3: #9A9488;
+    --fg-muted: #9A9488;
+    --hover: #232323;
+    --selected: #4C1620;
     --shadow-sm: 0 1px 0 rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
     --shadow-md: 0 1px 0 rgb(0 0 0 / 0.5), 0 6px 24px rgb(0 0 0 / 0.4);
     --shadow-lg: 0 1px 0 rgb(0 0 0 / 0.6), 0 24px 60px rgb(0 0 0 / 0.5);
-    --track-bg: #120C0E;
-    --tl-bg: #120C0E;
-    --waveform: #EC8E2D;
-    --stage-bg: #120C0E;
-    --screen-bg: #120C0E;
+    --track-bg: #121212;
+    --tl-bg: #121212;
+    --waveform: #9A9488;
+    --stage-bg: #121212;
+    --screen-bg: #121212;
     --accent: #EC8E2D;
     --accent-strong: #EC8E2D;
     --accent-soft: rgb(236 142 45 / 0.2);
-    --accent-fg: #120C0E;
+    --accent-fg: #121212;
     --accent-glow: rgb(236 142 45 / 0.45);
   }
 
@@ -249,16 +248,16 @@
 
 /* The Takes panel keeps the Cobble palette inside the editor workspace, whose own theme sets other colours. */
 .cobble-takes {
-  --bg: #120C0E;
-  --bg-1: #120C0E;
-  --bg-2: #1B1316;
-  --bg-3: #1B1316;
-  --border: rgb(234 224 204 / 0.16);
+  --bg: #121212;
+  --bg-1: #1A1A1A;
+  --bg-2: #232323;
+  --bg-3: #232323;
+  --border: #2C2C2C;
   --fg: #EAE0CC;
-  --fg-2: rgb(234 224 204 / 0.78);
-  --fg-3: rgb(234 224 204 / 0.62);
-  --fg-muted: rgb(234 224 204 / 0.48);
-  --accent: #EC8E2D;
+  --fg-2: #9A9488;
+  --fg-3: #9A9488;
+  --fg-muted: #9A9488;
+  --accent: #4C1620;
   --secondary: 343 18% 9%;
   --secondary-foreground: 41 42% 86%;
   --ring: 30 83% 55%;

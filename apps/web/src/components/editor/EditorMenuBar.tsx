@@ -133,11 +133,16 @@ export function EditorMenuBar({
         shortcut: "⌘I",
       },
       {
+        label: t("Import from phone (experimental)"),
+        action: () => window.dispatchEvent(new CustomEvent("cobble:phone")),
+      },
+      ...(typeof window !== "undefined" && window.localStorage.getItem("cobble-show-openreel-extras") === "1" ? [{
         label: t("Record screen or camera…"),
         action: () => ui().openModal("recorder"),
-      },
+      }] : []),
       null,
       { label: t("Save project…"), action: command("file.save"), shortcut: "⌘S" },
+      { label: t("Project backup…"), action: () => window.dispatchEvent(new CustomEvent("cobble:backup")) },
       { label: t("Save project as…"), description: t("Write the project to a new file and keep working in it"), action: command("file.saveAs"), shortcut: "⇧⌘S" },
       { label: t("Save version…"), description: t("Keep a named snapshot you can restore later"), action: section("versions") },
       { label: t("Export…"), action: onExport, shortcut: "⌘E", disabled: exporting || applying || playbackLocked },
@@ -151,7 +156,7 @@ export function EditorMenuBar({
         })),
       }] : []),
       ...(window.openreel?.projectManager ? [{ label: t("Project Manager…"), description: t("Collect or consolidate the project and its media into a new folder"), disabled: exporting || applying, action: () => useProjectManagerStore.getState().setOpen(true) }] : []),
-      { label: t("Collaborate…"), description: t("Edit this project live with other people"), action: command("collab.open"), shortcut: "⇧⌘J" },
+      ...(typeof window !== "undefined" && window.localStorage.getItem("cobble-show-openreel-extras") === "1" ? [{ label: t("Collaborate…"), description: t("Edit this project live with other people"), action: command("collab.open"), shortcut: "⇧⌘J" }] : []),
       { label: t("Compress video…"), action: onCompress },
       { label: t("Import captions…"), description: t("SRT, WebVTT, SBV, TTML / DFXP / iTT, SCC, MCC or EBU-STL as caption cues (one undo step); anything a format carries that OpenReel cannot show is listed"), disabled: exporting || applying || playbackLocked, action: () => { void import("../../services/caption-file-import").then((module) => module.openCaptionImport()); } },
       { label: t("Embed CEA-608 captions…"), description: t("Write the captions into an exported MP4 / MOV video stream (H.264 SEI), no re-encode"), disabled: exporting || applying || playbackLocked, action: () => { void import("../../services/caption-sei").then((module) => module.openCea608Embed()); } },
@@ -336,10 +341,10 @@ export function EditorMenuBar({
       { label: t("Manage plugins…"), description: t("Install effect plugins (.orplugin)"), action: () => usePluginManagerStore.getState().setOpen(true) },
     ],
     View: [
-      {
+      ...(typeof window !== "undefined" && window.localStorage.getItem("cobble-show-openreel-extras") === "1" ? [{
         label: t("AI assist"),
         action: () => ui().setPanelVisible("agentChat", true),
-      },
+      }] : []),
       { label: t("Action history"), action: () => ui().openModal("history") },
       {
         label: t("Project JSON / comments"),

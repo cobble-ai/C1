@@ -12,6 +12,7 @@ import { AssetsPanel } from "./AssetsPanel";
 
 describe("AssetsPanel graphics workflow", () => {
   beforeEach(() => {
+    localStorage.setItem("cobble-show-openreel-extras", "1");
     useEditorWorkspaceStore.getState().setSection("media");
     useEngineStore.getState().getGraphicsEngine()?.clearCache();
     useProjectStore.setState({
@@ -23,6 +24,7 @@ describe("AssetsPanel graphics workflow", () => {
   });
 
   afterEach(() => {
+    localStorage.removeItem("cobble-show-openreel-extras");
     cleanup();
     useEngineStore.getState().getGraphicsEngine()?.clearCache();
     useUIStore.getState().clearSelection();

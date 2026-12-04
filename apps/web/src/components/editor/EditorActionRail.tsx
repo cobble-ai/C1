@@ -29,6 +29,7 @@ import {
   type AssetSection,
 } from "../../stores/editor-workspace-store";
 import { useT } from "@openreel/i18n/react";
+import { showOpenReelExtras } from "../../cobble-extras";
 
 const tools = [
   ["media", "Media", Film],
@@ -52,6 +53,8 @@ export function EditorActionRail() {
   const section = useEditorWorkspaceStore((s) => s.section);
   const setSection = useEditorWorkspaceStore((s) => s.setSection);
   const chatVisible = useUIStore((s) => s.panels.agentChat?.visible ?? false);
+  const extras = showOpenReelExtras();
+  const visibleTools = extras ? tools : tools.filter(([value]) => value === "media" || value === "takes" || value === "versions");
   const choose = (value: AssetSection) => {
     setSection(value);
     useUIStore.getState().setPanelVisible("agentChat", false);
@@ -86,14 +89,14 @@ export function EditorActionRail() {
         className="workspace-rail"
       >
         <div className="workspace-rail-scroll" data-testid="workspace-rail-scroll">
-        {railButton(
+        {extras && railButton(
           "AI Editor chat",
           chatVisible,
           () =>
             useUIStore.getState().setPanelVisible("agentChat", !chatVisible),
           <MessageSquare />,
         )}
-        {tools.map(([value, label, Icon]) =>
+        {visibleTools.map(([value, label, Icon]) =>
           railButton(
             label,
             !chatVisible && section === value,

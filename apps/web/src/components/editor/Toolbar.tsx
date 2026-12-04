@@ -35,6 +35,9 @@ import { useSettingsStore } from "../../stores/settings-store";
 import { toast } from "../../stores/notification-store";
 import { useAnalytics, AnalyticsEvents } from "../../hooks/useAnalytics";
 import { useT } from "@openreel/i18n/react";
+import { showOpenReelExtras } from "../../cobble-extras";
+import { useVersions } from "../../stores/versions-store";
+import { switchToVersion } from "../../agent-bridge/version-timeline";
 import { translateNow } from "@openreel/i18n/translate";
 
 // Dialogs that only open on demand stay out of the editor chunk (bundle-budgets.json).
@@ -99,6 +102,8 @@ export const Toolbar: React.FC = () => {
     useUIStore.getState().setExportSequenceId(null);
   }, [project.activeSequenceId, isExportDialogOpen]);
   const { track } = useAnalytics();
+  const extras = showOpenReelExtras();
+  const versionSet = useVersions((state) => state.set);
 
   // Local editable project name (committed onBlur / Enter)
   const [projectNameDraft, setProjectNameDraft] = useState(project.name);
@@ -106,6 +111,11 @@ export const Toolbar: React.FC = () => {
   useEffect(() => {
     setProjectNameDraft(project.name);
   }, [project.name]);
+  useEffect(() => {
+    const openBackup = () => setIsShareOpen(true);
+    window.addEventListener("cobble:backup", openBackup);
+    return () => window.removeEventListener("cobble:backup", openBackup);
+  }, []);
 
   const commitProjectName = useCallback(() => {
     if (cancelProjectNameCommit.current) {
@@ -316,20 +326,25 @@ export const Toolbar: React.FC = () => {
         <WorkspaceSaveStatus />
       </div>
       <div className="workspace-actions">
-        <div role="group" aria-label={t("Editing mode")} className="workspace-mode">
+        {extras && <div role="group" aria-label={t("Editing mode")} className="workspace-mode">
           <ShadcnButton variant="ghost" aria-pressed={!aiMode} onClick={() => useUIStore.getState().setPanelVisible("agentChat", false)}>{t("Manual")}</ShadcnButton>
           <ShadcnButton variant="ghost" aria-pressed={aiMode} onClick={() => { const c = useAIConnectionStore.getState(); if (!c.model.trim() || (!c.apiKey && c.provider !== "compatible")) useEditorWorkspaceStore.getState().setAIConnectionOpen(true); else useUIStore.getState().setPanelVisible("agentChat", true); }}><EditorHeaderIcon kind="ai" /> {t("AI assist")}</ShadcnButton>
+        </div>}
+        <div role="group" aria-label={t("Versions")} className="flex items-center gap-1">
+          {versionSet.versions.map((version) => (
+            <ShadcnButton key={version.id} variant="ghost" aria-pressed={version.id === versionSet.currentId} onClick={() => switchToVersion(version.id)}>{version.name}</ShadcnButton>
+          ))}
         </div>
         <div className="workspace-history">
           <ShadcnButton variant="ghost" size="icon" aria-label={t("Undo")} onClick={() => void useProjectStore.getState().undo()}><EditorHeaderIcon kind="undo" /></ShadcnButton>
           <ShadcnButton variant="ghost" size="icon" aria-label={t("Redo")} onClick={() => void useProjectStore.getState().redo()}><EditorHeaderIcon kind="redo" /></ShadcnButton>
         </div>
-        <ExportQueueButton className="workspace-queue h-7 w-7 text-fg-2" />
-        <CollaboratorAvatars compact />
-        <ShadcnButton variant="ghost" className="workspace-collab" data-testid="collab-button" data-connection={collabConnection} aria-label={t("Collaborate")} title={t("Edit this project with other people")} onClick={openCollabDialog}>
+        {extras && <ExportQueueButton className="workspace-queue h-7 w-7 text-fg-2" />}
+        {extras && <CollaboratorAvatars compact />}
+        {extras && <ShadcnButton variant="ghost" className="workspace-collab" data-testid="collab-button" data-connection={collabConnection} aria-label={t("Collaborate")} title={t("Edit this project with other people")} onClick={openCollabDialog}>
           {collabConnection === "off" ? t("Collaborate") : collabConnection === "live" ? t("Live") : collabConnection === "offline" ? t("Offline") : t("Joining…")}
-        </ShadcnButton>
-        <ShadcnButton variant="secondary" className="workspace-share" title={t("Back up or package this project")} aria-label={t("Project backup")} onClick={() => setIsShareOpen(true)}>{t("Backup")}</ShadcnButton>
+        </ShadcnButton>}
+        {extras && <ShadcnButton variant="secondary" className="workspace-share" title={t("Back up or package this project")} aria-label={t("Project backup")} onClick={() => setIsShareOpen(true)}>{t("Backup")}</ShadcnButton>}
         {/* Export */}
         {isDesktop ? <DesktopExportButton /> : <EditorExportControl
           state={exportState} disabled={false} onOpen={openExportDialog}
