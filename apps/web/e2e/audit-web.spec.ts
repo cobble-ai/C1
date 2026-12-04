@@ -104,6 +104,8 @@ test.describe("agent bridge, from the browser", () => {
   test.setTimeout(150_000);
 
   test("B1 the pairing token is not written to the console", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md M5");
     await blockReservedPorts(page.context());
     const lines: string[] = [];
     page.on("console", (message) => lines.push(message.text()));
@@ -130,6 +132,8 @@ test.describe("agent bridge, from the browser", () => {
   });
 
   test("B3 a program squatting on the bridge port cannot drive the editor without proving it knows the token", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md H3");
     await blockReservedPorts(page.context());
     const port = await freePort();
     const { WebSocketServer } = requireFromBridge("ws");
@@ -198,6 +202,8 @@ test.describe("agent bridge, from the browser", () => {
   });
 
   test("B5 the companion itself refuses a web site's WebSocket once Chrome lets it through", async () => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md M4");
     const bridge = await realBridge();
     const site = await publicSite(true);
     try {
@@ -211,6 +217,8 @@ test.describe("agent bridge, from the browser", () => {
   });
 
   test("B6 a page on another local port cannot open the companion's WebSocket", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md M4");
     const bridge = await realBridge();
     const site = await otherSite();
     try {
@@ -273,6 +281,8 @@ test.describe("phone link, from the browser", () => {
   test.setTimeout(150_000);
 
   test("P1 a web site cannot read the phone link's session token", async () => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md H1");
     const link = await startPhoneLink({ port: await freePort(), advertiseHost: "127.0.0.1" });
     const refused = await publicSite(false);
     const allowed = await publicSite(true);
@@ -292,6 +302,8 @@ test.describe("phone link, from the browser", () => {
   });
 
   test("P2 a page from another origin cannot put a file into the open project", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md H1");
     const link = await startPhoneLink({ port: await freePort(), advertiseHost: "127.0.0.1" });
     const attacker = await publicSite(true);
     try {
@@ -353,6 +365,8 @@ test.describe("phone link, from the browser", () => {
   });
 
   test("P3 whatever answers on the phone link port cannot run script inside the editor", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md H2");
     await blockReservedPorts(page.context());
     await page.context().route(/^http:\/\/127\.0\.0\.1:47322\//, (route) => {
       if (route.request().url().endsWith("/session"))

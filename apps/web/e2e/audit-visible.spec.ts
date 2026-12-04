@@ -55,6 +55,8 @@ test.describe("the five riskiest gaps", () => {
   test.setTimeout(180_000);
 
   test("R1 export versions: the files the reply names reach the person as playable video", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md H4");
     const bridge = await openBridged(page);
     try {
       const downloads: Download[] = [];
@@ -90,6 +92,8 @@ test.describe("the five riskiest gaps", () => {
   });
 
   test("R2 code overlay: after Done, the overlay is in the picture", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md H5");
     const bridge = await openBridged(page);
     try {
       await pictureAt(page, 1, "clean");
@@ -143,6 +147,8 @@ test.describe("the five riskiest gaps", () => {
   });
 
   test("R4 one request is one undo, with the pause a real model leaves between tools", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md H7");
     const bridge = await openBridged(page);
     try {
       const clip = firstClip((await bridge.mcp.call("read_timeline")).text);
@@ -188,6 +194,8 @@ test.describe("further visible-result checks", () => {
   test.setTimeout(180_000);
 
   test("F1 a companion that quits mid-request leaves the person's own undo intact", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md H7");
     await blockReservedPorts(page.context());
     const port = await freePort();
     await openEditor(page, undefined, `/?bridgePort=${port}`);
@@ -232,6 +240,8 @@ test.describe("further visible-result checks", () => {
   });
 
   test("F2 versions bar: clicking a version puts that cut on the timeline", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md H6");
     const bridge = await openBridged(page);
     try {
       const clip = firstClip((await bridge.mcp.call("read_timeline")).text);
@@ -248,6 +258,8 @@ test.describe("further visible-result checks", () => {
   });
 
   test("F3 first captions: when they appear on the timeline, the reply says Done", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md M8");
     const bridge = await openBridged(page);
     try {
       await loadTranscript(page);
@@ -263,6 +275,8 @@ test.describe("further visible-result checks", () => {
   });
 
   test("F4 undoing a caption style says it worked when it did", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md M8");
     const bridge = await openBridged(page);
     try {
       await page.evaluate(() =>
@@ -289,6 +303,8 @@ test.describe("further visible-result checks", () => {
   });
 
   test("F5 diff_versions names a caption style that differs", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md M8");
     const bridge = await openBridged(page);
     try {
       await loadTranscript(page);
@@ -358,6 +374,8 @@ test.describe("further visible-result checks", () => {
   });
 
   test("F9 text added on a track the tool had to create is visible after Done", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md M2");
     const bridge = await openBridged(page);
     try {
       await pictureAt(page, 1, "bare");

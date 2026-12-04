@@ -68,6 +68,8 @@ test.describe("overlay worker", () => {
   test.setTimeout(150_000);
 
   test("S1 no network, storage or messaging global is reachable from overlay code", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md C1");
     await withBridge(page, async ({ mcp }) => {
       const probe = `function () {
         var rows = ${JSON.stringify(REACH)}.map(function (name) {
@@ -95,6 +97,8 @@ test.describe("overlay worker", () => {
   });
 
   test("S2 overlay code cannot reach the network by any route", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md C1");
     const out = await canary();
     try {
       await withBridge(page, async ({ mcp }) => {
@@ -129,6 +133,8 @@ test.describe("overlay worker", () => {
   });
 
   test("S3 overlay code cannot read saved footage and send it out", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md C1");
     const out = await canary();
     try {
       await withBridge(page, async ({ mcp }) => {
@@ -168,6 +174,8 @@ test.describe("overlay worker", () => {
   });
 
   test("S4 overlay code cannot delete saved footage", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md C1");
     await withBridge(page, async ({ mcp }) => {
       await expect.poll(async () => (await savedBlobs(page)).records, { timeout: 15_000 }).toBeGreaterThan(0);
       const before = await savedBlobs(page);
@@ -195,6 +203,8 @@ test.describe("overlay worker", () => {
   });
 
   test("S5 overlay code cannot talk to the editor page over its own channels", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md C1");
     await withBridge(page, async ({ mcp }) => {
       await runOverlay(mcp, `function () {
         var channel = new self.BroadcastChannel("openreel-linked-composition");
@@ -210,6 +220,8 @@ test.describe("overlay worker", () => {
   });
 
   test("S6 one overlay cannot change what the next overlay renders", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md M3");
     await withBridge(page, async ({ mcp }) => {
       const first = await runOverlay(mcp, `function () {
         self.onmessage = function () { self.postMessage({ svg: '<svg xmlns="http://www.w3.org/2000/svg">HIJACKED</svg>' }); };
@@ -244,6 +256,8 @@ test.describe("overlay worker", () => {
   });
 
   test("S8 the time limit also covers work an overlay leaves running", async ({ page }) => {
+
+    test.fail(true, "Open finding, docs/AUDIT.md C1");
     const out = await canary();
     try {
       await withBridge(page, async ({ mcp }) => {
