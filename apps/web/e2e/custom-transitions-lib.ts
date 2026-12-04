@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { FIXTURE_DIR } from "./global-setup";
 import { clickClip, press, seek, settle, snapStable } from "./helpers";
+import { passthroughFrames } from "./ffmpeg-passthrough";
 
 export const SOLIDS: Record<string, string> = { "ct-red.mp4": "0xdc2828", "ct-blue.mp4": "0x283cdc" };
 
@@ -190,7 +191,7 @@ export async function programGrid(page: Page, key: string, gx: number, gy: numbe
 export function exportGrid(mp4: string, frame: number, gx: number, gy: number): number[][] {
   const buf = execFileSync(
     "ffmpeg",
-    ["-v", "error", "-i", mp4, "-vf", `select=eq(n\\,${frame}),scale=${gx}:${gy}:flags=area`, "-vsync", "0", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+    ["-v", "error", "-i", mp4, "-vf", `select=eq(n\\,${frame}),scale=${gx}:${gy}:flags=area`, ...passthroughFrames("ffmpeg"), "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
     { maxBuffer: 64 * 1024 * 1024 },
   );
   expect(buf.length, `frame ${frame} decoded from ${mp4}`).toBe(gx * gy * 3);

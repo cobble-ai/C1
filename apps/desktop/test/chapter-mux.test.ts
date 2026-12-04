@@ -10,6 +10,7 @@ import { buildAssembleArgs } from "../src/main/sidecar/smart-export";
 import { buildFfmpegArgs, canHoldChapters, chapterMuxArgs, type ExportArgs } from "../src/main/sidecar/export-job";
 import { isChaptersMetadata } from "../src/main/ipc/export";
 import { chaptersToFfMetadata, deliveryChapters } from "../../../packages/core/src/export/chapters";
+import { fitArgs } from "../src/main/sidecar/ffmpeg-compat";
 
 const FFMPEG = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/usr/bin/ffmpeg"].find((p) => existsSync(p));
 const FFPROBE = FFMPEG?.replace(/ffmpeg$/, "ffprobe");
@@ -75,7 +76,7 @@ describe.skipIf(!FFMPEG)("MP4 chapter atoms written by the real ffmpeg", () => {
       for (const format of ["mp4", "mov"] as const) {
         const output = join(dir, `out.${format}`);
         const args = buildFfmpegArgs(base({ outputPath: output, audioWavPath: wav, format, chaptersPath: meta }));
-        const run = spawnSync(FFMPEG!, args, { input: Buffer.alloc(64 * 36 * 4 * 150, 0x80), encoding: "buffer" });
+        const run = spawnSync(FFMPEG!, fitArgs(FFMPEG!, args), { input: Buffer.alloc(64 * 36 * 4 * 150, 0x80), encoding: "buffer" });
         expect(run.status, run.stderr.toString().slice(-600)).toBe(0);
         const chapters = JSON.parse(execFileSync(FFPROBE!, ["-v", "error", "-show_chapters", "-of", "json", output], { encoding: "utf8" })).chapters as Array<{ start_time: string; end_time: string; tags: { title: string } }>;
         expect(chapters.map((c) => c.tags.title)).toEqual(["Intro", "Act one; the = start", "Finale"]);

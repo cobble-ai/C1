@@ -1,11 +1,11 @@
-import { currentVersion, replaceEdits, type VersionEdits } from "@openreel/core";
+import { currentVersion, replaceEdits, type Clip, type VersionEdits } from "@openreel/core";
 import { useEngineStore } from "../stores/engine-store";
 import { useProjectStore } from "../stores/project-store";
 import { useVersions } from "../stores/versions-store";
 
 interface SavedClip {
   trackId: string;
-  clip: Record<string, unknown>;
+  clip: Clip;
 }
 
 interface Memory {
@@ -23,7 +23,7 @@ function capture(): Memory {
   const store = useProjectStore.getState();
   const history = store.actionExecutor.getHistory();
   const clips: SavedClip[] = store.project.timeline.tracks.flatMap((track) =>
-    track.clips.map((clip) => ({ trackId: track.id, clip: structuredClone(clip) as Record<string, unknown> })),
+    track.clips.map((clip) => ({ trackId: track.id, clip: structuredClone(clip) })),
   );
   return {
     clips,

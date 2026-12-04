@@ -4,6 +4,7 @@ import { EventEmitter } from "node:events";
 const h = vi.hoisted(() => ({ procs: [] as any[] }));
 
 vi.mock("node:child_process", () => ({
+  spawnSync: () => ({ status: 0 }),
   spawn: () => {
     const proc: any = Object.assign(new EventEmitter(), {
       stderr: new EventEmitter(),

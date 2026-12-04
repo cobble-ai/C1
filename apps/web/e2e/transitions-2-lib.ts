@@ -3,6 +3,7 @@ import { clickClip, clipsOf, importInput, press, readState, seek, settle, snapSt
 import { fixturePath } from "./lumetri-basic-lib";
 import { execFileSync } from "node:child_process";
 import { programGrid, selectTransition, transitionsOf } from "./custom-transitions-lib";
+import { passthroughFrames } from "./ffmpeg-passthrough";
 
 export interface ParityRow {
   label: string;
@@ -201,7 +202,7 @@ const EXPORT_H = 360;
 export function exportGridExact(mp4: string, frame: number, gx: number, gy: number): number[][] {
   const buf = execFileSync(
     "ffmpeg",
-    ["-v", "error", "-i", mp4, "-vf", `select=eq(n\\,${frame})`, "-vsync", "0", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+    ["-v", "error", "-i", mp4, "-vf", `select=eq(n\\,${frame})`, ...passthroughFrames("ffmpeg"), "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
     { maxBuffer: 64 * 1024 * 1024 },
   );
   expect(buf.length, `frame ${frame} decoded from ${mp4} at ${EXPORT_W}x${EXPORT_H}`).toBe(EXPORT_W * EXPORT_H * 3);

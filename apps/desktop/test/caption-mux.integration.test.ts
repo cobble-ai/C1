@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../src/main/sidecar/ffmpeg-path", () => ({ resolveFfmpegPath: () => "ffmpeg" }));
 
 import { buildFfmpegArgs, type ExportArgs } from "../src/main/sidecar/export-job";
+import { fitArgs } from "../src/main/sidecar/ffmpeg-compat";
 
 const FFMPEG = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/usr/bin/ffmpeg"].find((p) => existsSync(p));
 const FFPROBE = FFMPEG?.replace(/ffmpeg$/, "ffprobe");
@@ -34,7 +35,7 @@ function runExport(dir: string, format: "mp4" | "mov", captionInputs: ExportArgs
     bitrateKbps: 500, outputPath: output, audioWavPath: wav, format, captionInputs,
   });
   const frames = Buffer.alloc(width * height * 4 * 150, 0x80);
-  const run = spawnSync(FFMPEG!, args, { input: frames, encoding: "buffer" });
+  const run = spawnSync(FFMPEG!, fitArgs(FFMPEG!, args), { input: frames, encoding: "buffer" });
   expect(run.status, run.stderr.toString().slice(-600)).toBe(0);
   return output;
 }

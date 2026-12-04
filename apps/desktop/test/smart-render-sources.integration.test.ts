@@ -27,6 +27,7 @@ import { nativeProbeMismatch } from "../../../packages/core/src/export/smart-ren
 import { CONTENT_HASH_CHUNK_BYTES, CONTENT_HASH_HEADER, MTIME_TOLERANCE_MS, computeFingerprint } from "../../../packages/core/src/export/source-fingerprint";
 // @ts-expect-error plain ESM helper shared with scripts/export-check.mjs
 import { checkTimeline, decodeErrors, framePsnr, probeVideoPackets, sampleIndexes, seekDecodes, summarizePsnr } from "../scripts/lib/verify-video.mjs";
+import { passthroughFrames } from "./ffmpeg-passthrough";
 
 const ffmpeg = resolveFfmpegPath();
 const ffprobe = process.env.FFPROBE ?? "/opt/homebrew/bin/ffprobe";
@@ -61,7 +62,7 @@ function canEncode(encoder: string): boolean {
 function rgbaFrames(src: string, from: number, to: number): Uint8Array[] {
   const out = execFileSync(
     ffmpeg,
-    ["-v", "error", "-i", src, "-vf", `select=between(n\\,${from}\\,${to - 1})`, "-vsync", "0", "-pix_fmt", "rgba", "-f", "rawvideo", "-"],
+    ["-v", "error", "-i", src, "-vf", `select=between(n\\,${from}\\,${to - 1})`, ...passthroughFrames(ffmpeg), "-pix_fmt", "rgba", "-f", "rawvideo", "-"],
     { maxBuffer: 1 << 30 },
   );
   const size = W * H * 4;

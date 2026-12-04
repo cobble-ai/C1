@@ -17,6 +17,7 @@ import { createWriteStream, type WriteStream } from "node:fs";
 import { promises as fs } from "node:fs";
 import { resolveFfmpegPath } from "./ffmpeg-path";
 import { captionMuxArgs, chapterMuxArgs, parseProgressBlock, threadQueueSize, type ExportArgs } from "./export-job";
+import { fitArgs } from "./ffmpeg-compat";
 import { videoEncodeArgs } from "./encode-args";
 import { joinPcmTrack, validateAudioPlan, writeAacCopy, writePcmCopy, type SmartAudioCopyPlan } from "./smart-audio";
 
@@ -432,7 +433,7 @@ export class SmartExportSession {
       if (this.active) throw new Error("a smart-render encode run is already open");
       const { args, match } = this.opts;
       const outputFile = this.filePerRun ? this.nextRunFile() : undefined;
-      const proc = spawn(resolveFfmpegPath(), buildEncodeRunArgs({ base: args, match, startFrame, outputFile }), {
+      const proc = spawn(resolveFfmpegPath(), fitArgs(resolveFfmpegPath(), buildEncodeRunArgs({ base: args, match, startFrame, outputFile })), {
         stdio: ["pipe", this.filePerRun ? "ignore" : "pipe", "pipe"],
       });
       proc.stdin?.on("error", () => undefined);

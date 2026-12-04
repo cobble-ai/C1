@@ -8,6 +8,7 @@ import { dolbyTrackArgs, type DolbyAudioPlan } from "./dolby-args";
 import { addSphericalMetadataToFile, type SphericalExportFields } from "./spherical-file";
 import { colorFilterArgs, colorTagArgs, rawInputPixelFormat, type NativeColorOutput } from "./color-output-args";
 import { pipePixelFormat } from "./raw-yuv420";
+import { fitArgs } from "./ffmpeg-compat";
 
 export { assertRawYuv420Allowed, pipeFrameBytes, pipePixelFormat } from "./raw-yuv420";
 
@@ -404,7 +405,8 @@ export class ExportJob {
     this.stage = stage;
     this.progressBuf = "";
     const ffArgs = stage === 1 ? buildPass1Args(this.args) : stage === 0 && this.buildArgs ? this.buildArgs(this.args) : buildFfmpegArgs(this.args, stage === 2 ? "pass2" : "single");
-    const proc = spawn(resolveFfmpegPath(), ffArgs);
+    const ffmpeg = resolveFfmpegPath();
+    const proc = spawn(ffmpeg, fitArgs(ffmpeg, ffArgs));
     this.proc = proc;
     // Pass 2 reads the intermediate file; nothing is piped in.
     if (stage === 2) proc.stdin.end();
