@@ -48,7 +48,7 @@ function editsFrom(saved: Memory): VersionEdits {
   const titles = saved.textClips as Titled[];
   return {
     // The opening is the title edit_opening placed, so undoing the title undoes the opening.
-    opening: titles.find((clip) => clip.id.startsWith("opening-"))?.text ?? "",
+    opening: titles.find((clip) => clip.id.startsWith("opening-"))?.text?.replace(/\s+/g, " ").trim() ?? "",
     clips: saved.timeline.tracks.flatMap((track) => track.clips.map((clip) => ({
       id: String(clip.id),
       mediaId: String(clip.mediaId),
@@ -72,7 +72,7 @@ function editsFrom(saved: Memory): VersionEdits {
     })),
     broll: [],
     overlays: [
-      ...titles.map((clip) => clip.text ?? ""),
+      ...titles.map((clip) => clip.text?.replace(/\s+/g, " ").trim() ?? ""),
       ...(saved.shapeClips as Array<{ shapeType?: string; startTime?: number }>).map((clip) => `${clip.shapeType}@${clip.startTime}`),
       ...(saved.codeOverlays as Array<{ template?: string; code?: string; start?: number; duration?: number; params?: unknown }>)
         .map((item) => `${item.template ?? item.code}@${item.start}+${item.duration}${JSON.stringify(item.params ?? {})}`),
@@ -206,14 +206,21 @@ function asProject(base: Project, saved: Memory, drawn: boolean): Project {
 }
 
 /** Run `draw` with the video engine's speeds set for this cut, then for the one on screen again. */
-export async function withSpeedsOf<T>(project: Project, draw: () => Promise<T>): Promise<T> {
-  syncSpeeds(project);
-  try {
-    return await draw();
-  } finally {
-    syncSpeeds(useProjectStore.getState().project);
-  }
+export function withSpeedsOf<T>(project: Project, draw: () => Promise<T>): Promise<T> {
+  // One at a time: the engine has one set of speeds.
+  const turn = speeds.then(async () => {
+    syncSpeeds(project);
+    try {
+      return await draw();
+    } finally {
+      syncSpeeds(useProjectStore.getState().project);
+    }
+  });
+  speeds = turn.catch(() => undefined);
+  return turn;
 }
+
+let speeds: Promise<unknown> = Promise.resolve();
 
 // --- Editing a cut that is not in front ---
 

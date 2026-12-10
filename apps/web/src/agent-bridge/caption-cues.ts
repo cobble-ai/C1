@@ -56,6 +56,25 @@ export function cuesFromPlacedWords(words: readonly PlacedWord[], maxWords: numb
   return cues;
 }
 
+/** Break a title into the fewest lines that fit, as even as they can be. Breaks that are already there stay. */
+export function titleLines(text: string, fits: (line: string) => boolean): string {
+  return text.trim().split(/\s*\n\s*/).map((part) => {
+    const words = part.split(/\s+/);
+    for (let count = 1; count < words.length; count += 1) {
+      const lines: string[] = [];
+      let at = 0;
+      for (let left = count; left > 0; left -= 1) {
+        const target = words.slice(at).join(" ").length / left;
+        let line = words[at++];
+        while (at < words.length - (left - 1) && (left === 1 || Math.abs(`${line} ${words[at]}`.length - target) <= Math.abs(line.length - target))) line += ` ${words[at++]}`;
+        lines.push(line);
+      }
+      if (lines.every(fits)) return lines.join("\n");
+    }
+    return words.join("\n");
+  }).join("\n");
+}
+
 export interface SpeechClip {
   id: string;
   mediaId: string;
@@ -78,14 +97,14 @@ interface CueLike {
  * cue with no words left is dropped. Words not over a speech clip stay put.
  */
 export function followSpeech<T extends CueLike>(cues: readonly T[], before: readonly SpeechClip[], after: readonly SpeechClip[]): T[] {
-  const at = (time: number): number | null => {
+  const at = (time: number): { time: number; stretch: number } | null => {
     const from = before.find((clip) => time >= clip.start && time < clip.start + clip.duration);
-    if (!from) return time;
+    if (!from) return { time, stretch: 1 };
     const source = from.inPoint + (time - from.start) * (from.speed || 1);
     const inside = (clip: SpeechClip) => clip.mediaId === from.mediaId && source >= clip.inPoint && source < clip.inPoint + clip.duration * (clip.speed || 1);
     const to = after.find((clip) => clip.id === from.id && inside(clip)) ?? after.find(inside);
     if (!to) return null;
-    return to.start + (source - to.inPoint) / (to.speed || 1);
+    return { time: to.start + (source - to.inPoint) / (to.speed || 1), stretch: (from.speed || 1) / (to.speed || 1) };
   };
   const out: T[] = [];
   for (const cue of cues) {
@@ -94,8 +113,9 @@ export function followSpeech<T extends CueLike>(cues: readonly T[], before: read
       const mid = (word.startTime + word.endTime) / 2;
       const next = at(mid);
       if (next === null) return [];
-      const shift = next - mid;
-      return [{ ...word, startTime: word.startTime + shift, endTime: word.endTime + shift }];
+      // A word said faster is also shorter, or it would run into the next one.
+      const half = ((word.endTime - word.startTime) / 2) * next.stretch;
+      return [{ ...word, startTime: next.time - half, endTime: next.time + half }];
     });
     if (!moved.length) continue;
     out.push({

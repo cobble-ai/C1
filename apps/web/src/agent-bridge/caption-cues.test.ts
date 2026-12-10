@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cuesFromPlacedWords, evenSizes, followSpeech } from "./caption-cues";
+import { cuesFromPlacedWords, evenSizes, followSpeech, titleLines } from "./caption-cues";
 
 describe("cues from words already on the timeline", () => {
   it("groups in time order and never puts more than the limit in one cue", () => {
@@ -63,4 +63,23 @@ describe("cues from words already on the timeline", () => {
     // Words over no speech clip stay where they are.
     expect(followSpeech([cue("A title", 0)], before, [{ ...before[0], start: 9 }])[0].startTime).toBe(0);
   });
+});
+
+describe("a faster cut", () => {
+  it("shortens each caption with its speech, so one never runs into the next", () => {
+    const cues = [{ text: "a b", startTime: 0, endTime: 1, words: [{ text: "a", startTime: 0, endTime: 0.5 }, { text: "b", startTime: 0.5, endTime: 1 }] }, { text: "c", startTime: 1, endTime: 2 }];
+    const clip = { id: "x", mediaId: "m", start: 0, duration: 4, inPoint: 0, speed: 1 };
+    const moved = followSpeech(cues, [clip], [{ ...clip, duration: 2, speed: 2 }]);
+    expect(moved.map((cue) => [cue.startTime, cue.endTime])).toEqual([[0, 0.5], [0.5, 1]]);
+  });
+});
+
+describe("a title's lines", () => {
+  const within = (length: number) => (line: string) => line.length <= length;
+  it("is one line when it fits", () => expect(titleLines(" Short one ", within(20))).toBe("Short one"));
+  it("is the fewest even lines that fit", () => {
+    expect(titleLines("Can you read your screen in the sun?", within(20))).toBe("Can you read your\nscreen in the sun?");
+    expect(titleLines("Can you read your screen in the sun?", within(14)).split("\n").every(within(14))).toBe(true);
+  });
+  it("keeps every word, even one that is too long", () => expect(titleLines("an incomprehensibly long", within(8)).replace(/\n/g, " ")).toBe("an incomprehensibly long"));
 });

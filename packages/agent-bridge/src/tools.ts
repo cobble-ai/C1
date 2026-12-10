@@ -468,7 +468,8 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: false,
     destructive: true,
     inputSchema: z.object({
-      opening: z.string(),
+      opening: z.string().describe("The words. Lines are broken to fit by themselves."),
+      y: z.number().min(0.1).max(0.9).optional().describe("How far down the picture, 0.1 to 0.9. Default 0.18, above a face."),
       versionId,
     }),
   },

@@ -38,7 +38,7 @@ import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 import { getTakesStore } from "../stores/takes-store";
 import { useTimelineStore } from "../stores/timeline-store";
 import { useUIStore } from "../stores/ui-store";
-import { cuesFromPlacedWords, evenSizes, followSpeech, type SpeechClip } from "./caption-cues";
+import { cuesFromPlacedWords, evenSizes, followSpeech, titleLines, type SpeechClip } from "./caption-cues";
 import { clipIdsInOrder, orderKept } from "./line-order";
 import { renderInSandbox } from "./overlay-sandbox";
 import { overlayErrors } from "./overlay-renderer";
@@ -583,6 +583,20 @@ async function editChecked(
   return fromCheck(checkEdit(expectations, before, readView()), error);
 }
 
+/** An opening title: high in the picture, away from where a face usually is, sized to the picture and broken to fit it. */
+function openingTitle(opening: string, project: Project, y = 0.18): Pick<TextClip, "text" | "style" | "transform"> {
+  const { width, height } = project.settings;
+  const fontSize = Math.round(Math.min(width * 0.075, height * 0.09));
+  const pen = document.createElement("canvas").getContext("2d");
+  if (pen) pen.font = `bold ${fontSize}px ${DEFAULT_TEXT_STYLE.fontFamily}`;
+  const fits = (line: string) => (pen?.measureText(line).width ?? line.length * fontSize * 0.55) <= width * 0.84;
+  return {
+    text: titleLines(opening, fits),
+    style: { ...DEFAULT_TEXT_STYLE, fontSize, strokeWidth: 0, shadowColor: "rgba(0, 0, 0, 0.6)", shadowBlur: Math.round(fontSize * 0.3), shadowOffsetX: 0, shadowOffsetY: Math.round(fontSize * 0.04) },
+    transform: { ...DEFAULT_TEXT_TRANSFORM, position: { x: 0.5, y: Math.min(0.9, Math.max(0.1, y)) } },
+  };
+}
+
 /** The whole cut faster or slower: every clip, title and overlay keeps its place in what is said. */
 async function editPace(project: Project, factor: number): Promise<AgentResult> {
   const r = (seconds: number) => Math.round(seconds * 1e6) / 1e6;
@@ -855,6 +869,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     const from = str(input.from);
     if (from && !versions.set.versions.some((version) => version.id === from)) return fail(`Not done. No version ${from}. Call list_versions.`);
     const ids = addVersions(specs, from);
+    window.dispatchEvent(new Event("cobble:variations-made"));
     return {
       text: `Done. Created ${ids.length} variations of ${from ?? versions.set.mainId}:\n${ids.map((id, index) => `${id} “${specs[index].name}”: ${specs[index].brief}`).join("\n")}\nThe version on screen did not change. Give each variation to its own helper. Every call for a variation must pass its versionId.`,
     };
@@ -887,7 +902,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   }
   if (tool === "edit_opening") {
     const versionId = theCut().versionId;
-    const opening = typeof input.opening === "string" ? input.opening : "";
+    const opening = typeof input.opening === "string" ? input.opening.trim() : "";
     if (!opening) return fail("Not done. Pass the opening line.");
     // Show it: a title over the first seconds of this version. The clips do not move.
     const project = theCut().project;
@@ -900,14 +915,14 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
       if (clip.id.startsWith("opening-")) actions.push(action("text/remove", { clipId: clip.id }));
     }
     const id = `opening-${versionId}-${Date.now()}`;
-    const clip: TextClip = { id, trackId, startTime: 0, duration: shown, text: opening, style: DEFAULT_TEXT_STYLE, transform: DEFAULT_TEXT_TRANSFORM, keyframes: [] };
+    const clip: TextClip = { id, trackId, startTime: 0, duration: shown, ...openingTitle(opening, project, num(input.y)), keyframes: [] };
     actions.push(action("text/create", { clip }));
     const error = await runGrouped("Opening line", actions);
     if (error) return fail(`Not done. The opening was saved but is not on screen. ${error}`);
     rememberVersion();
     const placed = (theCut().project.textClips ?? []).find((item) => item.id === id);
-    if (placed?.text !== opening) return fail("Can't tell. The opening was saved, but its title was not found on the timeline.");
-    return { text: `Done. The opening of ${versionId} is “${opening}”, shown as a title from 0s to ${secs(shown)}. The clips did not move.` };
+    if (placed?.text !== clip.text) return fail("Can't tell. The opening was saved, but its title was not found on the timeline.");
+    return { text: `Done. The opening of ${versionId} is “${opening}”, shown as a title from 0s to ${secs(shown)}. The clips did not move. Look at a frame: if it covers the face, call this again with another y.` };
   }
   if (!store.hasOpenProject) return fail("Not done. Open a project in Cobble before using the bridge.");
   const project = store.project;

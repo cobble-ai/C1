@@ -1,5 +1,8 @@
 import { DEFAULT_BRIDGE_PORT } from "@openreel/agent-bridge";
 import { useAgentActivity } from "../stores/agent-activity-store";
+import { useProjectStore } from "../stores/project-store";
+import { useVersions } from "../stores/versions-store";
+import { changeBetween, workOf } from "./agent-work";
 import { handleTool } from "./session";
 import { installVersions, onVersion, theCut } from "./version-timeline";
 import { newNonce, proof, sameHex } from "./handshake";
@@ -231,7 +234,11 @@ async function runCall(ws: WebSocket, message: { id: string; tool: string; args:
   // These take a versionId to act on the set of versions, not to work inside one.
   const inside = message.tool !== "switch_version" && message.tool !== "diff_versions";
   const versionId = inside && typeof asked === "string" && asked ? asked : undefined;
-  useAgentActivity.getState().start(message.tool, message.args ?? {});
+  const front = () => useVersions.getState().set.currentId;
+  const target = versionId ?? front();
+  // What is on screen before and after, so the person can be shown what this call changed.
+  const before = target === front() ? { projectId: useProjectStore.getState().project.id, work: workOf(useProjectStore.getState().project) } : null;
+  useAgentActivity.getState().start(message.tool, message.args ?? {}, target);
   try {
     result = await onVersion(versionId, async () => {
       const cut = theCut();
@@ -246,7 +253,9 @@ async function runCall(ws: WebSocket, message: { id: string; tool: string; args:
     const reason = error instanceof Error ? error.message : "The edit failed before the project could be checked.";
     result = { isError: true, text: reason.startsWith("Not done") ? reason : `Can't tell. ${reason}` };
   }
-  useAgentActivity.getState().finish(result.text, result.isError === true);
+  const now = useProjectStore.getState().project;
+  const change = before && target === front() && before.projectId === now.id ? changeBetween(before.work, workOf(now)) : undefined;
+  useAgentActivity.getState().finish(result.text, result.isError === true, change);
   if (ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify({ type: "result", id: message.id, ...result }));
   }

@@ -1,0 +1,129 @@
+import type { Project } from "@openreel/core";
+
+/** What the agent is doing, worked out from the real tool call and the project before and after it. Nothing here is timed or made up. */
+
+/** One thing on the timeline that a person can see move. */
+export interface WorkItem {
+  id: string;
+  kind: "clip" | "title" | "graphic" | "overlay";
+  start: number;
+  duration: number;
+  track: string;
+  mediaId?: string;
+  inPoint?: number;
+  outPoint?: number;
+  speed?: number;
+}
+
+export interface Work {
+  items: Map<string, WorkItem>;
+  captions: string;
+}
+
+export interface WorkChange {
+  /** Things now somewhere else, and the time on the timeline each came from. A piece of a cut clip comes from where it was in that clip. */
+  moved: Array<{ id: string; from: number }>;
+  added: string[];
+  removed: string[];
+  captions: boolean;
+  /** The picture has something new over it: a title, graphic, overlay or caption. */
+  picture: boolean;
+}
+
+export function workOf(project: Project): Work {
+  const items = new Map<string, WorkItem>();
+  for (const track of project.timeline.tracks) {
+    for (const clip of track.clips) items.set(clip.id, { id: clip.id, kind: "clip", start: clip.startTime, duration: clip.duration, track: track.id, mediaId: clip.mediaId, inPoint: clip.inPoint, outPoint: clip.outPoint, speed: clip.speed ?? 1 });
+  }
+  const placed = (kind: WorkItem["kind"], list: ReadonlyArray<{ id: string; startTime: number; duration: number; trackId: string }> | undefined) => {
+    for (const item of list ?? []) items.set(item.id, { id: item.id, kind, start: item.startTime, duration: item.duration, track: item.trackId });
+  };
+  placed("title", project.textClips);
+  placed("graphic", project.shapeClips);
+  placed("graphic", project.svgClips);
+  placed("graphic", project.stickerClips);
+  for (const overlay of project.codeOverlays ?? []) items.set(overlay.id, { id: overlay.id, kind: "overlay", start: overlay.start, duration: overlay.duration, track: "overlays" });
+  return { items, captions: JSON.stringify((project.timeline.subtitles ?? []).map((cue) => [cue.text, cue.startTime, cue.style, cue.animationStyle])) };
+}
+
+/** Where on the old timeline this piece of footage was, or undefined when it was not there. */
+function cameFrom(piece: WorkItem, before: Work): number | undefined {
+  if (piece.kind !== "clip" || piece.inPoint === undefined) return undefined;
+  for (const old of before.items.values()) {
+    if (old.mediaId !== piece.mediaId || old.track !== piece.track || old.inPoint === undefined || old.outPoint === undefined) continue;
+    if (piece.inPoint >= old.inPoint - 0.01 && piece.inPoint < old.outPoint) return old.start + (piece.inPoint - old.inPoint) / Math.abs(old.speed || 1);
+  }
+  return undefined;
+}
+
+export function changeBetween(before: Work, after: Work): WorkChange {
+  const change: WorkChange = { moved: [], added: [], removed: [], captions: before.captions !== after.captions, picture: false };
+  for (const item of after.items.values()) {
+    const old = before.items.get(item.id);
+    const from = old ? old.start : cameFrom(item, before);
+    if (from === undefined) change.added.push(item.id);
+    else if (Math.abs(from - item.start) > 0.001 || (old && old.track !== item.track)) change.moved.push({ id: item.id, from });
+  }
+  for (const id of before.items.keys()) if (!after.items.has(id)) change.removed.push(id);
+  change.picture = change.captions || change.added.some((id) => after.items.get(id)?.kind !== "clip");
+  return change;
+}
+
+export type WorkArea = "timeline" | "preview" | "library" | "versions";
+
+/** Tool name → while it runs, when it is done, and where on screen it happens. */
+const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
+  read_project: ["Looking at the project", "Looked at the project", "library"],
+  read_timeline: ["Looking at the timeline", "Looked at the timeline", "timeline"],
+  read_media: ["Looking through the footage", "Looked through the footage", "library"],
+  read_transcript: ["Reading what was said", "Read what was said", "library"],
+  read_takes: ["Comparing the takes", "Compared the takes", "library"],
+  read_frames: ["Looking at the picture", "Looked at the picture", "preview"],
+  edit_keep: ["Keeping the best parts", "Kept the best parts", "timeline"],
+  edit_cut: ["Cutting a part out", "Cut a part out", "timeline"],
+  edit_trim: ["Trimming a clip", "Trimmed a clip", "timeline"],
+  edit_split: ["Splitting a clip", "Split a clip", "timeline"],
+  edit_reorder: ["Moving a clip", "Moved a clip", "timeline"],
+  edit_delete: ["Removing a clip", "Removed a clip", "timeline"],
+  edit_add_clip: ["Adding a clip", "Added a clip", "timeline"],
+  edit_add_overlay: ["Adding something over the picture", "Added something over the picture", "timeline"],
+  edit_captions: ["Working on the captions", "Changed the captions", "preview"],
+  edit_text: ["Changing a title", "Changed a title", "timeline"],
+  edit_volume: ["Changing the volume", "Changed the volume", "timeline"],
+  edit_speed: ["Changing a clip's speed", "Changed a clip's speed", "timeline"],
+  edit_pace: ["Changing the pace", "Changed the pace", "timeline"],
+  edit_opening: ["Writing the opening", "Wrote the opening", "timeline"],
+  undo: ["Undoing a change", "Undid a change", "timeline"],
+  redo: ["Redoing a change", "Redid a change", "timeline"],
+  play_range: ["Playing a part", "Played a part", "preview"],
+  export_project: ["Opening the export", "Opened the export", "preview"],
+  list_overlay_examples: ["Looking at motion styles", "Looked at motion styles", "preview"],
+  place_overlay_template: ["Adding motion", "Added motion", "timeline"],
+  create_code_overlay: ["Making a motion graphic", "Made a motion graphic", "timeline"],
+  edit_code_overlay: ["Changing a motion graphic", "Changed a motion graphic", "timeline"],
+  remove_code_overlay: ["Removing motion", "Removed motion", "timeline"],
+  list_code_overlays: ["Checking the motion", "Checked the motion", "timeline"],
+  read_overlay_error: ["Checking the motion", "Checked the motion", "timeline"],
+  read_overlay_code: ["Checking the motion", "Checked the motion", "timeline"],
+  render_overlay_frames: ["Checking the motion", "Checked the motion", "preview"],
+  read_export_frames: ["Checking the exported video", "Checked the exported video", "preview"],
+  list_versions: ["Looking at the versions", "Looked at the versions", "versions"],
+  create_version: ["Making a new version", "Made a new version", "versions"],
+  create_variations: ["Making variations", "Made variations", "versions"],
+  switch_version: ["Switching version", "Switched version", "versions"],
+  diff_versions: ["Comparing versions", "Compared versions", "versions"],
+  export_versions: ["Exporting", "Exported", "versions"],
+  what_can_you_do: ["Getting started", "Got started", "library"],
+};
+
+export function wordsFor(tool: string): { doing: string; did: string; area: WorkArea } {
+  const [doing, did, area] = WORDS[tool] ?? ["Working", "Worked", "timeline"];
+  return { doing, did, area };
+}
+
+/** The thing on the timeline the call names. */
+export function itemNamed(args: unknown): string | undefined {
+  if (typeof args !== "object" || !args) return undefined;
+  const { clipId, clipIds, id } = args as Record<string, unknown>;
+  return [clipId, Array.isArray(clipIds) ? clipIds[0] : undefined, id].find((value): value is string => typeof value === "string" && value !== "");
+}

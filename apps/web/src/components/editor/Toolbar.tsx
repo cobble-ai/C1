@@ -37,7 +37,6 @@ import { useAnalytics, AnalyticsEvents } from "../../hooks/useAnalytics";
 import { useT } from "@openreel/i18n/react";
 import { showOpenReelExtras } from "../../cobble-extras";
 import { useVersions } from "../../stores/versions-store";
-import { switchToVersion } from "../../agent-bridge/version-timeline";
 import { translateNow } from "@openreel/i18n/translate";
 
 // Dialogs that only open on demand stay out of the editor chunk (bundle-budgets.json).
@@ -331,11 +330,9 @@ export const Toolbar: React.FC = () => {
           <ShadcnButton variant="ghost" aria-pressed={aiMode} onClick={() => { const c = useAIConnectionStore.getState(); if (!c.model.trim() || (!c.apiKey && c.provider !== "compatible")) useEditorWorkspaceStore.getState().setAIConnectionOpen(true); else useUIStore.getState().setPanelVisible("agentChat", true); }}><EditorHeaderIcon kind="ai" /> {t("AI assist")}</ShadcnButton>
         </div>}
         <ShadcnButton variant="ghost" data-testid="open-projects" onClick={() => window.dispatchEvent(new Event("cobble:projects"))}>{t("Projects")}</ShadcnButton>
-        <div role="group" aria-label={t("Versions")} className="flex items-center gap-1">
-          {versionSet.versions.map((version) => (
-            <ShadcnButton key={version.id} variant="ghost" aria-pressed={version.id === versionSet.currentId} onClick={() => switchToVersion(version.id)}>{version.name}</ShadcnButton>
-          ))}
-        </div>
+        {versionSet.versions.length > 1 && <ShadcnButton variant="ghost" data-testid="open-variations" title={t("See every version side by side")} className="max-w-56" onClick={() => window.dispatchEvent(new Event("cobble:variations"))}>
+          <span className="truncate">{versionSet.versions.find((version) => version.id === versionSet.currentId)?.name}</span> · {t("Variations")} ({versionSet.versions.length})
+        </ShadcnButton>}
         <div className="workspace-history">
           <ShadcnButton variant="ghost" size="icon" aria-label={t("Undo")} onClick={() => void useProjectStore.getState().undo()}><EditorHeaderIcon kind="undo" /></ShadcnButton>
           <ShadcnButton variant="ghost" size="icon" aria-label={t("Redo")} onClick={() => void useProjectStore.getState().redo()}><EditorHeaderIcon kind="redo" /></ShadcnButton>

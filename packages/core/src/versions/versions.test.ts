@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { exportVersionBundle } from "./export-versions";
 import {
+  addVersion,
   createVersionSet,
+  deleteVersion,
+  versionDifference,
   diffVersions,
   editVersion,
   forkVersion,
@@ -64,5 +67,42 @@ describe("versions", () => {
     expect(note).toContain("What if the screen");
     expect(versionFileName("Cobble launch", 2, "Question hook")).toBe("cobble-launch-v2-question-hook.mp4");
     expect(diffVersions(set.versions[0], set.versions[1]).opening).toBe(true);
+  });
+});
+
+describe("variations", () => {
+  it("adds a copy without bringing it to the front", () => {
+    const set = createVersionSet(base());
+    const { set: next, id } = addVersion(set, "v1", "Faster", "faster pace");
+    expect(id).toBe("v2");
+    expect(next.currentId).toBe("v1");
+    expect(next.versions[0]).toEqual(set.versions[0]);
+    expect(next.versions[1]).toMatchObject({ name: "Faster", brief: "faster pace", edits: base() });
+    expect(() => addVersion(set, "v9", "x")).toThrow("No version v9");
+  });
+  it("never reuses the id of a version that is still there", () => {
+    let { set } = addVersion(createVersionSet(base()), "v1", "a");
+    ({ set } = addVersion(set, "v1", "b"));
+    set = deleteVersion(set, "v2");
+    expect(addVersion(set, "v1", "c").id).toBe("v4");
+  });
+  const differs = (change: (edits: VersionEdits) => void) => {
+    const main = createVersionSet(base()).versions[0];
+    const edits = base();
+    change(edits);
+    return versionDifference(main, { ...main, edits });
+  };
+  it("says in one line what a viewer would notice", () => {
+    expect(differs(() => undefined)).toBe("");
+    expect(differs((e) => { e.opening = "Is your screen too dim?"; })).toBe("Opens with “Is your screen too dim?”");
+    expect(differs((e) => { e.clips[0].duration = 6.4; e.clips[0].speed = 1.25; })).toBe("6.4 s, was 8.0 s");
+    expect(differs((e) => { e.captions[0].style = "other"; })).toBe("Different caption style");
+    expect(differs((e) => { e.captions = []; })).toBe("No captions");
+    expect(differs((e) => { e.overlays = ["a title"]; })).toBe("Different titles or motion");
+  });
+  it("says captions are bigger, with both sizes", () => {
+    const main = createVersionSet(base()).versions[0];
+    const at = (size: number) => ({ ...main, edits: { ...base(), captions: [{ ...base().captions[0], style: JSON.stringify(["Inter", size, "#fff", "bottom", null]) }] } });
+    expect(versionDifference(at(48), at(72))).toBe("Captions bigger (72, was 48)");
   });
 });

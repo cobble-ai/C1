@@ -36,7 +36,18 @@ Add motion only when asked, or where a line carries a number, a name, or a list.
 
 ## Versions
 
-When asked for options, make one version per option. Change one thing in each (the opening line, the pace, or the caption style) and say which. Never present near-identical versions. Look at each opening before reporting. If you can run helpers in parallel, use one helper per version, and each helper edits only its own version.
+When asked for variations or options:
+
+1. Call create_variations once, with one spec and a short name for each. Copy the main version. This changes nothing on screen.
+2. Start one helper per variation, all at the same time, if you can run helpers. Give each its versionId, its one change, and this rule: pass that versionId on every call, and edit nothing else. If you cannot run helpers, do them one after another.
+3. Change exactly one thing in each:
+   - a hook: edit_opening, in one short line. Nothing else moves.
+   - pace: edit_pace. 1.1 to 1.2 sounds natural.
+   - captions: edit_captions, with only the one setting that was asked for.
+4. Look at each opening (read_frames at 0.5 and 1.5, with its versionId) before reporting. If a hook covers the face, call edit_opening again with another `y`.
+5. Report one line per variation: its name and what differs. Say they are side by side in Variations.
+
+Leave the main version alone, and do not bring a variation to the front unless asked. Never present near-identical versions.
 
 ## Before you report
 

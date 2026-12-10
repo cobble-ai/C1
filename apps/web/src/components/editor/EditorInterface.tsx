@@ -9,6 +9,8 @@ import { Button, Button as ShadcnButton, Dialog, DialogContent, DialogTitle, Scr
 import { AgentBridgeChip } from "../../agent-bridge/AgentBridgeChip";
 import { PhoneLinkBar } from "../../phone-link/PhoneLinkBar";
 import { AgentStatus } from "./AgentStatus";
+import { AgentAtWork } from "./AgentAtWork";
+import { VariationsView } from "./VariationsView";
 import { Toolbar } from "./Toolbar";
 import { EditorActionRail } from "./EditorActionRail";
 import { AssetsPanel } from "./AssetsPanel";
@@ -575,6 +577,8 @@ export const EditorInterface: React.FC = () => {
       className={`editor-shell w-full h-full bg-bg text-fg overflow-hidden font-sans select-none relative z-20 flex flex-col ${compact ? "editor-compact" : ""} ${phone ? "editor-phone" : ""}`}
     >
       <Toolbar />
+      <VariationsHost />
+      <AgentAtWork />
       <ProjectLockBanner />
       <MissingFontsBanner />
 
@@ -831,3 +835,26 @@ export const EditorInterface: React.FC = () => {
     </div>
   );
 };
+
+/** The Variations view: opened by its button, or when an agent makes variations and the person's hands are off. */
+function VariationsHost() {
+  const [open, setOpen] = useState(false);
+  const projectId = useProjectStore((state) => state.project.id);
+  const lastInput = useRef(0);
+  useEffect(() => setOpen(false), [projectId]);
+  useEffect(() => {
+    const show = () => setOpen(true);
+    const made = () => { if (performance.now() - lastInput.current > 3000) setOpen(true); };
+    const touched = () => { lastInput.current = performance.now(); };
+    window.addEventListener("cobble:variations", show);
+    window.addEventListener("cobble:variations-made", made);
+    for (const type of ["pointerdown", "keydown", "wheel"]) window.addEventListener(type, touched, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("cobble:variations", show);
+      window.removeEventListener("cobble:variations-made", made);
+      for (const type of ["pointerdown", "keydown", "wheel"]) window.removeEventListener(type, touched, { capture: true });
+    };
+  }, []);
+  const close = useCallback(() => setOpen(false), []);
+  return open ? <VariationsView onClose={close} /> : null;
+}

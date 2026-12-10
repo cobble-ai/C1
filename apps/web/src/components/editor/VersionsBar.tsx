@@ -27,7 +27,7 @@ export function VersionsBar() {
   return (
     <div data-testid="versions-bar" className="border-t border-border bg-bg px-2 py-1 text-[11px] text-fg">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">Versions</span>
+        <button type="button" className="font-medium" onClick={() => window.dispatchEvent(new Event("cobble:variations"))}>See all side by side</button>
         {set.versions.map((version) => (
           <button key={version.id} type="button" className={version.id === set.currentId ? "text-accent" : "text-fg-2"} onClick={() => switchToVersion(version.id)}>
             {version.name}{version.id === set.mainId ? " · main" : ""}
