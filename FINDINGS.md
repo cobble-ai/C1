@@ -15,6 +15,26 @@ Commit 06567230, in a clean clone. No part of it was edited before these ran.
 
 The prompt says to fix a failure and stop. The one MCP miss is a threshold, not something to fix in the product, so the work went on.
 
+### Part A: from clone to first cut
+
+A fresh clone in a temporary folder, a clean `HOME`, the Claude Code prompt from `SETUP.md` pasted unchanged into headless Claude Code, then "Make the first cut." on the sample shoot in real Chrome. **6 min 52 s from the start of the clone to the finished cut** (setup 1 min 54 s, the cut about 4 min 20 s, the rest was the test's own gap). The cut: 44 s down to 12, the last clean take of all three lines in order, captions, two B-roll clips. After a reload the project was on the projects page and opened.
+
+What broke, in the order it was met:
+
+| What | What was done |
+| --- | --- |
+| **The GitHub repo is private and looked empty.** A founder cannot clone it. | Not fixed: this prompt forbids publishing. The test pointed the same address at the local repo. **Push it and give the founders access first.** |
+| The page reloaded itself during the first import (Vite found the speech library late). | Fixed: the library is listed for Vite up front. |
+| OpenReel's own tour covered the first-run screen. | Fixed: it does not run under `pnpm cobble`. |
+| "New project" opened a blank project over the one asked for. | Fixed. |
+| An agent's `edit_speed` did not change the picture's speed. | Fixed. |
+| `pnpm cobble` had a syntax error, and port 47322 was already used by the phone link. | Fixed. |
+| Step 5 (the skill) was refused in the headless run. Claude Code protects `~/.claude`, and nobody was there to say yes. | Done by hand in the test. `SETUP.md` now says to approve it. |
+| A clean `HOME` is not signed in to Claude. | Test only: the agent ran signed in, and its commands saw the clean `HOME`. |
+| The footage went on a new sixth track, below the fold, so the timeline looked empty. | Fixed after this run: it goes on Main. |
+
+NOT TESTED: cloning from GitHub; Codex (not on this computer); Cursor's settings (its docs could not be read). The first transcription of a founder's own footage downloads about 1.6 GB; here it had not finished after 8 minutes, and takes about a minute once it has.
+
 ## Prompt 6
 
 Merge, make it safe, make overlays real, score what people see. All on `main`, every port free (never 47321).

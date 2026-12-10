@@ -29,7 +29,9 @@ export async function startFromFootage(files: readonly File[], options: {
   if (speech.type === "video" && width > 0 && height > 0) await store().updateSettings({ width: width - (width % 2), height: height - (height % 2) });
   const words = options.transcripts?.[speech.name];
   if (words) await getSourceTranscriptStore().getState().adopt(speech, words, "whisper-words");
-  const placed = await store().addClipToNewTrack(speech.id, 0);
+  // The new project's own empty "Main" track, so the cut is where the person looks. A new track would be the sixth, out of sight.
+  const main = store().project.timeline.tracks.find((track) => track.type === "video" && track.name === "Main" && !track.clips.length);
+  const placed = main && speech.type === "video" ? await store().addClip(main.id, speech.id, 0) : await store().addClipToNewTrack(speech.id, 0);
   if (!placed.success) throw new Error(placed.error?.message ?? "The footage could not be put on the timeline.");
 }
 

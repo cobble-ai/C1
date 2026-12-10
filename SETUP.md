@@ -78,6 +78,7 @@ Open the same address. Your projects are there. They are kept in Chrome on this 
 
 ## Good to know
 
+- Step 5 writes to your agent's own settings folder, so it may ask you to approve that. Say yes.
 - Your own footage is transcribed on your computer. The first time, that downloads a speech model of about 1.6 GB. The sample shoot does not need it.
 - Keep the Cobble tab open while your agent works. It only works in one tab at a time.
 - To stop it: `pnpm cobble --stop`.
