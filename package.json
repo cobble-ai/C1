@@ -5,6 +5,7 @@
   "description": "Professional video, audio, and photo editing in your browser",
   "type": "module",
   "scripts": {
+    "cobble": "node scripts/cobble.mjs",
     "dev": "pnpm --filter @openreel/web dev",
     "build:wasm": "pnpm --filter @openreel/core build:wasm",
     "build": "pnpm build:wasm && pnpm --filter @openreel/web build",

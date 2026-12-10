@@ -26,6 +26,7 @@
   },
   "scripts": {
     "start": "tsx src/main.ts",
+    "serve": "tsx src/serve.ts",
     "test": "vitest",
     "test:run": "vitest run",
     "typecheck": "tsc --noEmit"

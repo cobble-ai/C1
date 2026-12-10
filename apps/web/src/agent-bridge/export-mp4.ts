@@ -1,5 +1,4 @@
 import {
-  currentVersion,
   getExportEngine,
   setEncoderBackendFactory,
   WebCodecsBackend,
@@ -11,13 +10,13 @@ import { createMemoryWritable } from "../services/memory-writable";
 import { NativeFFmpegBackend } from "../services/native-ffmpeg-backend";
 import { useProjectStore } from "../stores/project-store";
 import { useVersions } from "../stores/versions-store";
-import { switchToVersion } from "./version-timeline";
+import { projectOfVersion, rememberVersion, withSpeedsOf } from "./version-timeline";
 import { prepareOverlay } from "./overlay-renderer";
 
 /**
- * Real video for versions. Each version is put on screen, exported through
- * the same video engine as the preview (overlays and captions included), and
- * the version that was in front comes back. The files are offered as
+ * Real video for versions. Each version is exported off screen through the
+ * same video engine as the preview, overlays and captions included. What is
+ * on screen does not change. The files are offered as
  * downloads, and the last ones are kept here so read_export_frames can look
  * at what was actually written.
  */
@@ -97,32 +96,24 @@ export function offerDownload(name: string, blob: Blob): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-
 /**
  * Export the named versions as MP4 files plus the text of what differs, and
  * offer each as a download. Returns the files in order.
  */
 export async function exportVersionsAsVideo(ids: string[]): Promise<ExportedFile[]> {
-  const versions = useVersions.getState();
+  rememberVersion();
   const projectName = useProjectStore.getState().project.name || "project";
-  const bundle = versions.exportFiles(projectName, ids);
-  const front = currentVersion(useVersions.getState().set).id;
+  const bundle = useVersions.getState().exportFiles(projectName, ids);
+  // Taken now, so an edit made while the files render is not in them.
+  const projects = ids.map((id) => projectOfVersion(id));
   const files: ExportedFile[] = [];
-  try {
-    for (let index = 0; index < ids.length; index += 1) {
-      const name = bundle[index].name.replace(/\.[a-z0-9]+$/i, "") + ".mp4";
-      switchToVersion(ids[index]);
-      await settle();
-      const { blob, overlayErrors } = await exportProjectMp4(useProjectStore.getState().project);
-      const file = { name, blob, overlayErrors };
-      kept.set(name, file);
-      lastName = name;
-      files.push(file);
-    }
-  } finally {
-    switchToVersion(front);
-    await settle();
+  for (let index = 0; index < ids.length; index += 1) {
+    const name = bundle[index].name.replace(/\.[a-z0-9]+$/i, "") + ".mp4";
+    const { blob, overlayErrors } = await withSpeedsOf(projects[index], () => exportProjectMp4(projects[index]));
+    const file = { name, blob, overlayErrors };
+    kept.set(name, file);
+    lastName = name;
+    files.push(file);
   }
   const notes = bundle[bundle.length - 1];
   const text: ExportedFile = { name: notes.name, blob: new Blob([Uint8Array.from(notes.bytes)], { type: "text/plain" }), overlayErrors: [] };

@@ -39,6 +39,13 @@ const AUTO_SAVE_DB_NAME = "openreel-autosave";
 const AUTO_SAVE_DB_VERSION = 1;
 const AUTO_SAVE_STORE = "autosaves";
 
+/** Adds the project's other versions to what is saved. Set by the versions module once it is loaded. */
+let savedExtras: ((project: Project) => Partial<Project>) | null = null;
+
+export function setSavedExtras(extras: ((project: Project) => Partial<Project>) | null): void {
+  savedExtras = extras;
+}
+
 export function serializeProjectForAutoSave(project: Project): string {
   const mediaItems = project.mediaLibrary.items.map((item) => ({
     ...item,
@@ -53,6 +60,7 @@ export function serializeProjectForAutoSave(project: Project): string {
 
   return JSON.stringify({
     ...project,
+    ...savedExtras?.(project),
     mediaLibrary: {
       ...project.mediaLibrary,
       items: mediaItems,
@@ -443,6 +451,22 @@ export class AutoSaveManager {
       request.onerror = () =>
         reject(new Error(`Failed to get record: ${request.error?.message}`));
     });
+  }
+
+  /** The newest saved copy of a project, as it was written. */
+  async latestRecord(projectId: string): Promise<{ data: string; name: string; preview?: ProjectPreview } | null> {
+    await this.initialize();
+    const saves = (await this.getAllSaves()).filter((save) => save.projectId === projectId).sort((a, b) => b.timestamp - a.timestamp);
+    if (!saves.length) return null;
+    const preview = saves.find((save) => save.preview?.thumbnailUrl)?.preview ?? saves[0].preview;
+    return { data: saves[0].data, name: saves[0].projectName, ...(preview ? { preview } : {}) };
+  }
+
+  /** Write a saved copy of a project that is not open, replacing the ones it had. */
+  async replaceSaves(projectId: string, name: string, data: string, timestamp: number, preview?: ProjectPreview): Promise<void> {
+    await this.initialize();
+    await this.clearProjectSaves(projectId);
+    await this.saveRecord({ id: `${projectId}-slot-0`, projectId, projectName: name, timestamp, slot: 0, data, ...(preview ? { preview } : {}) });
   }
 
   async getMostRecentSave(projectId: string): Promise<AutoSaveMetadata | null> {

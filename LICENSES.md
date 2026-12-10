@@ -28,6 +28,16 @@ No package was added for this milestone. These are the parts it uses that arrive
 
 The speech test makes its audio with the `say` command that ships with macOS. It is run by the test only and nothing from it is committed or distributed.
 
+## The sample shoot
+
+`apps/web/public/sample` ships with Cobble. Everything in it was made by `eval/make-sample.mjs` in this repo. It repeats the words and pauses of the `retakes` eval shoot, but not its voice: that one is macOS `say`, whose licence does not allow giving the recording away.
+
+| Name | Licence | Purpose |
+| --- | --- | --- |
+| SpeechT5 weights, `microsoft/speecht5_tts` and `microsoft/speecht5_hifigan` (Microsoft), as `Xenova/speecht5_tts` | MIT | Made the voice. Run once to make the file; not needed or bundled to run Cobble. |
+| CMU ARCTIC speaker vector, from `Xenova/transformers.js-docs` | CMU ARCTIC: free for any use, no royalty (BSD-style) | Which voice SpeechT5 uses. |
+| The speaker and the B-roll | MIT, same terms as `LICENSE` | Drawn in code, in `eval/sample-scenes.js`. |
+
 ## Inherited from upstream, not used by the Cobble browser editor
 
 These came in with the OpenReel tree. Cobble’s browser path does not spawn or bundle them. Do not add a new dependency on either.

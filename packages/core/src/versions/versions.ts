@@ -29,11 +29,15 @@ export interface VersionEdits {
   captions: VersionCaption[];
   /** Names of B-roll clips, in timeline order. */
   broll: string[];
+  /** What is drawn over the picture besides captions: titles, shapes and motion overlays, as short text. */
+  overlays?: string[];
 }
 
 export interface CutVersion {
   id: string;
   name: string;
+  /** The one-line ask this version was made for. */
+  brief?: string;
   edits: VersionEdits;
   undo: VersionEdits[];
   redo: VersionEdits[];
@@ -71,6 +75,14 @@ export function forkVersion(set: VersionSet, name: string): VersionSet {
   const source = currentVersion(set);
   const version: CutVersion = { id: nextId(set), name, edits: clone(source.edits), undo: [], redo: [] };
   return { ...set, currentId: version.id, versions: [...set.versions, version] };
+}
+
+/** Copy a version without bringing the copy to the front. */
+export function addVersion(set: VersionSet, sourceId: string, name: string, brief?: string): { set: VersionSet; id: string } {
+  const source = set.versions.find((version) => version.id === sourceId);
+  if (!source) throw new Error(`No version ${sourceId}.`);
+  const version: CutVersion = { id: nextId(set), name, ...(brief ? { brief } : {}), edits: clone(source.edits), undo: [], redo: [] };
+  return { set: { ...set, versions: [...set.versions, version] }, id: version.id };
 }
 
 export function renameVersion(set: VersionSet, id: string, name: string): VersionSet {
@@ -172,6 +184,48 @@ export function diffVersions(left: CutVersion, right: CutVersion): VersionDiff {
   if (length) lines.push(`Length: ${versionLength(left.edits)}s versus ${versionLength(right.edits)}s.`);
   if (!lines.length) lines.push("No difference in the opening, takes, captions, B-roll, or length.");
   return { opening, takes, captions, broll, length, lines };
+}
+
+/** The look of a caption, from the style a version saved: [font, size, colour, position, animation]. */
+function captionLook(edits: VersionEdits): { size?: number; key: string } {
+  const style = edits.captions[0]?.style ?? "";
+  try {
+    const parts = JSON.parse(style) as unknown[];
+    return { key: style, size: typeof parts[1] === "number" ? parts[1] : undefined };
+  } catch {
+    return { key: style };
+  }
+}
+
+const mostWords = (edits: VersionEdits) => edits.captions.reduce((most, cue) => Math.max(most, cue.text.trim().split(/\s+/).length), 0);
+const seconds = (value: number) => `${value.toFixed(1)} s`;
+
+/** In one line, what a viewer would notice about `version` next to `main`. Empty when nothing. */
+export function versionDifference(main: CutVersion, version: CutVersion): string {
+  const a = main.edits;
+  const b = version.edits;
+  const parts: string[] = [];
+  if (a.opening !== b.opening) parts.push(b.opening ? `Opens with “${b.opening}”` : "No opening title");
+  const order = (edits: VersionEdits) => JSON.stringify([...edits.clips].sort((x, y) => x.start - y.start).map((clip) => [clip.mediaId, Math.round(clip.inPoint * 10)]));
+  const speed = (edits: VersionEdits) => JSON.stringify(edits.clips.map((clip) => clip.speed));
+  const first = (edits: VersionEdits) => [...edits.clips].sort((x, y) => x.start - y.start)[0];
+  if (first(a) && first(b) && (first(a).mediaId !== first(b).mediaId || Math.abs(first(a).inPoint - first(b).inPoint) > 0.5)) parts.push("Starts on a different line");
+  const [was, now] = [versionLength(a), versionLength(b)];
+  if (Math.abs(was - now) >= 0.05) parts.push(`${seconds(now)}, was ${seconds(was)}`);
+  else if (speed(a) !== speed(b)) parts.push("Different pace");
+  const [lookA, lookB] = [captionLook(a), captionLook(b)];
+  if (a.captions.length && !b.captions.length) parts.push("No captions");
+  else if (!a.captions.length && b.captions.length) parts.push("Captions added");
+  else if (lookA.key !== lookB.key) {
+    if (lookA.size && lookB.size && lookA.size !== lookB.size) parts.push(`Captions ${lookB.size > lookA.size ? "bigger" : "smaller"} (${Math.round(lookB.size)}, was ${Math.round(lookA.size)})`);
+    else parts.push("Different caption style");
+  }
+  if (a.captions.length && b.captions.length && mostWords(a) !== mostWords(b)) parts.push(`${mostWords(b)} words a caption, was ${mostWords(a)}`);
+  // The opening title is named above, so it is not counted again here.
+  const overlays = (edits: VersionEdits) => JSON.stringify((edits.overlays ?? []).filter((text) => text !== edits.opening));
+  if (overlays(a) !== overlays(b)) parts.push("Different titles or motion");
+  if (!parts.length && order(a) !== order(b)) parts.push("Different takes");
+  return parts.join(" · ");
 }
 
 export function versionFileName(project: string, index: number, name: string): string {

@@ -23,6 +23,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 /** Calls further apart than this start a new undo step even from one client. */
 const TURN_IDLE_MS = 60_000;
+/** An agent that has not been heard from for this long is gone. Its connector checks in every 10 s. */
+const AGENT_STALE_MS = 30_000;
 /** What an unpaired socket may send in one message. A paired editor may send frames. */
 export const UNPAIRED_MAX_BYTES = 16 * 1024;
 export const PAIRED_MAX_BYTES = 64 * 1024 * 1024;
@@ -35,14 +37,22 @@ function allowLargeMessages(ws: WebSocket): void {
 
 export class EditorRelay {
   private paired: WebSocket | null = null;
-  private turnId = randomUUID();
-  private turnAt = 0;
+  /** One current request per client, so one helper starting does not split another's undo step. */
+  private readonly turns = new Map<string, { id: string; at: number }>();
+  /** Agents seen lately: client id to name and last contact. */
+  private readonly agents = new Map<string, { name: string; at: number }>();
+  private skills: string[] = [];
+  private lastStatus = "";
   private readonly pending = new Map<
     string,
-    { resolve: (result: BridgeResult) => void; reject: (error: Error) => void; timer: NodeJS.Timeout }
+    { resolve: (result: BridgeResult) => void; reject: (error: Error) => void; timer: NodeJS.Timeout; own: number }
   >();
 
-  constructor(private readonly gate: PairingGate) {}
+  constructor(
+    private readonly gate: PairingGate,
+    /** The paired editor tab went away. */
+    private readonly onRelease: () => void = () => undefined,
+  ) {}
 
   /** How many calls are waiting on the editor. Zero once each reply has been handed back. */
   inflight(): number {
@@ -53,9 +63,51 @@ export class EditorRelay {
    * A new MCP client session started (it sent initialize), so its calls are a
    * new request: one undo step in the editor, separate from the last one.
    */
-  newTurn(): void {
-    this.turnId = randomUUID();
-    this.turnAt = Date.now();
+  newTurn(client = ""): void {
+    this.turns.set(client, { id: randomUUID(), at: Date.now() });
+  }
+
+  /** The request a call from this client belongs to. */
+  private turnOf(client: string): string {
+    const now = Date.now();
+    // Clients come and go (a helper is a new process); forget the ones that are long gone.
+    for (const [key, turn] of this.turns) if (now - turn.at > 60 * TURN_IDLE_MS) this.turns.delete(key);
+    const turn = this.turns.get(client);
+    if (!turn || now - turn.at > TURN_IDLE_MS) this.newTurn(client);
+    else turn.at = now;
+    return this.turns.get(client)!.id;
+  }
+
+  /** An agent is connected (its connector process is running, or it made a call). */
+  agentSeen(client: string, name: string): void {
+    this.agents.set(client, { name: name.slice(0, 60) || "Agent", at: Date.now() });
+    this.sendStatus();
+  }
+
+  agentName(client: string): string {
+    return this.agents.get(client)?.name ?? "";
+  }
+
+  agentGone(client: string): void {
+    this.agents.delete(client);
+    this.sendStatus();
+  }
+
+  setSkills(skills: string[]): void {
+    this.skills = skills;
+    this.sendStatus();
+  }
+
+  /** Tell the editor who is connected, when that changed. */
+  sendStatus(force = false): void {
+    const now = Date.now();
+    for (const [key, agent] of this.agents) if (now - agent.at > AGENT_STALE_MS) this.agents.delete(key);
+    const agents = [...new Set([...this.agents.values()].map((agent) => agent.name))].sort();
+    const status = JSON.stringify({ type: "status", agents, skills: this.skills });
+    if (!force && status === this.lastStatus) return;
+    if (!this.paired || this.paired.readyState !== WebSocket.OPEN) return;
+    this.lastStatus = status;
+    this.paired.send(status);
   }
 
   handleConnection(ws: WebSocket): void {
@@ -81,6 +133,7 @@ export class EditorRelay {
       this.paired = ws;
       allowLargeMessages(ws);
       ws.send(JSON.stringify({ type: "paired" }));
+      if (this.agents.size || this.skills.length) this.sendStatus(true);
     };
 
     ws.on("message", (data) => {
@@ -147,31 +200,32 @@ export class EditorRelay {
           clearTimeout(waiter.timer);
           waiter.reject(new Error("The editor disconnected before answering."));
         }
+        this.onRelease();
       }
     };
     ws.on("close", drop);
     ws.on("error", drop);
   }
 
-  async call(tool: string, args: unknown): Promise<BridgeResult> {
+  async call(tool: string, args: unknown, client = ""): Promise<BridgeResult> {
     const socket = this.paired;
     if (!socket || socket.readyState !== WebSocket.OPEN) {
       return {
         isError: true,
-        text: "The editor is not paired. In Cobble, open the Agent section, copy the connect command, and start the companion with it.",
+        text: "The editor is not paired. Ask the person to open the address that pnpm cobble printed (or, without pnpm cobble, to open the Agent section, copy the connect command and start the companion with it).",
       };
     }
     const id = randomUUID();
-    const now = Date.now();
-    if (now - this.turnAt > TURN_IDLE_MS) this.turnId = randomUUID();
-    this.turnAt = now;
-    const call: ToolCall = { type: "call", id, tool, args, turn: this.turnId };
+    const call: ToolCall = { type: "call", id, tool, args, turn: this.turnOf(client) };
+    const own = LONG_CALLS[tool] ?? CALL_MS;
+    // The editor works through calls one at a time, so this one may wait for those before it.
+    const limit = own + [...this.pending.values()].reduce((sum, waiter) => sum + waiter.own, 0);
     const result = await new Promise<BridgeResult>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(new Error("The editor did not answer in time."));
-      }, LONG_CALLS[tool] ?? CALL_MS);
-      this.pending.set(id, { resolve, reject, timer });
+      }, limit);
+      this.pending.set(id, { resolve, reject, timer, own });
       socket.send(JSON.stringify(call));
     }).catch((error: unknown) => ({
       isError: true,

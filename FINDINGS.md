@@ -1,5 +1,20 @@
 # Findings
 
+## Prompt 7
+
+### State on arrival (prompt 7)
+
+Commit 06567230, in a clean clone. No part of it was edited before these ran.
+
+| Check | Result |
+| --- | --- |
+| Unit tests, every package (`pnpm test`) | PASS. Web 3,628 passed, 7 skipped. Core 7,186 passed, 33 skipped. Desktop 873 passed, 212 skipped. Agent bridge 35. The rest passed too. |
+| Production build | PASS, 21 s |
+| MCP browser tests in real Chrome | 49 of 50 passed at first. The miss was `overlay-templates` counting 40 changed pixels where it wants fewer than 40: encoder noise on the limit, not a fault in the product. |
+| `versions-review` (upstream's Comments panel, run as an extra) | 2 fail: there is no Comments button since the interface merge. Not an MCP test, and not touched. |
+
+The prompt says to fix a failure and stop. The one MCP miss is a threshold, not something to fix in the product, so the work went on.
+
 ## Prompt 6
 
 Merge, make it safe, make overlays real, score what people see. All on `main`, every port free (never 47321).

@@ -400,6 +400,8 @@ export { importCobbleHandoff } from "./handoff/import-handoff";
 export {
   createVersionSet,
   forkVersion,
+  addVersion,
+  versionDifference,
   renameVersion,
   switchVersion,
   deleteVersion,

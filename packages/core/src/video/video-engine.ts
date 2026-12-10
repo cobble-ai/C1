@@ -2571,7 +2571,7 @@ export class VideoEngine {
   }
 
   private getActiveTextClips(timeline: Timeline, time: number): TextClip[] {
-    const allTextClips = titleEngine.getAllTextClips();
+    const allTextClips = timeline.ownOverlays?.textClips ?? titleEngine.getAllTextClips();
     const visibleTrackIds = new Set(
       timeline.tracks.filter((track) => !track.hidden).map((track) => track.id),
     );
@@ -2584,7 +2584,7 @@ export class VideoEngine {
   }
 
   private getActiveShapeClips(timeline: Timeline, time: number): ShapeClip[] {
-    const allShapeClips = graphicsEngine.getAllShapeClips();
+    const allShapeClips = timeline.ownOverlays?.shapeClips ?? graphicsEngine.getAllShapeClips();
     const visibleTrackIds = new Set(
       timeline.tracks.filter((track) => !track.hidden).map((track) => track.id),
     );
@@ -2600,7 +2600,7 @@ export class VideoEngine {
     timeline: Timeline,
     time: number,
   ): import("../graphics/types").SVGClip[] {
-    const allSVGClips = graphicsEngine.getAllSVGClips();
+    const allSVGClips = timeline.ownOverlays?.svgClips ?? graphicsEngine.getAllSVGClips();
     const visibleTrackIds = new Set(
       timeline.tracks.filter((track) => !track.hidden).map((track) => track.id),
     );
@@ -2616,7 +2616,7 @@ export class VideoEngine {
     timeline: Timeline,
     time: number,
   ): import("../graphics/types").StickerClip[] {
-    const allStickerClips = graphicsEngine.getAllStickerClips();
+    const allStickerClips = timeline.ownOverlays?.stickerClips ?? graphicsEngine.getAllStickerClips();
     const visibleTrackIds = new Set(
       timeline.tracks.filter((track) => !track.hidden).map((track) => track.id),
     );

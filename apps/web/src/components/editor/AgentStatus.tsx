@@ -1,6 +1,5 @@
 import { useAgentActivity } from "../../stores/agent-activity-store";
 import { useProjectStore } from "../../stores/project-store";
-import { useVersions } from "../../stores/versions-store";
 
 /** One line while the agent works, then what it did, with one undo. */
 export function AgentStatus() {
@@ -9,7 +8,6 @@ export function AgentStatus() {
   if (!request) return null;
   const undo = () => {
     void useProjectStore.getState().undo();
-    useVersions.getState().undoCurrent();
   };
   return (
     <div data-testid="agent-status" className="flex flex-wrap items-center gap-2 bg-bg px-2 py-1 text-[11px] text-fg">

@@ -34,7 +34,6 @@ import { getPreviewCanvas } from "../components/editor/scopes/preview-canvas-reg
 import { undoAgentTakeChange } from "../services/takes/bridge";
 import { takeSourcesOf } from "../services/takes/sources";
 import { isVoiceOverMediaName, listVoiceOverTakes } from "../services/voiceover/voiceover-logic";
-import { useProjectStore } from "../stores/project-store";
 import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 import { getTakesStore } from "../stores/takes-store";
 import { useTimelineStore } from "../stores/timeline-store";
@@ -44,8 +43,9 @@ import { clipIdsInOrder, orderKept } from "./line-order";
 import { renderInSandbox } from "./overlay-sandbox";
 import { overlayErrors } from "./overlay-renderer";
 import { exportedFile, exportedNames, exportVersionsAsVideo, framesOfFile } from "./export-mp4";
-import { forkOntoNewVersion, rememberVersion, switchToVersion } from "./version-timeline";
-import { useVersions, versionGuard } from "../stores/versions-store";
+import { addVersions, forkOntoNewVersion, offScreen, rememberVersion, switchToVersion, syncSpeeds, theCut, withSpeedsOf } from "./version-timeline";
+import { useEngineStore } from "../stores/engine-store";
+import { useVersions } from "../stores/versions-store";
 
 export interface AgentResult {
   text: string;
@@ -144,7 +144,7 @@ function viewFrom(project: Project): EditorView {
 }
 
 function projectNow(): Project {
-  const store = useProjectStore.getState();
+  const store = theCut();
   const project = store.project;
   const full = store.getFullProject();
   return {
@@ -155,7 +155,7 @@ function projectNow(): Project {
 }
 
 function readView(): EditorView | null {
-  const store = useProjectStore.getState();
+  const store = theCut();
   if (!store.hasOpenProject) return null;
   return viewFrom(projectNow());
 }
@@ -170,13 +170,13 @@ function fromCheck(check: { status: string; summary: string }, note?: string): A
 }
 
 async function runGrouped(description: string, actions: Action[], then?: () => Action[]): Promise<string | undefined> {
-  const store = useProjectStore.getState();
+  const store = theCut();
   let error: string | undefined;
   await runAsOneUndoStep(store, description, async () => {
     for (const next of [...actions, ...(then ? [null] : [])]) {
       const steps = next ? [next] : then?.() ?? [];
       for (const step of steps) {
-        const result = await useProjectStore.getState().executeAction(step);
+        const result = await theCut().executeAction(step);
         if (!result.success) {
           error = result.error?.message ?? `${step.type} was rejected.`;
           break;
@@ -185,6 +185,7 @@ async function runGrouped(description: string, actions: Action[], then?: () => A
       if (error) break;
     }
   });
+  if (!offScreen()) syncSpeeds(theCut().project);
   return error;
 }
 
@@ -293,7 +294,7 @@ async function applyPlan(label: string, project: Project, ranges: TimeRange[]): 
     action("timeline/toolEdit", { edits: plan.edits, label: plan.label }),
   ], cues.length ? captionsFollow(project) : undefined);
   if (!orderKept(order, idsNow())) {
-    await useProjectStore.getState().undo();
+    await theCut().undo();
     return fail(`Not done. That edit changed the line order (${order.join(", ")} became ${idsNow().join(", ")}). It was rolled back.`);
   }
   if (!error) rememberVersion();
@@ -349,6 +350,8 @@ function readTimeline(project: Project): string {
   for (const clip of project.shapeClips ?? []) {
     lines.push(`Shape ${clip.id} (${clip.shapeType}) on ${clip.trackId} at ${secs(clip.startTime)} for ${secs(clip.duration)}.`);
   }
+  const look = project.timeline.subtitles?.[0]?.style;
+  if (look) lines.push(`Captions are ${look.fontFamily} at size ${look.fontSize}, ${look.position}.`);
   for (const cue of project.timeline.subtitles ?? []) {
     lines.push(`Caption ${cue.id} ${secs(cue.startTime)}–${secs(cue.endTime)}: “${cue.text}”.`);
   }
@@ -440,6 +443,13 @@ async function readSpeechTakes(project: Project): Promise<string> {
   await getSourceTranscriptStore().getState().refreshAll(project.mediaLibrary.items);
   const sources = takeSourcesOf(project.mediaLibrary.items, getSourceTranscriptStore().getState().entries);
   const recorded = recordedTakes(project);
+  const working = project.mediaLibrary.items
+    .map((item) => ({ item, entry: getSourceTranscriptStore().getState().entries[item.id] }))
+    .find(({ entry }) => entry?.status === "transcribing");
+  if (!sources.length && working) {
+    const at = typeof working.entry.progress === "number" ? ` (${Math.round(working.entry.progress * 100)}%)` : "";
+    return `Cobble is transcribing “${working.item.name}” now${at}. The first time, it downloads a speech model, which can take several minutes. Call read_takes again in a minute.`;
+  }
   if (!sources.length) {
     return recorded || "There are no speech takes yet. Transcribe a clip in the Takes panel. Words, times, and the chosen attempt show up here after that.";
   }
@@ -566,11 +576,46 @@ async function editChecked(
   const moves = actions.some((next) => next.type.startsWith("clip/") || next.type === "timeline/toolEdit");
   const error = await runGrouped(description, actions, moves ? captionsFollow(projectNow()) : undefined);
   if (preserveOrder && !orderKept(order, idsNow())) {
-    await useProjectStore.getState().undo();
+    await theCut().undo();
     return fail(`Not done. That edit changed the line order (${order.join(", ")} became ${idsNow().join(", ")}). It was rolled back.`);
   }
   if (!error) rememberVersion();
   return fromCheck(checkEdit(expectations, before, readView()), error);
+}
+
+/** The whole cut faster or slower: every clip, title and overlay keeps its place in what is said. */
+async function editPace(project: Project, factor: number): Promise<AgentResult> {
+  const r = (seconds: number) => Math.round(seconds * 1e6) / 1e6;
+  const before = viewFrom(project);
+  const actions: Action[] = [];
+  for (const track of project.timeline.tracks) {
+    // Faster: earlier clips shrink first, so each one moves into room that is already free. Slower: the other way round.
+    const clips = [...track.clips].sort((a, b) => (factor >= 1 ? a.startTime - b.startTime : b.startTime - a.startTime));
+    for (const clip of clips) {
+      const resize = action("clip/setSpeed", { clipId: clip.id, speed: r((clip.speed ?? 1) * factor) });
+      const move = action("clip/move", { clipId: clip.id, startTime: r(clip.startTime / factor) });
+      actions.push(...(clip.startTime <= 1e-6 ? [resize] : factor >= 1 ? [resize, move] : [move, resize]));
+    }
+  }
+  for (const clip of project.textClips ?? []) {
+    // The opening stays on screen as long as it did, so it can be read.
+    if (!clip.id.startsWith("opening-")) actions.push(action("text/update", { clipId: clip.id, updates: { startTime: r(clip.startTime / factor), duration: r(clip.duration / factor) } }));
+  }
+  const overlays = project.codeOverlays ?? [];
+  if (overlays.length) actions.push(action("codeOverlay/setAll", { overlays: overlays.map((item) => ({ ...item, start: r(item.start / factor), duration: r(item.duration / factor) })) }));
+  const ends = (view: EditorView) => Math.max(0, ...view.clips.map((clip) => clip.startTime + clip.duration));
+  const error = await runGrouped("Change the pace", actions, captionsFollow(project));
+  const after = viewFrom(projectNow());
+  const wrong = before.clips.find((clip) => {
+    const now = after.clips.find((item) => item.id === clip.id);
+    return !now || Math.abs(now.startTime - clip.startTime / factor) > 0.05 || Math.abs(now.duration - clip.duration / factor) > 0.05;
+  });
+  if (error || wrong) {
+    await theCut().undo();
+    return fail(`Not done. ${error ?? `Clip ${wrong?.id} did not end up where it should.`} It was rolled back.`);
+  }
+  rememberVersion();
+  return { text: `Done. The cut runs ${factor > 1 ? "faster" : "slower"}: ${secs(ends(after))}, was ${secs(ends(before))}. Nothing was cut.` };
 }
 
 /**
@@ -687,13 +732,46 @@ async function overlayFrames(overlay: CodeOverlay, times: number[]): Promise<Age
   return { text: notes.join("\n"), images, isError: images.length === 0 };
 }
 
+/** Tools that change the cut itself. */
+export function changesTheCut(tool: string): boolean {
+  return tool.startsWith("edit_") || tool === "undo" || tool === "redo" || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
+}
+
+/** Frames of a version that is not on screen, drawn by the same engine as the preview. */
+async function offScreenFrames(times: number[]): Promise<AgentResult> {
+  const engine = useEngineStore.getState().getVideoEngine();
+  if (!engine) return fail("Can't tell what those frames show. The video engine is not ready yet.");
+  const { project: cut } = theCut();
+  const { textClips = [], shapeClips = [], svgClips = [], stickerClips = [] } = cut;
+  const project: Project = { ...cut, timeline: { ...cut.timeline, ownOverlays: { textClips, shapeClips, svgClips, stickerClips } } };
+  const scale = Math.min(1, 640 / project.settings.width);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(2, Math.round(project.settings.width * scale));
+  canvas.height = Math.max(2, Math.round(project.settings.height * scale));
+  const images: Array<{ mimeType: string; data: string }> = [];
+  const notes: string[] = [];
+  await withSpeedsOf(project, async () => {
+    for (const time of times) {
+      const frame = await engine.renderFrame(project, Math.max(0, time), project.settings.width, project.settings.height);
+      canvas.getContext("2d")!.drawImage(frame.image, 0, 0, canvas.width, canvas.height);
+      frame.image.close();
+      images.push({ mimeType: "image/jpeg", data: canvas.toDataURL("image/jpeg", 0.72).split(",")[1] ?? "" });
+      notes.push(`Frame at ${secs(time)}.`);
+    }
+  });
+  return { text: `${notes.join(" ")} This is ${theCut().versionId}, which is not on screen.`, images };
+}
+
 export async function handleTool(tool: string, args: unknown): Promise<AgentResult> {
   const input = isRecord(args) ? args : {};
-  const store = useProjectStore.getState();
+  const store = theCut();
   const versions = useVersions.getState();
-  if (tool.startsWith("edit_")) {
-    const blocked = versionGuard(str(input.versionId));
-    if (blocked) return fail(blocked);
+  // With variations about, an edit that does not say which version it is for could land in the main cut.
+  if (changesTheCut(tool) && !str(input.versionId) && versions.set.versions.some((version) => version.brief)) {
+    return fail(`Not done. This project has variations, so say which version to change: pass versionId (${versions.set.currentId} is on screen; list_versions lists them all).`);
+  }
+  if (offScreen() && (tool === "play_range" || tool === "export_project")) {
+    return fail("Not done. That version is not on screen. Bring it to the front with switch_version first.");
   }
   if (tool === "list_overlay_examples") {
     return {
@@ -756,13 +834,30 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     return { text: [`From ${file.name}.`, ...notes].join("\n"), images };
   }
   if (tool === "list_versions") {
-    return { text: versions.set.versions.map((version) => `${version.id} “${version.name}”${version.id === versions.set.currentId ? " in front" : ""}${version.id === versions.set.mainId ? " main" : ""} opening “${version.edits.opening || "none"}”`).join("\n") };
+    rememberVersion();
+    const versions = useVersions.getState();
+    return { text: versions.set.versions.map((version) => `${version.id} “${version.name}”${version.id === versions.set.currentId ? " in front" : ""}${version.id === versions.set.mainId ? " main" : ""} opening “${version.edits.opening || "none"}”${version.brief ? `, asked for: ${version.brief}` : ""}`).join("\n") };
   }
   if (tool === "create_version") {
     const name = str(input.name);
     if (!name) return fail("Not done. Name the version.");
     forkOntoNewVersion(name);
     return { text: `Done. Created “${name}” from the version that was in front, and switched to it. The other versions were not changed.` };
+  }
+  if (tool === "create_variations") {
+    const specs: Array<{ name: string; brief: string }> = [];
+    for (const item of Array.isArray(input.variations) ? input.variations : []) {
+      const brief = isRecord(item) ? str(item.spec)?.trim() : str(item)?.trim();
+      if (!brief) return fail("Not done. Each variation needs a one-line spec.");
+      specs.push({ brief: brief.slice(0, 160), name: ((isRecord(item) ? str(item.name)?.trim() : undefined) ?? brief).slice(0, 40) });
+    }
+    if (!specs.length || specs.length > 8) return fail("Not done. Pass one to eight variations.");
+    const from = str(input.from);
+    if (from && !versions.set.versions.some((version) => version.id === from)) return fail(`Not done. No version ${from}. Call list_versions.`);
+    const ids = addVersions(specs, from);
+    return {
+      text: `Done. Created ${ids.length} variations of ${from ?? versions.set.mainId}:\n${ids.map((id, index) => `${id} “${specs[index].name}”: ${specs[index].brief}`).join("\n")}\nThe version on screen did not change. Give each variation to its own helper. Every call for a variation must pass its versionId.`,
+    };
   }
   if (tool === "switch_version") {
     const versionId = str(input.versionId);
@@ -771,8 +866,9 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     return { text: `Done. ${versionId} is in front. The timeline on screen is that version.` };
   }
   if (tool === "diff_versions") {
+    rememberVersion();
     const versionId = str(input.versionId) ?? versions.set.currentId;
-    try { return { text: versions.diffAgainstMain(versionId).join(" ") }; } catch { return fail("Not done. That version is not in this project."); }
+    try { return { text: useVersions.getState().diffAgainstMain(versionId).join(" ") }; } catch { return fail("Not done. That version is not in this project."); }
   }
   if (tool === "export_versions") {
     const ids = Array.isArray(input.versionIds) ? input.versionIds.filter((id): id is string => typeof id === "string") : [versions.set.currentId];
@@ -790,14 +886,11 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     };
   }
   if (tool === "edit_opening") {
-    const versionId = str(input.versionId) ?? versions.set.currentId;
+    const versionId = theCut().versionId;
     const opening = typeof input.opening === "string" ? input.opening : "";
     if (!opening) return fail("Not done. Pass the opening line.");
-    try { versions.setOpening(versionId, opening); } catch (error) { return fail(`Not done. ${error instanceof Error ? error.message : "Refused."}`); }
-    const now = useVersions.getState().set.versions.find((version) => version.id === versionId);
-    if (now?.edits.opening !== opening) return fail("Not done. The opening line did not change.");
     // Show it: a title over the first seconds of this version. The clips do not move.
-    const project = useProjectStore.getState().project;
+    const project = theCut().project;
     const textTrack = project.timeline.tracks.find((track) => track.type === "text");
     const trackId = textTrack?.id ?? "titles";
     const shown = Math.min(3, Math.max(1, project.timeline.duration || 3));
@@ -812,7 +905,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     const error = await runGrouped("Opening line", actions);
     if (error) return fail(`Not done. The opening was saved but is not on screen. ${error}`);
     rememberVersion();
-    const placed = (useProjectStore.getState().project.textClips ?? []).find((item) => item.id === id);
+    const placed = (theCut().project.textClips ?? []).find((item) => item.id === id);
     if (placed?.text !== opening) return fail("Can't tell. The opening was saved, but its title was not found on the timeline.");
     return { text: `Done. The opening of ${versionId} is “${opening}”, shown as a title from 0s to ${secs(shown)}. The clips did not move.` };
   }
@@ -827,7 +920,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (tool === "read_frames") {
     const times = Array.isArray(input.times) ? input.times.filter((time): time is number => typeof time === "number") : [];
     if (!times.length) return fail("Not done. Pass times, in seconds, for the frames to look at.");
-    return readFrames(times);
+    return offScreen() ? offScreenFrames(times) : readFrames(times);
   }
 
   if (tool === "edit_keep" || tool === "edit_cut") {
@@ -970,8 +1063,10 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (tool === "edit_captions") {
     const styleName = str(input.style);
     const wordsPerCaption = num(input.wordsPerCaption);
-    if (!styleName && wordsPerCaption === undefined) {
-      return fail("Not done. Pass a style, a wordsPerCaption, or both.");
+    const size = num(input.size);
+    if (size !== undefined && (size < 12 || size > 200)) return fail("Not done. The caption size must be from 12 to 200.");
+    if (!styleName && wordsPerCaption === undefined && size === undefined) {
+      return fail("Not done. Pass a style, a size, a wordsPerCaption, or any of them together.");
     }
     const before = viewFrom(project);
     const expectations: Expectation[] = [];
@@ -1015,7 +1110,16 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
         ...(styleName === "pop-words" ? { animationStyle: "word-highlight" } : {}),
       });
     }
-    if (created || wordsPerCaption !== undefined || styleName === "pop-words") {
+    if (size !== undefined) {
+      const preset = styleName ? (styleName === "pop-words" ? SUBTITLE_STYLE_PRESETS.modern : SUBTITLE_STYLE_PRESETS[styleName]) : undefined;
+      cues = cues.map((cue) => ({ ...cue, style: { ...(preset ?? cue.style ?? SUBTITLE_STYLE_PRESETS.default), fontSize: size } }));
+      const style = cues[0]?.style;
+      const last = expectations.findIndex((item) => item.kind === "caption-style");
+      if (last >= 0) expectations[last] = { ...(expectations[last] as Extract<Expectation, { kind: "caption-style" }>), fontSize: size };
+      else if (style) expectations.push({ kind: "caption-style", fontFamily: style.fontFamily, fontSize: size, color: style.color, position: style.position });
+      for (let index = actions.length - 1; index >= 0; index -= 1) if (actions[index].type === "subtitle/setStyle") actions.splice(index, 1);
+    }
+    if (created || wordsPerCaption !== undefined || size !== undefined || styleName === "pop-words") {
       actions.unshift(action("subtitle/setAll", { subtitles: cues }));
     }
     return editChecked("Edit captions", actions, expectations, before);
@@ -1045,8 +1149,16 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     return editChecked("Set speed", [action("clip/setSpeed", { clipId, speed })], [{ kind: "speed", clipId, speed }], before);
   }
 
+  if (tool === "edit_pace") {
+    const factor = num(input.factor);
+    if (factor === undefined || factor < 0.5 || factor > 2) return fail("Not done. Pass a factor from 0.5 to 2. 1.1 is ten percent faster.");
+    if (!project.timeline.tracks.some((track) => track.clips.length)) return fail("Not done. The timeline is empty.");
+    return editPace(project, factor);
+  }
+
   if (tool === "undo" || tool === "redo") {
-    if (tool === "undo") {
+    // Take choices belong to the project, so only the cut on screen undoes them.
+    if (tool === "undo" && !offScreen()) {
       const projectId = store.project.id;
       const board = await getTakesStore().getState().load(projectId);
       const newest = board.history[board.history.length - 1];
@@ -1061,7 +1173,8 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     }
     const before = viewFrom(projectNow());
     const result = tool === "undo" ? await store.undo() : await store.redo();
-    const kept = tool === "undo" && (await getTakesStore().getState().load(store.project.id)).history.at(-1)?.by === "manual"
+    if (result.success) rememberVersion();
+    const kept = tool === "undo" && !offScreen() && (await getTakesStore().getState().load(store.project.id)).history.at(-1)?.by === "manual"
       ? " The newest take choice was made by hand and was left in place."
       : "";
     if (!result.success) return fail(`Not done. ${result.error?.message ?? (tool === "undo" ? "Nothing to undo." : "Nothing to redo.")}${kept}`);

@@ -38,6 +38,7 @@ coverage/
 .nyc_output/
 eval/runs/
 eval/real/
+.cobble/
 
 # Temporary files
 *.tmp
@@ -50,6 +51,8 @@ docs/*
 !docs/ui-rewrite/
 !docs/ui/
 !docs/ui/**
+!docs/demo/
+!docs/demo/**
 .worktrees/
 # Project-specific
 /public/projects/

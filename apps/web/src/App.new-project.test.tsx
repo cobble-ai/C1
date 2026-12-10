@@ -23,9 +23,9 @@ vi.mock("./components/Toast", () => ({ ToastContainer: () => null }));
 vi.mock("./components/editor/EditorInterface", () => ({ EditorInterface: () => <p>Editor</p> }));
 vi.mock("./components/welcome", () => ({ WelcomeScreen: () => <p>Welcome</p> }));
 vi.mock("./pages/SharePage", () => ({ SharePage: () => <p>Shared video</p> }));
-vi.mock("./components/welcome/RecoveryDialog", () => ({ RecoveryDialog: ({ saves, onRecover, onDismiss }: {
-  saves: AutoSaveMetadata[]; onRecover: (id: string) => void; onDismiss: () => void;
-}) => <div role="dialog"><button onClick={() => onRecover(saves[0].id)}>Recover Project</button><button onClick={onDismiss}>Start Fresh</button></div> }));
+vi.mock("./components/welcome/ProjectsPage", () => ({ ProjectsPage: ({ saves, onOpen, onNew }: {
+  saves: AutoSaveMetadata[]; onOpen: (id: string) => void; onNew: () => void;
+}) => <div role="dialog"><button onClick={() => onOpen(saves[0].id)}>Recover Project</button><button onClick={onNew}>Start Fresh</button></div> }));
 
 const savedProject: AutoSaveMetadata = {
   id: "saved-1", projectId: "restored-project", projectName: "Vacation edit",
@@ -150,11 +150,11 @@ describe("new-project links", () => {
     const view = render(<App />);
     expect(create).not.toHaveBeenCalled(); expect(view.queryByText("Editor")).toBeNull();
     fireEvent.click(await view.findByRole("button", { name: "Start Fresh" })); view.rerender(<App />);
-    await waitFor(() => expect(useProjectStore.getState().hasOpenProject).toBe(true));
-    expect(create).toHaveBeenCalledOnce();
+    // "New project" goes to the welcome screen, where the format is chosen.
+    expect(await view.findByText("Welcome")).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
     expect(recovery.clearAll).not.toHaveBeenCalled();
     expect(recovery.availableSaves).toEqual([savedProject]);
-    expect(await view.findByText("Editor")).toBeInTheDocument();
   });
 
   it("preserves explicit dimensions and frame rate when starting fresh after a recovery choice", async () => {

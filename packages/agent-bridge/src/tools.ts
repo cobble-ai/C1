@@ -21,6 +21,9 @@ export interface BridgeTool {
   inputSchema: z.ZodType;
 }
 
+/** Which cut a call is for. With it, the version on screen does not change. */
+const versionId = z.string().optional().describe("The version this is for, from list_versions or create_variations. Leave it out for the version on screen. A version that is not on screen is changed without showing it.");
+
 const checkNote =
   "The reply starts with Done, Not done, or Can't tell, after the editor compares the project. Treat only Done as success.";
 
@@ -32,7 +35,7 @@ export const bridgeTools: BridgeTool[] = [
       "Overview of the project open in Cobble: name, frame width and height, frame rate, duration, and how many tracks, clips, captions, and media items it has. Does not return media bytes.",
     readOnly: true,
     destructive: false,
-    inputSchema: z.object({}),
+    inputSchema: z.object({ versionId, }),
   },
   {
     name: "read_timeline",
@@ -41,7 +44,7 @@ export const bridgeTools: BridgeTool[] = [
       "Every track and clip (id, media, start, duration, source in and out, volume, speed), plus text and shape overlays, captions, and markers. Times are timeline seconds. Use the ids from here in later edits.",
     readOnly: true,
     destructive: false,
-    inputSchema: z.object({}),
+    inputSchema: z.object({ versionId, }),
   },
   {
     name: "read_media",
@@ -60,6 +63,7 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: true,
     destructive: false,
     inputSchema: z.object({
+      versionId,
       mediaId: z.string().optional().describe("Limit the source-transcript section to one media id from read_media."),
     }),
   },
@@ -80,6 +84,7 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: true,
     destructive: false,
     inputSchema: z.object({
+      versionId,
       times: z.array(z.number()).min(1).max(8).describe("Timeline times in seconds, in the order to show them."),
     }),
   },
@@ -91,6 +96,7 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: false,
     destructive: true,
     inputSchema: z.object({
+      versionId,
       ranges: z.array(timeRange).optional().describe("Timeline ranges to keep."),
       words: z.array(wordTime).optional().describe("Words to keep. Their start and end are the range."),
       wordIndex: z.object({
@@ -107,6 +113,7 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: false,
     destructive: true,
     inputSchema: z.object({
+      versionId,
       ranges: z.array(timeRange).optional(),
       words: z.array(wordTime).optional(),
       wordIndex: z.object({
@@ -123,6 +130,7 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: false,
     destructive: true,
     inputSchema: z.object({
+      versionId,
       clipId: z.string().describe("Clip id from read_timeline."),
       inPoint: z.number().optional().describe("New source in point, in seconds."),
       outPoint: z.number().optional().describe("New source out point, in seconds."),
@@ -135,6 +143,7 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: false,
     destructive: true,
     inputSchema: z.object({
+      versionId,
       clipId: z.string(),
       time: z.number().describe("Timeline time in seconds, strictly inside the clip."),
     }),
@@ -146,6 +155,7 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: false,
     destructive: true,
     inputSchema: z.object({
+      versionId,
       clipId: z.string(),
       startTime: z.number().describe("New timeline start, in seconds."),
       trackId: z.string().optional().describe("Track id to move onto. Omit to stay on the same track."),
@@ -158,6 +168,7 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: false,
     destructive: true,
     inputSchema: z.object({
+      versionId,
       clipIds: z.array(z.string()).min(1),
       ripple: z.boolean().optional().describe("Close the gap left behind. Default false."),
     }),
@@ -169,6 +180,7 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: false,
     destructive: false,
     inputSchema: z.object({
+      versionId,
       mediaId: z.string().describe("Media id from read_media."),
       trackId: z.string().describe("Track id from read_timeline."),
       startTime: z.number(),
@@ -182,6 +194,7 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: false,
     destructive: false,
     inputSchema: z.object({
+      versionId,
       kind: z.enum(["text", "shape"]),
       trackId: z.string(),
       startTime: z.number(),
@@ -193,11 +206,13 @@ export const bridgeTools: BridgeTool[] = [
   {
     name: "edit_captions",
     title: "Caption style and length",
-    description: `Set the caption style, the maximum words per caption, or both. Styles: ${CAPTION_STYLE_NAMES.join(", ")}. pop-words highlights one word at a time. If the timeline has no captions yet, this builds them from transcript words that fall inside the clips, then applies the limit. It does not transcribe. ${checkNote}`,
+    description: `Set the caption style, the size, the maximum words per caption, or any of them together. read_timeline says the size now. Styles: ${CAPTION_STYLE_NAMES.join(", ")}. pop-words highlights one word at a time. If the timeline has no captions yet, this builds them from transcript words that fall inside the clips, then applies the limit. It does not transcribe. ${checkNote}`,
     readOnly: false,
     destructive: true,
     inputSchema: z.object({
+      versionId,
       style: z.enum(CAPTION_STYLE_NAMES).optional(),
+      size: z.number().min(12).max(200).optional().describe("Text size. Nothing else about the captions changes."),
       wordsPerCaption: z.number().int().min(1).max(12).optional(),
     }),
   },
@@ -208,6 +223,7 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: false,
     destructive: true,
     inputSchema: z.object({
+      versionId,
       clipId: z.string(),
       text: z.string().describe("The new words."),
     }),
@@ -219,6 +235,7 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: false,
     destructive: false,
     inputSchema: z.object({
+      versionId,
       clipId: z.string(),
       volume: z.number().min(0).max(1),
     }),
@@ -230,8 +247,20 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: false,
     destructive: true,
     inputSchema: z.object({
+      versionId,
       clipId: z.string(),
       speed: z.number().min(0.1).max(16),
+    }),
+  },
+  {
+    name: "edit_pace",
+    title: "Change the pace of the whole cut",
+    description: `Play the whole cut faster or slower, keeping every clip, caption, title and overlay in step with what is said. 1.1 is ten percent faster. Nothing is cut. ${checkNote}`,
+    readOnly: false,
+    destructive: true,
+    inputSchema: z.object({
+      versionId,
+      factor: z.number().min(0.5).max(2).describe("How many times as fast. 1.1 to 1.2 sounds natural; more sounds rushed."),
     }),
   },
   {
@@ -240,7 +269,7 @@ export const bridgeTools: BridgeTool[] = [
     description: `Undo one step. If the newest take change was made by the agent, that choice is undone and the timeline is left alone. A take choice made by hand is never undone. Otherwise the last timeline edit is undone, whether a person or the agent made it. ${checkNote}`,
     readOnly: false,
     destructive: true,
-    inputSchema: z.object({}),
+    inputSchema: z.object({ versionId, }),
   },
   {
     name: "redo",
@@ -248,7 +277,7 @@ export const bridgeTools: BridgeTool[] = [
     description: `Redo the last undone step. ${checkNote}`,
     readOnly: false,
     destructive: true,
-    inputSchema: z.object({}),
+    inputSchema: z.object({ versionId, }),
   },
   {
     name: "play_range",
@@ -286,6 +315,7 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: false,
     destructive: false,
     inputSchema: z.object({
+      versionId,
       template: z.string(),
       start: z.number(),
       duration: z.number(),
@@ -299,6 +329,7 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: false,
     destructive: false,
     inputSchema: z.object({
+      versionId,
       code: z.string().optional(),
       example: z.string().optional().describe("Older name for template."),
       start: z.number(),
@@ -313,12 +344,12 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: false,
     destructive: true,
     inputSchema: z.object({
+      versionId,
       id: z.string(),
       start: z.number().optional(),
       duration: z.number().optional(),
       params: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.string())])).optional(),
       code: z.string().optional(),
-      versionId: z.string().optional(),
     }),
   },
   {
@@ -327,7 +358,7 @@ export const bridgeTools: BridgeTool[] = [
     description: "Remove one motion overlay by id. One undo.",
     readOnly: false,
     destructive: true,
-    inputSchema: z.object({ id: z.string() }),
+    inputSchema: z.object({ versionId, id: z.string() }),
   },
   {
     name: "list_code_overlays",
@@ -335,7 +366,7 @@ export const bridgeTools: BridgeTool[] = [
     description: "Every motion overlay in the version in front: id, template or custom code, start, duration, params, and FAILED with the error for one that does not render.",
     readOnly: true,
     destructive: false,
-    inputSchema: z.object({}),
+    inputSchema: z.object({ versionId, }),
   },
   {
     name: "read_overlay_error",
@@ -343,7 +374,7 @@ export const bridgeTools: BridgeTool[] = [
     description: "Why a motion overlay does not render, or that it has no error. A failed overlay draws nothing and does not stop playback or export.",
     readOnly: true,
     destructive: false,
-    inputSchema: z.object({ id: z.string() }),
+    inputSchema: z.object({ versionId, id: z.string() }),
   },
   {
     name: "read_overlay_code",
@@ -351,7 +382,7 @@ export const bridgeTools: BridgeTool[] = [
     description: "The code of a template (pass template) or of a placed overlay (pass id), to copy and change.",
     readOnly: true,
     destructive: false,
-    inputSchema: z.object({ template: z.string().optional(), id: z.string().optional() }),
+    inputSchema: z.object({ versionId, template: z.string().optional(), id: z.string().optional() }),
   },
   {
     name: "render_overlay_frames",
@@ -360,6 +391,7 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: true,
     destructive: false,
     inputSchema: z.object({
+      versionId,
       id: z.string(),
       times: z.array(z.number()).min(1).max(6),
     }),
@@ -378,7 +410,7 @@ export const bridgeTools: BridgeTool[] = [
   {
     name: "list_versions",
     title: "List versions",
-    description: "List the cuts of this project, which one is in front, which is main, and each opening line. Edits land only on the version in front.",
+    description: "List the cuts of this project, which one is on screen (in front), which is main, and each opening line.",
     readOnly: true,
     destructive: false,
     inputSchema: z.object({}),
@@ -390,6 +422,20 @@ export const bridgeTools: BridgeTool[] = [
     readOnly: false,
     destructive: false,
     inputSchema: z.object({ name: z.string().describe("Short name, such as Question hook.") }),
+  },
+  {
+    name: "create_variations",
+    title: "Create several variations",
+    description: "Copy the main version into several variations in one call, one per spec, without changing what is on screen. Returns their ids. Use it when the person asks for variations or options. Then give each one to its own helper, at the same time if you can: every call a helper makes must pass that variation's versionId.",
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({
+      variations: z.array(z.object({
+        spec: z.string().min(1).max(160).describe("One line: the one thing this variation changes, such as Opens with a question."),
+        name: z.string().max(40).optional().describe("Short name, such as Question hook. It names the exported file."),
+      })).min(1).max(8),
+      from: z.string().optional().describe("Version to copy. Default: the main one."),
+    }),
   },
   {
     name: "switch_version",
@@ -418,12 +464,12 @@ export const bridgeTools: BridgeTool[] = [
   {
     name: "edit_opening",
     title: "Change the opening line",
-    description: "Set the opening line of the version in front and show it as a title over its first seconds. The clips do not move, so a hook made this way changes only the opening. Pass versionId only for that version. A different version is refused.",
+    description: "Set the opening line and show it as a title over the first seconds. The clips do not move, so a hook made this way changes only the opening.",
     readOnly: false,
     destructive: true,
     inputSchema: z.object({
       opening: z.string(),
-      versionId: z.string().optional(),
+      versionId,
     }),
   },
   {

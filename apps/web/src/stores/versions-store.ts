@@ -1,10 +1,8 @@
 import { create } from "zustand";
 import {
   createVersionSet,
-  currentVersion,
   deleteVersion,
   diffVersions,
-  editVersion,
   emptyEdits,
   exportVersionBundle,
   forkVersion,
@@ -23,7 +21,6 @@ interface VersionsState {
   switchTo: (id: string) => void;
   remove: (id: string) => void;
   makeMainVersion: (id: string) => void;
-  setOpening: (versionId: string, opening: string) => void;
   undoCurrent: () => void;
   redoCurrent: () => void;
   diffAgainstMain: (id: string) => string[];
@@ -37,7 +34,6 @@ export const useVersions = create<VersionsState>((set, get) => ({
   switchTo: (id) => set((state) => ({ set: switchVersion(state.set, id) })),
   remove: (id) => set((state) => ({ set: deleteVersion(state.set, id) })),
   makeMainVersion: (id) => set((state) => ({ set: makeMain(state.set, id) })),
-  setOpening: (versionId, opening) => set((state) => ({ set: editVersion(state.set, versionId, (edits) => ({ ...edits, opening })) })),
   undoCurrent: () => set((state) => ({ set: undoVersion(state.set) })),
   redoCurrent: () => set((state) => ({ set: redoVersion(state.set) })),
   diffAgainstMain: (id) => {
@@ -48,9 +44,3 @@ export const useVersions = create<VersionsState>((set, get) => ({
   },
   exportFiles: (projectName, ids) => exportVersionBundle(get().set, projectName, ids, (version) => new TextEncoder().encode(JSON.stringify(version.edits))),
 }));
-
-export function versionGuard(versionId: string | undefined): string | null {
-  const current = currentVersion(useVersions.getState().set).id;
-  if (versionId && versionId !== current) return `Not done. Version ${versionId} is not in front. Switch to it before editing.`;
-  return null;
-}

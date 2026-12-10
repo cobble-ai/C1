@@ -1,7 +1,7 @@
 import { DEFAULT_BRIDGE_PORT } from "@openreel/agent-bridge";
-import { useProjectStore } from "../stores/project-store";
 import { useAgentActivity } from "../stores/agent-activity-store";
 import { handleTool } from "./session";
+import { installVersions, onVersion, theCut } from "./version-timeline";
 import { newNonce, proof, sameHex } from "./handshake";
 
 export type BridgeStatus = "offline" | "connecting" | "paired" | "refused" | "impostor";
@@ -10,7 +10,17 @@ export interface BridgeSnapshot {
   status: BridgeStatus;
   token: string;
   port: number;
+  /** Started by `pnpm cobble`: the token and port come from there, and nothing needs copying. */
+  managed: boolean;
+  /** Agents connected to the companion right now, such as Claude Code. */
+  agents: string[];
+  /** Agents that have the playbook installed. */
+  skills: string[];
+  /** Where Cobble is on this computer. Empty when not started by `pnpm cobble`. */
+  root: string;
 }
+
+export const MANAGED = import.meta.env?.VITE_COBBLE === "1";
 
 type Listener = () => void;
 
@@ -21,7 +31,10 @@ let socket: WebSocket | null = null;
 let users = 0;
 let reconnectTimer = 0;
 const listeners = new Set<Listener>();
-let snapshot: BridgeSnapshot = { status, token, port };
+let agents: string[] = [];
+let skills: string[] = [];
+let root = "";
+let snapshot: BridgeSnapshot = { status, token, port, managed: MANAGED, agents, skills, root };
 /** The key a dropped socket pairs again with. Derived in the first handshake; never sent. */
 let session = "";
 
@@ -32,12 +45,13 @@ function mint(): string {
 }
 
 function emit(): void {
-  snapshot = { status, token, port };
+  snapshot = { status, token, port, managed: MANAGED, agents, skills, root };
   for (const listener of listeners) listener();
 }
 
 function setStatus(next: BridgeStatus): void {
   status = next;
+  if (next !== "paired") agents = [];
   emit();
 }
 
@@ -61,6 +75,38 @@ export function connectCommand(): string {
   return `COBBLE_BRIDGE_TOKEN=${token} COBBLE_EDITOR_ORIGIN=${origin} pnpm --filter @openreel/agent-bridge start${port_}`;
 }
 
+/** What an agent is started with to reach Cobble: one command that works from any folder. */
+export function agentCommands(): { claude: string; codex: string; cursor: string } {
+  const script = `${root || "<your cobble folder>"}/packages/agent-bridge/bin/cobble-mcp.mjs`;
+  const quoted = /[^\w./-]/.test(script) ? `"${script}"` : script;
+  return {
+    claude: `claude mcp add --transport stdio --scope user cobble -- node ${quoted}`,
+    codex: `codex mcp add cobble -- node ${quoted}`,
+    cursor: JSON.stringify({ mcpServers: { cobble: { command: "node", args: [script] } } }, null, 2),
+  };
+}
+
+/** Under `pnpm cobble`: the token to prove and the companion's port, from the dev server this page came from. */
+async function readSession(): Promise<boolean> {
+  try {
+    const response = await fetch("/__cobble/session", { headers: { "x-cobble": "1" }, cache: "no-store" });
+    if (!response.ok) return false;
+    const found = (await response.json()) as { token?: string; port?: number; root?: string };
+    if (!found.token || !found.port) return false;
+    token = found.token;
+    port = found.port;
+    root = found.root ?? "";
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function reconnectSoon(): void {
+  window.clearTimeout(reconnectTimer);
+  if (users > 0) reconnectTimer = window.setTimeout(connect, 1500);
+}
+
 function disconnect(): void {
   window.clearTimeout(reconnectTimer);
   socket?.close();
@@ -74,7 +120,25 @@ function connect(): void {
   }
   if (!token) token = mint();
   disconnect();
-  setStatus("connecting");
+  if (status !== "refused") setStatus("connecting");
+  if (!MANAGED) {
+    open();
+    return;
+  }
+  const attempt = (connecting += 1);
+  void readSession().then((found) => {
+    if (attempt !== connecting || users <= 0) return;
+    if (found) open();
+    else {
+      setStatus("offline");
+      reconnectSoon();
+    }
+  });
+}
+
+let connecting = 0;
+
+function open(): void {
   const ws = new WebSocket(`ws://127.0.0.1:${port}/editor`);
   socket = ws;
   const handshake = { nonce: newNonce(), proven: false };
@@ -88,11 +152,13 @@ function connect(): void {
   ws.onclose = () => {
     if (socket !== ws) return;
     socket = null;
-    if (status === "refused") return;
-    setStatus("offline");
-    if (users > 0) {
-      reconnectTimer = window.setTimeout(connect, 1500);
+    if (status === "refused") {
+      // Another tab has the companion. Take over when it lets go.
+      if (MANAGED) reconnectSoon();
+      return;
     }
+    setStatus("offline");
+    reconnectSoon();
   };
   ws.onerror = () => {
     ws.close();
@@ -103,7 +169,7 @@ function connect(): void {
 let queue: Promise<void> = Promise.resolve();
 
 async function onMessage(ws: WebSocket, raw: string, handshake: { nonce: string; proven: boolean }): Promise<void> {
-  let message: { type?: string; reason?: string; id?: string; tool?: string; args?: unknown; mode?: string; nonce?: string; proof?: string; turn?: string };
+  let message: { type?: string; reason?: string; id?: string; tool?: string; args?: unknown; mode?: string; nonce?: string; proof?: string; turn?: string; agents?: unknown; skills?: unknown };
   try {
     message = JSON.parse(raw) as typeof message;
   } catch {
@@ -138,6 +204,14 @@ async function onMessage(ws: WebSocket, raw: string, handshake: { nonce: string;
     ws.close();
     return;
   }
+  if (message.type === "status") {
+    if (!handshake.proven || status !== "paired") return;
+    const names = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
+    agents = names(message.agents);
+    skills = names(message.skills);
+    emit();
+    return;
+  }
   if (message.type !== "call" || !message.id || !message.tool) return;
   if (!handshake.proven || status !== "paired") return;
   const call = { id: message.id, tool: message.tool, args: message.args ?? {}, turn: typeof message.turn === "string" ? message.turn : message.id };
@@ -153,18 +227,24 @@ async function onMessage(ws: WebSocket, raw: string, handshake: { nonce: string;
  */
 async function runCall(ws: WebSocket, message: { id: string; tool: string; args: unknown; turn: string }): Promise<void> {
   let result: { text: string; isError?: boolean; images?: Array<{ mimeType: string; data: string }> };
+  const asked = (message.args as { versionId?: unknown } | null)?.versionId;
+  // These take a versionId to act on the set of versions, not to work inside one.
+  const inside = message.tool !== "switch_version" && message.tool !== "diff_versions";
+  const versionId = inside && typeof asked === "string" && asked ? asked : undefined;
   useAgentActivity.getState().start(message.tool, message.args ?? {});
-  const store = useProjectStore.getState();
-  store.beginHistoryGroup("Agent request", `agent-${message.turn}`);
   try {
-    result = await handleTool(message.tool, message.args ?? {});
+    result = await onVersion(versionId, async () => {
+      const cut = theCut();
+      cut.beginHistoryGroup("Agent request", `agent-${message.turn}`);
+      try {
+        return await handleTool(message.tool, message.args ?? {});
+      } finally {
+        cut.endHistoryGroup();
+      }
+    });
   } catch (error) {
-    result = {
-      isError: true,
-      text: `Can't tell. ${error instanceof Error ? error.message : "The edit failed before the project could be checked."}`,
-    };
-  } finally {
-    useProjectStore.getState().endHistoryGroup();
+    const reason = error instanceof Error ? error.message : "The edit failed before the project could be checked.";
+    result = { isError: true, text: reason.startsWith("Not done") ? reason : `Can't tell. ${reason}` };
   }
   useAgentActivity.getState().finish(result.text, result.isError === true);
   if (ws.readyState === WebSocket.OPEN) {
@@ -175,6 +255,7 @@ async function runCall(ws: WebSocket, message: { id: string; tool: string; args:
 /** Open the editor socket. Safe to call more than once. */
 export function startAgentBridge(): () => void {
   users += 1;
+  installVersions();
   const params = new URLSearchParams(window.location.search);
   const requested = Number(params.get("bridgePort"));
   if (Number.isInteger(requested) && requested > 0 && requested < 65536) port = requested;

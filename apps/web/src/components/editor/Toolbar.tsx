@@ -330,6 +330,7 @@ export const Toolbar: React.FC = () => {
           <ShadcnButton variant="ghost" aria-pressed={!aiMode} onClick={() => useUIStore.getState().setPanelVisible("agentChat", false)}>{t("Manual")}</ShadcnButton>
           <ShadcnButton variant="ghost" aria-pressed={aiMode} onClick={() => { const c = useAIConnectionStore.getState(); if (!c.model.trim() || (!c.apiKey && c.provider !== "compatible")) useEditorWorkspaceStore.getState().setAIConnectionOpen(true); else useUIStore.getState().setPanelVisible("agentChat", true); }}><EditorHeaderIcon kind="ai" /> {t("AI assist")}</ShadcnButton>
         </div>}
+        <ShadcnButton variant="ghost" data-testid="open-projects" onClick={() => window.dispatchEvent(new Event("cobble:projects"))}>{t("Projects")}</ShadcnButton>
         <div role="group" aria-label={t("Versions")} className="flex items-center gap-1">
           {versionSet.versions.map((version) => (
             <ShadcnButton key={version.id} variant="ghost" aria-pressed={version.id === versionSet.currentId} onClick={() => switchToVersion(version.id)}>{version.name}</ShadcnButton>

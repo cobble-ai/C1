@@ -354,8 +354,8 @@ test.describe("Proxy and ingest workflow", () => {
     await page.evaluate((mediaId) => (window as any).__openreelE2E.proxy.deleteProxyBytes(mediaId), id);
     await E(page, "h.project.getState().forceSave()");
     await page.reload();
-    await page.addLocatorHandler(page.getByRole("dialog").filter({ hasText: "Recover Your Work" }), async (dialog) => {
-      await dialog.getByRole("button", { name: "Close dialog" }).click();
+    await page.addLocatorHandler(page.getByTestId("projects-page"), async (dialog) => {
+      await dialog.getByRole("button", { name: "New project" }).click();
     });
     await page.locator(PROGRAM).waitFor({ timeout: 60_000 }).catch(() => undefined);
     await page.evaluate(async (savedId) => {

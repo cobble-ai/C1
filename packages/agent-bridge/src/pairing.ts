@@ -71,6 +71,23 @@ export class PairingGate {
     this.session = null;
   }
 
+  /**
+   * Give the gate a new token without dropping what is paired now. `pnpm cobble`
+   * does this each time the editor tab goes away, so the next tab (a reload, or
+   * tomorrow) pairs with a fresh one-time token, and before a token runs out.
+   */
+  rotate(token: string): void {
+    if (!this.held) {
+      this.arm(token);
+      return;
+    }
+    const session = this.session;
+    this.arm(token);
+    this.held = true;
+    // The paired tab can still come back with its session key; the new token is unused.
+    this.session = session;
+  }
+
   private locked(): boolean {
     return Date.now() < this.lockedUntil;
   }

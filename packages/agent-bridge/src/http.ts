@@ -3,7 +3,7 @@ import { NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node";
 import { WebSocketServer, type WebSocket } from "ws";
 import { assertLoopbackHost, isLoopbackAddress } from "./bind";
 import type { PairingGate } from "./pairing";
-import { BRIDGE_HOST, EDITOR_SOCKET_PATH, MCP_PATH } from "./protocol";
+import { AGENT_HEADER, AGENT_PATH, BRIDGE_HOST, CLIENT_HEADER, EDITOR_SOCKET_PATH, MCP_PATH } from "./protocol";
 import { UNPAIRED_MAX_BYTES, type EditorRelay } from "./relay";
 import { createBridgeServer } from "./mcp";
 
@@ -52,6 +52,21 @@ function startsSession(body: unknown): boolean {
   return messages.some((message) => typeof message === "object" && message !== null && (message as { method?: unknown }).method === "initialize");
 }
 
+/** The name a client gives itself in initialize. */
+function clientName(body: unknown): string {
+  const messages = Array.isArray(body) ? body : [body];
+  for (const message of messages) {
+    const name = (message as { params?: { clientInfo?: { name?: unknown } } } | undefined)?.params?.clientInfo?.name;
+    if (typeof name === "string") return name;
+  }
+  return "";
+}
+
+function header(req: IncomingMessage, name: string): string {
+  const value = req.headers[name];
+  return typeof value === "string" ? value.slice(0, 80) : "";
+}
+
 async function readJson(req: IncomingMessage, limit: number): Promise<unknown> {
   const chunks: Buffer[] = [];
   let size = 0;
@@ -92,7 +107,7 @@ export function startBridgeHttp(options: {
     }
 
     const path = (req.url ?? "/").split("?")[0];
-    if (path !== MCP_PATH) {
+    if (path !== MCP_PATH && path !== AGENT_PATH) {
       refuse(res, 404, "MCP is served at /mcp.");
       return;
     }
@@ -104,6 +119,16 @@ export function startBridgeHttp(options: {
       return;
     }
 
+    const client = header(req, CLIENT_HEADER);
+    if (path === AGENT_PATH) {
+      // A connector saying it is here (POST) or leaving (DELETE).
+      if (req.method === "DELETE") options.relay.agentGone(client);
+      else options.relay.agentSeen(client, header(req, AGENT_HEADER));
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+
     let body: unknown;
     if (req.method === "POST") {
       try {
@@ -112,9 +137,11 @@ export function startBridgeHttp(options: {
         refuse(res, 400, "The request body is not JSON.");
         return;
       }
-      if (startsSession(body)) options.relay.newTurn();
+      if (startsSession(body)) options.relay.newTurn(client);
+      // A connector checks in on its own; this is for a client that speaks HTTP directly.
+      if (!client) options.relay.agentSeen("http", clientName(body) || options.relay.agentName("http") || "Agent");
     }
-    const mcp = createBridgeServer(options.relay);
+    const mcp = createBridgeServer({ call: (tool, args) => options.relay.call(tool, args, client) });
     const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     await mcp.connect(transport);
     await transport.handleRequest(req, res, body);

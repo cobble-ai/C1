@@ -32,6 +32,8 @@ function setTourState(updates: Partial<TourState>) {
 }
 
 function readTourCompleted(): boolean {
+  // Cobble has its own first-run screen; OpenReel's tour would sit on top of it.
+  if (import.meta.env?.VITE_COBBLE === "1") return true;
   try {
     return localStorage.getItem(ONBOARDING_KEY) !== null;
   } catch {

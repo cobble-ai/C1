@@ -88,6 +88,7 @@ import {
   initializeAutoSave,
   type AutoSaveMetadata,
 } from "../services/auto-save";
+import { projectOpened } from "../services/project-opened";
 import { useEngineStore } from "./engine-store";
 import { useSettingsStore } from "./settings-store";
 import { useNotificationStore } from "./notification-store";
@@ -1924,6 +1925,7 @@ export const useProjectStore = create<ProjectState>()(
           lastPastedClipIds: [],
           error: null,
         });
+        projectOpened(nextProject);
       },
 
       loadProject: (incomingProject: Project) => {
@@ -1980,6 +1982,7 @@ export const useProjectStore = create<ProjectState>()(
           lastPastedClipIds: [],
           error: null,
         });
+        projectOpened(fixedProject);
 
         // Auto-restore placeholder assets from saved FileSystemFileHandles (same machine)
         const placeholders = fixedProject.mediaLibrary.items.filter(

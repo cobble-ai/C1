@@ -281,12 +281,12 @@ test("the queue survives a reload: a running job comes back interrupted and retr
   await settle(page, 600);
 
   await page.reload();
-  // The autosave "Recover Your Work" prompt may mount at any moment (openEditor navigates again, and the
+  // The autosave projects page may mount at any moment (openEditor navigates again, and the
   // prompt appears after an async IndexedDB check). The queue must not depend on it: dismiss it whenever it blocks.
   await page.addLocatorHandler(
-    page.getByRole("dialog").filter({ hasText: "Recover Your Work" }),
+    page.getByTestId("projects-page"),
     async (recovery) => {
-      await recovery.getByRole("button", { name: "Close dialog" }).click();
+      await recovery.getByRole("button", { name: "New project" }).click();
     },
   );
   await openEditor(page);

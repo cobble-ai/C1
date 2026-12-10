@@ -1,0 +1,96 @@
+import type { Project } from "@openreel/core";
+import { useProjectStore } from "../stores/project-store";
+import { autoSaveManager, type AutoSaveMetadata } from "./auto-save";
+import { deleteMediaBlob, loadProjectMedia, saveMediaBlob } from "./media-storage";
+import { deleteVersions, listVersions } from "./project-versions";
+
+/** The projects kept in this browser. Each one is its newest automatic save. */
+export interface SavedProject {
+  id: string;
+  /** The save to open. */
+  saveId: string;
+  name: string;
+  editedAt: number;
+  thumbnailUrl?: string;
+  duration?: number;
+}
+
+/** One entry per project, newest first. The picture may come from an older save when the newest has none. */
+export function groupSaves(saves: readonly AutoSaveMetadata[]): SavedProject[] {
+  const projects = new Map<string, SavedProject>();
+  for (const save of [...saves].sort((a, b) => b.timestamp - a.timestamp)) {
+    const known = projects.get(save.projectId);
+    if (!known) {
+      projects.set(save.projectId, {
+        id: save.projectId,
+        saveId: save.id,
+        name: save.projectName,
+        editedAt: save.timestamp,
+        thumbnailUrl: save.preview?.thumbnailUrl,
+        duration: save.preview?.duration,
+      });
+    } else known.thumbnailUrl ??= save.preview?.thumbnailUrl;
+  }
+  return [...projects.values()];
+}
+
+export async function listProjects(): Promise<SavedProject[]> {
+  return groupSaves(await autoSaveManager.checkForRecovery());
+}
+
+const isOpen = (id: string) => {
+  const { hasOpenProject, project } = useProjectStore.getState();
+  return hasOpenProject && project.id === id;
+};
+
+export async function renameProject(project: SavedProject, name: string): Promise<void> {
+  const clean = name.trim();
+  if (!clean) throw new Error("A project needs a name.");
+  if (isOpen(project.id)) {
+    const result = await useProjectStore.getState().renameProject(clean);
+    if (!result.success) throw new Error(result.error?.message ?? "The project was not renamed.");
+    await useProjectStore.getState().forceSave();
+    return;
+  }
+  const record = await autoSaveManager.latestRecord(project.id);
+  if (!record) throw new Error("That project is no longer saved in this browser.");
+  const saved = { ...(JSON.parse(record.data) as Project), name: clean };
+  // A new name is not an edit, so the project keeps its place in the list.
+  await autoSaveManager.replaceSaves(project.id, clean, JSON.stringify(saved), project.editedAt, record.preview);
+}
+
+/** A copy that shares nothing with the original: its own id, and its own copy of every media file. */
+export async function duplicateProject(project: SavedProject): Promise<string> {
+  if (isOpen(project.id)) await useProjectStore.getState().forceSave();
+  const record = await autoSaveManager.latestRecord(project.id);
+  if (!record) throw new Error("That project is no longer saved in this browser.");
+  const id = crypto.randomUUID();
+  const name = `${record.name} copy`;
+  const media = await loadProjectMedia(project.id);
+  const ids = new Map(media.map((item) => [item.id, crypto.randomUUID() as string]));
+  let data = record.data.split(project.id).join(id);
+  for (const [from, to] of ids) data = data.split(from).join(to);
+  const copy = { ...(JSON.parse(data) as Project), id, name, modifiedAt: Date.now() };
+  const written: string[] = [];
+  try {
+    for (const item of media) {
+      if (!item.blob) continue;
+      const mediaId = ids.get(item.id)!;
+      written.push(mediaId);
+      await saveMediaBlob(id, mediaId, item.blob, item.metadata);
+    }
+    await autoSaveManager.replaceSaves(id, name, JSON.stringify(copy), Date.now(), record.preview);
+  } catch (error) {
+    await Promise.all(written.map((mediaId) => deleteMediaBlob(mediaId).catch(() => undefined)));
+    throw error;
+  }
+  return id;
+}
+
+/** Remove a project, its media and its snapshots from this browser. The original files on disk are not touched. */
+export async function deleteProject(project: SavedProject): Promise<void> {
+  if (isOpen(project.id)) throw new Error("That project is open. Open another one first.");
+  await autoSaveManager.clearProjectSaves(project.id);
+  for (const item of await loadProjectMedia(project.id)) await deleteMediaBlob(item.id);
+  await deleteVersions((await listVersions(project.id)).map((version) => version.id)).catch(() => undefined);
+}

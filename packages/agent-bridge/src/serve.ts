@@ -1,0 +1,61 @@
+import { randomBytes } from "node:crypto";
+import { startBridgeHttp } from "./http";
+import { PairingGate } from "./pairing";
+import { DEFAULT_BRIDGE_PORT } from "./protocol";
+import { EditorRelay } from "./relay";
+import { installedSkills, readSession, removeSession, writeSession } from "./session-file";
+
+/**
+ * The companion as `pnpm cobble` runs it: no stdio client of its own. It makes
+ * its own pairing token, keeps it in the session file, and makes a new one
+ * each time the editor tab goes away or the old one gets old.
+ *
+ *   COBBLE_SESSION_FILE=… COBBLE_EDITOR_URL=… tsx src/serve.ts --port 47321
+ */
+const file = process.env.COBBLE_SESSION_FILE;
+const editorUrl = process.env.COBBLE_EDITOR_URL;
+if (!file || !editorUrl) {
+  console.error("This is started by pnpm cobble, which sets COBBLE_SESSION_FILE and COBBLE_EDITOR_URL.");
+  process.exit(1);
+}
+const portAt = process.argv.indexOf("--port");
+const port = portAt === -1 ? DEFAULT_BRIDGE_PORT : Number(process.argv[portAt + 1]);
+
+const ROTATE_MS = 12 * 60 * 60 * 1000;
+const newToken = () => randomBytes(24).toString("hex");
+const gate = new PairingGate();
+let boundPort = port;
+let rotatedAt = 0;
+
+function rotate(): void {
+  const token = newToken();
+  gate.rotate(token);
+  rotatedAt = Date.now();
+  writeSession(file!, { token, bridgePort: boundPort, editorUrl: editorUrl!, pid: process.pid });
+}
+
+const relay = new EditorRelay(gate, rotate);
+gate.arm(newToken());
+const origin = new URL(editorUrl).origin;
+const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [origin] });
+boundPort = http.port;
+rotate();
+relay.setSkills(installedSkills());
+const tick = setInterval(() => {
+  if (Date.now() - rotatedAt > ROTATE_MS) rotate();
+  relay.setSkills(installedSkills());
+  relay.sendStatus();
+}, 2_000);
+console.log(`ready ${http.port}`);
+
+async function stop(): Promise<void> {
+  clearInterval(tick);
+  if (readSession(file!)?.pid === process.pid) removeSession(file!);
+  await http.close().catch(() => undefined);
+  process.exit(0);
+}
+process.on("SIGTERM", () => void stop());
+process.on("SIGINT", () => void stop());
+// The launcher holds stdin open; when it goes away, so does this.
+process.stdin.on("end", () => void stop());
+process.stdin.resume();

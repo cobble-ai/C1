@@ -16,6 +16,7 @@ import { isDesktopRuntime } from "./components/onboarding/shell/useOnboardingGat
 import { useRouter } from "./hooks/use-router";
 import { useCollabInvite } from "./hooks/useCollabInvite";
 import { useProjectRecovery } from "./hooks/useProjectRecovery";
+import { firstRunDue } from "./services/first-run";
 import { SOCIAL_MEDIA_PRESETS, type SocialMediaCategory } from "@openreel/core";
 
 import { getLoadedEditor, loadEditorModule } from "./editor-loader";
@@ -36,11 +37,14 @@ const EditorInterface: React.FC = () => {
   const Loaded = getLoadedEditor();
   return Loaded ? <Loaded /> : <LazyEditorInterface />;
 };
-// Only shown when crash-recovery saves exist; pulls Collapsible (framer-motion), so keep it off the startup entry.
-const RecoveryDialog = lazy(() =>
-  import("./components/welcome/RecoveryDialog").then((m) => ({
-    default: m.RecoveryDialog,
+// Only shown when there are saved projects, so it stays off the startup entry.
+const ProjectsPage = lazy(() =>
+  import("./components/welcome/ProjectsPage").then((m) => ({
+    default: m.ProjectsPage,
   })),
+);
+const FirstRun = lazy(() =>
+  import("./components/welcome/FirstRun").then((m) => ({ default: m.FirstRun })),
 );
 const ScriptViewDialog = lazy(() =>
   import("./components/editor/ScriptViewDialog").then((m) => ({
@@ -85,7 +89,8 @@ function App() {
   const [isRecovering, setIsRecovering] = useState(false);
   const createNewProject = useProjectStore((state) => state.createNewProject);
   const hasOpenProject = useProjectStore((state) => state.hasOpenProject);
-  const { isChecking, showDialog, availableSaves, recover, dismiss, clearAll } =
+  const openProjectId = useProjectStore((state) => state.project.id);
+  const { isChecking, showDialog, availableSaves, recover, dismiss } =
     useProjectRecovery();
 
   const { route, params, navigate, parsedDimensions, fps } = useRouter();
@@ -229,7 +234,9 @@ function App() {
       isChecking ||
       showDialog ||
       isRecovering ||
-      hasOpenProject
+      hasOpenProject ||
+      // On the way to the welcome screen, where the person chooses; the route catches up a moment later.
+      (route !== "welcome" && window.location.hash.startsWith("#/welcome"))
     )
       return;
     createNewProject("New Project");
@@ -295,7 +302,7 @@ function App() {
             isChecking
               ? "Checking for saved projects..."
               : showDialog
-                ? "Choose a saved project or start fresh..."
+                ? "Choose a project..."
                 : "Opening project..."
           }
         />
@@ -319,11 +326,15 @@ function App() {
           <SearchModal isOpen onClose={closeModal} />
         )}
       </Suspense>
+      <Suspense fallback={null}>
+        {!isChecking && !showDialog && !isSharePage && firstRunDue() && <FirstRun />}
+      </Suspense>
       {showDialog && availableSaves.length > 0 && (
         <Suspense fallback={null}>
-          <RecoveryDialog
+          <ProjectsPage
             saves={availableSaves}
-            onRecover={async (saveId) => {
+            openId={hasOpenProject ? openProjectId : undefined}
+            onOpen={async (saveId) => {
               // Loading a snapshot updates the store before the hash navigation
               // settles. Claim this /new visit so it cannot replace the snapshot.
               hasHandledNewRoute.current = true;
@@ -340,8 +351,12 @@ function App() {
                 setIsRecovering(false);
               }
             }}
-            onDismiss={dismiss}
-            onClearAll={clearAll}
+            onNew={() => {
+              // A link to a new project already says which one.
+              if (route !== "new") navigate("welcome");
+              dismiss();
+            }}
+            onClose={hasOpenProject ? dismiss : undefined}
           />
         </Suspense>
       )}

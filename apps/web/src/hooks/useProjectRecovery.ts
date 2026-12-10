@@ -2,6 +2,9 @@ import { useState, useEffect, useCallback } from "react";
 import { autoSaveManager, type AutoSaveMetadata } from "../services/auto-save";
 import { useProjectStore } from "../stores/project-store";
 
+/** Dispatched on window to open the projects page. */
+export const SHOW_PROJECTS = "cobble:projects";
+
 interface RecoveryState {
   isChecking: boolean;
   availableSaves: AutoSaveMetadata[];
@@ -63,6 +66,20 @@ export function useProjectRecovery() {
   const dismiss = useCallback(() => {
     setState((prev) => ({ ...prev, showDialog: false }));
   }, []);
+
+  /** Show the saved projects again, with what is saved now. */
+  const show = useCallback(async () => {
+    const { hasOpenProject, forceSave } = useProjectStore.getState();
+    if (hasOpenProject) await forceSave().catch(() => undefined);
+    const saves = await autoSaveManager.checkForRecovery();
+    setState({ isChecking: false, availableSaves: saves, showDialog: saves.length > 0 });
+  }, []);
+
+  useEffect(() => {
+    const listen = () => void show();
+    window.addEventListener(SHOW_PROJECTS, listen);
+    return () => window.removeEventListener(SHOW_PROJECTS, listen);
+  }, [show]);
 
   const clearAll = useCallback(async () => {
     await autoSaveManager.clearAllSaves();

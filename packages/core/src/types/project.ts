@@ -112,6 +112,8 @@ export interface Sequence {
 }
 
 export interface Project {
+  /** Other cuts of this project (its versions), as the web editor saved them. Written and read only by it. */
+  readonly cutVersions?: unknown;
   readonly id: string;
   readonly name: string;
   readonly createdAt: number;

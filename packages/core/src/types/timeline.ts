@@ -7,6 +7,16 @@ export interface Timeline {
   readonly subtitles: Subtitle[];
   readonly duration: number;
   readonly markers: Marker[];
+  /**
+   * The titles and graphics of a cut that is not the one open in the editor (another version), for rendering it off
+   * screen. Absent for the open cut, whose titles and graphics live in the title and graphics engines. Never saved.
+   */
+  readonly ownOverlays?: {
+    readonly textClips: readonly import("../text/types").TextClip[];
+    readonly shapeClips: readonly import("../graphics/types").ShapeClip[];
+    readonly svgClips: readonly import("../graphics/types").SVGClip[];
+    readonly stickerClips: readonly import("../graphics/types").StickerClip[];
+  };
   readonly beatMarkers?: TimelineBeatMarker[];
   readonly beatAnalysis?: TimelineBeatAnalysis;
   /**

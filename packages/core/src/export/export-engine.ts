@@ -1957,28 +1957,28 @@ export class ExportEngine {
     // Overlays live in project-wide engines: only those on THIS timeline's tracks count. Overlays of
     // other sequences (or moved into a nest, on the nest's own clock) must not stretch the export.
     const ownTrackIds = new Set(timeline.tracks.map((track) => track.id));
-    const textClips = titleEngine.getAllTextClips().filter((clip) => ownTrackIds.has(clip.trackId));
+    const textClips = (timeline.ownOverlays?.textClips ?? titleEngine.getAllTextClips()).filter((clip) => ownTrackIds.has(clip.trackId));
     for (const textClip of textClips) {
       const endTime = textClip.startTime + textClip.duration;
       if (endTime > maxEndTime) {
         maxEndTime = endTime;
       }
     }
-    const shapeClips = graphicsEngine.getAllShapeClips().filter((clip) => ownTrackIds.has(clip.trackId));
+    const shapeClips = (timeline.ownOverlays?.shapeClips ?? graphicsEngine.getAllShapeClips()).filter((clip) => ownTrackIds.has(clip.trackId));
     for (const shapeClip of shapeClips) {
       const endTime = shapeClip.startTime + shapeClip.duration;
       if (endTime > maxEndTime) {
         maxEndTime = endTime;
       }
     }
-    const svgClips = graphicsEngine.getAllSVGClips().filter((clip) => ownTrackIds.has(clip.trackId));
+    const svgClips = (timeline.ownOverlays?.svgClips ?? graphicsEngine.getAllSVGClips()).filter((clip) => ownTrackIds.has(clip.trackId));
     for (const svgClip of svgClips) {
       const endTime = svgClip.startTime + svgClip.duration;
       if (endTime > maxEndTime) {
         maxEndTime = endTime;
       }
     }
-    const stickerClips = graphicsEngine.getAllStickerClips().filter((clip) => ownTrackIds.has(clip.trackId));
+    const stickerClips = (timeline.ownOverlays?.stickerClips ?? graphicsEngine.getAllStickerClips()).filter((clip) => ownTrackIds.has(clip.trackId));
     for (const stickerClip of stickerClips) {
       const endTime = stickerClip.startTime + stickerClip.duration;
       if (endTime > maxEndTime) {
