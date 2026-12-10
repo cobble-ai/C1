@@ -135,6 +135,15 @@ try {
   let stop = await film(page, "first-cut");
   result.firstCut = await ask("first-cut", "Make the first cut.");
   await delay(2500);
+  // Play the result once, so the film shows the cut.
+  await page.evaluate(async () => {
+    const { useTimelineStore } = await import("/src/stores/timeline-store.ts");
+    const timeline = useTimelineStore.getState();
+    timeline.seekTo(0);
+    timeline.play();
+  });
+  await delay(14_000);
+  await page.evaluate(async () => (await import("/src/stores/timeline-store.ts")).useTimelineStore.getState().pause());
   await stop();
   const before = await read(page);
   await page.screenshot({ path: join(out, "first-cut.png") });

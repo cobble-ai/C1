@@ -35,6 +35,50 @@ What broke, in the order it was met:
 
 NOT TESTED: cloning from GitHub; Codex (not on this computer); Cursor's settings (its docs could not be read). The first transcription of a founder's own footage downloads about 1.6 GB; here it had not finished after 8 minutes, and takes about a minute once it has.
 
+### Part B: variations
+
+`create_variations` takes one-line specs and returns their ids without changing the screen. Helpers then work at the same time, each passing its own `versionId`; that work happens on an off-screen copy. Once a project has variations, an edit that does not name a version is refused. The Variations view shows each one looping its first three seconds, with one line of what differs.
+
+| Check | Result |
+| --- | --- |
+| Four MCP clients editing four variations at once, real Chrome (`e2e/cobble-variations.spec.ts`) | PASS. No leaks, main byte-identical, two undos at the same moment stay in their own versions, four MP4s with the right names. |
+| One real Claude Code request for four variations on the sample shoot (`eval/variations.mjs`) | PASS, **4 of 4 differ in exactly what was asked**, main untouched, four helpers. 35 s. An earlier run also scored 4 of 4 in 56 s. |
+
+The scorer is the existing `versionChanges`. It does not see caption style, so `eval/variation-score.ts` adds that. It checks the edit, not whether a hook is a good one.
+
+The first real run found two faults the score did not see, both fixed:
+- **Faster pace made captions overlap** for a few hundredths of a second: they moved with the speech but kept their old length.
+- **A hook title covered the face and ran off both sides.** `edit_opening` now breaks the lines to fit, sits high in the picture with a soft shadow, and takes a `y`.
+
+Filming it found a third: **play started from the old position** when a seek and a play came together, which "Play it all" does. Fixed in "Play it all", and tested. The same clash may affect other callers that seek and play at once.
+
+Calls from all helpers run one at a time in the editor. Four helpers think in parallel and edit in turn.
+
+### Part C: seeing the agent work
+
+All of it starts from a tool call arriving over the bridge, and what moved is worked out from the project before and after that call. Nothing is on a timer except going away 6 s after the last call.
+
+| Check (`e2e/cobble-agent-at-work.spec.ts`, real Chrome) | Result |
+| --- | --- |
+| Clips slide (280 ms), new things fade in, the cursor lands on the clip that moved; nothing moves on a read, on idle time, or on a person's own edit | PASS |
+| A person can select and drag a clip while calls keep arriving | PASS |
+| The Show box and the reduced-motion setting both turn it off; a version off screen shows no cursor | PASS |
+| Exports are the same with it on or off | PASS. Any two exports differ in about eleven bytes, the encoder's time stamps, with it on or off. Every other byte is identical. |
+
+Captions have no lane on the timeline, so a new caption fades in on the picture itself.
+
+Films, 1080p, the page's own frames, not sped up and without sound: `docs/demo/first-cut.mp4`, `docs/demo/four-variations.mp4`. The wait before anything first changes on screen is not in them, because the browser sends no frames until then.
+
+### Part D: real footage
+
+NOT TESTED. `eval/real/` does not exist.
+
+### Known and not fixed
+
+- Versions are kept with the project, but their undo steps are not, as for the project itself.
+- While `pnpm cobble` runs, another user account on the same computer could read the pairing token from `/__cobble/session` by forging a header.
+- An MCP entry made with the old `--token` form is refused. Remove it and add it again as `SETUP.md` says.
+
 ## Prompt 6
 
 Merge, make it safe, make overlays real, score what people see. All on `main`, every port free (never 47321).

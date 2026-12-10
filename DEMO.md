@@ -1,56 +1,39 @@
-# Try a first cut
+# Try Cobble
 
-From a clean machine. You need Node 22 or newer, pnpm 11, and Chrome. The speech model downloads once from Hugging Face (about 1.6 GB) and then stays on the machine. Nothing else leaves the computer. You do not paste a Claude, ChatGPT, or Cursor key.
+Two films show it: [a first cut](docs/demo/first-cut.mp4) and [four variations](docs/demo/four-variations.mp4). Both are the real app, with a real agent, in real time, without sound.
 
-## Start the editor
+## Set up
+
+Paste the prompt in [SETUP.md](SETUP.md) into your own Claude Code or Codex. It takes about two minutes. In a copy you already have, it is:
 
 ```sh
-git clone git@github.com:PeterZZZNZ/cobble-desktop.git
-cd cobble-desktop
-git remote add upstream https://github.com/Augani/openreel-video.git
 pnpm install
-pnpm --filter @openreel/core build:wasm
-pnpm --filter @openreel/web dev
+pnpm cobble --background
 ```
 
-Open http://localhost:5173. Create a horizontal project. The status bar shows **Agent bridge** with **Copy connect command**. Press it. You get one line that starts the companion with the token in its environment (`COBBLE_BRIDGE_TOKEN=… COBBLE_EDITOR_ORIGIN=http://localhost:5173 pnpm --filter @openreel/agent-bridge start`). The token is never put on a command line, where other programs could read it, and it is never written to the console.
+Open the address it prints, in Chrome. Three steps turn green by themselves: your agent, the skill, your footage. Press **Open the sample shoot** if you have no footage ready. No key is needed. Your own footage is transcribed on your computer, and the first time that downloads a speech model of about 1.6 GB.
 
-## Connect Claude Code
+## A first cut
 
-In this repo, one command, with the token from the editor in the environment:
-
-```sh
-claude mcp add cobble -e COBBLE_BRIDGE_TOKEN=PASTE_THE_TOKEN -e COBBLE_EDITOR_ORIGIN=http://localhost:5173 -- pnpm --filter @openreel/agent-bridge start
-```
-
-`--token` is refused. To keep the token out of Claude's config, put it in a file only you can read and pass `-- --token-file /path/to/token` instead. The token pairs one editor tab, once. It runs out after 24 hours, and five wrong tries lock the companion for a while. A program that only pretends to be the companion is refused by the editor ("Something else is on the bridge port"), and nothing is sent to it.
-
-Restart Claude Code in this directory. `claude mcp list` should show `cobble`.
-
-Codex, in `~/.codex/config.toml`:
-
-```toml
-[mcp_servers.cobble]
-command = "pnpm"
-args = ["--filter", "@openreel/agent-bridge", "start"]
-env = { COBBLE_BRIDGE_TOKEN = "PASTE_THE_TOKEN", COBBLE_EDITOR_ORIGIN = "http://localhost:5173" }
-```
-
-The skill for Claude Code is `skill/SKILL.md`. Copy that folder into Claude's skills directory, or point a project skill at it. Codex and Cursor read `AGENTS.md` in this repo.
-
-## Footage
-
-Drop a talking-head clip into the media bin and add it to the timeline. Open **Takes** and press **Transcribe**. A five-minute clip took 157 seconds on an Apple M5 with the model already cached. Then ask:
+Start a new Claude Code window and say:
 
 > Make the first cut.
 
-## Versions, motion, compare
+Watch it work: a cursor goes to what it is changing, clips slide to their new places, and the line at the bottom right says what it is doing. Keep editing by hand if you like; it does not get in the way. The **Show** box beside that line turns the animation off.
 
-Ask:
+## Four variations
 
-> Make three versions with different hooks.
+> Make four variations: a question hook, a bold-claim hook, faster pace, and bigger captions.
 
-Each version should change one thing, usually the opening line, and say which. Open **Versions** in the left rail to compare them. Loop the first three seconds. **Export these** renders each version to a real MP4 through the same video engine as the preview, captions and motion included, and saves it as a download, such as `project-v2-question-hook.mp4`, with a text file of what differs. It takes about as long as the video. Nothing is posted. When the agent exports, it can look at the files themselves with `read_export_frames`.
+The Variations page opens with one card for each, looping its first three seconds. Each card says in one line what differs. **Play it all** puts that version in the editor. **Make main** makes it the main cut. **Export selected** saves one MP4 for each ticked card, such as `sample-shoot-v2-question-hook.mp4`. Your main cut does not change.
+
+## Tomorrow
+
+`pnpm cobble --background` again, then the same address. Your projects are on the first page, with their variations. They live in that Chrome profile on this computer.
+
+## Motion and looking at exports
+
+When the agent exports, it can look at the files themselves with `read_export_frames`.
 
 Ask:
 

@@ -54,7 +54,8 @@ export function VariationsView({ onClose }: { onClose: () => void }) {
     const timeline = useTimelineStore.getState();
     timeline.setLoopEnabled(false);
     timeline.seekTo(0);
-    timeline.play();
+    // The preview takes the new position once it has drawn paused; a seek and a play in the same moment play from the old one.
+    window.setTimeout(timeline.play, 150);
   });
   const picked = set.versions.filter((version) => chosen.includes(version.id)).map((version) => version.id);
   const save = async () => {
