@@ -172,7 +172,8 @@ test("a card can be played, made main, and deleted, and the editor's keys do not
     await page.evaluate(async () => (await import("/src/stores/timeline-store.ts" as string)).useTimelineStore.getState().seekTo(4));
     await page.waitForTimeout(800);
     await card("v3").getByRole("button", { name: "Play it all" }).click();
-    await page.waitForTimeout(700);
+    await expect.poll(playhead).toBeLessThan(3);
+    await expect.poll(playhead, { timeout: 5_000 }).toBeGreaterThan(0.1);
     expect(await playhead()).toBeLessThan(3);
     await expect(view).toBeHidden();
     await expect.poll(async () => (await state()).playing).toBe("playing");

@@ -73,8 +73,21 @@ Films, 1080p, the page's own frames, not sped up and without sound: `docs/demo/f
 
 NOT TESTED. `eval/real/` does not exist.
 
+### Final checks (prompt 7)
+
+| Check | Result |
+| --- | --- |
+| Unit tests, every package | PASS. Web 3,645. Core 7,190. Desktop 873. Agent bridge 44. The rest passed too. |
+| Production build | PASS |
+| MCP and Cobble browser tests, real Chrome | 50 of 54 at first, with the Mac on 4% battery and going in and out of sleep. On a second try two of the four misses passed. |
+| `overlay-templates` | FAIL, the same one as on arrival: 40 changed pixels where it wants fewer than 40. |
+| `audit-visible` F7, play_range | **Flaky.** Playback did not start in four runs in a row, then started in seven in a row with the same code. The bad runs were during the Mac's sleep trouble, which is the likely cause and is not proven. |
+
+Upstream's other browser tests are not part of this. A slip in a filter ran some, and five failed: `ai-connection-states` (2), `assembly-groups`, `audio-automation-modes` and `audio-channels` (1 of 7). One, `audio-latency`, was caught in a sleep. Whether they failed before prompt 7 was NOT TESTED.
+
 ### Known and not fixed
 
+- A seek and a play in the same moment play from the old position. "Play it all" works around it; the preview itself is unchanged.
 - Versions are kept with the project, but their undo steps are not, as for the project itself.
 - While `pnpm cobble` runs, another user account on the same computer could read the pairing token from `/__cobble/session` by forging a header.
 - An MCP entry made with the old `--token` form is refused. Remove it and add it again as `SETUP.md` says.
