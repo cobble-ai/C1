@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+// A stand-in for `claude` in tests. It answers the same commands the companion
+// sends (--version, auth status --json, -p … --output-format stream-json) and
+// speaks the same stream-json, but the "model" is a script in the prompt:
+//
+//   call <tool> <json>   call a Cobble tool through the real connector (from --mcp-config)
+//   say <words>          an assistant message
+//   sleep <ms>           wait
+//   fail <words>         end with an error
+//   signedout            end the way a signed-out CLI does
+//
+// In <json>, $clip0, $clip1 … are clip ids from read_timeline and $textTrack is the text track.
+// FAKE_AGENT_LOG=<file> appends each run's argv and prompt as one JSON line.
+// FAKE_AGENT_SIGNED_OUT=1 makes `auth status` say nobody is signed in.
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { appendFileSync, readFileSync } from "node:fs";
+
+const argv = process.argv.slice(2);
+const out = (event) => process.stdout.write(`${JSON.stringify(event)}\n`);
+const flag = (name) => {
+  const at = argv.indexOf(name);
+  return at === -1 ? undefined : argv[at + 1];
+};
+
+if (argv[0] === "--version") {
+  console.log("9.9.9 (Fake Agent)");
+  process.exit(0);
+}
+if (argv[0] === "auth" && argv[1] === "status") {
+  const signedIn = process.env.FAKE_AGENT_SIGNED_OUT !== "1";
+  console.log(JSON.stringify({ loggedIn: signedIn }));
+  process.exit(signedIn ? 0 : 1);
+}
+if (!argv.includes("-p")) {
+  console.error("fake agent: expected -p");
+  process.exit(2);
+}
+
+let prompt = "";
+for await (const chunk of process.stdin) prompt += chunk;
+if (process.env.FAKE_AGENT_LOG) appendFileSync(process.env.FAKE_AGENT_LOG, `${JSON.stringify({ argv, prompt })}\n`);
+
+const sessionId = flag("--resume") ?? randomUUID();
+const config = JSON.parse(readFileSync(flag("--mcp-config"), "utf8")).mcpServers.cobble;
+
+/** A minimal MCP client over stdio, the way the real CLI talks to the connector. */
+function mcpClient() {
+  const child = spawn(config.command, config.args, { env: { ...process.env, ...config.env }, stdio: ["pipe", "pipe", "inherit"] });
+  let buffer = "";
+  let id = 0;
+  const waiting = new Map();
+  child.stdout.on("data", (chunk) => {
+    buffer += chunk;
+    let at;
+    while ((at = buffer.indexOf("\n")) !== -1) {
+      const line = buffer.slice(0, at).trim();
+      buffer = buffer.slice(at + 1);
+      if (!line) continue;
+      const message = JSON.parse(line);
+      if (message.id !== undefined && waiting.has(message.id)) {
+        waiting.get(message.id)(message);
+        waiting.delete(message.id);
+      }
+    }
+  });
+  const request = (method, params) => new Promise((resolve) => {
+    id += 1;
+    waiting.set(id, resolve);
+    child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
+  });
+  return {
+    async start() {
+      await request("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "claude-code", version: "9.9.9" } });
+      child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
+    },
+    async call(name, args) {
+      const reply = await request("tools/call", { name, arguments: args });
+      const text = (reply.result?.content ?? []).filter((part) => part.type === "text").map((part) => part.text).join("\n") || reply.error?.message || "";
+      return { text, isError: reply.result?.isError === true || Boolean(reply.error) };
+    },
+    close() { child.stdin.end(); child.kill(); },
+  };
+}
+
+out({ type: "system", subtype: "init", cwd: process.cwd(), session_id: sessionId, tools: [], mcp_servers: [{ name: "cobble", status: "connected" }], model: "fake", permissionMode: flag("--permission-mode") ?? "default" });
+
+const commands = prompt.split("\n").map((line) => line.trim().replace(/^\d+\.\s*/, "")).filter((line) => /^(call|say|sleep|fail|signedout)\b/.test(line));
+let client = null;
+const names = { clips: [], textTrack: "" };
+let n = 0;
+const assistant = (content) => out({ type: "assistant", message: { role: "assistant", content }, parent_tool_use_id: null, session_id: sessionId });
+
+async function call(tool, args) {
+  client ??= mcpClient();
+  if (n === 0) await client.start();
+  const toolId = `toolu_fake_${(n += 1)}`;
+  assistant([{ type: "tool_use", id: toolId, name: `mcp__cobble__${tool}`, input: args }]);
+  const result = await client.call(tool, args);
+  out({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolId, content: result.text, is_error: result.isError }] }, parent_tool_use_id: null, session_id: sessionId });
+  return result;
+}
+
+let failure = "";
+for (const line of commands) {
+  const [word, ...rest] = line.split(" ");
+  const tail = rest.join(" ");
+  if (word === "say") assistant([{ type: "text", text: tail }]);
+  if (word === "sleep") await new Promise((resolve) => setTimeout(resolve, Number(tail)));
+  if (word === "fail") { failure = tail || "It failed."; break; }
+  if (word === "signedout") {
+    out({ type: "result", subtype: "success", is_error: true, result: "Not logged in · Please run /login", session_id: sessionId });
+    process.exit(1);
+  }
+  if (word === "call") {
+    const [tool, ...json] = rest;
+    let raw = json.join(" ") || "{}";
+    if (/\$(clip\d|textTrack)/.test(raw) && !names.clips.length) {
+      const timeline = await call("read_timeline", {});
+      names.clips = [...timeline.text.matchAll(/Clip (\S+) media/g)].map((match) => match[1]);
+      names.textTrack = /Track (\S+) “[^”]*” \(text/.exec(timeline.text)?.[1] ?? "";
+    }
+    raw = raw.replace(/\$clip(\d)/g, (_, index) => names.clips[Number(index)] ?? "").replace(/\$textTrack/g, names.textTrack);
+    await call(tool, JSON.parse(raw));
+  }
+}
+client?.close();
+const said = failure || "Finished.";
+if (!failure) assistant([{ type: "text", text: said }]);
+out({ type: "result", subtype: failure ? "error_during_execution" : "success", is_error: Boolean(failure), result: said, session_id: sessionId, num_turns: n + 1, duration_ms: 1 });
+process.exit(failure ? 1 : 0);

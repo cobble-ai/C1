@@ -67,6 +67,8 @@ ${again ? "Cobble is already running." : "Cobble is running."}
   Connect Claude Code:    claude mcp add --transport stdio --scope user cobble -- node ${quoted}
   Connect Codex:          codex mcp add cobble -- node ${quoted}
 
+  Or type requests in the editor's Agent panel: it starts your own signed-in Claude Code (or Codex).
+
   ${how} Your projects stay in the browser.
 `);
 }

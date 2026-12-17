@@ -1,0 +1,326 @@
+import { execFile, spawn, type ChildProcess } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
+import type { AgentCliKind, AgentCliStatus, AgentMode, RunEvent, RunStart } from "./protocol";
+import { AGENT_MODES } from "./protocol";
+import { createStreamParser, looksSignedOut } from "./agent-stream";
+import type { EditorRelay } from "./relay";
+import { bridgeTools } from "./tools";
+
+/**
+ * Starts the person's own installed, signed-in agent (Claude Code, else Codex)
+ * in non-interactive mode, connected to this companion, for a request typed in
+ * the editor's panel. It is their CLI and their subscription: it is launched as
+ * it is, with their environment. Nothing here reads, copies or passes a login.
+ * Sign-in is known only from the CLI's own status command, or from a run's error.
+ */
+
+export interface AgentCli {
+  kind: AgentCliKind;
+  command: string;
+  name: string;
+  version: string;
+}
+
+const NAMES: Record<AgentCliKind, string> = { claude: "Claude Code", codex: "Codex" };
+
+export interface AgentRunsOptions {
+  relay: EditorRelay;
+  /** Where the companion writes its port and token. The run's connector reads it; the agent never sees the token. */
+  sessionFile: string;
+  /** packages/agent-bridge/bin/cobble-mcp.mjs */
+  connector: string;
+  /** The folder runs start in, so their sessions are kept apart from the person's other work. */
+  workDir: string;
+  /** The playbook appended to every run's instructions. */
+  playbook?: string;
+  env?: NodeJS.ProcessEnv;
+}
+
+interface Probe {
+  code: number | null;
+  stdout: string;
+}
+
+function probe(command: string, args: string[], env: NodeJS.ProcessEnv, timeout = 15_000): Promise<Probe> {
+  return new Promise((resolve) => {
+    execFile(command, args, { env, timeout, maxBuffer: 1024 * 1024 }, (error, stdout) => {
+      const code = error ? (typeof (error as { code?: unknown }).code === "number" ? (error as { code: number }).code : null) : 0;
+      resolve({ code, stdout: String(stdout ?? "") });
+    });
+  });
+}
+
+/** Where each CLI is usually installed, after whatever PATH finds. */
+function candidates(env: NodeJS.ProcessEnv): Array<{ kind: AgentCliKind; command: string }> {
+  if (env.COBBLE_AGENT_CLI) {
+    const kind: AgentCliKind = env.COBBLE_AGENT_CLI_KIND === "codex" ? "codex" : "claude";
+    return [{ kind, command: env.COBBLE_AGENT_CLI }];
+  }
+  const home = env.HOME ?? homedir();
+  const places = (name: string) => [name, join(home, ".local/bin", name), `/opt/homebrew/bin/${name}`, `/usr/local/bin/${name}`, join(home, ".npm-global/bin", name)];
+  return [
+    ...places("claude").map((command) => ({ kind: "claude" as const, command })),
+    ...places("codex").map((command) => ({ kind: "codex" as const, command })),
+  ];
+}
+
+/** Signed in, by the CLI's own documented status command. Only the yes or no is kept. */
+async function signedIn(cli: { kind: AgentCliKind; command: string }, env: NodeJS.ProcessEnv): Promise<boolean> {
+  if (cli.kind === "codex") return (await probe(cli.command, ["login", "status"], env)).code === 0;
+  const status = await probe(cli.command, ["auth", "status", "--json"], env);
+  if (status.code !== 0) return false;
+  try {
+    return (JSON.parse(status.stdout) as { loggedIn?: unknown }).loggedIn === true;
+  } catch {
+    return true;
+  }
+}
+
+/** Which agent can be started: the first installed one that is signed in, else the first installed one. */
+export async function detectCli(env: NodeJS.ProcessEnv = process.env): Promise<{ status: AgentCliStatus; cli?: AgentCli }> {
+  const seen = new Set<AgentCliKind>();
+  let fallback: AgentCli | undefined;
+  for (const candidate of candidates(env)) {
+    if (seen.has(candidate.kind)) continue;
+    const version = await probe(candidate.command, ["--version"], env);
+    if (version.code !== 0) continue;
+    seen.add(candidate.kind);
+    const cli: AgentCli = { ...candidate, name: NAMES[candidate.kind], version: version.stdout.trim().split("\n")[0]?.slice(0, 60) ?? "" };
+    if (await signedIn(candidate, env)) return { cli, status: { type: "agent-cli", state: "ready", kind: cli.kind, name: cli.name, version: cli.version } };
+    fallback ??= cli;
+  }
+  if (fallback) return { cli: fallback, status: { type: "agent-cli", state: "signed-out", kind: fallback.kind, name: fallback.name, version: fallback.version } };
+  return { status: { type: "agent-cli", state: "missing" } };
+}
+
+/** What each mode tells the agent. The companion enforces the mode whatever the agent makes of this. */
+export const MODE_INSTRUCTIONS: Record<AgentMode | "apply", string> = {
+  ask: "Mode: Ask. Only read and answer the question. Every edit is refused in this mode, so do not try one.",
+  plan: "Mode: Plan. Read what you need, then call propose_plan once, with a one-line summary and numbered steps in plain words, and stop. Edits are refused until the person applies the plan.",
+  agent: "Mode: Agent. Make the edits directly, then look at the result.",
+  apply: "The person approved this plan. Carry out exactly these steps, in order, then say in one line what changed. Everything you do is one undo step.",
+};
+
+function instructions(mode: AgentMode | "apply", playbook: string, inVersion: boolean): string {
+  return [
+    "You were started from the agent panel inside Cobble Desktop. Work only through the cobble tools. The person reads your replies in a small panel: answer in one or two short, plain sentences. Never show JSON, tool names, ids, tokens or file paths. Say clips or footage, never takes.",
+    MODE_INSTRUCTIONS[mode],
+    inVersion ? "This plan is applied in a new version of its own, so the main version stays as it was. Every call is kept to that version for you." : "",
+    playbook,
+  ].filter(Boolean).join("\n\n");
+}
+
+function promptFor(request: RunStart): string {
+  if (request.apply) {
+    return [MODE_INSTRUCTIONS.apply, "", ...request.apply.steps.map((step, index) => `${index + 1}. ${step}`), request.prompt ? `\nThe request was: ${request.prompt}` : ""].join("\n");
+  }
+  // On a resumed session the first instructions stay as they were, so the mode is said again here.
+  return `(${MODE_INSTRUCTIONS[request.mode]})\n\n${request.prompt}`;
+}
+
+const toml = (value: string) => JSON.stringify(value);
+
+/** The arguments for one run. The prompt goes on stdin for Claude Code, so it is never read as a flag. */
+export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connector: string; sessionFile: string; key: string; system: string; prompt: string; resume?: string }): { args: string[]; stdin?: string } {
+  if (kind === "codex") {
+    return {
+      args: [
+        "exec", "--json", "--skip-git-repo-check", "--sandbox", "read-only",
+        "-c", `mcp_servers.cobble.command=${toml(process.execPath)}`,
+        "-c", `mcp_servers.cobble.args=[${toml(options.connector)}]`,
+        "-c", `mcp_servers.cobble.env={COBBLE_SESSION_FILE=${toml(options.sessionFile)},COBBLE_RUN_KEY=${toml(options.key)}}`,
+        ...(options.resume ? ["resume", options.resume] : []),
+        // Codex has no appended system prompt, so the instructions lead the prompt.
+        `${options.system}\n\n---\n\n${options.prompt}`,
+      ],
+    };
+  }
+  const allowed = bridgeTools.map((tool) => `mcp__cobble__${tool.name}`).join(",");
+  return {
+    args: [
+      "-p",
+      "--output-format", "stream-json",
+      "--verbose",
+      "--mcp-config", options.mcpConfig,
+      "--strict-mcp-config",
+      // No built-in tools: no shell, no file edits. Only Cobble's.
+      "--tools", "",
+      `--allowedTools=${allowed}`,
+      "--permission-mode", "dontAsk",
+      "--append-system-prompt", options.system,
+      ...(options.resume ? ["--resume", options.resume] : []),
+    ],
+    stdin: options.prompt,
+  };
+}
+
+const RUN_ID = /^[A-Za-z0-9_-]{8,64}$/;
+const SESSION_ID = /^[A-Za-z0-9_-]{8,80}$/;
+const STOP_GRACE_MS = 3_000;
+
+interface Running {
+  runId: string;
+  child: ChildProcess;
+  key: string;
+  dir: string;
+  stopped: boolean;
+}
+
+export class AgentRuns {
+  private current: Running | null = null;
+  private found: { status: AgentCliStatus; cli?: AgentCli } | null = null;
+  private readonly env: NodeJS.ProcessEnv;
+  private playbook: string;
+
+  constructor(private readonly options: AgentRunsOptions) {
+    this.env = options.env ?? process.env;
+    this.playbook = options.playbook ?? "";
+    options.relay.attachControl({
+      message: (message) => void this.onMessage(message),
+      gone: () => this.stopAll(),
+    });
+  }
+
+  /** The playbook from the repository, so the panel's agent follows the same rules as a terminal one. */
+  static playbookAt(root: string): string {
+    try {
+      return readFileSync(join(root, "AGENTS.md"), "utf8").replace(/^# .*\n+/, "").trim();
+    } catch {
+      return "";
+    }
+  }
+
+  busy(): string | null {
+    return this.current?.runId ?? null;
+  }
+
+  async check(): Promise<AgentCliStatus> {
+    this.options.relay.sendToEditor({ type: "agent-cli", state: "checking" });
+    this.found = await detectCli(this.env);
+    this.options.relay.sendToEditor(this.found.status);
+    return this.found.status;
+  }
+
+  private async onMessage(message: Record<string, unknown>): Promise<void> {
+    if (message.type === "cli-check") await this.check();
+    else if (message.type === "run-stop" && typeof message.runId === "string") this.stop(message.runId);
+    else if (message.type === "run-start") await this.start(message as unknown as RunStart);
+  }
+
+  private emit(runId: string, event: RunEvent): void {
+    this.options.relay.sendToEditor({ type: "run", runId, event });
+  }
+
+  async start(request: RunStart): Promise<void> {
+    if (typeof request.runId !== "string" || !RUN_ID.test(request.runId)) return;
+    const { runId } = request;
+    const end = (text: string, extra: Partial<Extract<RunEvent, { kind: "end" }>> = {}) => this.emit(runId, { kind: "end", ok: false, exitCode: null, text, ...extra });
+    if (this.current) return end("Another request is still running. Stop it first, or wait for it to finish.");
+    const prompt = typeof request.prompt === "string" ? request.prompt.slice(0, 20_000) : "";
+    const mode: AgentMode = (AGENT_MODES as readonly string[]).includes(request.mode) ? request.mode : "agent";
+    const resume = typeof request.resume === "string" && SESSION_ID.test(request.resume) ? request.resume : undefined;
+    const steps = Array.isArray(request.apply?.steps) ? request.apply.steps.filter((step): step is string => typeof step === "string" && step.trim() !== "").map((step) => step.slice(0, 240)).slice(0, 20) : [];
+    const apply = request.apply ? { steps, versionId: typeof request.apply.versionId === "string" && request.apply.versionId ? request.apply.versionId.slice(0, 80) : undefined } : undefined;
+    if (!prompt.trim() && !apply?.steps.length) return end("Type what you would like done first.");
+
+    if (!this.found || this.found.status.state !== "ready") await this.check();
+    const cli = this.found?.cli;
+    if (!cli || this.found?.status.state !== "ready") {
+      if (this.found?.status.state === "signed-out") return end(`${cli?.name ?? "The agent"} is not signed in.`, { signedOut: true });
+      return end("No agent is installed.");
+    }
+
+    const key = randomBytes(24).toString("hex");
+    const dir = mkdtempSync(join(tmpdir(), "cobble-run-"));
+    const mcpConfig = join(dir, "mcp.json");
+    writeFileSync(mcpConfig, JSON.stringify({
+      mcpServers: { cobble: { command: process.execPath, args: [this.options.connector], env: { COBBLE_SESSION_FILE: this.options.sessionFile, COBBLE_RUN_KEY: key } } },
+    }), { mode: 0o600 });
+    mkdirSync(this.options.workDir, { recursive: true });
+    const normalized: RunStart = { ...request, prompt, mode, resume, apply };
+    const { args, stdin } = cliArgs(cli.kind, {
+      mcpConfig, connector: this.options.connector, sessionFile: this.options.sessionFile, key, resume,
+      system: instructions(apply ? "apply" : mode, this.playbook, Boolean(apply?.versionId)),
+      prompt: promptFor(normalized),
+    });
+
+    this.options.relay.registerRun(key, { runId, apply: Boolean(apply), versionId: apply?.versionId });
+    let child: ChildProcess;
+    try {
+      child = spawn(cli.command, args, {
+        cwd: this.options.workDir,
+        env: this.env,
+        // Its own process group, so Stop ends the agent and everything it started.
+        detached: process.platform !== "win32",
+        stdio: ["pipe", "pipe", "pipe"],
+      });
+    } catch {
+      this.cleanup(key, dir);
+      return end(`${cli.name} could not be started.`);
+    }
+    const running: Running = { runId, child, key, dir, stopped: false };
+    this.current = running;
+    this.emit(runId, { kind: "started", agent: cli.name });
+
+    const parser = createStreamParser(cli.kind);
+    createInterface({ input: child.stdout! }).on("line", (line) => {
+      for (const event of parser.line(line)) this.emit(runId, event);
+    });
+    let stderr = "";
+    child.stderr!.on("data", (chunk: Buffer) => { stderr = (stderr + chunk.toString("utf8")).slice(-4000); });
+    child.stdin!.on("error", () => undefined);
+    child.stdin!.end(stdin ?? "");
+
+    let finished = false;
+    const finish = (code: number | null, failure?: string) => {
+      if (finished) return;
+      finished = true;
+      this.cleanup(key, dir);
+      if (this.current === running) this.current = null;
+      const outcome = parser.outcome();
+      if (running.stopped) return this.emit(runId, { kind: "end", ok: false, stopped: true, exitCode: code, text: "Stopped." });
+      const ok = !failure && code === 0 && (outcome?.ok ?? true);
+      const signedOut = !ok && (outcome?.signedOut === true || looksSignedOut(stderr));
+      if (signedOut && this.found) {
+        this.found = { ...this.found, status: { ...this.found.status, state: "signed-out" } };
+        this.options.relay.sendToEditor(this.found.status);
+      }
+      const text = outcome?.text || failure || (ok ? "" : `${cli.name} stopped with an error (exit code ${code ?? "none"}).`);
+      this.emit(runId, { kind: "end", ok, exitCode: code, text, ...(signedOut ? { signedOut } : {}) });
+    };
+    child.once("error", () => finish(null, `${cli.name} could not be started.`));
+    child.once("close", (code) => finish(code));
+  }
+
+  /** Stop the run: the agent and everything it started. */
+  stop(runId: string): void {
+    const running = this.current;
+    if (!running || running.runId !== runId) return;
+    running.stopped = true;
+    const kill = (signal: NodeJS.Signals) => {
+      try {
+        if (process.platform !== "win32" && running.child.pid) process.kill(-running.child.pid, signal);
+        else running.child.kill(signal);
+      } catch {
+        // Already gone.
+      }
+    };
+    kill("SIGTERM");
+    const hard = setTimeout(() => kill("SIGKILL"), STOP_GRACE_MS);
+    hard.unref();
+    running.child.once("close", () => clearTimeout(hard));
+  }
+
+  stopAll(): void {
+    if (this.current) this.stop(this.current.runId);
+  }
+
+  private cleanup(key: string, dir: string): void {
+    this.options.relay.unregisterRun(key);
+    if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
+  }
+}

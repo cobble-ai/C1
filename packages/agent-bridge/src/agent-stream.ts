@@ -1,0 +1,142 @@
+import type { AgentCliKind, AgentMode, RunEvent } from "./protocol";
+import { MODE_REFUSALS } from "./protocol";
+
+/**
+ * Turns one line of the agent's own output into what the panel shows.
+ * Claude Code: `claude -p --output-format stream-json --verbose` (one JSON object per line).
+ * Codex: `codex exec --json` (one JSON event per line).
+ * Lines that are not JSON, or not about the run, give nothing.
+ */
+
+/** How the run ended, as the agent itself reported it. Sent when the process exits. */
+export interface RunOutcome {
+  ok: boolean;
+  text: string;
+  signedOut?: boolean;
+}
+
+export interface StreamParser {
+  line(raw: string): RunEvent[];
+  /** The agent's own final word, once it has given one. */
+  outcome(): RunOutcome | null;
+}
+
+const COBBLE_PREFIX = /^mcp__cobble__/;
+/** What a CLI says when nobody is signed in. Checked only on a failed run. */
+const SIGNED_OUT = /not logged in|please run \/login|\/login|log ?in again|invalid api key|authentication_error|oauth token (has )?expired|no credentials|not authenticated|codex login/i;
+
+export function looksSignedOut(text: string): boolean {
+  return SIGNED_OUT.test(text);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function firstLine(text: string, max = 240): string {
+  return (text.split("\n").find((part) => part.trim()) ?? "").trim().slice(0, max);
+}
+
+function refusalOf(text: string): AgentMode | undefined {
+  if (text.startsWith(MODE_REFUSALS.ask.split(":")[0] + ":")) return "ask";
+  if (text.startsWith(MODE_REFUSALS.plan.split(":")[0] + ":")) return "plan";
+  return undefined;
+}
+
+function textOf(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) return content.map((part) => (isRecord(part) && typeof part.text === "string" ? part.text : "")).filter(Boolean).join("\n");
+  return "";
+}
+
+function stepEnd(id: string, ok: boolean, text: string): RunEvent {
+  const refused = refusalOf(text);
+  return { kind: "step-end", id, ok: ok && !refused, ...(refused ? { refused } : {}), ...(text ? { text: firstLine(text) } : {}) };
+}
+
+function claudeParser(): StreamParser {
+  let outcome: RunOutcome | null = null;
+  return {
+    outcome: () => outcome,
+    line(raw) {
+      let message: unknown;
+      try {
+        message = JSON.parse(raw);
+      } catch {
+        return [];
+      }
+      if (!isRecord(message)) return [];
+      const events: RunEvent[] = [];
+      if (message.type === "system" && message.subtype === "init" && typeof message.session_id === "string") {
+        events.push({ kind: "session", sessionId: message.session_id });
+      }
+      // Steps of the main conversation only; a helper's own steps are not the person's request.
+      const inner = isRecord(message.message) ? message.message.content : undefined;
+      if (message.type === "assistant" && Array.isArray(inner) && !message.parent_tool_use_id) {
+        for (const block of inner) {
+          if (!isRecord(block)) continue;
+          if (block.type === "text" && typeof block.text === "string" && block.text.trim()) events.push({ kind: "say", text: block.text.trim().slice(0, 4000) });
+          if (block.type === "tool_use" && typeof block.id === "string" && typeof block.name === "string") {
+            events.push({ kind: "step", id: block.id, tool: block.name.replace(COBBLE_PREFIX, ""), state: "running" });
+          }
+        }
+      }
+      if (message.type === "user" && Array.isArray(inner)) {
+        for (const block of inner) {
+          if (!isRecord(block) || block.type !== "tool_result" || typeof block.tool_use_id !== "string") continue;
+          events.push(stepEnd(block.tool_use_id, block.is_error !== true, textOf(block.content)));
+        }
+      }
+      if (message.type === "result") {
+        const errors = Array.isArray(message.errors) ? message.errors.filter((item): item is string => typeof item === "string").join(" ") : "";
+        const text = typeof message.result === "string" && message.result ? message.result : errors;
+        const ok = message.is_error !== true && message.subtype === "success";
+        outcome = { ok, text: text.slice(0, 4000), ...(!ok && looksSignedOut(text) ? { signedOut: true } : {}) };
+        if (typeof message.session_id === "string") events.push({ kind: "session", sessionId: message.session_id });
+      }
+      return events;
+    },
+  };
+}
+
+function codexParser(): StreamParser {
+  let outcome: RunOutcome | null = null;
+  let said = "";
+  return {
+    outcome: () => outcome,
+    line(raw) {
+      let message: unknown;
+      try {
+        message = JSON.parse(raw);
+      } catch {
+        return [];
+      }
+      if (!isRecord(message)) return [];
+      const events: RunEvent[] = [];
+      const item = isRecord(message.item) ? message.item : null;
+      if (message.type === "thread.started" && typeof message.thread_id === "string") events.push({ kind: "session", sessionId: message.thread_id });
+      if (item && item.type === "mcp_tool_call" && typeof item.id === "string") {
+        if (message.type === "item.started") events.push({ kind: "step", id: item.id, tool: typeof item.tool === "string" ? item.tool : "", state: "running" });
+        if (message.type === "item.completed") {
+          const error = isRecord(item.error) && typeof item.error.message === "string" ? item.error.message : "";
+          const result = isRecord(item.result) ? textOf(item.result.content) : "";
+          events.push(stepEnd(item.id, item.status !== "failed" && !error, error || result));
+        }
+      }
+      if (item && item.type === "agent_message" && message.type === "item.completed" && typeof item.text === "string" && item.text.trim()) {
+        said = item.text.trim();
+        events.push({ kind: "say", text: said.slice(0, 4000) });
+      }
+      if (message.type === "turn.completed") outcome = { ok: true, text: said };
+      if (message.type === "turn.failed" || message.type === "error") {
+        const error = isRecord(message.error) && typeof message.error.message === "string" ? message.error.message : typeof message.message === "string" ? message.message : "The agent stopped with an error.";
+        outcome = { ok: false, text: error.slice(0, 4000), ...(looksSignedOut(error) ? { signedOut: true } : {}) };
+      }
+      return events;
+    },
+  };
+}
+
+export function createStreamParser(kind: AgentCliKind): StreamParser {
+  return kind === "codex" ? codexParser() : claudeParser();
+}

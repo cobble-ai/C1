@@ -1,7 +1,29 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { WebSocket } from "ws";
-import type { BridgeResult, ToolCall, ToolReply } from "./protocol";
+import type { AgentMode, BridgeResult, CompanionMessage, ToolCall, ToolReply } from "./protocol";
+import { AGENT_MODES, MODE_REFUSALS } from "./protocol";
 import { nonce, proof, type PairingGate } from "./pairing";
+import { bridgeTools } from "./tools";
+
+/** Tools that never change the edit. Every other tool is refused in Ask and Plan. */
+const READ_ONLY = new Set(bridgeTools.filter((tool) => tool.readOnly).map((tool) => tool.name));
+/** Tools that act on the set of versions. A run kept to one version may not use them to step outside it. */
+const VERSION_SET_TOOLS = new Set(["create_version", "create_variations", "switch_version", "export_versions"]);
+
+/** A run the editor's panel started: its connector sends this key as its client id. */
+export interface RunClient {
+  runId: string;
+  /** Carrying out a plan the person chose to apply: edits are allowed whatever the mode. */
+  apply: boolean;
+  /** Every call of the run is for this version. */
+  versionId?: string;
+}
+
+/** Messages from the paired editor that are not tool replies, and the editor going away. */
+export interface ControlHandler {
+  message(message: Record<string, unknown>): void;
+  gone(): void;
+}
 
 const HELLO_MS = 5_000;
 const CALL_MS = 20_000;
@@ -43,6 +65,10 @@ export class EditorRelay {
   private readonly agents = new Map<string, { name: string; at: number }>();
   private skills: string[] = [];
   private lastStatus = "";
+  /** The editor's mode. Agent until the editor says otherwise, so a terminal agent works as before. */
+  private mode: AgentMode = "agent";
+  private readonly runs = new Map<string, RunClient>();
+  private control: ControlHandler | null = null;
   private readonly pending = new Map<
     string,
     { resolve: (result: BridgeResult) => void; reject: (error: Error) => void; timer: NodeJS.Timeout; own: number }
@@ -69,6 +95,9 @@ export class EditorRelay {
 
   /** The request a call from this client belongs to. */
   private turnOf(client: string): string {
+    // A panel run is one request from start to end, however long it pauses.
+    const run = this.runs.get(client);
+    if (run) return run.runId;
     const now = Date.now();
     // Clients come and go (a helper is a new process); forget the ones that are long gone.
     for (const [key, turn] of this.turns) if (now - turn.at > 60 * TURN_IDLE_MS) this.turns.delete(key);
@@ -96,6 +125,38 @@ export class EditorRelay {
   setSkills(skills: string[]): void {
     this.skills = skills;
     this.sendStatus();
+  }
+
+  getMode(): AgentMode {
+    return this.mode;
+  }
+
+  setMode(mode: AgentMode): void {
+    this.mode = mode;
+  }
+
+  /** Calls whose client id is this key belong to that run. The key is secret to the run's connector. */
+  registerRun(key: string, run: RunClient): void {
+    this.runs.set(key, run);
+  }
+
+  unregisterRun(key: string): void {
+    this.runs.delete(key);
+  }
+
+  attachControl(handler: ControlHandler): void {
+    this.control = handler;
+  }
+
+  /** Send to the paired editor. False when no editor is paired. */
+  sendToEditor(message: CompanionMessage): boolean {
+    if (!this.paired || this.paired.readyState !== WebSocket.OPEN) return false;
+    this.paired.send(JSON.stringify(message));
+    return true;
+  }
+
+  isPaired(): boolean {
+    return this.paired !== null && this.paired.readyState === WebSocket.OPEN;
   }
 
   /** Tell the editor who is connected, when that changed. */
@@ -177,7 +238,17 @@ export class EditorRelay {
         if (!decision.ok) return refuse(decision.reason);
         return accept();
       }
-      if (!isRecord(message) || message.type !== "result" || typeof message.id !== "string") return;
+      if (!isRecord(message)) return;
+      if (message.type === "mode") {
+        if (typeof message.mode === "string" && (AGENT_MODES as readonly string[]).includes(message.mode)) this.mode = message.mode as AgentMode;
+        return;
+      }
+      if (message.type !== "result") {
+        // Only the paired editor gets here: starting and stopping runs, checking the agent.
+        if (typeof message.type === "string") this.control?.message(message);
+        return;
+      }
+      if (typeof message.id !== "string") return;
       const waiter = this.pending.get(message.id);
       if (!waiter) return;
       this.pending.delete(message.id);
@@ -194,7 +265,9 @@ export class EditorRelay {
       clearTimeout(helloTimer);
       if (this.paired === ws) {
         this.paired = null;
+        this.mode = "agent";
         this.gate.release();
+        this.control?.gone();
         for (const [id, waiter] of this.pending) {
           this.pending.delete(id);
           clearTimeout(waiter.timer);
@@ -207,6 +280,25 @@ export class EditorRelay {
     ws.on("error", drop);
   }
 
+  /** The mode that governs a call from this client: Agent for a plan being applied, else the editor's mode. */
+  modeFor(client: string): AgentMode {
+    return this.runs.get(client)?.apply ? "agent" : this.mode;
+  }
+
+  /** A plan goes to the person, never to the project. */
+  private proposePlan(args: unknown, client: string): BridgeResult {
+    const input = isRecord(args) ? args : {};
+    const steps = Array.isArray(input.steps)
+      ? input.steps.filter((step): step is string => typeof step === "string" && step.trim() !== "").map((step) => step.trim().slice(0, 240)).slice(0, 20)
+      : [];
+    if (!steps.length) return { isError: true, text: "Not done. Pass steps: one short sentence each, in order." };
+    const summary = (typeof input.summary === "string" && input.summary.trim() ? input.summary.trim() : steps[0]).slice(0, 160);
+    const run = this.runs.get(client);
+    this.sendToEditor({ type: "plan", runId: run?.runId ?? "", agent: this.agentName(client) || "Agent", summary, steps });
+    if (this.modeFor(client) === "agent") return { text: `Done. The plan is shown to the person. Agent mode is on, so you may carry it out.` };
+    return { text: `Done. The plan (${steps.length} steps) is shown to the person with Apply. Do not try to make the edits: stop here and tell them the plan in one line.` };
+  }
+
   async call(tool: string, args: unknown, client = ""): Promise<BridgeResult> {
     const socket = this.paired;
     if (!socket || socket.readyState !== WebSocket.OPEN) {
@@ -214,6 +306,15 @@ export class EditorRelay {
         isError: true,
         text: "The editor is not paired. Ask the person to open the address that pnpm cobble printed (or, without pnpm cobble, to open the Agent section, copy the connect command and start the companion with it).",
       };
+    }
+    if (tool === "propose_plan") return this.proposePlan(args, client);
+    // The mode is enforced here, for every agent, whatever its instructions say.
+    const mode = this.modeFor(client);
+    if (mode !== "agent" && !READ_ONLY.has(tool)) return { isError: true, text: MODE_REFUSALS[mode] };
+    const run = this.runs.get(client);
+    if (run?.versionId) {
+      if (VERSION_SET_TOOLS.has(tool)) return { isError: true, text: "Not done. This plan is being applied in its own version, so work only inside it." };
+      args = { ...(isRecord(args) ? args : {}), versionId: run.versionId };
     }
     const id = randomUUID();
     const call: ToolCall = { type: "call", id, tool, args, turn: this.turnOf(client) };
