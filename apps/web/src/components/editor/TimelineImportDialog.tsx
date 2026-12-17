@@ -10,7 +10,7 @@ import {
 } from "@openreel/ui";
 import type { TimelineImportMode } from "@openreel/core/interchange/index";
 import { toast } from "../../stores/notification-store";
-import { commitTimelineImport, useTimelineImportStore } from "../../services/timeline-interchange";
+import { commitTimelineImport, findMissingMedia, useTimelineImportStore } from "../../services/timeline-interchange";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
 
@@ -40,6 +40,18 @@ export function TimelineImportDialog() {
   const prproj = preview.prproj;
   const close = () => {
     if (!busy) setPreview(null);
+  };
+  const find = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setBusy(true);
+    try {
+      const still = await findMissingMedia([...files]);
+      if (!still.length) toast.success(translateNow("All footage found"));
+    } catch (error) {
+      toast.error(translateNow("Could not add that file"), error instanceof Error ? error.message : undefined);
+    } finally {
+      setBusy(false);
+    }
   };
   const apply = async () => {
     setBusy(true);
@@ -71,18 +83,32 @@ export function TimelineImportDialog() {
           <p>
             <span data-testid="import-clip-count">{result.clipCount}</span> {t("clips on")}{" "}
             <span data-testid="import-track-count">{result.tracks.length}</span> {t("tracks,")}{" "}
-            {result.markers.length} markers. {result.matched.length} {t("media files matched the media bin by filename.")}{result.nests && result.nests.length > 0 && (<span data-testid="import-nest-count"> {result.nests.length} {t("compound")} {result.nests.length === 1 ? t("clip") : t("clips")} {t("will be added as nested sequences.")}</span>)}{result.multicamSources && result.multicamSources.length > 0 && (<span data-testid="import-multicam-count"> {result.multicamSources.length} multi-camera {result.multicamSources.length === 1 ? t("source") : t("sources")} {t("will be rebuilt with their angles.")}</span>)}
+            {result.markers.length} markers. {result.matched.length} {t("files found by name or length.")}{result.nests && result.nests.length > 0 && (<span data-testid="import-nest-count"> {result.nests.length} {t("compound")} {result.nests.length === 1 ? t("clip") : t("clips")} {t("will be added as nested sequences.")}</span>)}{result.multicamSources && result.multicamSources.length > 0 && (<span data-testid="import-multicam-count"> {result.multicamSources.length} multi-camera {result.multicamSources.length === 1 ? t("source") : t("sources")} {t("will be rebuilt with their angles.")}</span>)}
           </p>
           {result.unmatched.length > 0 && (
-            <div role="alert" className="rounded-md border border-border bg-bg-2 p-3" data-testid="import-unmatched">
-              <p className="font-medium">{result.unmatched.length} {t("media files not in the bin")}</p>
+            <div role="alert" className="rounded-md border border-border p-3" data-testid="import-unmatched">
+              <p className="font-medium">{result.unmatched.length} {result.unmatched.length === 1 ? t("file is missing") : t("files are missing")}</p>
               <p className="mt-1 text-[12px] text-fg-muted">
-                {t("They are added as offline placeholders; relink them from the media panel.")}
+                {t("Everything else was found by name or by length. Find these, or import now and they stay offline until you relink them.")}
               </p>
-              <ul className="mt-2 list-disc pl-5 text-[12px]">
+              <ul className="mt-2 space-y-1 text-[12px]">
                 {result.unmatched.map((u) => (
-                  <li key={u.name}>
-                    {u.name} ({u.clipCount} {u.clipCount === 1 ? t("clip") : t("clips")})
+                  <li key={u.name} className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate">
+                      {u.name} <span className="text-fg-muted">({u.clipCount} {u.clipCount === 1 ? t("clip") : t("clips")})</span>
+                    </span>
+                    <label className={`shrink-0 cursor-pointer underline underline-offset-4 ${busy ? "pointer-events-none opacity-50" : ""}`}>
+                      {t("Find…")}
+                      <input
+                        type="file"
+                        accept="video/*,audio/*,image/*"
+                        className="sr-only"
+                        data-testid={`find-missing-${u.name}`}
+                        aria-label={`${t("Find")} ${u.name}`}
+                        disabled={busy}
+                        onChange={(event) => void find(event.target.files)}
+                      />
+                    </label>
                   </li>
                 ))}
               </ul>

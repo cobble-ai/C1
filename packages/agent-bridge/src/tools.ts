@@ -415,6 +415,28 @@ export const bridgeTools: BridgeTool[] = [
     inputSchema: z.object({ id: z.string(), versionId: z.string().optional(), from: z.string().optional().describe("Version to copy for a new variation. Default: the main one.") }),
   },
   {
+    name: "import_timeline",
+    title: "Import a timeline file",
+    description:
+      "Bring in a timeline from another editor: FCPXML (Final Cut Pro, DaVinci Resolve), Premiere XML, OpenTimelineIO or a CMX 3600 EDL. Read the file yourself and pass its name and text. Clips, in and out points, track order, gaps, speed, volume, titles, captions and markers come over; footage is found in the project by name, then by length. The reply lists what was found, what is missing and what could not be brought over. Without apply, or while files are missing, nothing changes and the import window opens for the person.",
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({
+      filename: z.string().max(260),
+      text: z.string().max(8 * 1024 * 1024),
+      apply: z.boolean().optional().describe("Import now. Only when nothing is missing, and the person asked for it."),
+      mode: z.enum(["replace", "append"]).optional().describe("replace (default) swaps the timeline; append adds the imported tracks. One undo either way."),
+    }),
+  },
+  {
+    name: "export_timeline",
+    title: "Export the timeline for another editor",
+    description: "Save the timeline as FCPXML (Final Cut Pro, DaVinci Resolve), Premiere XML (xmeml, with captions in an .srt beside it), OpenTimelineIO or an EDL, with captions and markers where the format allows. Saved as downloads. The reply lists what the format could not carry.",
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({ format: z.enum(["fcpxml", "xmeml", "otio", "edl"]), versionId }),
+  },
+  {
     name: "export_project",
     title: "Open export",
     description:

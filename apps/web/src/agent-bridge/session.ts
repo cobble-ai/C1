@@ -54,6 +54,7 @@ import { useEngineStore } from "../stores/engine-store";
 import { useVersions } from "../stores/versions-store";
 import { handleTrialTool, TRIAL_TOOLS } from "./trial-tools";
 import { handleInspirationTool, INSPIRATION_TOOLS } from "./inspiration-tools";
+import { handleInterchangeTool, INTERCHANGE_TOOLS } from "./interchange-tools";
 
 export interface AgentResult {
   text: string;
@@ -831,6 +832,10 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   }
   if (TRIAL_TOOLS.has(tool)) return handleTrialTool(tool, input);
   if (INSPIRATION_TOOLS.has(tool)) return handleInspirationTool(tool, input);
+  if (INTERCHANGE_TOOLS.has(tool)) {
+    if (!store.hasOpenProject) return fail("Not done. Open a project in Cobble first.");
+    return handleInterchangeTool(tool, input);
+  }
   if (tool === "read_style") return readStyle();
   if (tool === "update_style") return updateStyle(input);
   if (tool === "list_overlay_examples") {

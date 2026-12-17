@@ -117,6 +117,8 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   read_trial_results: ["Reading results", "Read results", "versions"],
   save_trial_winners: ["Saving winners to your style", "Saved winners to your style", "library"],
   suggest_next_test: ["Choosing the next test", "Chose the next test", "versions"],
+  import_timeline: ["Importing a timeline", "Imported a timeline", "timeline"],
+  export_timeline: ["Exporting the timeline", "Exported the timeline", "versions"],
   list_inspiration: ["Looking at your inspiration", "Looked at your inspiration", "library"],
   read_inspiration: ["Reading a reference", "Read a reference", "library"],
   edit_inspiration: ["Fixing a reference card", "Fixed a reference card", "library"],

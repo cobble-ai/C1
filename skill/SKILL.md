@@ -62,6 +62,10 @@ When asked to test something, such as "test 3 hooks × 2 lengths":
 3. Results come only from the person, typed or pasted. Save them with record_trial_results; never fetch them.
 4. Say what won in their words (read_trial_results), with its warning if there is one. Save to the style (save_trial_winners) only when asked. For what to test next, use suggest_next_test.
 
+## Other editors
+
+To bring in a timeline from Final Cut Pro, Premiere, DaVinci Resolve or an OTIO tool, read the file and call import_timeline. Say what was found, what is missing and what could not be brought over. Import with apply only when nothing is missing and the person asked. To hand a cut to another editor, call export_timeline and pass on its list of what the format could not carry.
+
 ## Inspiration
 
 The person keeps reels they like on the inspiration board. list_inspiration and read_inspiration show each card; links are references only, so never open or fetch them. "Make a version with this hook structure" is apply_inspiration, then edit_opening in the person's own words, never the reference's. If a card is wrong, fix it with edit_inspiration. "What should I test next?" is suggest_next_test.

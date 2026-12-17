@@ -125,6 +125,8 @@ export interface PrprojSequenceChoice {
 
 export interface TimelineImportPreview {
   readonly filename: string;
+  /** The file itself, to read it again once missing footage has been found. */
+  readonly bytes?: Uint8Array;
   readonly result: TimelineImportResult & { format: ImportableFormat };
   /** .prproj only: every sequence of the file, the selected one, and a way to re-read another one. */
   readonly prproj?: {
@@ -185,7 +187,23 @@ export async function previewTimelineFile(filename: string, bytes: Uint8Array): 
   const project = useProjectStore.getState().project;
   const { importTimelineFile } = await loadInterchange();
   const result = importTimelineFile(bytes, { mediaItems: project.mediaLibrary.items, frameRate: project.settings.frameRate });
-  return { filename, result };
+  return { filename, result, bytes };
+}
+
+/**
+ * The person found a missing file: add it to the project and read the timeline file again, so it links by name or
+ * by length like the rest. Returns the names still missing.
+ */
+export async function findMissingMedia(files: readonly File[]): Promise<string[]> {
+  const preview = useTimelineImportStore.getState().preview;
+  if (!preview?.bytes) throw new Error("Open the timeline file again to find its footage.");
+  for (const file of files) {
+    const outcome = await useProjectStore.getState().importMedia(file);
+    if (!outcome.success) throw new Error(outcome.error?.message ?? `${file.name} could not be added.`);
+  }
+  const next = await previewTimelineFile(preview.filename, preview.bytes);
+  useTimelineImportStore.getState().setPreview(next);
+  return next.result.unmatched.map((item) => item.name);
 }
 
 /** Read a timeline file the user picked or dropped and open the import dialog (errors become a toast). */

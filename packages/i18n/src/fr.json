@@ -7502,5 +7502,13 @@
   "Your agent is connected ({name})": "Votre agent est connecté ({name})",
   "Your first cut is on the timeline": "Votre premier montage est sur la timeline",
   "Your footage is open": "Vos images sont ouvertes",
-  "简体中文": "简体中文"
+  "简体中文": "简体中文",
+  "All footage found": "All footage found",
+  "Could not add that file": "Could not add that file",
+  "files found by name or length.": "files found by name or length.",
+  "file is missing": "file is missing",
+  "files are missing": "files are missing",
+  "Everything else was found by name or by length. Find these, or import now and they stay offline until you relink them.": "Everything else was found by name or by length. Find these, or import now and they stay offline until you relink them.",
+  "Find…": "Find…",
+  "Find": "Find"
 }

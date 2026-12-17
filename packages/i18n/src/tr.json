@@ -7502,5 +7502,13 @@
   "Your agent is connected ({name})": "Ajanınız bağlandı ({name})",
   "Your first cut is on the timeline": "İlk kurgunuz zaman çizelgesinde",
   "Your footage is open": "Görüntüleriniz açık",
-  "简体中文": "简体中文"
+  "简体中文": "简体中文",
+  "All footage found": "All footage found",
+  "Could not add that file": "Could not add that file",
+  "files found by name or length.": "files found by name or length.",
+  "file is missing": "file is missing",
+  "files are missing": "files are missing",
+  "Everything else was found by name or by length. Find these, or import now and they stay offline until you relink them.": "Everything else was found by name or by length. Find these, or import now and they stay offline until you relink them.",
+  "Find…": "Find…",
+  "Find": "Find"
 }
