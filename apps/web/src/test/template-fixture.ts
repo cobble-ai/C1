@@ -2,11 +2,22 @@ import { TitleEngine, type Project } from "@openreel/core";
 import { createEmptyProject } from "../stores/project/project-helpers";
 
 export function templateProjectFixture(name = "Template source"): Project {
-  const project = createEmptyProject(
+  const created = createEmptyProject(
     name,
     { width: 640, height: 360, frameRate: 24 },
     true,
   );
+  // A new project has only "Main"; the template's title sits on a text track above it.
+  const project: Project = {
+    ...created,
+    timeline: {
+      ...created.timeline,
+      tracks: [
+        { id: "titles-track", name: "Titles", type: "text", role: "general", mode: "standard", clips: [], transitions: [], locked: false, hidden: false, muted: false, solo: false },
+        ...created.timeline.tracks,
+      ],
+    },
+  };
   const title = new TitleEngine().createTextClip({
     id: "shaded-title",
     text: "Measured motion",

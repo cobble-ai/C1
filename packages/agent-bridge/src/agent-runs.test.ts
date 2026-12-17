@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AgentRuns, cliArgs, detectCli } from "./agent-runs";
+import { AGENT_MODELS, isAgentModel } from "./protocol";
 import { writeSession } from "./session-file";
 import { pairedEditor, TEST_TOKEN, until, type TestEditor } from "./test-editor";
 
@@ -148,5 +149,46 @@ describe("agent runs", () => {
     expect(args.slice(0, 5)).toEqual(["exec", "--json", "--skip-git-repo-check", "--sandbox", "read-only"]);
     expect(args).toContain('mcp_servers.cobble.args=["/c/cobble-mcp.mjs"]');
     expect(args.slice(-3)).toEqual(["resume", "thread-1", "SYS\n\n---\n\nDo it"]);
+  });
+  it("knows only the listed models", () => {
+    expect(AGENT_MODELS.map((model) => model.id)).toEqual(["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"]);
+    expect(AGENT_MODELS.every((model) => isAgentModel(model.id))).toBe(true);
+    for (const bad of ["", "opus", "claude-opus-5-5 --dangerously-skip-permissions", "claude-opus-5-5;rm -rf /", 5, null, undefined, {}]) expect(isAgentModel(bad)).toBe(false);
+  });
+
+  it("passes a listed model to Claude Code, drops anything else, and never gives Codex one", () => {
+    const base = { mcpConfig: "/x/mcp.json", connector: "/c/cobble-mcp.mjs", sessionFile: "/s.json", key: "k", system: "SYS", prompt: "Do it" };
+    const claude = cliArgs("claude", { ...base, model: "claude-sonnet-5-5" }).args;
+    expect(claude[claude.indexOf("--model") + 1]).toBe("claude-sonnet-5-5");
+    expect(claude.filter((arg) => arg === "--model")).toHaveLength(1);
+    for (const model of [undefined, "", "gpt-5", "claude-opus-5-5 --verbose", "--resume"]) {
+      const args = cliArgs("claude", { ...base, model }).args;
+      expect(args).not.toContain("--model");
+      if (model) expect(args.some((arg) => arg.includes(model))).toBe(false);
+    }
+    const resumed = cliArgs("claude", { ...base, model: "claude-haiku-5-5", resume: "session-1234" }).args;
+    expect(resumed[resumed.indexOf("--resume") + 1]).toBe("session-1234");
+    expect(resumed[resumed.indexOf("--model") + 1]).toBe("claude-haiku-5-5");
+    const codex = cliArgs("codex", { ...base, model: "claude-opus-5-5", resume: "thread-1" }).args;
+    expect(codex).not.toContain("--model");
+    expect(codex.some((arg) => arg.includes("claude-opus-5-5"))).toBe(false);
+    expect(codex.slice(-3)).toEqual(["resume", "thread-1", "SYS\n\n---\n\nDo it"]);
+  });
+
+  it("starts a run with the model the editor sent, ignores an unknown one, and still resumes", async () => {
+    await setup();
+    editor.send({ type: "run-start", runId: "run-model-1", prompt: "say first", mode: "agent", model: "claude-opus-5-5" });
+    await ended("run-model-1");
+    const sessionId = events("run-model-1").find((event) => event.kind === "session")!.sessionId as string;
+    editor.send({ type: "run-start", runId: "run-model-2", prompt: "say again", mode: "agent", model: "claude-opus-5-5 --dangerously-skip-permissions" });
+    expect((await ended("run-model-2")).ok).toBe(true);
+    editor.send({ type: "run-start", runId: "run-model-3", prompt: "say more", mode: "agent", model: "claude-fable-5-2", resume: sessionId });
+    expect((await ended("run-model-3")).ok).toBe(true);
+    const [first, unknown, resumed] = logged();
+    expect(first.argv[first.argv.indexOf("--model") + 1]).toBe("claude-opus-5-5");
+    expect(unknown.argv).not.toContain("--model");
+    expect(unknown.argv.some((arg) => arg.includes("dangerously"))).toBe(false);
+    expect(resumed.argv[resumed.argv.indexOf("--resume") + 1]).toBe(sessionId);
+    expect(resumed.argv[resumed.argv.indexOf("--model") + 1]).toBe("claude-fable-5-2");
   });
 });

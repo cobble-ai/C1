@@ -15,15 +15,16 @@ const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
   channels: 2,
 };
 
+/**
+ * A new project's timeline: one video track called "Main". Any other track
+ * (titles, B-roll, dialogue, music) is added when something first goes on it.
+ */
 function createDefaultTimeline(withEditingTracks = false): Timeline {
   return {
-    tracks: withEditingTracks ? ([
-      ["text", "Titles", "general"], ["video", "B-roll", "general"], ["video", "Main", "general"],
-      ["audio", "Dialogue", "dialogue"], ["audio", "Music", "music"],
-    ] as const).map(([type, name, role]) => ({
-      id: uuidv4(), name, type, role, mode: "standard" as const, clips: [], transitions: [],
+    tracks: withEditingTracks ? [{
+      id: uuidv4(), name: "Main", type: "video", role: "general", mode: "standard", clips: [], transitions: [],
       locked: false, hidden: false, muted: false, solo: false,
-    })) : [],
+    }] : [],
     subtitles: [],
     duration: 0,
     markers: [],

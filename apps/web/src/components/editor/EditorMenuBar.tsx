@@ -48,6 +48,8 @@ import { openAudioChannelsForSelection } from "../../services/audio-channels";
 import { runEnhanceSpeechCommand } from "../../services/enhance-speech";
 import { canResetClipTransform, resetClipTransform } from "../../services/reset-clip-transform";
 import { useT } from "@openreel/i18n/react";
+import { useVersions } from "../../stores/versions-store";
+import { forkOntoNewVersion, switchToVersion } from "../../agent-bridge/version-timeline";
 
 // Reset Transform enablement is a boolean derived from the selection and the project. Reading it
 // as a snapshot keeps the menu bar out of the render that a timeline click triggers: it re-renders
@@ -87,6 +89,7 @@ export function EditorMenuBar({
   const t = useT();
   const includeMarkers = useInterchangeExportPickerStore((s) => s.includeMarkers);
   const [compactPath, setCompactPath] = useState<string[]>([]);
+  const versionSet = useVersions((state) => state.set);
   const [aboutOpen, setAboutOpen] = useState(false);
   const compactContent = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -291,6 +294,10 @@ export function EditorMenuBar({
       { label: t("Keyframe editor"), action: () => ui().toggleKeyframeEditor() },
     ],
     Sequence: [
+      { label: t("Source monitor"), description: t("Open the selected media in the Source monitor: Insert, Overwrite, Replace and Keep FX"), action: () => useSourceMonitorStore.getState().setTab("source") },
+      { label: t("Program monitor"), action: () => useSourceMonitorStore.getState().setTab("program") },
+      { label: t("Add marker"), action: command("tools.addMarker"), shortcut: "M" },
+      null,
       { label: t("Project settings"), action: section("settings") },
       { label: t("Create multi-camera source…"), action: () => useEditorWorkspaceStore.getState().setMulticamSourceOpen(true) },
       { label: t("Multi-camera monitor"), action: () => useSourceMonitorStore.getState().setTab("multicam") },
@@ -327,19 +334,17 @@ export function EditorMenuBar({
         },
       },
     ],
-    Effects: [
-      { label: t("Video effects"), action: section("effects") },
-      { label: t("Transitions"), action: section("transitions") },
-      { label: t("Audio mixer"), action: () => ui().togglePanel("audioMixer") },
-      { label: t("Recipes"), action: section("recipes") },
-      { label: t("Markers"), action: section("markers") },
-      { label: t("Media Browser"), action: section("browser") },
-      { label: t("Metadata"), action: section("metadata") },
-      { label: t("Review comments"), action: section("comments") },
-      { label: t("Version history"), action: section("versions") },
-      { label: t("Project templates"), action: section("templates") },
+    Versions: [
+      ...versionSet.versions.map((version) => ({
+        label: `${version.id === versionSet.currentId ? "✓ " : ""}${version.name}${version.id === versionSet.mainId ? ` · ${t("main")}` : ""}`,
+        action: () => switchToVersion(version.id),
+      })),
       null,
-      { label: t("Manage plugins…"), description: t("Install effect plugins (.orplugin)"), action: () => usePluginManagerStore.getState().setOpen(true) },
+      { label: t("See all side by side"), action: () => window.dispatchEvent(new Event("cobble:variations")) },
+      { label: t("New version from this one"), action: () => forkOntoNewVersion("New version") },
+      { label: t("Make this the main version"), disabled: versionSet.currentId === versionSet.mainId, action: () => useVersions.getState().makeMainVersion(versionSet.currentId) },
+      null,
+      { label: t("Version history"), action: section("versions") },
     ],
     View: [
       ...(typeof window !== "undefined" && window.localStorage.getItem("cobble-show-openreel-extras") === "1" ? [{
@@ -360,8 +365,21 @@ export function EditorMenuBar({
         action: command("view.showShortcuts"),
         shortcut: "?",
       },
-    ],
-    Window: [
+      null,
+      { label: t("Panels"), heading: t("Open a panel"), children: [
+      { label: t("Video effects"), action: section("effects") },
+      { label: t("Transitions"), action: section("transitions") },
+      { label: t("Audio mixer"), action: () => ui().togglePanel("audioMixer") },
+      { label: t("Recipes"), action: section("recipes") },
+      { label: t("Markers"), action: section("markers") },
+      { label: t("Media Browser"), action: section("browser") },
+      { label: t("Metadata"), action: section("metadata") },
+      { label: t("Review comments"), action: section("comments") },
+      { label: t("Version history"), action: section("versions") },
+      { label: t("Project templates"), action: section("templates") },
+      { label: t("Manage plugins…"), description: t("Install effect plugins (.orplugin)"), action: () => usePluginManagerStore.getState().setOpen(true) },
+      ] },
+
       {
         label: t("Workspaces"),
         heading: t("Switch layout"),
@@ -392,8 +410,6 @@ export function EditorMenuBar({
             })),
           }]
         : []),
-      null,
-      { label: t("Maximize timeline"), action: () => ui().toggleTimelineMaximized() },
     ],
     Help: [
       {

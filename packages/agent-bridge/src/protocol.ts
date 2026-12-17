@@ -78,6 +78,19 @@ export const MODE_REFUSALS: Record<Exclude<AgentMode, "agent">, string> = {
   plan: "Plan mode: this would change the edit, so it was not done. Write the steps with propose_plan instead; the person applies the plan.",
 };
 
+/** The models a panel run may ask Claude Code for. Anything else is ignored, never passed on. */
+export const AGENT_MODELS = [
+  { id: "claude-opus-5-5", label: "Opus 5.5" },
+  { id: "claude-sonnet-5-5", label: "Sonnet 5.5" },
+  { id: "claude-haiku-5-5", label: "Haiku 5.5" },
+  { id: "claude-fable-5-2", label: "Fable 5.2" },
+] as const;
+export type AgentModelId = (typeof AGENT_MODELS)[number]["id"];
+
+export function isAgentModel(x: unknown): x is AgentModelId {
+  return typeof x === "string" && AGENT_MODELS.some((model) => model.id === x);
+}
+
 /** The editor's mode. Sent by the paired editor when it pairs and whenever the person switches. */
 export interface ModeMessage {
   type: "mode";
@@ -93,6 +106,8 @@ export interface RunStart {
   mode: AgentMode;
   /** The agent's session to continue, from an earlier run's "session" event. */
   resume?: string;
+  /** Which model Claude Code runs with, from AGENT_MODELS. Ignored for Codex, and when not in the list. */
+  model?: AgentModelId;
   /** Carry out a plan the agent proposed. Edits are allowed for this run whatever the mode. */
   apply?: { steps: string[]; versionId?: string };
 }

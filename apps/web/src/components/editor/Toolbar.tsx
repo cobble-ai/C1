@@ -6,14 +6,15 @@ import { useAIConnectionStore } from "../../stores/ai-connection-store";
 import { useEditorWorkspaceStore } from "../../stores/editor-workspace-store";
 import { DesktopExportButton } from "../../desktop/editor/DesktopExportButton";
 import { WindowControls } from "../../desktop/shell/WindowControls";
-import { Button as ShadcnButton, Input } from "@openreel/ui";
-import { Palette } from "lucide-react";
+import { Button as ShadcnButton } from "@openreel/ui";
+import { PanelLeft, Palette, Redo2, Undo2 } from "lucide-react";
+import { VersionPicker } from "./shell/VersionPicker";
+import { useNavOpen } from "./shell/nav-state";
 import { EditorHeaderIcon } from "./EditorHeaderIcon";
 import { EditorExportControl } from "./EditorExportControl";
 import { getQuickExportPresets, type QuickExportPresetId } from "../../services/quick-export-presets";
-import { WorkspaceSaveStatus } from "./WorkspaceSaveStatus";
 import { EditorMenuBar } from "./EditorMenuBar";
-import React, { lazy, Suspense, useCallback, useState, useEffect, useMemo, useRef } from "react";
+import React, { lazy, Suspense, useCallback, useState, useEffect, useMemo } from "react";
 import { X } from "@/icons/lucide-compat";
 import { useProjectStore } from "../../stores/project-store";
 import { useUIStore } from "../../stores/ui-store";
@@ -37,7 +38,6 @@ import { toast } from "../../stores/notification-store";
 import { useAnalytics, AnalyticsEvents } from "../../hooks/useAnalytics";
 import { useT } from "@openreel/i18n/react";
 import { showOpenReelExtras } from "../../cobble-extras";
-import { useVersions } from "../../stores/versions-store";
 import { translateNow } from "@openreel/i18n/translate";
 
 // Dialogs that only open on demand stay out of the editor chunk (bundle-budgets.json).
@@ -59,7 +59,6 @@ export const Toolbar: React.FC = () => {
   const project = useProjectStore((state) => state.project);
   const loopStart = useTimelineStore((state) => state.loopStart);
   const loopEnd = useTimelineStore((state) => state.loopEnd);
-  const renameProject = useProjectStore((state) => state.renameProject);
   const setGlobalExportState = useUIStore((state) => state.setExportState);
   const activeModal = useUIStore((state) => state.activeModal);
   const closeModal = useUIStore((state) => state.closeModal);
@@ -103,32 +102,13 @@ export const Toolbar: React.FC = () => {
   }, [project.activeSequenceId, isExportDialogOpen]);
   const { track } = useAnalytics();
   const extras = showOpenReelExtras();
-  const versionSet = useVersions((state) => state.set);
+  const navOpen = useNavOpen();
 
-  // Local editable project name (committed onBlur / Enter)
-  const [projectNameDraft, setProjectNameDraft] = useState(project.name);
-  const cancelProjectNameCommit = useRef(false);
-  useEffect(() => {
-    setProjectNameDraft(project.name);
-  }, [project.name]);
   useEffect(() => {
     const openBackup = () => setIsShareOpen(true);
     window.addEventListener("cobble:backup", openBackup);
     return () => window.removeEventListener("cobble:backup", openBackup);
   }, []);
-
-  const commitProjectName = useCallback(() => {
-    if (cancelProjectNameCommit.current) {
-      cancelProjectNameCommit.current = false;
-      return;
-    }
-    const next = projectNameDraft.trim();
-    if (next && next !== project.name) {
-      void renameProject(next);
-    } else {
-      setProjectNameDraft(project.name);
-    }
-  }, [projectNameDraft, project.name, renameProject]);
 
   const handleExported = useCallback(
     (videoSettings: Partial<VideoExportSettings>) => {
@@ -314,31 +294,22 @@ export const Toolbar: React.FC = () => {
         exportControl={isDesktop ? <span className="mobile-native-export"><DesktopExportButton compact /></span> : <EditorExportControl
           state={exportState} disabled={false} compact onOpen={openExportDialog} onCancel={handleCancelExport} onDismissError={resetError} />}
         menu={<EditorMenuBar onExport={openExportDialog} onQuickExport={handleQuickExport} onCompress={() => setIsCompressOpen(true)}/>}
-      /> : <><ProjectSwitcher trigger={<ShadcnButton variant="ghost" className="workspace-brand p-0 h-auto" aria-label={t("Project menu")}>
-        <img src={`${import.meta.env.BASE_URL}icons/editor-reel.svg`} alt="" />Cobble Desktop
-      </ShadcnButton>} />
+      /> : <>
+      <button type="button" className="cb-tb-icon" data-testid="toggle-projects-nav" aria-label={t("Projects sidebar")} title={t("Projects sidebar")}
+        aria-pressed={navOpen} onClick={() => window.dispatchEvent(new Event("cobble:toggle-nav"))}>
+        <PanelLeft aria-hidden />
+      </button>
+      <ProjectSwitcher trigger={<ShadcnButton variant="ghost" className="workspace-brand cb-tb-name p-0 h-auto" aria-label={t("Project menu")}>Cobble</ShadcnButton>} />
       <EditorMenuBar onExport={openExportDialog} onQuickExport={handleQuickExport} onCompress={() => setIsCompressOpen(true)} />
-      <div className="workspace-project">
-        <Input aria-label={t("Project name")} value={projectNameDraft} onChange={(e) => setProjectNameDraft(e.target.value)}
-          onBlur={commitProjectName}
-          onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); else if (e.key === "Escape") { cancelProjectNameCommit.current = true; setProjectNameDraft(project.name); e.currentTarget.blur(); } }} />
-        <span className="workspace-project-meta">{project.settings.width}×{project.settings.height} · {project.settings.frameRate} fps</span>
-        <WorkspaceSaveStatus />
-      </div>
-      <div className="workspace-actions">
+      <div className="workspace-actions cb-tb-right">
         {extras && <div role="group" aria-label={t("Editing mode")} className="workspace-mode">
           <ShadcnButton variant="ghost" aria-pressed={!aiMode} onClick={() => useUIStore.getState().setPanelVisible("agentChat", false)}>{t("Manual")}</ShadcnButton>
           <ShadcnButton variant="ghost" aria-pressed={aiMode} onClick={() => { const c = useAIConnectionStore.getState(); if (!c.model.trim() || (!c.apiKey && c.provider !== "compatible")) useEditorWorkspaceStore.getState().setAIConnectionOpen(true); else useUIStore.getState().setPanelVisible("agentChat", true); }}><EditorHeaderIcon kind="ai" /> {t("AI assist")}</ShadcnButton>
         </div>}
-        <ShadcnButton variant="ghost" data-testid="open-projects" onClick={() => window.dispatchEvent(new Event("cobble:projects"))}>{t("Projects")}</ShadcnButton>
-        <ShadcnButton variant="ghost" data-testid="open-style" title={t("How you cut: captions, pauses and how you open")} onClick={() => window.dispatchEvent(new Event("cobble:style"))}><Palette size={16} aria-hidden /> {t("Style")}</ShadcnButton>
-        {versionSet.versions.length > 1 && <ShadcnButton variant="ghost" data-testid="open-variations" title={t("See every version side by side")} className="max-w-56" onClick={() => window.dispatchEvent(new Event("cobble:variations"))}>
-          <span className="truncate">{versionSet.versions.find((version) => version.id === versionSet.currentId)?.name}</span> · {t("Variations")} ({versionSet.versions.length})
-        </ShadcnButton>}
-        <div className="workspace-history">
-          <ShadcnButton variant="ghost" size="icon" aria-label={t("Undo")} onClick={() => void useProjectStore.getState().undo()}><EditorHeaderIcon kind="undo" /></ShadcnButton>
-          <ShadcnButton variant="ghost" size="icon" aria-label={t("Redo")} onClick={() => void useProjectStore.getState().redo()}><EditorHeaderIcon kind="redo" /></ShadcnButton>
-        </div>
+        <VersionPicker />
+        <button type="button" className="cb-tb-btn" data-testid="open-style" title={t("How you cut: captions, pauses and how you open")} onClick={() => window.dispatchEvent(new Event("cobble:style"))}><Palette aria-hidden /> {t("Style")}</button>
+        <button type="button" className="cb-tb-icon" aria-label={t("Undo")} title={t("Undo")} onClick={() => void useProjectStore.getState().undo()}><Undo2 aria-hidden /></button>
+        <button type="button" className="cb-tb-icon" aria-label={t("Redo")} title={t("Redo")} onClick={() => void useProjectStore.getState().redo()}><Redo2 aria-hidden /></button>
         {extras && <ExportQueueButton className="workspace-queue h-7 w-7 text-fg-2" />}
         {extras && <CollaboratorAvatars compact />}
         {extras && <ShadcnButton variant="ghost" className="workspace-collab" data-testid="collab-button" data-connection={collabConnection} aria-label={t("Collaborate")} title={t("Edit this project with other people")} onClick={openCollabDialog}>

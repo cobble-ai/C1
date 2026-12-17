@@ -34,73 +34,73 @@
   :root,
   [data-theme="light"] {
     color-scheme: dark;
-    --control-bg: #232323;
-    --text-button-bg: var(--bg-2);
-    --bg: #121212;
-    --bg-1: #1A1A1A;
-    --bg-2: #232323;
-    --bg-3: #232323;
-    --bg-elev: #232323;
-    --border: #2C2C2C;
-    --border-strong: #2C2C2C;
-    --fg: #EAE0CC;
-    --fg-2: #9A9488;
-    --fg-3: #9A9488;
-    --fg-muted: #9A9488;
-    --hover: #232323;
-    --selected: #4C1620;
+    --control-bg: #222225;
+    --text-button-bg: #222225;
+    --bg: #18181a;
+    --bg-1: #18181a;
+    --bg-2: #222225;
+    --bg-3: #222225;
+    --bg-elev: #1c1c1f;
+    --border: #2a2a2d;
+    --border-strong: #34343a;
+    --fg: #ececec;
+    --fg-2: #9a9a9f;
+    --fg-3: #8a8a90;
+    --fg-muted: #9a9a9f;
+    --hover: #222225;
+    --selected: #2c2c31;
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
     --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.4);
     --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.5);
-    --track-bg: #121212;
-    --tl-bg: #121212;
-    --waveform: #9A9488;
-    --stage-bg: #121212;
-    --screen-bg: #121212;
+    --track-bg: #18181a;
+    --tl-bg: #18181a;
+    --waveform: #9a9a9f;
+    --stage-bg: #18181a;
+    --screen-bg: #0f0f10;
 
-    --accent: #EC8E2D;
-    --accent-strong: #EC8E2D;
-    --accent-soft: rgb(236 142 45 / 0.2);
-    --accent-fg: #121212;
-    --accent-glow: rgb(236 142 45 / 0.45);
+    --accent: #ececec;
+    --accent-strong: #ffffff;
+    --accent-soft: rgb(236 236 236 / 0.12);
+    --accent-fg: #111111;
+    --accent-glow: rgb(255 255 255 / 0.25);
 
     /* clip palette */
-    --c-video: #6a9bd8;
-    --c-text: #e8a44a;
-    --c-audio: #8cc79a;
-    --c-music: #14b8a6;
+    --c-video: #3d6fa8;
+    --c-text: #6e5aa6;
+    --c-audio: #3f8a5c;
+    --c-music: #3f8a5c;
   }
 
   [data-theme="dark"],
   .dark {
     color-scheme: dark;
-    --control-bg: #232323;
-    --bg: #121212;
-    --bg-1: #1A1A1A;
-    --bg-2: #232323;
-    --bg-3: #232323;
-    --bg-elev: #232323;
-    --border: #2C2C2C;
-    --border-strong: #2C2C2C;
-    --fg: #EAE0CC;
-    --fg-2: #9A9488;
-    --fg-3: #9A9488;
-    --fg-muted: #9A9488;
-    --hover: #232323;
-    --selected: #4C1620;
+    --control-bg: #222225;
+    --bg: #18181a;
+    --bg-1: #18181a;
+    --bg-2: #222225;
+    --bg-3: #222225;
+    --bg-elev: #1c1c1f;
+    --border: #2a2a2d;
+    --border-strong: #34343a;
+    --fg: #ececec;
+    --fg-2: #9a9a9f;
+    --fg-3: #8a8a90;
+    --fg-muted: #9a9a9f;
+    --hover: #222225;
+    --selected: #2c2c31;
     --shadow-sm: 0 1px 0 rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
     --shadow-md: 0 1px 0 rgb(0 0 0 / 0.5), 0 6px 24px rgb(0 0 0 / 0.4);
     --shadow-lg: 0 1px 0 rgb(0 0 0 / 0.6), 0 24px 60px rgb(0 0 0 / 0.5);
-    --track-bg: #121212;
-    --tl-bg: #121212;
-    --waveform: #9A9488;
-    --stage-bg: #121212;
-    --screen-bg: #121212;
-    --accent: #EC8E2D;
-    --accent-strong: #EC8E2D;
-    --accent-soft: rgb(236 142 45 / 0.2);
-    --accent-fg: #121212;
-    --accent-glow: rgb(236 142 45 / 0.45);
+    --track-bg: #18181a;
+    --tl-bg: #18181a;
+    --waveform: #9a9a9f;
+    --stage-bg: #18181a;
+    --screen-bg: #0f0f10;
+    --accent: #ececec;
+    --accent-strong: #ffffff;
+    --accent-soft: rgb(236 236 236 / 0.12);
+    --accent-fg: #111111;
+    --accent-glow: rgb(255 255 255 / 0.25);
   }
 
   [data-density="compact"] {
@@ -117,47 +117,47 @@
      migrate to the new tokens. */
   :root,
   [data-theme="light"] {
-    --background: 340 20% 6%;
-    --foreground: 40 42% 86%;
-    --card: 340 18% 9%;
-    --card-foreground: 40 42% 86%;
-    --popover: 340 18% 9%;
-    --popover-foreground: 40 42% 86%;
-    --primary: 30 83% 55%;
-    --primary-foreground: 340 20% 6%;
-    --secondary: 340 18% 9%;
-    --secondary-foreground: 40 42% 86%;
-    --muted: 340 18% 9%;
-    --muted-foreground: 40 20% 70%;
-    --accent-hsl: 340 18% 9%;
-    --accent-foreground: 40 42% 86%;
+    --background: 240 4% 10%;
+    --foreground: 0 0% 93%;
+    --card: 240 4% 10%;
+    --card-foreground: 0 0% 93%;
+    --popover: 240 4% 11%;
+    --popover-foreground: 0 0% 93%;
+    --primary: 0 0% 93%;
+    --primary-foreground: 0 0% 7%;
+    --secondary: 240 3% 14%;
+    --secondary-foreground: 0 0% 93%;
+    --muted: 240 3% 14%;
+    --muted-foreground: 240 2% 61%;
+    --accent-hsl: 240 3% 14%;
+    --accent-foreground: 0 0% 93%;
     --destructive: 0 62% 50%;
     --destructive-foreground: 40 42% 86%;
-    --input: 340 18% 14%;
-    --ring: 30 83% 55%;
+    --input: 240 3% 17%;
+    --ring: 0 0% 80%;
     --radius: 0.625rem;
   }
 
   [data-theme="dark"],
   .dark {
-    --background: 340 20% 6%;
-    --foreground: 40 42% 86%;
-    --card: 340 18% 9%;
-    --card-foreground: 40 42% 86%;
-    --popover: 340 18% 9%;
-    --popover-foreground: 40 42% 86%;
-    --primary: 30 83% 55%;
-    --primary-foreground: 340 20% 6%;
-    --secondary: 340 18% 9%;
-    --secondary-foreground: 40 42% 86%;
-    --muted: 340 18% 9%;
-    --muted-foreground: 40 20% 70%;
-    --accent-hsl: 340 18% 9%;
-    --accent-foreground: 40 42% 86%;
+    --background: 240 4% 10%;
+    --foreground: 0 0% 93%;
+    --card: 240 4% 10%;
+    --card-foreground: 0 0% 93%;
+    --popover: 240 4% 11%;
+    --popover-foreground: 0 0% 93%;
+    --primary: 0 0% 93%;
+    --primary-foreground: 0 0% 7%;
+    --secondary: 240 3% 14%;
+    --secondary-foreground: 0 0% 93%;
+    --muted: 240 3% 14%;
+    --muted-foreground: 240 2% 61%;
+    --accent-hsl: 240 3% 14%;
+    --accent-foreground: 0 0% 93%;
     --destructive: 0 62% 50%;
     --destructive-foreground: 40 42% 86%;
-    --input: 340 18% 14%;
-    --ring: 30 83% 55%;
+    --input: 240 3% 17%;
+    --ring: 0 0% 80%;
   }
 
   html,
@@ -248,18 +248,18 @@
 
 /* The Footage panel keeps the Cobble palette inside the editor workspace, whose own theme sets other colours. */
 .cobble-takes {
-  --bg: #121212;
-  --bg-1: #1A1A1A;
-  --bg-2: #232323;
-  --bg-3: #232323;
-  --border: #2C2C2C;
-  --fg: #EAE0CC;
-  --fg-2: #9A9488;
-  --fg-3: #9A9488;
-  --fg-muted: #9A9488;
-  --accent: #EC8E2D;
-  --secondary: 343 18% 9%;
-  --secondary-foreground: 41 42% 86%;
-  --ring: 30 83% 55%;
+  --bg: #18181a;
+  --bg-1: #18181a;
+  --bg-2: #222225;
+  --bg-3: #222225;
+  --border: #2a2a2d;
+  --fg: #ececec;
+  --fg-2: #9a9a9f;
+  --fg-3: #8a8a90;
+  --fg-muted: #9a9a9f;
+  --accent: #ececec;
+  --secondary: 240 3% 14%;
+  --secondary-foreground: 0 0% 93%;
+  --ring: 0 0% 80%;
   background: var(--bg);
 }
