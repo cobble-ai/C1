@@ -1,6 +1,6 @@
 import "../../test/install-local-storage-mock";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Subtitle } from "@openreel/core";
 import { useProjectStore } from "../../stores/project-store";
 import { useUIStore } from "../../stores/ui-store";
@@ -37,7 +37,10 @@ function pendingUpload() {
   return resolve;
 }
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); useUIStore.getState().clearSelection(); });
+// These tests are about the full OpenReel caption inspector. Cobble shows its own caption controls first
+// (CobbleInspectors.test.tsx) and keeps this one behind "More" and the OpenReel extras switch.
+beforeEach(() => window.localStorage.setItem("cobble-show-openreel-extras", "1"));
+afterEach(() => { cleanup(); vi.restoreAllMocks(); useUIStore.getState().clearSelection(); window.localStorage.removeItem("cobble-show-openreel-extras"); });
 
 describe("saved subtitle inspector", () => {
   it("keeps numeric drafts local and makes one undoable timing edit", async () => {

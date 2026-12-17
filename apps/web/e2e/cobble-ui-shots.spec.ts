@@ -55,7 +55,18 @@ test("screenshots of each state", async ({ page }) => {
         overlay: project.codeOverlays?.[0]?.id ?? null,
       };
     });
+    // Zoom in with the playhead part way along: the playhead must stay in view.
+    await page.evaluate(() => {
+      const { timeline } = (window as unknown as Hook).__openreelE2E;
+      timeline.getState().seekTo(3);
+      timeline.getState().setZoom(Math.max(timeline.getState().pixelsPerSecond * 4, 160));
+    });
+    await page.waitForTimeout(600);
+    await shot(page, "03b-timeline-zoomed");
+    await page.evaluate(() => (window as unknown as Hook).__openreelE2E.timeline.getState().seekTo(0));
+    await page.evaluate(() => (window as unknown as Hook).__openreelE2E.timeline.getState().setZoom(50));
     if (state.clip) {
+      await agent.call("edit_fades", { clipId: state.clip.id, fadeIn: 0.5, fadeOut: 0.8 });
       await select(page, { type: "clip", ...state.clip });
       await page.waitForTimeout(800);
       await shot(page, "04-inspector-clip");
@@ -70,7 +81,17 @@ test("screenshots of each state", async ({ page }) => {
       await page.waitForTimeout(800);
       await shot(page, "06-inspector-overlay");
     }
-    await agent.call("create_variations", { variations: [{ spec: "Opens with a question", name: "Question hook" }, { spec: "Faster pace", name: "Faster" }] });
+    const made = await agent.call("create_variations", { variations: [{ spec: "Opens with a question", name: "Question hook" }, { spec: "Faster pace", name: "Faster" }] });
+    const ids = [...made.matchAll(/^(\S+) “([^”]+)”/gm)].map((match) => match[1]);
+    // One real change per variation, so "what differs" has something to say.
+    await agent.call("edit_pace", { factor: 1.2, versionId: ids[1] });
+    await agent.call("edit_opening", { opening: "Is this the best screen you can buy?", versionId: ids[0] });
+    await agent.call("switch_version", { versionId: ids[1] });
+    await page.evaluate(() => (window as unknown as Hook).__openreelE2E.project.getState());
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => (window as unknown as Hook).__openreelE2E.ui.getState().clearSelection());
+    await page.waitForTimeout(1_000);
+    await shot(page, "08-inspector-version");
     await page.evaluate(() => window.dispatchEvent(new CustomEvent("cobble:variations")));
     await page.waitForTimeout(2_000);
     await shot(page, "07-variations");
@@ -80,7 +101,7 @@ test("screenshots of each state", async ({ page }) => {
     if (await panel.count()) {
       await panel.click();
       await page.waitForTimeout(800);
-      await shot(page, "08-agent-panel");
+      await shot(page, "09-agent-panel");
     }
   } finally {
     await companion.close();

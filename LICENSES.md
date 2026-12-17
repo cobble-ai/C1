@@ -24,7 +24,7 @@ No package was added for this milestone. These are the parts it uses that arrive
 | `onnxruntime-web` 1.22.0-dev | MIT | WebGPU and WASM inference under transformers.js. |
 | `idb-keyval` 6.2.2 | Apache-2.0 | Saves take choices in IndexedDB. |
 | `fake-indexeddb` 6.2.5 | Apache-2.0 | Tests only. |
-| `lucide-react` | ISC | Icons in the Takes panel. |
+| `lucide-react` | ISC | The one icon set for the Cobble editor: panels, inspector, timeline, track controls, media and variations. Already a dependency; nothing added for prompt 8 part 3. |
 
 The speech test makes its audio with the `say` command that ships with macOS. It is run by the test only and nothing from it is committed or distributed.
 

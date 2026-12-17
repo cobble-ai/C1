@@ -82,8 +82,9 @@ export function TimelineRangeActions({
             aria-label={t("Preview range controls")}
             title={t("Set preview In and Out points")}
           >
-            <span>
-              {t("In")} {inTime} {t("· Out")} {outTime}
+            <span className="grid leading-4">
+              <span>{t("In")} {inTime}</span>
+              <span>{t("· Out").replace(/^·\s*/, "")} {outTime}</span>
             </span>
           </Button>
         </PopoverTrigger>

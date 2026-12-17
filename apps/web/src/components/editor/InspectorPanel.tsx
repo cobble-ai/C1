@@ -64,6 +64,12 @@ import { linkedInstanceOfBakedClip } from "@openreel/core";
 import { lazyWithRetry } from "./inspector/lazy-retry";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
+import { showOpenReelExtras } from "../../cobble-extras";
+import { CobbleClipInspector } from "./cobble/CobbleClipInspector";
+import { CobbleCaptionInspector } from "./cobble/CobbleCaptionInspector";
+import { CobbleOverlayInspector } from "./cobble/CobbleOverlayInspector";
+import { CobbleVersionInspector } from "./cobble/CobbleVersionInspector";
+import { PanelState } from "./cobble/ui";
 
 const SubtitleInspector = lazyWithRetry(() =>
   import("./inspector/SubtitleInspector").then((module) => ({ default: module.SubtitleInspector })),
@@ -148,6 +154,8 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
   const [expandedRecipeApplicationId, setExpandedRecipeApplicationId] =
     useState<string | null>(null);
   const [captionWordsPerLine, setCaptionWordsPerLine] = useState(5);
+  // Cobble shows its own grouped controls first; "More" opens the full OpenReel inspector for the same selection.
+  const [openMore, setOpenMore] = useState<string | null>(null);
   const [recipeControlValues, setRecipeControlValues] = useState<
     Record<string, Record<string, EditingTemplatePrimitive>>
   >({});
@@ -918,12 +926,43 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
     );
   }
 
+  // Cobble's own inspector: clips, captions, motion graphics, and the version when nothing is selected.
+  // With the OpenReel extras on, only motion graphics (which the full inspector has no page for) use it.
+  {
+    const extras = showOpenReelExtras();
+    const overlaySelection = selectedItems.find((item) => item.type === "motion-instance");
+    const selectionKey = overlaySelection?.id ?? selectedSubtitleId ?? (selectedClipIds.length === 1 ? selectedClipIds[0] : "");
+    const more = openMore !== null && openMore === selectionKey;
+    const cobbleKind: "overlay" | "caption" | "clip" | "version" | null = more ? null
+      : overlaySelection ? "overlay"
+      : extras ? null
+      : selectedSubtitle ? "caption"
+      : selectedClipIds.length === 1 && (clipType === "video" || clipType === "audio") ? "clip"
+      : selectedItems.length === 0 ? "version" : null;
+    if (cobbleKind) {
+      const openAdvanced = () => setOpenMore(selectionKey);
+      return (
+        <div data-tour="inspector" data-cobble-inspector={cobbleKind} className="w-full min-w-0 bg-bg-1 flex flex-col h-full overflow-hidden">
+          {cobbleKind === "overlay" && <CobbleOverlayInspector overlayId={overlaySelection!.id} />}
+          {cobbleKind === "caption" && <CobbleCaptionInspector subtitleId={selectedSubtitle!.id} onMore={openAdvanced} />}
+          {cobbleKind === "clip" && <CobbleClipInspector clipId={selectedClipIds[0]} onMore={openAdvanced} />}
+          {cobbleKind === "version" && <CobbleVersionInspector />}
+        </div>
+      );
+    }
+  }
+
   return (
     <div
       data-tour="inspector"
       data-clip-type={clipType ?? undefined}
       className="w-full min-w-0 bg-bg-1 flex flex-col h-full overflow-hidden"
     >
+      {openMore !== null && (
+        <div className="flex items-center gap-2 border-b border-border px-4 py-2">
+          <button type="button" className="cb-btn" data-quiet onClick={() => setOpenMore(null)}>Back to simple controls</button>
+        </div>
+      )}
       {selectedTransition ? <h2 className="workspace-transition-heading">{t("Transition")}</h2> : selectedClip && (
         <WorkspaceTabs
           label="Inspector sections"
@@ -1129,7 +1168,7 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
               }}
             />
           ) : selectedSubtitle ? (
-            <React.Suspense fallback={null}>
+            <React.Suspense fallback={<PanelState kind="loading" title="Loading caption options" />}>
               <SubtitleInspector key={selectedSubtitle.id} subtitle={selectedSubtitle} />
             </React.Suspense>
           ) : (

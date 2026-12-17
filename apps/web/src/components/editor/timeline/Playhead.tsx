@@ -58,6 +58,7 @@ export const Playhead: React.FC<PlayheadProps> = ({
           left: 0,
           width: "2px",
           background: "var(--accent)",
+          boxShadow: "0 0 0 1px var(--tl-bg)",
         }}
       />
     </div>

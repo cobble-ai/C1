@@ -33,6 +33,16 @@ describe("done / not done checker", () => {
     expect(check.summary).toContain("not 0.4");
   });
 
+  it("says done for fades only when both fade lengths are on the clip", () => {
+    const before = view();
+    const after = view({ clips: [{ ...before.clips[0], fadeIn: 0.5, fadeOut: 1 }] });
+    expect(checkEdit([{ kind: "fades", clipId: "clip-a", fadeIn: 0.5, fadeOut: 1 }], before, after).status).toBe("done");
+    const wrong = checkEdit([{ kind: "fades", clipId: "clip-a", fadeIn: 2 }], before, after);
+    expect(wrong.status).toBe("not_done");
+    expect(wrong.summary).toContain("fades in over 0.5s, not 2s");
+    expect(checkEdit([{ kind: "fades", clipId: "gone", fadeOut: 1 }], before, after).summary).toContain("not on the timeline");
+  });
+
   it("says can't tell when the project cannot be read afterwards", () => {
     const check = checkEdit([{ kind: "volume", clipId: "clip-a", volume: 0.4 }], view(), null);
     expect(check.status).toBe("cant_tell");

@@ -1,0 +1,321 @@
+/* ============================================================
+   Cobble Desktop — UI system (prompt 8, part 3)
+   One place for the numbers every Cobble surface uses.
+     Spacing  4/8 px grid:   --sp-1 4, --sp-2 8, --sp-3 12, --sp-4 16, --sp-5 24, --sp-6 32
+     Type     12, 13, 15, 20 px; weights 400 and 600 only
+     Radius   6 px controls, 10 px panels
+     Icons    Lucide (lucide-react) only, 16 px in controls
+   Colours stay the ones in index.css (prompt 4). Nothing here adds a colour.
+   Tailwind reads the same tokens: text-ui-xs|sm|md|lg, rounded-control|panel.
+   ============================================================ */
+:root {
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 20px;
+  --weight-regular: 400;
+  --weight-strong: 600;
+
+  --radius-control: 6px;
+  --radius-panel: 10px;
+
+  --control-h: 28px;
+  --icon: 16px;
+}
+
+/* Numbers in the UI font, not a mono font: times and counts line up with tabular figures. */
+.cb-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* ---- Panels ------------------------------------------------ */
+.cb-panel {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--bg-1);
+  color: var(--fg);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+.cb-panel-header {
+  display: flex;
+  min-height: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--sp-2);
+  border-bottom: 1px solid var(--border);
+  padding: var(--sp-2) var(--sp-4);
+}
+.cb-panel-title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  line-height: 20px;
+}
+.cb-panel-subtitle {
+  font-size: var(--text-xs);
+  line-height: 16px;
+  color: var(--fg-2);
+}
+.cb-panel-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-4);
+  overflow-y: auto;
+  padding: var(--sp-4);
+}
+
+/* ---- Groups ------------------------------------------------ */
+.cb-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
+}
+.cb-group-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
+  line-height: 16px;
+  color: var(--fg-2);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.cb-group-title > svg { width: var(--icon); height: var(--icon); flex-shrink: 0; }
+.cb-row {
+  display: grid;
+  min-height: var(--control-h);
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-2);
+}
+.cb-label {
+  font-size: var(--text-xs);
+  line-height: 16px;
+  color: var(--fg-2);
+}
+.cb-hint {
+  font-size: var(--text-xs);
+  line-height: 16px;
+  color: var(--fg-2);
+}
+
+/* ---- Controls: hover, active, focus-visible, disabled -------- */
+.cb-btn,
+.cb-icon-btn,
+.cb-seg > button {
+  display: inline-flex;
+  height: var(--control-h);
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-2);
+  padding: 0 var(--sp-3);
+  color: var(--fg);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  line-height: 20px;
+  white-space: nowrap;
+  transition: background-color 120ms, border-color 120ms, color 120ms, opacity 120ms;
+}
+.cb-btn > svg,
+.cb-icon-btn > svg,
+.cb-seg > button > svg { width: var(--icon); height: var(--icon); flex-shrink: 0; }
+.cb-icon-btn { width: var(--control-h); padding: 0; }
+.cb-btn:hover:not(:disabled),
+.cb-icon-btn:hover:not(:disabled),
+.cb-seg > button:hover:not(:disabled) {
+  border-color: var(--fg-2);
+  background: color-mix(in srgb, var(--fg) 10%, var(--bg-2));
+}
+.cb-btn:active:not(:disabled),
+.cb-icon-btn:active:not(:disabled),
+.cb-seg > button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--fg) 16%, var(--bg-2));
+  transform: translateY(0.5px);
+}
+.cb-btn:focus-visible,
+.cb-icon-btn:focus-visible,
+.cb-seg > button:focus-visible,
+.cb-input:focus-visible,
+.cb-range:focus-visible,
+.cb-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.cb-btn:disabled,
+.cb-icon-btn:disabled,
+.cb-seg > button:disabled,
+.cb-input:disabled,
+.cb-range:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.cb-btn[data-quiet],
+.cb-icon-btn[data-quiet] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--fg-2);
+}
+.cb-btn[data-quiet]:hover:not(:disabled),
+.cb-icon-btn[data-quiet]:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--bg-2);
+  color: var(--fg);
+}
+.cb-btn[data-primary] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: var(--weight-strong);
+}
+.cb-btn[data-primary]:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--fg)); border-color: var(--accent); }
+.cb-btn[data-primary]:active:not(:disabled) { background: color-mix(in srgb, var(--accent) 76%, var(--bg)); }
+
+.cb-seg {
+  display: inline-flex;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.cb-seg > button { flex: 1; padding: 0 var(--sp-2); min-width: 0; }
+.cb-seg > button[aria-pressed="true"],
+.cb-seg > button[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--selected);
+  font-weight: var(--weight-strong);
+}
+
+.cb-input {
+  height: var(--control-h);
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-2);
+  padding: 0 var(--sp-2);
+  color: var(--fg);
+  font-size: var(--text-sm);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 120ms, background-color 120ms;
+}
+.cb-input:hover:not(:disabled) { border-color: var(--fg-2); }
+.cb-input:active:not(:disabled) { background: color-mix(in srgb, var(--fg) 8%, var(--bg-2)); }
+.cb-input[aria-invalid="true"] { border-color: #ef4444; }
+textarea.cb-input { height: auto; padding: var(--sp-2); resize: vertical; }
+
+.cb-range {
+  height: var(--control-h);
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--accent);
+  background: transparent;
+}
+.cb-range:hover:not(:disabled) { filter: brightness(1.15); }
+
+.cb-link {
+  border-radius: var(--radius-control);
+  color: var(--fg-2);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  text-decoration: none;
+}
+.cb-link:hover:not(:disabled) { color: var(--fg); text-decoration: underline; }
+.cb-link:active:not(:disabled) { color: var(--accent); }
+.cb-link:disabled { cursor: not-allowed; opacity: 0.45; }
+
+/* ---- States -------------------------------------------------- */
+.cb-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-6) var(--sp-4);
+  text-align: center;
+}
+.cb-state > svg { width: 24px; height: 24px; color: var(--fg-2); }
+.cb-state-title { font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: 20px; }
+.cb-state-text { max-width: 260px; font-size: var(--text-xs); line-height: 16px; color: var(--fg-2); }
+.cb-state[data-tone="error"] > svg { color: #ef4444; }
+@keyframes cb-spin { to { transform: rotate(360deg); } }
+.cb-spin { animation: cb-spin 900ms linear infinite; }
+
+/* ---- Selection chips used by timeline lanes ------------------ */
+.cb-lane-chip {
+  border-radius: var(--radius-control);
+}
+
+/* ---- Timeline track header buttons (":root" outranks reference-workspace.css, which loads later) ---- */
+.cb-track-btn {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control);
+  padding: 0;
+  color: var(--fg-2);
+  background: transparent;
+  transition: background-color 120ms, color 120ms, opacity 120ms;
+}
+.cb-track-btn > svg,
+:root .workspace-track-header .cb-track-btn svg { width: var(--icon); height: var(--icon); }
+.cb-track-btn:hover:not(:disabled) { background: var(--bg-2); color: var(--fg); }
+.cb-track-btn:active:not(:disabled) { background: color-mix(in srgb, var(--fg) 16%, var(--bg-2)); }
+.cb-track-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cb-track-btn:disabled { cursor: not-allowed; opacity: 0.45; }
+.cb-track-btn[data-on="true"] { color: var(--accent); }
+/* Target and sync lock stay out of the way until the track is hovered, focused, selected or switched on. */
+.cb-track-extra:not([data-on="true"]) { opacity: 0; }
+.workspace-track-header:hover .cb-track-extra,
+.workspace-track-header:focus-within .cb-track-extra,
+.workspace-track-header[data-active="true"] .cb-track-extra { opacity: 1; }
+
+/* ---- Numbers and times: the UI font, tabular figures, on the type scale ---- */
+:root .workspace-media-duration,
+:root .workspace-preview-meta,
+:root .workspace-count,
+:root .workspace-timeline-summary,
+:root .workspace-track-badge,
+:root .workspace-time-ruler,
+:root .workspace-timeline-range-actions .workspace-timeline-range-summary,
+:root .workspace-timeline-range-popover time,
+:root .workspace-clip-header span,
+:root .workspace-inspector-value input,
+:root .workspace-inspector-value > span {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-regular);
+  font-size: var(--text-xs);
+}
+:root .workspace-timeline-summary { color: var(--fg-2); font-size: var(--text-xs); }
+:root .workspace-track-badge { font-weight: var(--weight-strong); }
+:root .workspace-media-duration { font-weight: var(--weight-strong); }
+:root .workspace-track-name { font-size: var(--text-sm); font-weight: var(--weight-regular); }
+/* Rail wide enough for the five icon buttons on a track. */
+:root { --tl-rail: 232px; }
+[data-density="compact"] { --tl-rail: 200px; }
