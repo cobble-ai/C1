@@ -93,4 +93,29 @@ export async function deleteProject(project: SavedProject): Promise<void> {
   await autoSaveManager.clearProjectSaves(project.id);
   for (const item of await loadProjectMedia(project.id)) await deleteMediaBlob(item.id);
   await deleteVersions((await listVersions(project.id)).map((version) => version.id)).catch(() => undefined);
+  forgetOpened(project.id);
+}
+
+const OPENED_KEY = "cobble-projects-opened";
+const OPENED_LIMIT = 100;
+
+/** When each project was last opened from the projects page, by id. Kept in this browser only. */
+export function openedTimes(): Record<string, number> {
+  try {
+    const value = JSON.parse(localStorage.getItem(OPENED_KEY) ?? "{}") as unknown;
+    if (!value || typeof value !== "object") return {};
+    return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, number] => typeof entry[1] === "number" && Number.isFinite(entry[1])));
+  } catch {
+    return {};
+  }
+}
+
+export function noteOpened(id: string, at = Date.now()): void {
+  const entries = Object.entries({ ...openedTimes(), [id]: at }).sort((a, b) => b[1] - a[1]).slice(0, OPENED_LIMIT);
+  try { localStorage.setItem(OPENED_KEY, JSON.stringify(Object.fromEntries(entries))); } catch { /* the list still shows when it was edited */ }
+}
+
+export function forgetOpened(id: string): void {
+  const { [id]: _gone, ...rest } = openedTimes();
+  try { localStorage.setItem(OPENED_KEY, JSON.stringify(rest)); } catch { /* nothing to do */ }
 }

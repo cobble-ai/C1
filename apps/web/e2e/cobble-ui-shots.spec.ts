@@ -10,8 +10,9 @@ import { expectPaired, freePort, startCompanion } from "./cobble-bridge";
  */
 const phase = process.env.SHOTS;
 const dir = fileURLToPath(new URL(`../../../docs/ui/p8/${phase}/`, import.meta.url));
-mkdirSync(dir, { recursive: true });
-const shot = (page: Page, name: string) => page.screenshot({ path: `${dir}${name}.png` });
+if (phase) mkdirSync(dir, { recursive: true });
+// Without SHOTS the states are still walked through, and nothing is written.
+const shot = async (page: Page, name: string) => { if (phase) await page.screenshot({ path: `${dir}${name}.png` }); };
 type Hook = { __openreelE2E: Record<string, { getState(): any }> };
 const select = (page: Page, item: { type: string; id: string; trackId?: string }) =>
   page.evaluate((value) => (window as unknown as Hook).__openreelE2E.ui.getState().select(value), item);
