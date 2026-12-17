@@ -5,6 +5,8 @@ let listener: ((message: Record<string, unknown>) => void) | null = null;
 vi.mock("./client", () => ({
   onCompanionControl: (fn: (message: Record<string, unknown>) => void) => { listener = fn; return () => undefined; },
   sendToCompanion: (message: Record<string, unknown>) => { sent.push(message); return true; },
+  // Already paired when the panel first appears: the editor pairs on the projects page.
+  getBridgeSnapshot: () => ({ status: "paired" }),
 }));
 vi.mock("./version-timeline", () => ({
   addVersions: () => ["v-plan"],
@@ -14,6 +16,10 @@ vi.mock("./version-timeline", () => ({
 }));
 
 const { changeInWords, installAgentPanel, plainWords, usePanel } = await import("./agent-panel");
+
+// The panel appears after the editor paired, so the "paired" message has already gone by.
+installAgentPanel();
+const sentAtInstall = [...sent];
 
 const companion = (message: Record<string, unknown>) => listener!(message);
 const run = (runId: string, event: Record<string, unknown>) => companion({ type: "run", runId, event });
@@ -34,6 +40,10 @@ describe("agent panel", () => {
     companion({ type: "paired" });
     expect(sent).toEqual([{ type: "mode", mode: "plan" }, { type: "cli-check" }]);
     expect(card(id).state).toBe("failed");
+  });
+
+  it("asks which agent is there when it appears after the editor already paired", () => {
+    expect(sentAtInstall).toEqual([{ type: "mode", mode: "agent" }, { type: "cli-check" }]);
   });
 
   it("turns a run's stream into plain words, with no tool names", () => {

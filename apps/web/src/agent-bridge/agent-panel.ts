@@ -3,7 +3,7 @@ import type { AgentCliStatus, AgentMode, RunEvent } from "@openreel/agent-bridge
 import { useProjectStore } from "../stores/project-store";
 import { useVersions } from "../stores/versions-store";
 import { changeBetween, workOf, wordsFor, type Work } from "./agent-work";
-import { onCompanionControl, sendToCompanion } from "./client";
+import { getBridgeSnapshot, onCompanionControl, sendToCompanion } from "./client";
 import { addVersions, projectOfVersion, removeVersion, switchToVersion } from "./version-timeline";
 
 /**
@@ -292,11 +292,17 @@ let installed = false;
 export function installAgentPanel(): void {
   if (installed) return;
   installed = true;
+  // The companion forgets the mode when the editor goes away; say it again, and ask which agent is there.
+  const greet = () => {
+    sendToCompanion({ type: "mode", mode: usePanel.getState().mode });
+    usePanel.getState().check();
+  };
+  // The editor pairs as soon as the app opens, often on the projects page, before this panel exists. Then the
+  // "paired" message below has already gone by, and without this the panel never learns an agent is there.
+  if (getBridgeSnapshot().status === "paired") greet();
   onCompanionControl((message) => {
     if (message.type === "paired") {
-      // The companion forgets the mode when the editor goes away; say it again, and ask which agent is there.
-      sendToCompanion({ type: "mode", mode: usePanel.getState().mode });
-      usePanel.getState().check();
+      greet();
       // A run that was going when the editor lost the companion has ended with it.
       for (const card of usePanel.getState().cards) {
         if (card.state === "starting" || card.state === "running") onRunEvent(card.id, { kind: "end", ok: false, exitCode: null, text: "The companion restarted, so this request stopped." });
