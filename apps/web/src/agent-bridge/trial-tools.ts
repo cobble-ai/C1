@@ -11,7 +11,6 @@ import {
   describeMatrix,
   describePreference,
   parseInsights,
-  suggestNext,
   trialFileName,
   trialSetCsv,
   VARIABLE_HOW,
@@ -24,6 +23,8 @@ import {
 import { addVersions } from "./version-timeline";
 import { exportVersionsAsVideo } from "./export-mp4";
 import type { AgentResult } from "./session";
+import { useInspirationStore } from "../stores/inspiration-store";
+import { describeNext, suggestFromBoard } from "../services/inspiration/inspiration";
 
 export const TRIAL_TOOLS = new Set(["create_trial_set", "export_trial_set", "record_trial_results", "read_trial_results", "save_trial_winners", "suggest_next_test"]);
 
@@ -156,8 +157,9 @@ export async function handleTrialTool(tool: string, input: Record<string, unknow
     // What the person learned carries across projects, like their style.
     const sets = useTrialStore.getState().sets;
     const past = sets.map((item) => ({ factors: item.factors, verdicts: verdictsOf(item).filter((verdict) => verdict.winner) }));
-    const next = suggestNext(past, activeStyle()?.preferences ?? []);
-    return { text: `Test ${VARIABLE_LABEL[next.variable].toLowerCase()} next. ${next.reason}` };
+    const style = activeStyle();
+    const cards = useInspirationStore.getState().items.flatMap((item) => (item.card ? [item.card] : []));
+    return { text: describeNext(suggestFromBoard(cards, style?.values ?? null, past, style?.preferences ?? [])) };
   }
 
   return fail(`Not done. There is no tool named ${tool}.`);

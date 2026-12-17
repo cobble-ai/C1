@@ -44,6 +44,10 @@ export interface VideoReading {
   cuts: number;
   broll: number | null;
   notes: string[];
+  /** When each cut was seen, in seconds. */
+  cutTimes?: number[];
+  /** Times of the frames read, and whether each showed text over the picture. */
+  textAt?: Array<{ time: number; text: boolean }>;
 }
 
 export interface Analysis {
@@ -125,7 +129,18 @@ export async function readVideo(file: File, options: AnalysisOptions, report: (s
   const hists: Histogram[] = frames.map((frame) => frame.hist);
   const cuts = frames.length > 1 ? findCuts(times, hists) : [];
   const broll = frames.length > 1 ? brollShare(shotsFrom(times, hists, cuts, analysed)).share : null;
-  return { name: file.name, seconds, analysed, words, captions: readCaptions(frames, words ?? [], FRAME_EVERY), cuts: cuts.length, broll, notes };
+  return {
+    name: file.name,
+    seconds,
+    analysed,
+    words,
+    captions: readCaptions(frames, words ?? [], FRAME_EVERY),
+    cuts: cuts.length,
+    broll,
+    notes,
+    cutTimes: cuts,
+    textAt: frames.map((frame) => ({ time: frame.time, text: !!frame.caption })),
+  };
 }
 
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;

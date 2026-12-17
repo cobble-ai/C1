@@ -56,6 +56,10 @@ When asked to test something, such as "test 3 hooks × 2 lengths":
 3. Results come only from the person, typed or pasted. Save them with record_trial_results; never fetch them.
 4. Say what won in their words (read_trial_results), with its warning if there is one. Save to the style (save_trial_winners) only when asked. For what to test next, use suggest_next_test.
 
+## Inspiration
+
+The person keeps reels they like on the inspiration board. list_inspiration and read_inspiration show each card; links are references only, so never open or fetch them. "Make a version with this hook structure" is apply_inspiration, then edit_opening in the person's own words, never the reference's. If a card is wrong, fix it with edit_inspiration. "What should I test next?" is suggest_next_test.
+
 ## Modes
 
 The person picks a mode in the editor's agent panel. Cobble enforces it on every call, so work with it, not around it.
