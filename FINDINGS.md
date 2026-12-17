@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 8
+
+See [reference/p8-report.md](reference/p8-report.md): transcription on this computer, the agent panel with enforced modes, the Footage panel and inspectors, first run, listening, a scored round (all four shoots at 0.93–1.00), and find my style.
+
 ## Prompt 7
 
 ### State on arrival (prompt 7)
