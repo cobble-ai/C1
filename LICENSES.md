@@ -76,4 +76,8 @@ Still present, and allowed by the GPL/AGPL rule:
 | `@ffmpeg/ffmpeg`, `@ffmpeg/util` | MIT | JavaScript wrapper only. Cobble does not feed it a GPL core. |
 | `@img/sharp-libvips-*` | LGPL-3.0-or-later | Transitive image library. `pnpm-workspace.yaml` sets `allowBuilds.sharp: false`, so it is not built or shipped by the editor. |
 
+## Test fixtures
+
+`packages/core/src/interchange/__fixtures__/samples/` holds sample timeline files (OTIO, CMX 3600 EDL, xmeml, FCPXML) copied unchanged from the OpenTimelineIO project (Apache-2.0, OpenTimelineIO contributors). They are used only by tests and are not shipped. The licence, NOTICE and the source URL and commit of each file are in that folder (`LICENSE-Apache-2.0.txt`, `NOTICE-OpenTimelineIO.txt`, `SOURCES.md`).
+
 No other installed package had a GPL or AGPL licence file.

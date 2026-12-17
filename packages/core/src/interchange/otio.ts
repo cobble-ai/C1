@@ -1,9 +1,12 @@
 import { fpsOf, makeFrameRate, resolveFrameRate, secondsToFrames, type FrameRate } from "./timecode";
 import type {
+  SeqCaption,
   SeqClipMarker,
   InterchangeReport,
   Sequence,
   SeqClip,
+  SeqTitle,
+  SeqTitleTrack,
   SeqMarker,
   SeqMedia,
   SeqTrack,
@@ -13,7 +16,9 @@ import type {
 import { TRANSITION_NAMES, transitionTypeFromName } from "./transition-names";
 import type { TransitionType } from "../types/effects";
 import { MARKER_KINDS, type MarkerKind } from "../types/timeline";
-import { nearestMarkerColorName } from "./marker-export";
+import { markerColorFromName, nearestMarkerColorName } from "./marker-export";
+import { importItem, type ReportItem } from "./report";
+import { groupByLanguage, normalizeText } from "./titles";
 
 /**
  * OpenTimelineIO (.otio JSON). Written with the current core schemas
@@ -25,6 +30,8 @@ import { nearestMarkerColorName } from "./marker-export";
  */
 
 export const OTIO_NAMESPACE = "openreel";
+/** Where Cobble keeps what OTIO has no schema for: caption and title text, timing, position, colour. */
+export const COBBLE_NAMESPACE = "cobble";
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type JsonObject = { [key: string]: Json };
@@ -265,9 +272,103 @@ export function serializeOtio(input: Sequence): string {
     };
   };
 
+  /** A track of generator clips (titles, captions) laid out in time with gaps; the clips carry their data in metadata.cobble. */
+  const overlayTrackJson = (
+    name: string,
+    role: "titles" | "captions",
+    entries: { startFrame: number; endFrame: number; clip: JsonObject }[],
+    extra: JsonObject = {},
+  ): JsonObject => {
+    const children: Json[] = [];
+    let cursor = 0;
+    for (const e of [...entries].sort((a, b) => a.startFrame - b.startFrame)) {
+      const start = Math.max(e.startFrame, cursor);
+      if (start > cursor) {
+        children.push({ OTIO_SCHEMA: "Gap.1", name: "", source_range: range(rt(0, seqFps), rt(start - cursor, seqFps)), effects: [], markers: [], enabled: true, metadata: {} });
+      }
+      children.push(e.clip);
+      cursor = start + (e.endFrame - e.startFrame);
+    }
+    return {
+      OTIO_SCHEMA: "Track.1",
+      name,
+      kind: "Video",
+      children,
+      source_range: null,
+      effects: [],
+      markers: [],
+      enabled: true,
+      metadata: { [COBBLE_NAMESPACE]: { role, ...extra }, [OTIO_NAMESPACE]: { locked: false } },
+    };
+  };
+  const generatorClip = (name: string, kind: "title" | "caption", frames: number, data: JsonObject): JsonObject => ({
+    OTIO_SCHEMA: "Clip.2",
+    name,
+    source_range: range(rt(0, seqFps), rt(frames, seqFps)),
+    media_references: {
+      DEFAULT_MEDIA: {
+        OTIO_SCHEMA: "GeneratorReference.1",
+        name: kind === "title" ? "Title" : "Caption",
+        generator_kind: `cobble.${kind}`,
+        parameters: { text: String(data.text ?? "") },
+        available_range: range(rt(0, seqFps), rt(frames, seqFps)),
+        available_image_bounds: null,
+        metadata: {},
+      },
+    },
+    active_media_reference_key: "DEFAULT_MEDIA",
+    effects: [],
+    markers: [],
+    enabled: true,
+    metadata: { [COBBLE_NAMESPACE]: { type: kind, ...data } },
+  });
+  const titleTracksJson: Json[] = (seq.titleTracks ?? []).map((tt) =>
+    overlayTrackJson(
+      tt.name,
+      "titles",
+      tt.titles.map((t) => ({
+        startFrame: t.startFrame,
+        endFrame: t.endFrame,
+        clip: generatorClip(normalizeText(t.text).split("\n")[0].slice(0, 60) || "Title", "title", t.endFrame - t.startFrame, {
+          text: normalizeText(t.text),
+          startFrame: t.startFrame,
+          endFrame: t.endFrame,
+          rate: seqFps,
+          ...(t.position ? { position: { x: t.position.x, y: t.position.y } } : {}),
+          ...(t.color ? { color: t.color } : {}),
+          ...(t.fontFamily ? { fontFamily: t.fontFamily } : {}),
+          ...(t.fontSize ? { fontSize: t.fontSize } : {}),
+          ...(t.bold ? { bold: true } : {}),
+          ...(t.italic ? { italic: true } : {}),
+          ...(t.align ? { align: t.align } : {}),
+        }),
+      })),
+    ),
+  );
+  const captionGroups = [...groupByLanguage(seq.captions ?? [])];
+  const captionTracksJson: Json[] = captionGroups.map(([language, list]) =>
+    overlayTrackJson(
+      "Captions",
+      "captions",
+      list.map((c) => ({
+        startFrame: c.startFrame,
+        endFrame: c.endFrame,
+        clip: generatorClip(normalizeText(c.text), "caption", c.endFrame - c.startFrame, {
+          text: normalizeText(c.text),
+          startFrame: c.startFrame,
+          endFrame: c.endFrame,
+          rate: seqFps,
+          ...(c.language ? { language: c.language } : {}),
+          ...(c.speaker ? { speaker: c.speaker } : {}),
+        }),
+      })),
+      language ? { language } : {},
+    ),
+  );
+
   const videoTracks = seq.tracks.filter((t) => t.kind === "video");
   const realAudio = seq.tracks.filter((t) => t.kind === "audio");
-  const tracksJson: Json[] = videoTracks.map((t) => trackJson(t, "video"));
+  const tracksJson: Json[] = [...videoTracks.map((t) => trackJson(t, "video")), ...titleTracksJson, ...captionTracksJson];
   for (const vt of videoTracks) {
     // A nest's audio lives inside its Stack, so only media clips get a synthesized linked audio track.
     const carrying = vt.clips.filter((c) => c.withAudio && !c.nested);
@@ -317,7 +418,11 @@ export function serializeOtio(input: Sequence): string {
 // ── structural validation (OTIO has no DTD; this checks the schema contract) ──
 
 const isObj = (v: unknown): v is JsonObject => typeof v === "object" && v !== null && !Array.isArray(v);
-const schemaName = (v: unknown): string => (isObj(v) && typeof v.OTIO_SCHEMA === "string" ? v.OTIO_SCHEMA.split(".")[0] : "");
+/** Schema name without its version. Old files call a Track "Sequence" (OTIO renamed it); both read as a Track. */
+const schemaName = (v: unknown): string => {
+  const name = isObj(v) && typeof v.OTIO_SCHEMA === "string" ? v.OTIO_SCHEMA.split(".")[0] : "";
+  return name === "Sequence" ? "Track" : name;
+};
 
 /** Returns a list of structural problems; empty means the document satisfies the OTIO core schema contract. */
 export function validateOtio(text: string): string[] {
@@ -461,8 +566,17 @@ function ownMeta(item: unknown): JsonObject {
 const rateFromMeta = (value: unknown): FrameRate | undefined =>
   isObj(value) && num(value.timebase) ? makeFrameRate(num(value.timebase)!, value.ntsc === true, value.dropFrame === true) : undefined;
 
+const cobbleMeta = (item: unknown): JsonObject => {
+  const meta = isObj(item) && isObj(item.metadata) ? item.metadata[COBBLE_NAMESPACE] : undefined;
+  return isObj(meta) ? meta : {};
+};
+
 export function parseOtio(source: string): { sequence: Sequence; report: InterchangeReport } {
   const warnings: string[] = [];
+  const items: ReportItem[] = [];
+  const lose = (severity: ReportItem["severity"], feature: string, detail: string, clipName?: string): void => {
+    items.push(importItem(severity, feature, detail, clipName ? { clipName } : {}));
+  };
   let doc: unknown;
   try {
     doc = JSON.parse(source);
@@ -610,6 +724,7 @@ export function parseOtio(source: string): { sequence: Sequence; report: Interch
           }
         } else {
           warnings.push(`Clip "${name}": effect "${str(fx.effect_name) ?? fxSchema}" is not imported.`);
+          lose("dropped", "Effects", `The effect "${str(fx.effect_name) || fxSchema}" on "${name}" is not imported.`, name);
         }
       }
       return { speed, reversed };
@@ -637,6 +752,72 @@ export function parseOtio(source: string): { sequence: Sequence; report: Interch
       return nested;
     };
 
+    const titleTracksOut: SeqTitleTrack[] = [];
+    const captionsOut: SeqCaption[] = [];
+
+    const hasFileReference = (clip: JsonObject): boolean => {
+      const refs = isObj(clip.media_references) ? clip.media_references : null;
+      const ref = refs ? (refs[str(clip.active_media_reference_key) ?? "DEFAULT_MEDIA"] ?? Object.values(refs)[0]) : clip.media_reference;
+      return isObj(ref) && schemaName(ref) === "ExternalReference";
+    };
+    /** A track of generator clips holding Cobble titles or captions (or a foreign track named "Captions"). */
+    const overlayRole = (t: JsonObject): "titles" | "captions" | undefined => {
+      const role = str(cobbleMeta(t).role);
+      if (role === "titles" || role === "captions") return role;
+      const clips = arr(t.children).filter((c) => isObj(c) && schemaName(c) === "Clip") as JsonObject[];
+      if (clips.some((c) => str(cobbleMeta(c).type) === "title")) return "titles";
+      if (clips.some((c) => str(cobbleMeta(c).type) === "caption")) return "captions";
+      if (/^captions?$/i.test(str(t.name) ?? "") && clips.length > 0 && clips.every((c) => !hasFileReference(c))) return "captions";
+      return undefined;
+    };
+    const parseOverlayTrack = (t: JsonObject, role: "titles" | "captions"): void => {
+      let cursor = 0;
+      const titles: SeqTitle[] = [];
+      const trackMeta = cobbleMeta(t);
+      for (const item of arr(t.children)) {
+        if (!isObj(item)) continue;
+        const schema = schemaName(item);
+        const given = isObj(item.source_range) ? item.source_range : null;
+        const dur = toFrames(given?.duration);
+        if (schema === "Gap") {
+          cursor += dur;
+          continue;
+        }
+        if (schema !== "Clip") continue;
+        const m = cobbleMeta(item);
+        const text = normalizeText(str(m.text) ?? str(item.name) ?? "").trim();
+        const startFrame = num(m.startFrame) ?? cursor;
+        const endFrame = Math.max(startFrame + 1, num(m.endFrame) ?? startFrame + Math.max(1, dur));
+        cursor += dur;
+        if (!text) continue;
+        if (role === "captions") {
+          const language = str(m.language) ?? str(trackMeta.language);
+          const speaker = str(m.speaker);
+          captionsOut.push({ text, startFrame, endFrame, ...(language ? { language } : {}), ...(speaker ? { speaker } : {}) });
+          continue;
+        }
+        const pos = isObj(m.position) && num(m.position.x) !== undefined && num(m.position.y) !== undefined ? { x: num(m.position.x)!, y: num(m.position.y)! } : undefined;
+        const align = str(m.align);
+        titles.push({
+          text,
+          startFrame,
+          endFrame,
+          ...(pos ? { position: pos } : {}),
+          ...(str(m.color) ? { color: str(m.color) } : {}),
+          ...(str(m.fontFamily) ? { fontFamily: str(m.fontFamily) } : {}),
+          ...(num(m.fontSize) ? { fontSize: num(m.fontSize) } : {}),
+          ...(m.bold === true ? { bold: true } : {}),
+          ...(m.italic === true ? { italic: true } : {}),
+          ...(align === "left" || align === "right" || align === "center" ? { align } : {}),
+        });
+        lose("approximated", "Title font and animation", `The font, size and animation of the title "${text.split("\n")[0]}" are not imported; its text, timing, position and colour are.`, text.split("\n")[0]);
+      }
+      if (titles.length) {
+        titles.sort((a, b) => a.startFrame - b.startFrame);
+        titleTracksOut.push({ name: str(t.name) || "Titles", titles });
+      }
+    };
+
     const parseTrack = (t: JsonObject, kind: "video" | "audio", index: number): ParsedTrack => {
       const meta = ownMeta(t);
       const clips: ParsedClip[] = [];
@@ -660,10 +841,20 @@ export function parseOtio(source: string): { sequence: Sequence; report: Interch
             (typeName === "SMPTE_Dissolve" ? "dissolve" : undefined);
           const typeMeta = str(tm.type);
           const named = typeMeta && TRANSITION_NAMES[typeMeta as keyof typeof TRANSITION_NAMES] ? (typeMeta as TransitionType) : transitionTypeFromName(str(item.name) ?? "");
-          if (!kindOf && !named) warnings.push(`Transition "${typeName || str(item.name) || "custom"}" is not supported; imported as a cross dissolve.`);
+          if (!kindOf && !named) {
+            warnings.push(`Transition "${typeName || str(item.name) || "custom"}" is not supported; imported as a cross dissolve.`);
+            lose("approximated", "Transition", `The transition "${typeName || str(item.name) || "custom"}" has no match here and was imported as a cross dissolve.`);
+          }
           transitions.push({ kind: kindOf ?? "dissolve", ...(named ? { type: named } : {}), startFrame: cursor - inOff, endFrame: cursor + outOff, alignment: "center" });
         } else if (schema === "Clip") {
           const cm = ownMeta(item);
+          const refList: unknown[] = isObj(item.media_references) ? Object.values(item.media_references) : [item.media_reference];
+          if (refList.some((r) => schemaName(r) === "GeneratorReference") && !hasFileReference(item)) {
+            const label = str(item.name) || "Generator";
+            lose("dropped", "Generator", `The generated clip "${label}" (bars, solids, text) is not imported.`, label);
+            cursor += toFrames(isObj(item.source_range) ? item.source_range.duration : undefined);
+            continue;
+          }
           const media = mediaFor(item, kind);
           // OTIO allows a null source_range: the clip then plays its whole available range.
           const itemRange = isObj(item.source_range) ? item.source_range : media?.available ?? null;
@@ -675,8 +866,30 @@ export function parseOtio(source: string): { sequence: Sequence; report: Interch
             continue;
           }
           used.set(media.key, media);
-          if (item.enabled === false) warnings.push(`Clip "${name}" is disabled in the source; it was imported enabled.`);
-          if (arr(item.markers).length) warnings.push(`Clip "${name}" has clip markers, which are not imported.`);
+          if (item.enabled === false) {
+            warnings.push(`Clip "${name}" is disabled in the source; it was imported enabled.`);
+            lose("approximated", "Disabled clip", `"${name}" is switched off in the file; it was imported switched on.`, name);
+          }
+          const clipMarkers: SeqClipMarker[] = [];
+          for (const mk of arr(item.markers)) {
+            if (!isObj(mk)) continue;
+            const r = isObj(mk.marked_range) ? mk.marked_range : null;
+            const sec = seconds(r?.start_time);
+            if (sec === undefined) continue;
+            const dsec = seconds(r?.duration);
+            const mm = ownMeta(mk);
+            const color = str(mm.color) ?? (str(mk.color) ? markerColorFromName(str(mk.color)!) : undefined);
+            const kindMeta = str(mm.kind);
+            const comment = str(mk.comment);
+            clipMarkers.push({
+              sec,
+              name: str(mk.name) ?? "",
+              ...(dsec && dsec > 0 ? { durationSec: dsec } : {}),
+              ...(comment ? { comment } : {}),
+              ...(color ? { color } : {}),
+              ...(kindMeta && (MARKER_KINDS as readonly string[]).includes(kindMeta) ? { kind: kindMeta as MarkerKind } : {}),
+            });
+          }
           const { speed, reversed } = retimeOf(item, name, cm.reversed === true);
           const durFrames = Math.max(1, dur);
           const inSec = seconds(itemRange?.start_time) ?? 0;
@@ -699,6 +912,7 @@ export function parseOtio(source: string): { sequence: Sequence; report: Interch
               opacity: num(cm.opacity) ?? 1,
               volume: num(cm.volume) ?? 1,
               withAudio: false,
+              ...(clipMarkers.length ? { markers: clipMarkers } : {}),
             },
             linkId: str(cm.linkId),
           });
@@ -710,10 +924,14 @@ export function parseOtio(source: string): { sequence: Sequence; report: Interch
           const given = isObj(item.source_range) ? item.source_range : null;
           if (!nested) {
             warnings.push(`Nested sequence "${name}" on track ${trackName} has no clips and was skipped.`);
+            lose("dropped", "Nested sequence", `The nested sequence "${name}" on track ${trackName} has no clips and was left out.`, name);
             cursor += toFrames(given?.duration);
             continue;
           }
-          if (item.enabled === false) warnings.push(`Nested sequence "${name}" is disabled in the source; it was imported enabled.`);
+          if (item.enabled === false) {
+            warnings.push(`Nested sequence "${name}" is disabled in the source; it was imported enabled.`);
+            lose("approximated", "Disabled clip", `"${name}" is switched off in the file; it was imported switched on.`, name);
+          }
           const nestedFps = fpsOf(nested.rate);
           // No source_range: the nest plays its whole length (the longest of its tracks).
           const dur = given
@@ -745,6 +963,7 @@ export function parseOtio(source: string): { sequence: Sequence; report: Interch
           cursor += durFrames;
         } else {
           warnings.push(`Unsupported item "${schema || "unknown"}" on track ${trackName} was skipped.`);
+          lose("dropped", "Unsupported item", `An item of type "${schema || "unknown"}" on track ${trackName} is not supported and was left out.`);
         }
       }
       return {
@@ -768,6 +987,11 @@ export function parseOtio(source: string): { sequence: Sequence; report: Interch
     const parsedTracks: ParsedTrack[] = [];
     for (const t of trackItems) {
       const kind = str(t.kind)?.toLowerCase() === "audio" ? "audio" : "video";
+      const role = overlayRole(t);
+      if (role) {
+        parseOverlayTrack(t, role);
+        continue;
+      }
       parsedTracks.push(parseTrack(t, kind, kind === "video" ? vi++ : ai++));
     }
 
@@ -829,7 +1053,11 @@ export function parseOtio(source: string): { sequence: Sequence; report: Interch
     pushMarkers(stackEl.markers);
     for (const t of trackItems) pushMarkers(t.markers);
 
-    const maxEnd = tracks.reduce((m, t) => t.clips.reduce((x, c) => Math.max(x, c.endFrame), m), 0);
+    const maxEnd = Math.max(
+      tracks.reduce((m, t) => t.clips.reduce((x, c) => Math.max(x, c.endFrame), m), 0),
+      ...titleTracksOut.flatMap((t) => t.titles.map((x) => x.endFrame)),
+    );
+    captionsOut.sort((a, b) => a.startFrame - b.startFrame);
     return {
       ...(args.id ? { id: args.id } : {}),
       name: args.name,
@@ -840,10 +1068,15 @@ export function parseOtio(source: string): { sequence: Sequence; report: Interch
       tracks,
       markers: seqMarkers.sort((a, b) => a.frame - b.frame),
       media: [...used.values()].map(({ available: _available, ...m }) => m),
+      ...(captionsOut.length ? { captions: captionsOut } : {}),
+      ...(titleTracksOut.length ? { titleTracks: titleTracksOut } : {}),
     };
   }
 
-  if (arr(stack.effects).length) warnings.push("Effects on the top-level stack are not imported.");
+  if (arr(stack.effects).length) {
+    warnings.push("Effects on the top-level stack are not imported.");
+    lose("dropped", "Effects", "Effects on the whole timeline are not imported.");
+  }
   const sequence = buildSequence({
     name: str(timeline?.name) || "Imported Sequence",
     stack,
@@ -852,5 +1085,5 @@ export function parseOtio(source: string): { sequence: Sequence; report: Interch
     height: 1080,
     startRate: timeline?.global_start_time,
   });
-  return { sequence, report: { warnings } };
+  return { sequence, report: { warnings, items } };
 }

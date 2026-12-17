@@ -3,7 +3,10 @@ import { fpsOf, makeFrameRate, secondsToFrames, type FrameRate } from "./timecod
 import type {
   InterchangeReport,
   Sequence,
+  SeqCaption,
   SeqClip,
+  SeqTitle,
+  SeqTitleTrack,
   SeqMarker,
   SeqMedia,
   SeqMulticam,
@@ -13,6 +16,8 @@ import type {
 } from "./model";
 import { transitionKindFromName } from "./xmeml";
 import { TRANSITION_NAMES } from "./transition-names";
+import { importItem, type ReportItem } from "./report";
+import { channelsToHex, groupByLanguage, hexChannels, normalizeText, round4 } from "./titles";
 
 /**
  * Final Cut Pro X interchange (FCPXML 1.10). The bottom video track becomes
@@ -38,6 +43,26 @@ const FCP_OUT_TO_FORMAT = (outCh: readonly string[]): "mono" | "stereo" | "5.1" 
         ? "mono"
         : "stereo";
 const CROSS_DISSOLVE_UID = "FxPlug:4731E73A-8DAC-4113-9A30-AE85B1761265";
+const BASIC_TITLE_UID = ".../Titles.localized/Bumper:Opener.localized/Basic Title.localized/Basic Title.moti";
+const CAPTION_ROLE_FORMAT = "iTT";
+
+/** The `role` of a caption lane: iTT with the language, as Final Cut writes it. */
+const captionRole = (language: string | undefined): string => `${CAPTION_ROLE_FORMAT}?captionFormat=ITT.${language || "en"}`;
+/** Language of a caption role: "iTT?captionFormat=ITT.en" -> "en"; "SRT?captionFormat=SRT.es-MX" -> "es-MX". */
+const languageOfRole = (role: string | undefined): string | undefined => {
+  const m = /captionFormat=[A-Za-z0-9]+\.([A-Za-z0-9-]+)/.exec(role ?? "") ?? /\?([A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*)$/.exec(role ?? "");
+  return m?.[1];
+};
+const firstLine = (text: string): string => normalizeText(text).split("\n")[0].slice(0, 60);
+const fontColorOf = (hex: string | undefined): string => {
+  const c = hexChannels(hex) ?? [255, 255, 255];
+  return `${c.map((v) => Math.round((v / 255) * 1e6) / 1e6).join(" ")} 1`;
+};
+const hexOfFontColor = (value: string | undefined): string | undefined => {
+  const parts = (value ?? "").trim().split(/\s+/).map(Number);
+  if (parts.length < 3 || parts.slice(0, 3).some((n) => !Number.isFinite(n))) return undefined;
+  return channelsToHex(parts[0] * 255, parts[1] * 255, parts[2] * 255);
+};
 
 const gcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd(b, a % b));
 
@@ -166,6 +191,9 @@ export function serializeFcpxml(root: Sequence, report?: InterchangeReport): str
   }
   const mcIds = new Map<string, string>();
   for (const id of mcEntries.keys()) mcIds.set(id, `r${nextId++}`);
+  const anyTitles = [root, ...nestOrder].some((s) => (s.titleTracks ?? []).length > 0);
+  const titleEffectId = anyTitles ? `r${nextId++}` : "";
+  let textStyleCount = 0;
   const mediaByKey = allMedia;
 
   // ── one <sequence> with its spine; used for the project and for every nest resource ──
@@ -209,6 +237,8 @@ export function serializeFcpxml(root: Sequence, report?: InterchangeReport): str
       startAttrSeconds: number;
       markers: SeqMarker[];
       connected: { clip: SeqClip; lane: number; track: SeqTrack }[];
+      titles: { title: SeqTitle; lane: number }[];
+      captions: { caption: SeqCaption; lane: number; language: string | undefined }[];
     }
     const spine: (SpineItem | { transition: SeqTransition })[] = [];
     const spineClips: SpineItem[] = [];
@@ -229,6 +259,8 @@ export function serializeFcpxml(root: Sequence, report?: InterchangeReport): str
       startAttrSeconds: 0,
       markers: [],
       connected: [],
+      titles: [],
+      captions: [],
     });
     const transitionBefore = (clip: SeqClip): SeqTransition | undefined =>
       primary?.transitions.find(
@@ -256,6 +288,8 @@ export function serializeFcpxml(root: Sequence, report?: InterchangeReport): str
         startAttrSeconds: startSecondsOf(clip, source),
         markers: [],
         connected: [],
+        titles: [],
+        captions: [],
       };
       spine.push(item);
       spineClips.push(item);
@@ -280,6 +314,15 @@ export function serializeFcpxml(root: Sequence, report?: InterchangeReport): str
       for (const clip of track.clips) covering(clip.startFrame).connected.push({ clip, lane: -(i + 1), track });
     });
     for (const marker of seq.markers) covering(marker.frame).markers.push(marker);
+    // Titles sit on lanes above the video lanes, captions above the titles (one lane per language).
+    const titleBase = Math.max(videoTracks.length, 1);
+    (seq.titleTracks ?? []).forEach((tt, ti) => {
+      for (const title of tt.titles) covering(title.startFrame).titles.push({ title, lane: titleBase + ti });
+    });
+    const captionBase = titleBase + (seq.titleTracks ?? []).length;
+    [...groupByLanguage(seq.captions ?? [])].forEach(([language, list], li) => {
+      for (const caption of list) covering(caption.startFrame).captions.push({ caption, lane: captionBase + li, language: language || undefined });
+    });
 
     // attribute value of a child's `offset` / marker `start` relative to a parent item
     const childTime = (parent: SpineItem, frame: number): string => {
@@ -331,6 +374,7 @@ export function serializeFcpxml(root: Sequence, report?: InterchangeReport): str
       if (source.element === "mc-clip" && source.angleId) {
         w.empty("mc-source", { angleID: source.angleId, srcEnable: audioOnly ? "audio" : clip.withAudio ? "all" : "video" });
       }
+      if (!audioOnly) writeClipMarkers(clip, source);
       inner();
       w.close(source.element);
     };
@@ -353,6 +397,73 @@ export function serializeFcpxml(root: Sequence, report?: InterchangeReport): str
           () => undefined,
           audioOnly,
         );
+      }
+      writeTitles(parent);
+      writeCaptions(parent);
+    };
+    const writeTitles = (parent: SpineItem): void => {
+      for (const { title, lane } of parent.titles) {
+        const ts = `ts${++textStyleCount}`;
+        const text = normalizeText(title.text);
+        w.open("title", {
+          ref: titleEffectId,
+          lane,
+          offset: childTime(parent, title.startFrame),
+          name: firstLine(text),
+          duration: T(title.endFrame - title.startFrame),
+        });
+        w.open("text", title.align ? { alignment: title.align } : undefined);
+        w.leaf("text-style", text, { ref: ts });
+        w.close("text");
+        w.open("text-style-def", { id: ts });
+        w.empty("text-style", {
+          font: title.fontFamily,
+          fontSize: title.fontSize,
+          fontColor: fontColorOf(title.color),
+          bold: title.bold ? 1 : undefined,
+          italic: title.italic ? 1 : undefined,
+        });
+        w.close("text-style-def");
+        const p = title.position;
+        if (p && (Math.abs(p.x - 0.5) > 1e-6 || Math.abs(p.y - 0.5) > 1e-6)) {
+          // Final Cut positions are in percent of the frame height from the centre, y up.
+          const x = round4((p.x - 0.5) * (seq.width / Math.max(1, seq.height)) * 100);
+          const y = round4((0.5 - p.y) * 100);
+          w.empty("adjust-transform", { position: `${x} ${y}` });
+        }
+        w.close("title");
+      }
+    };
+    const writeCaptions = (parent: SpineItem): void => {
+      for (const { caption, lane, language } of parent.captions) {
+        const ts = `ts${++textStyleCount}`;
+        const text = normalizeText(caption.text);
+        w.open("caption", {
+          lane,
+          offset: childTime(parent, caption.startFrame),
+          name: firstLine(text),
+          duration: T(caption.endFrame - caption.startFrame),
+          role: captionRole(language),
+        });
+        w.open("text");
+        w.leaf("text-style", text, { ref: ts });
+        w.close("text");
+        w.open("text-style-def", { id: ts });
+        w.empty("text-style", { font: "Helvetica", fontSize: 13, fontFace: "Regular", fontColor: "1 1 1 1" });
+        w.close("text-style-def");
+        w.close("caption");
+      }
+    };
+    /** Clip markers sit inside the clip, in the clip's own (source) time. Retimed clips skip them (reported). */
+    const writeClipMarkers = (clip: SeqClip, source: ClipSource): void => {
+      if (source.element !== "asset-clip" || clip.speed !== 1 || clip.reversed) return;
+      for (const m of clip.markers ?? []) {
+        w.empty("marker", {
+          start: attrOf(source, m.sec),
+          duration: framesToFcpTime(Math.max(1, m.durationSec ? secondsToFrames(m.durationSec, source.rate) : 1), source.rate),
+          value: m.name,
+          ...(m.comment ? { note: m.comment } : {}),
+        });
       }
     };
     const writeMarkers = (parent: SpineItem): void => {
@@ -445,6 +556,7 @@ export function serializeFcpxml(root: Sequence, report?: InterchangeReport): str
     w.close("asset");
   }
   w.empty("effect", { id: effectId, name: "Cross Dissolve", uid: CROSS_DISSOLVE_UID });
+  if (anyTitles) w.empty("effect", { id: titleEffectId, name: "Basic Title", uid: BASIC_TITLE_UID });
 
   // Multicam sources: <media><multicam> with one <mc-angle> per synchronised angle.
   for (const entry of mcEntries.values()) {
@@ -520,6 +632,10 @@ const MAX_NEST_DEPTH = 16;
 
 export function parseFcpxml(source: string): { sequence: Sequence; report: InterchangeReport } {
   const warnings: string[] = [];
+  const items: ReportItem[] = [];
+  const lose = (severity: ReportItem["severity"], feature: string, detail: string, clipName?: string): void => {
+    items.push(importItem(severity, feature, detail, clipName ? { clipName } : {}));
+  };
   const root = parseXml(source);
   if (root.name !== "fcpxml") throw new Error("Not an FCPXML document.");
   const resources = child(root, "resources");
@@ -610,6 +726,33 @@ export function parseFcpxml(source: string): { sequence: Sequence; report: Inter
     const placed: Placed[] = [];
     const transitions: SeqTransition[] = [];
     const markers: SeqMarker[] = [];
+    const titlesFound: { lane: number; title: SeqTitle }[] = [];
+    const captionsFound: SeqCaption[] = [];
+    const frameWidth = seqFormat?.width || 1920;
+    const frameHeight = seqFormat?.height || 1080;
+
+    /** What a clip element carries that this importer drops, one report line per kind. */
+    const scanLosses = (el: XmlElement, label: string): void => {
+      const names = (list: XmlElement[]): string => list.map((f) => f.attrs.name ?? f.attrs.ref ?? "effect").join(", ");
+      const vfx = [...childrenNamed(el, "filter-video"), ...childrenNamed(el, "filter-video-mask")];
+      if (vfx.length) lose("dropped", "Video effects", `${names(vfx)} on "${label}" ${vfx.length === 1 ? "is" : "are"} not imported; the clip comes in without ${vfx.length === 1 ? "it" : "them"}.`, label);
+      const afx = childrenNamed(el, "filter-audio");
+      if (afx.length) lose("dropped", "Audio effects", `${names(afx)} on "${label}" ${afx.length === 1 ? "is" : "are"} not imported.`, label);
+      if (child(el, "adjust-transform")) lose("dropped", "Position / scale / rotation", `The position, scale and rotation of "${label}" are not imported; it is placed at its default fit.`, label);
+      if (child(el, "adjust-crop") || child(el, "adjust-corners")) lose("dropped", "Crop", `The crop of "${label}" is not imported.`, label);
+      const adj = ["adjust-colorConform", "adjust-stabilization", "adjust-rollingShutter", "adjust-360-transform", "adjust-reorient", "adjust-orientation", "adjust-cinematic"].filter((n) => child(el, n));
+      if (adj.length) lose("dropped", "Video adjustments", `${adj.map((n) => n.replace("adjust-", "")).join(", ")} on "${label}" are not imported.`, label);
+      const audioAdj = ["adjust-loudness", "adjust-noiseReduction", "adjust-humReduction", "adjust-EQ", "adjust-matchEQ", "adjust-panner"].filter((n) => child(el, n));
+      if (audioAdj.length) lose("dropped", "Audio adjustments", `${audioAdj.map((n) => n.replace("adjust-", "")).join(", ")} on "${label}" are not imported.`, label);
+      for (const n of ["adjust-volume", "adjust-blend"]) {
+        const e = child(el, n);
+        if (e && e.children.some((k) => k.name === "param")) lose("dropped", "Keyframes", `The ${n === "adjust-volume" ? "volume" : "opacity"} keyframes of "${label}" are not imported; the clip keeps its static value.`, label);
+      }
+      if (childrenNamed(el, "mute").length) lose("dropped", "Muted ranges", `The muted ranges of "${label}" are not imported.`, label);
+      if (el.attrs.enabled === "0") lose("approximated", "Disabled clip", `"${label}" is switched off in the file; it was imported switched on.`, label);
+      const extras = ["rating", "keyword", "analysis-marker"].filter((n) => child(el, n));
+      if (extras.length) lose("dropped", "Keywords and ratings", `${extras.join(", ")} on "${label}" are not imported.`, label);
+    };
 
     // All times below are absolute FCPXML times (they include tcStart).
     const handleItem = (c: XmlElement, parentAbs: number, parentLocalStart: number, inheritedLane: number): void => {
@@ -633,6 +776,7 @@ export function parseFcpxml(source: string): { sequence: Sequence; report: Inter
         const asset = assets.get(refEl?.attrs.ref ?? "");
         if (!asset) {
           warnings.push(`Clip "${c.attrs.name ?? c.name}" references an unsupported or missing resource and was skipped.`);
+          lose("dropped", "Unsupported clip", `"${c.attrs.name ?? c.name}" points at something that is not a plain media file (a generator, a nested clip structure or a missing resource) and was left out.`, c.attrs.name);
           return;
         }
         placeAsset(c, asset, offsetAbs, lane);
@@ -648,10 +792,61 @@ export function parseFcpxml(source: string): { sequence: Sequence; report: Inter
         placeMcClip(c, parentAbs + (parseFcpTime(c.attrs.offset) - parentLocalStart), lane);
         return;
       }
-      if (["sync-clip", "title", "audition"].includes(c.name)) {
+      if (c.name === "caption") {
+        const at = parentAbs + (parseFcpTime(c.attrs.offset) - parentLocalStart);
+        const startFrame = frameOf(at);
+        const endFrame = Math.max(startFrame + 1, frameOf(at + parseFcpTime(c.attrs.duration)));
+        const text = textOf(c);
+        if (!text) return;
+        const language = languageOfRole(c.attrs.role);
+        captionsFound.push({ text, startFrame, endFrame, ...(language ? { language } : {}) });
+        return;
+      }
+      if (c.name === "title") {
+        const lane = c.attrs.lane !== undefined ? Number(c.attrs.lane) : inheritedLane;
+        const at = parentAbs + (parseFcpTime(c.attrs.offset) - parentLocalStart);
+        const startFrame = frameOf(at);
+        const endFrame = Math.max(startFrame + 1, frameOf(at + parseFcpTime(c.attrs.duration)));
+        const text = textOf(c);
+        const label = c.attrs.name ?? text.split("\n")[0];
+        if (!text) {
+          lose("dropped", "Title", `The title "${label}" has no text and was not imported.`, label);
+          return;
+        }
+        const style = childrenNamed(child(c, "text-style-def"), "text-style")[0];
+        const color = hexOfFontColor(style?.attrs.fontColor);
+        const pos = (child(c, "adjust-transform")?.attrs.position ?? "").trim().split(/\s+/).map(Number);
+        const position =
+          pos.length === 2 && pos.every(Number.isFinite)
+            ? { x: round4(pos[0] / ((frameWidth / Math.max(1, frameHeight)) * 100) + 0.5), y: round4(0.5 - pos[1] / 100) }
+            : undefined;
+        const align = child(c, "text")?.attrs.alignment;
+        titlesFound.push({
+          lane,
+          title: {
+            text,
+            startFrame,
+            endFrame,
+            ...(position ? { position } : {}),
+            ...(color ? { color } : {}),
+            ...(align === "left" || align === "right" || align === "center" ? { align } : {}),
+          },
+        });
+        lose("approximated", "Title font and animation", `The font, size and animation of the title "${label}" are not imported; its text, timing, position and colour are.`, label);
+        if (childrenNamed(c, "param").length) lose("dropped", "Title parameters", `${childrenNamed(c, "param").map((p) => p.attrs.name ?? "parameter").join(", ")} of the title "${label}" are not imported.`, label);
+        return;
+      }
+      if (c.name === "sync-clip" || c.name === "audition") {
         warnings.push(`<${c.name}> "${c.attrs.name ?? ""}" is not supported and was skipped.`);
+        lose("dropped", c.name === "sync-clip" ? "Synchronized clip" : "Audition", `The ${c.name === "sync-clip" ? "synchronized clip" : "audition (alternate takes)"} "${c.attrs.name ?? ""}" is not supported and was left out.`, c.attrs.name);
       }
     };
+    /** The text of a title or caption: its <text> elements, one line each. */
+    const textOf = (el: XmlElement): string =>
+      childrenNamed(el, "text")
+        .map((t) => (t.children.length ? t.children.map((k) => k.text).join("") : t.text))
+        .join("\n")
+        .trim();
     const walkChildren = (el: XmlElement, abs: number, localStart: number, lane: number): void => {
       for (const c of el.children) handleItem(c, abs, localStart, lane);
     };
@@ -682,7 +877,10 @@ export function parseFcpxml(source: string): { sequence: Sequence; report: Inter
         inSec = Math.min(v0, v1);
         outSec = Math.max(v0, v1);
         speed = t1 > t0 ? Math.abs(v1 - v0) / (t1 - t0) : 1;
-        if (pts.length > 2) warnings.push(`Clip "${label}" has a variable speed ramp; imported as its average speed.`);
+        if (pts.length > 2) {
+          warnings.push(`Clip "${label}" has a variable speed ramp; imported as its average speed.`);
+          lose("approximated", "Speed ramp", `The speed ramp of "${label}" is imported as its average speed, ${Math.round(speed * 1000) / 1000}x.`, label);
+        }
         if (Math.abs(speed - 1) < 1e-9) speed = 1;
       }
       return { inSec, outSec, speed, reversed };
@@ -721,6 +919,7 @@ export function parseFcpxml(source: string): { sequence: Sequence; report: Inter
     ): void => {
       const media = mediaFor(asset);
       const label = el.attrs.name ?? asset.name;
+      scanLosses(el, label);
       const timing = timingOf(el, label, asset.startSec, mapTime);
       const blend = child(el, "adjust-blend")?.attrs.amount;
       const vol = linearOf(child(el, "adjust-volume")?.attrs.amount);
@@ -764,6 +963,7 @@ export function parseFcpxml(source: string): { sequence: Sequence; report: Inter
         nested = buildSequence(innerEl, resource.attrs.name ?? label, `fcpxml:${resourceId}`, [...stack, resourceId]);
         nestCache.set(resourceId, nested);
       }
+      scanLosses(el, label);
       const nestedTc = parseFcpTime(innerEl.attrs.tcStart);
       const timing = timingOf(el, label, nestedTc, (t) => t);
       const blend = child(el, "adjust-blend")?.attrs.amount;
@@ -816,6 +1016,7 @@ export function parseFcpxml(source: string): { sequence: Sequence; report: Inter
       const angleStart = parseFcpTime(angleClip.attrs.start);
       const toAssetTime = (t: number): number => t - placement + angleStart;
       warnings.push(`Multicam clip "${label}" was imported as its active angle "${angle.attrs.name ?? angle.attrs.angleID}"; the other angles are not kept.`);
+      lose("approximated", "Multicam clip", `"${label}" was imported as its active angle "${angle.attrs.name ?? angle.attrs.angleID}"; the other angles are not kept.`, label);
       const videoOnly = (picked?.attrs.srcEnable ?? "all") === "video";
       placeAsset(el, asset, offsetAbs, lane, toAssetTime, videoOnly);
     };
@@ -825,7 +1026,10 @@ export function parseFcpxml(source: string): { sequence: Sequence; report: Inter
     for (const item of spine.children) {
       if (item.name === "transition") {
         const kind: SeqTransitionKind | null = transitionKindFromName(item.attrs.name ?? "");
-        if (!kind) warnings.push(`Transition "${item.attrs.name ?? ""}" is not supported; imported as a cross dissolve.`);
+        if (!kind) {
+          warnings.push(`Transition "${item.attrs.name ?? ""}" is not supported; imported as a cross dissolve.`);
+          lose("approximated", "Transition", `The transition "${item.attrs.name ?? ""}" has no match here and was imported as a cross dissolve.`);
+        }
         const offsetAbs = parseFcpTime(item.attrs.offset);
         const startF = frameOf(offsetAbs);
         const endF = frameOf(offsetAbs + parseFcpTime(item.attrs.duration));
@@ -867,7 +1071,17 @@ export function parseFcpxml(source: string): { sequence: Sequence; report: Inter
     uniqueMarkers.sort((a, b) => a.frame - b.frame);
 
     const tracks = [...videoTracks, ...audioTracks];
-    const maxEnd = tracks.reduce((m, t) => t.clips.reduce((x, c) => Math.max(x, c.endFrame), m), 0);
+    const maxEnd = Math.max(
+      tracks.reduce((m, t) => t.clips.reduce((x, c) => Math.max(x, c.endFrame), m), 0),
+      ...titlesFound.map((t) => t.title.endFrame),
+    );
+    // One title track per lane, lowest lane first; a name per lane keeps them apart.
+    const titleLanes = [...new Set(titlesFound.map((t) => t.lane))].sort((a, b) => a - b);
+    const titleTracks: SeqTitleTrack[] = titleLanes.map((lane, i) => ({
+      name: titleLanes.length === 1 ? "Titles" : `Titles ${i + 1}`,
+      titles: titlesFound.filter((t) => t.lane === lane).map((t) => t.title).sort((a, b) => a.startFrame - b.startFrame),
+    }));
+    captionsFound.sort((a, b) => a.startFrame - b.startFrame);
     return {
       ...(id ? { id } : {}),
       name,
@@ -878,6 +1092,8 @@ export function parseFcpxml(source: string): { sequence: Sequence; report: Inter
       tracks,
       markers: uniqueMarkers,
       media: mediaList,
+      ...(captionsFound.length ? { captions: captionsFound } : {}),
+      ...(titleTracks.length ? { titleTracks } : {}),
     };
   };
 
@@ -886,7 +1102,7 @@ export function parseFcpxml(source: string): { sequence: Sequence; report: Inter
     return proj?.attrs.name ?? topSeqEl.attrs.name ?? "Imported Sequence";
   })();
   const sequence = buildSequence(topSeqEl, projectName, undefined, []);
-  return { sequence, report: { warnings } };
+  return { sequence, report: { warnings, items } };
 }
 
 function findFirst(root: XmlElement, name: string): XmlElement | undefined {

@@ -1,6 +1,8 @@
 import type { MediaItem } from "../types/project";
 import type { InterchangeReport, Sequence, SeqClip, SeqMarker, SeqMedia, SeqTrack, SeqTransition } from "./model";
 import { fpsOf, framesToSeconds, resolveFrameRate, timecodeToFrames } from "./timecode";
+import { importItem, type ReportItem } from "./report";
+import { markerColorFromName } from "./marker-export";
 
 /**
  * CMX3600 EDL import. Events become clips on video tracks; the reel name and the source timecodes are
@@ -89,11 +91,16 @@ export function matchReelItems(reel: string, items: readonly MediaItem[]): Media
 
 export function parseEdl(text: string, options: EdlParseOptions = {}): { sequence: Sequence; report: InterchangeReport } {
   const warnings: string[] = [];
+  const items: ReportItem[] = [];
+  const lose = (severity: ReportItem["severity"], feature: string, detail: string, clipName?: string): void => {
+    items.push(importItem(severity, feature, detail, clipName ? { clipName } : {}));
+  };
   const lines = text.split(/\r?\n/);
   let title = "EDL";
   let drop = false;
   const events: RawEvent[] = [];
-  const locs: { tc: string; name: string; comment?: string }[] = [];
+  const locs: { tc: string; name: string; color?: string; comment?: string }[] = [];
+  let cdlEvents = 0;
   let last: RawEvent | undefined;
 
   for (const raw of lines) {
@@ -120,13 +127,21 @@ export function parseEdl(text: string, options: EdlParseOptions = {}): { sequenc
       last.speedFps = Number(m2[1]);
       continue;
     }
+    if (/^\*\s*ASC_(SOP|SAT)\b/i.test(line)) {
+      cdlEvents++;
+      continue;
+    }
     const comment = /^\*\s*([A-Z ]+?):\s*(.*)$/i.exec(line);
     if (comment) {
       const key = comment[1].trim().toUpperCase();
       const value = comment[2].trim();
       if (key === "LOC") {
         const loc = /^(\S+)\s+\S+\s*(.*)$/.exec(value);
-        if (loc && TC.test(loc[1])) locs.push({ tc: loc[1], name: loc[2].trim() });
+        if (loc && TC.test(loc[1])) {
+          const split = /^(\S+)\s+(\S+)\s*(.*)$/.exec(value);
+          const colourWord = split && /^[A-Za-z]+$/.test(split[2]) && ["RED", "GREEN", "BLUE", "CYAN", "MAGENTA", "YELLOW", "BLACK", "WHITE"].includes(split[2].toUpperCase()) ? split[2] : undefined;
+          locs.push({ tc: loc[1], name: loc[2].trim(), ...(colourWord ? { color: markerColorFromName(colourWord) } : {}) });
+        }
       } else if (last && (key === "FROM CLIP NAME" || key === "TO CLIP NAME" || key === "CLIP NAME")) {
         last.clipName = value;
       } else if (last && key === "SOURCE FILE") {
@@ -159,6 +174,7 @@ export function parseEdl(text: string, options: EdlParseOptions = {}): { sequenc
       p = { ev, recIn: frames(ev.recIn), recOut: frames(ev.recOut), srcIn: frames(ev.srcIn), srcOut: frames(ev.srcOut), video: true, withAudio: false };
     } catch (error) {
       warnings.push(`Event ${ev.event}: ${error instanceof Error ? error.message : "bad timecode"}; skipped.`);
+      lose("dropped", "Unreadable event", `Event ${ev.event} has a timecode that could not be read and was left out.`);
       continue;
     }
     const track = ev.track;
@@ -178,8 +194,15 @@ export function parseEdl(text: string, options: EdlParseOptions = {}): { sequenc
     if (p.recOut <= p.recIn) continue; // zero-length (the outgoing half of a dissolve)
     prepared.push(p);
   }
-  if (skippedAudio) warnings.push(`${skippedAudio} audio-only event(s) were not imported (the video events carry their audio).`);
-  if (skippedOther) warnings.push(`${skippedOther} black or untracked event(s) were skipped.`);
+  if (skippedAudio) {
+    warnings.push(`${skippedAudio} audio-only event(s) were not imported (the video events carry their audio).`);
+    lose("dropped", "Audio-only events", `${skippedAudio} audio-only event(s) were not imported; the video events carry their own audio.`);
+  }
+  if (skippedOther) {
+    warnings.push(`${skippedOther} black or untracked event(s) were skipped.`);
+    lose("dropped", "Black and untracked events", `${skippedOther} black or untracked event(s) were left out.`);
+  }
+  if (cdlEvents) lose("dropped", "Colour (CDL)", `Colour decisions (ASC CDL) on ${cdlEvents} line(s) are not imported.`);
   if (prepared.length === 0) throw new Error("This EDL has no video events to import.");
 
   const base = Math.min(...prepared.map((p) => p.recIn));
@@ -253,7 +276,10 @@ export function parseEdl(text: string, options: EdlParseOptions = {}): { sequenc
   for (const p of prepared) {
     const baseF = baseFrames.get(p.ev.reel) ?? 0;
     const recDur = p.recOut - p.recIn;
-    const speedRaw = p.ev.speedFps !== undefined ? Math.abs(p.ev.speedFps) / seqFps : 1;
+    // M2 at 0 fps is a freeze: the clip holds its source frame(s) for the whole event.
+    const frozen = p.ev.speedFps !== undefined && p.ev.speedFps === 0 && recDur > 0;
+    if (frozen) lose("approximated", "Freeze frame", `Event ${p.ev.event} is a freeze frame; it was imported as a very slow clip that holds the frame.`, p.ev.clipName ?? p.ev.reel);
+    const speedRaw = frozen ? Math.max(1, p.srcOut - p.srcIn) / recDur : p.ev.speedFps !== undefined ? Math.abs(p.ev.speedFps) / seqFps : 1;
     const speed = speedRaw > 0 ? speedRaw : 1;
     const reversed = (p.ev.speedFps ?? 0) < 0;
     const span = recDur * speed;
@@ -295,7 +321,10 @@ export function parseEdl(text: string, options: EdlParseOptions = {}): { sequenc
   }
   for (const p of prepared) {
     if (p.ev.type !== "D" || !p.ev.dur || p.ev.dur <= 0) {
-      if (p.ev.type !== "C" && !p.ev.type.startsWith("D")) warnings.push(`Event ${p.ev.event}: ${p.ev.type} transition imported as a cut.`);
+      if (p.ev.type !== "C" && !p.ev.type.startsWith("D")) {
+        warnings.push(`Event ${p.ev.event}: ${p.ev.type} transition imported as a cut.`);
+        lose("approximated", "Transition", `Event ${p.ev.event} has a ${p.ev.type.startsWith("W") ? "wipe" : p.ev.type} transition; it was imported as a cut.`);
+      }
       continue;
     }
     const clip = clipOf.get(p)!;
@@ -303,6 +332,7 @@ export function parseEdl(text: string, options: EdlParseOptions = {}): { sequenc
     const hasPrev = lane.track.clips.some((c) => c !== clip && Math.abs(c.endFrame - clip.startFrame) <= 1);
     if (!hasPrev) {
       warnings.push(`Event ${p.ev.event}: dissolve has no outgoing clip and was imported as a cut.`);
+      lose("approximated", "Transition", `The dissolve at event ${p.ev.event} has no clip before it and was imported as a cut.`);
       continue;
     }
     const transition: SeqTransition = { kind: "dissolve", startFrame: clip.startFrame, endFrame: clip.startFrame + p.ev.dur, alignment: "start" };
@@ -312,9 +342,10 @@ export function parseEdl(text: string, options: EdlParseOptions = {}): { sequenc
   const markers: SeqMarker[] = [];
   for (const loc of locs) {
     try {
-      markers.push({ frame: Math.max(0, frames(loc.tc) - base), name: loc.name || "Marker" });
+      markers.push({ frame: Math.max(0, frames(loc.tc) - base), name: loc.name || "Marker", ...(loc.color ? { color: loc.color } : {}) });
     } catch {
       warnings.push(`Locator at ${loc.tc} was skipped.`);
+      lose("dropped", "Marker", `The locator at ${loc.tc} could not be read and was left out.`);
     }
   }
 
@@ -330,5 +361,5 @@ export function parseEdl(text: string, options: EdlParseOptions = {}): { sequenc
     markers,
     media,
   };
-  return { sequence, report: { warnings } };
+  return { sequence, report: { warnings, items } };
 }
