@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Button } from "@openreel/ui";
+import { ArrowLeft, Download, Loader2, Play, Sparkles, Star, Trash2 } from "lucide-react";
 import { versionDifference, versionLength, type CutVersion } from "@openreel/core";
 import { exportVersionsAsVideo } from "../../agent-bridge/export-mp4";
 import { drawOpening, OPENING_FPS } from "../../agent-bridge/version-preview";
@@ -9,6 +9,7 @@ import { useAgentActivity } from "../../stores/agent-activity-store";
 import { useEngineStore } from "../../stores/engine-store";
 import { useTimelineStore } from "../../stores/timeline-store";
 import { useVersions } from "../../stores/versions-store";
+import { PanelState } from "./cobble/ui";
 
 /** Every version of the cut side by side, each looping how it opens. */
 export function VariationsView({ onClose }: { onClose: () => void }) {
@@ -74,40 +75,47 @@ export function VariationsView({ onClose }: { onClose: () => void }) {
   return createPortal(
     <div role="dialog" aria-label="Variations" data-testid="variations-view" className="fixed inset-0 z-[55] overflow-y-auto bg-background text-fg select-none">
       <div className="mx-auto w-full max-w-[1800px] px-6 py-6">
-        <div className="mb-5 flex flex-wrap items-center gap-3">
-          <h1 className="min-w-0 flex-1 text-2xl font-semibold">Variations</h1>
-          {message && <span role="status" className="text-sm text-fg-2">{message}</span>}
-          <Button type="button" data-testid="variations-export" disabled={exporting || !picked.length} onClick={() => void save()}>Export selected ({picked.length})</Button>
-          <Button type="button" variant="ghost" onClick={onClose}>Back to editor</Button>
-        </div>
-        {set.versions.length < 2 && <p className="mb-4 text-sm text-fg-2">There is only the main cut. Ask your agent for variations: “Make four variations: a question hook, a bold-claim hook, faster pace, and bigger captions.”</p>}
+        <header className="mb-6 flex flex-wrap items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-ui-lg font-semibold leading-7">Variations</h1>
+            <p className="text-ui-xs text-fg-2">{set.versions.length === 1 ? "1 version" : `${set.versions.length} versions`} · each one loops how it opens</p>
+          </div>
+          {message && <span role="status" className="text-ui-sm text-fg-2">{message}</span>}
+          <button type="button" className="cb-btn" data-primary data-testid="variations-export" disabled={exporting || !picked.length} onClick={() => void save()}>
+            {exporting ? <Loader2 className="cb-spin" aria-hidden /> : <Download aria-hidden />}Export selected ({picked.length})
+          </button>
+          <button type="button" className="cb-btn" onClick={onClose}><ArrowLeft aria-hidden />Back to editor</button>
+        </header>
+        {set.versions.length < 2 && <PanelState kind="empty" icon={Sparkles} title="There is only the main cut" text="Ask your agent for variations: “Make four variations: a question hook, a bold-claim hook, faster pace, and bigger captions.”" />}
         <ul className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))" }}>
           {set.versions.map((version) => {
             const isMain = version.id === set.mainId;
             return (
-              <li key={version.id} data-testid="variation-card" data-version-id={version.id} className={`flex flex-col overflow-hidden rounded-lg border bg-bg-1 ${version.id === set.currentId ? "border-accent" : "border-border"}`}>
+              <li key={version.id} data-testid="variation-card" data-version-id={version.id} className={`flex flex-col overflow-hidden rounded-panel border bg-bg-1 ${version.id === set.currentId ? "border-accent" : "border-border"}`}>
                 <button type="button" aria-label={`Play ${version.name}`} onClick={() => play(version.id)} className="relative block w-full bg-black" style={{ height: "clamp(280px, 52vh, 620px)" }}>
                   <Opening version={version} />
                 </button>
-                <div className="flex flex-1 flex-col gap-1 p-3 text-xs">
-                  <div className="flex items-center gap-2 text-sm font-medium">
-                    <input type="checkbox" aria-label={`Export ${version.name}`} checked={chosen.includes(version.id)} onChange={(event) => setChosen((ids) => event.target.checked ? [...ids, version.id] : ids.filter((id) => id !== version.id))} />
+                <div className="flex flex-1 flex-col gap-2 p-3 text-ui-xs">
+                  <div className="flex items-center gap-2 text-ui-sm font-semibold">
+                    <input type="checkbox" className="size-4 accent-[var(--accent)]" aria-label={`Export ${version.name}`} checked={chosen.includes(version.id)} onChange={(event) => setChosen((ids) => event.target.checked ? [...ids, version.id] : ids.filter((id) => id !== version.id))} />
                     <span className="min-w-0 flex-1 truncate" title={version.name}>{version.name}</span>
-                    {isMain && <span className="text-xs text-accent">Main</span>}
+                    {isMain && <span className="text-ui-xs font-semibold text-accent">Main</span>}
                   </div>
                   <p data-testid="variation-difference" className="text-fg-2">{isMain ? `${versionLength(version.edits).toFixed(1)} s` : versionDifference(main, version) || (version.brief ? `Not changed yet. Asked for: ${version.brief}` : "Same as main")}</p>
                   <Working id={version.id} />
                   {deleting === version.id ? (
                     <div className="mt-auto pt-2">
-                      <span className="mr-3">Delete this one?</span>
-                      <button type="button" data-testid="variation-delete-confirm" className="mr-3 text-red-400" onClick={() => attempt(() => { removeVersion(version.id); setDeleting(""); })}>Delete</button>
-                      <button type="button" onClick={() => setDeleting("")}>Keep it</button>
+                      <p className="mb-2 text-fg-2">Delete this one?</p>
+                      <div className="flex gap-2">
+                        <button type="button" className="cb-btn" data-testid="variation-delete-confirm" onClick={() => attempt(() => { removeVersion(version.id); setDeleting(""); })}><Trash2 aria-hidden />Delete</button>
+                        <button type="button" className="cb-btn" data-quiet onClick={() => setDeleting("")}>Keep it</button>
+                      </div>
                     </div>
                   ) : (
-                    <div className="mt-auto flex gap-3 pt-2 text-fg-2">
-                      <button type="button" className="hover:text-fg" onClick={() => play(version.id)}>Play it all</button>
-                      {!isMain && <button type="button" className="hover:text-fg" onClick={() => attempt(() => makeMainVersion(version.id))}>Make main</button>}
-                      {!isMain && <button type="button" className="hover:text-fg" disabled={exporting} onClick={() => setDeleting(version.id)}>Delete</button>}
+                    <div className="mt-auto flex flex-wrap gap-1 pt-2">
+                      <button type="button" className="cb-btn" data-quiet onClick={() => play(version.id)}><Play aria-hidden />Play it all</button>
+                      {!isMain && <button type="button" className="cb-btn" data-quiet onClick={() => attempt(() => makeMainVersion(version.id))}><Star aria-hidden />Make main</button>}
+                      {!isMain && <button type="button" className="cb-btn" data-quiet disabled={exporting} onClick={() => setDeleting(version.id)}><Trash2 aria-hidden />Delete</button>}
                     </div>
                   )}
                 </div>
@@ -124,7 +132,7 @@ export function VariationsView({ onClose }: { onClose: () => void }) {
 /** What an agent is doing to this version right now. */
 function Working({ id }: { id: string }) {
   const doing = useAgentActivity((state) => state.working[id]);
-  return doing ? <p data-testid="variation-working" className="text-accent">{doing}</p> : null;
+  return doing ? <p data-testid="variation-working" className="text-ui-xs text-accent">{doing}</p> : null;
 }
 
 /** The first seconds, drawn once per edit and looped. */
@@ -169,6 +177,6 @@ function Opening({ version }: { version: CutVersion }) {
   }, [id, edits, engine]);
   return <>
     <canvas ref={canvas} data-testid="variation-opening" className="h-full w-full object-contain" />
-    {state !== "ready" && <span className="absolute inset-0 grid place-items-center text-xs text-fg-2">{state === "drawing" ? "Drawing…" : state}</span>}
+    {state !== "ready" && <span className="absolute inset-0 flex items-center justify-center gap-2 text-ui-xs text-fg-2" role={state === "drawing" ? "status" : "alert"}>{state === "drawing" && <Loader2 className="size-4 cb-spin" aria-hidden />}{state === "drawing" ? "Drawing the opening…" : state}</span>}
   </>;
 }

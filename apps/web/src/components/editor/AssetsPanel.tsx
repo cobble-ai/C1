@@ -1,3 +1,4 @@
+import { showOpenReelExtras } from "../../cobble-extras";
 import type { ActionExecutorLike } from "../../services/lazy-action-executor";
 import { WorkspaceStockPanel } from "./WorkspaceStockPanel";
 import { RecordingsPanel } from "./RecordingsPanel";
@@ -1365,9 +1366,10 @@ export const AssetsPanel: React.FC = () => {
               </div>
               <div className="workspace-chips">{[["all","All"],["video","Video"],["audio","Audio"],["image","Images"]].map(([value,label]) => <ShadcnButton key={value} variant="ghost" aria-pressed={mediaFilter===value} onClick={() => setMediaFilter(value)}>{t(label)}</ShadcnButton>)}</div>
             </div>
-            <ProjectPanelBar data={panelData} selectionCount={mediaSelectionCount} />
-            <ProxyIngestPanel />
-            <SequencesSection
+            {/* Folders, proxies and sequences are OpenReel extras: off in the Cobble first cut, so the panel is a title, a search and the media. */}
+            {showOpenReelExtras() && <ProjectPanelBar data={panelData} selectionCount={mediaSelectionCount} />}
+            {showOpenReelExtras() && <ProxyIngestPanel />}
+            {(showOpenReelExtras() || missingAssetsCount > 0) && <SequencesSection
               data={panelData}
               trailing={missingAssetsCount > 0 ? (
                 <div className="flex min-w-0 items-center gap-1" data-testid="missing-assets-bar">
@@ -1394,7 +1396,7 @@ export const AssetsPanel: React.FC = () => {
                   </PanelButton>
                 </div>
               ) : null}
-            />
+            />}
 
             {panelView === "list" && mediaItems.length > 0 ? (
               <div

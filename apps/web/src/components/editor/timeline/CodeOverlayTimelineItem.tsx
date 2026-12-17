@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CodeOverlay } from "@openreel/core";
 import { useProjectStore } from "../../../stores/project-store";
+import { Sparkles, TriangleAlert, X } from "lucide-react";
+import { useUIStore } from "../../../stores/ui-store";
 import { overlayErrors, subscribeOverlayErrors } from "../../../agent-bridge/overlay-renderer";
+import { overlayName } from "../cobble/CobbleOverlayInspector";
 
 interface Props {
   overlay: CodeOverlay;
@@ -34,7 +37,8 @@ export const CodeOverlayTimelineItem: React.FC<Props> = ({ overlay, pixelsPerSec
   const origin = useRef({ x: 0, start: 0, duration: 0 });
   const project = useProjectStore((state) => state.project);
   const error = useSyncExternalStore(subscribeOverlayErrors, () => overlayErrors(project).get(overlay.id) ?? "");
-  const label = overlay.template ?? "Custom motion";
+  const label = overlayName(overlay);
+  const selected = useUIStore((state) => state.selectedItems.some((item) => item.type === "motion-instance" && item.id === overlay.id));
 
   const begin = (event: React.MouseEvent, kind: "move" | "left" | "right") => {
     if (event.button !== 0) return;
@@ -76,26 +80,27 @@ export const CodeOverlayTimelineItem: React.FC<Props> = ({ overlay, pixelsPerSec
       data-timeline-item-id={overlay.id}
       title={error ? `This overlay failed: ${error}` : label}
       aria-label={`${label}, motion overlay${error ? ", failed" : ""}`}
-      className={`absolute bottom-1 z-20 flex h-5 min-w-[12px] items-center overflow-hidden rounded border text-[9px] font-semibold shadow-sm ${
-        error ? "border-red-300/70 bg-red-600/80 text-white" : "border-sky-300/70 bg-sky-600/85 text-white"
+      aria-pressed={selected}
+      className={`cb-lane-chip absolute top-1 z-20 flex h-6 min-w-[12px] items-center overflow-hidden border text-ui-xs text-white ${
+        error ? "border-red-300/70 bg-red-600/80" : selected ? "border-accent bg-sky-600 ring-1 ring-accent" : "border-sky-300/70 bg-sky-600/85"
       } ${gesture === "move" ? "cursor-grabbing" : "cursor-grab"}`}
       style={{ left: overlay.start * pixelsPerSecond, width: Math.max(12, overlay.duration * pixelsPerSecond) }}
       onMouseDown={(event) => begin(event, "move")}
-      onClick={(event) => event.stopPropagation()}
+      onClick={(event) => { event.stopPropagation(); useUIStore.getState().select({ type: "motion-instance", id: overlay.id }); }}
     >
       <span data-timeline-trim="left" className="h-full w-1.5 shrink-0 cursor-ew-resize bg-white/20 hover:bg-white/50" onMouseDown={(event) => begin(event, "left")} />
-      <span className="truncate px-1">{error ? `⚠ ${label}: ${error}` : `✦ ${label}`}</span>
+      <span className="flex min-w-0 items-center gap-1 px-1">{error ? <TriangleAlert className="size-3 shrink-0" aria-hidden /> : <Sparkles className="size-3 shrink-0" aria-hidden />}<span className="truncate">{error ? `${label}: ${error}` : label}</span></span>
       <button
         type="button"
         aria-label={`Delete ${label}`}
-        className="ml-auto px-1 text-white/80 hover:text-white"
+        className="ml-auto flex h-full items-center px-1 text-white/80 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
         onMouseDown={(event) => event.stopPropagation()}
         onClick={(event) => {
           event.stopPropagation();
           commit((useProjectStore.getState().project.codeOverlays ?? []).filter((item) => item.id !== overlay.id));
         }}
       >
-        ×
+        <X className="size-3" aria-hidden />
       </button>
       <span data-timeline-trim="right" className="h-full w-1.5 shrink-0 cursor-ew-resize bg-white/20 hover:bg-white/50" onMouseDown={(event) => begin(event, "right")} />
     </div>

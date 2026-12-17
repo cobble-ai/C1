@@ -17,6 +17,9 @@ export interface ClipView {
   volume?: number;
   speed?: number;
   mediaId?: string;
+  /** Seconds of sound fade at each end. */
+  fadeIn?: number;
+  fadeOut?: number;
 }
 
 export interface TextView {
@@ -67,6 +70,7 @@ export interface EditorView {
 export type Expectation =
   | { kind: "volume"; clipId: string; volume: number }
   | { kind: "speed"; clipId: string; speed: number }
+  | { kind: "fades"; clipId: string; fadeIn?: number; fadeOut?: number }
   | { kind: "trim"; clipId: string; inPoint?: number; outPoint?: number }
   | { kind: "deleted"; clipIds: string[] }
   | { kind: "split"; clipId: string; time: number }
@@ -138,6 +142,17 @@ function checkOne(
         return notDone(`Clip ${expectation.clipId} is at volume ${item.volume}, not ${expectation.volume}.`);
       }
       return done(`Clip ${expectation.clipId} is at volume ${expectation.volume}.`);
+    }
+    case "fades": {
+      const item = clip(after, expectation.clipId);
+      if (!item) return notDone(`Clip ${expectation.clipId} is not on the timeline, so its fades were not set.`);
+      if (expectation.fadeIn !== undefined && !near(item.fadeIn ?? 0, expectation.fadeIn)) {
+        return notDone(`Clip ${expectation.clipId} fades in over ${secs(item.fadeIn ?? 0)}, not ${secs(expectation.fadeIn)}.`);
+      }
+      if (expectation.fadeOut !== undefined && !near(item.fadeOut ?? 0, expectation.fadeOut)) {
+        return notDone(`Clip ${expectation.clipId} fades out over ${secs(item.fadeOut ?? 0)}, not ${secs(expectation.fadeOut)}.`);
+      }
+      return done(`Clip ${expectation.clipId} fades in over ${secs(item.fadeIn ?? 0)} and out over ${secs(item.fadeOut ?? 0)}.`);
     }
     case "speed": {
       const item = clip(after, expectation.clipId);

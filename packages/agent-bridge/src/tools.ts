@@ -206,7 +206,7 @@ export const bridgeTools: BridgeTool[] = [
   {
     name: "edit_captions",
     title: "Caption style and length",
-    description: `Set the caption style, the size, the maximum words per caption, or any of them together. read_timeline says the size now. Styles: ${CAPTION_STYLE_NAMES.join(", ")}. pop-words highlights one word at a time. If the timeline has no captions yet, this builds them from transcript words that fall inside the clips, then applies the limit. It does not transcribe. ${checkNote}`,
+    description: `Set the caption style, the size, the position (top, center or bottom), the maximum words per caption, or any of them together. read_timeline says the size now. Styles: ${CAPTION_STYLE_NAMES.join(", ")}. pop-words highlights one word at a time. If the timeline has no captions yet, this builds them from transcript words that fall inside the clips, then applies the limit. It does not transcribe. ${checkNote}`,
     readOnly: false,
     destructive: true,
     inputSchema: z.object({
@@ -214,6 +214,7 @@ export const bridgeTools: BridgeTool[] = [
       style: z.enum(CAPTION_STYLE_NAMES).optional(),
       size: z.number().min(12).max(200).optional().describe("Text size. Nothing else about the captions changes."),
       wordsPerCaption: z.number().int().min(1).max(12).optional(),
+      position: z.enum(["top", "center", "bottom"]).optional().describe("Where the captions sit in the picture. Nothing else about them changes."),
     }),
   },
   {
@@ -250,6 +251,19 @@ export const bridgeTools: BridgeTool[] = [
       versionId,
       clipId: z.string(),
       speed: z.number().min(0.1).max(16),
+    }),
+  },
+  {
+    name: "edit_fades",
+    title: "Set clip fades",
+    description: `Fade a clip's sound in at its start and out at its end, in seconds. 0 removes a fade. The inspector's fade controls call this. ${checkNote}`,
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({
+      versionId,
+      clipId: z.string(),
+      fadeIn: z.number().min(0).max(30).optional().describe("Seconds to fade in at the start."),
+      fadeOut: z.number().min(0).max(30).optional().describe("Seconds to fade out at the end."),
     }),
   },
   {

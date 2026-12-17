@@ -95,6 +95,8 @@ function viewFrom(project: Project): EditorView {
       outPoint: clip.outPoint,
       volume: clip.volume,
       speed: clip.speed ?? 1,
+      fadeIn: clip.fade?.fadeIn ?? 0,
+      fadeOut: clip.fade?.fadeOut ?? 0,
     })),
   );
   let duration = project.timeline.duration ?? 0;
@@ -340,7 +342,7 @@ function readTimeline(project: Project): string {
     lines.push(`Track ${track.id} “${track.name}” (${track.type}${track.locked ? ", locked" : ""}).`);
     for (const clip of track.clips) {
       lines.push(
-        `  Clip ${clip.id} media ${clip.mediaId} “${mediaName(project, clip.mediaId)}” at ${secs(clip.startTime)} for ${secs(clip.duration)}, source ${secs(clip.inPoint)}–${secs(clip.outPoint)}, volume ${clip.volume}, speed ${clip.speed ?? 1}.`,
+        `  Clip ${clip.id} media ${clip.mediaId} “${mediaName(project, clip.mediaId)}” at ${secs(clip.startTime)} for ${secs(clip.duration)}, source ${secs(clip.inPoint)}–${secs(clip.outPoint)}, volume ${clip.volume}, speed ${clip.speed ?? 1}${clip.fade && (clip.fade.fadeIn > 0 || clip.fade.fadeOut > 0) ? `, sound fades in over ${secs(clip.fade.fadeIn)} and out over ${secs(clip.fade.fadeOut)}` : ""}.`,
       );
     }
   }
@@ -1079,9 +1081,11 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     const styleName = str(input.style);
     const wordsPerCaption = num(input.wordsPerCaption);
     const size = num(input.size);
+    const position = str(input.position);
     if (size !== undefined && (size < 12 || size > 200)) return fail("Not done. The caption size must be from 12 to 200.");
-    if (!styleName && wordsPerCaption === undefined && size === undefined) {
-      return fail("Not done. Pass a style, a size, a wordsPerCaption, or any of them together.");
+    if (position !== undefined && position !== "top" && position !== "center" && position !== "bottom") return fail("Not done. The caption position is top, center or bottom.");
+    if (!styleName && wordsPerCaption === undefined && size === undefined && position === undefined) {
+      return fail("Not done. Pass a style, a size, a position, a wordsPerCaption, or any of them together.");
     }
     const before = viewFrom(project);
     const expectations: Expectation[] = [];
@@ -1134,7 +1138,17 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
       else if (style) expectations.push({ kind: "caption-style", fontFamily: style.fontFamily, fontSize: size, color: style.color, position: style.position });
       for (let index = actions.length - 1; index >= 0; index -= 1) if (actions[index].type === "subtitle/setStyle") actions.splice(index, 1);
     }
-    if (created || wordsPerCaption !== undefined || size !== undefined || styleName === "pop-words") {
+    if (position) {
+      cues = cues.map((cue) => ({ ...cue, style: { ...(cue.style ?? SUBTITLE_STYLE_PRESETS.default), position } }));
+      for (let index = actions.length - 1; index >= 0; index -= 1) if (actions[index].type === "subtitle/setStyle") actions.splice(index, 1);
+      const style = cues[0]?.style;
+      const last = expectations.findIndex((item) => item.kind === "caption-style");
+      if (style) {
+        const expected = { kind: "caption-style" as const, fontFamily: style.fontFamily, fontSize: style.fontSize, color: style.color, position, ...(styleName === "pop-words" ? { animationStyle: "word-highlight" } : {}) };
+        if (last >= 0) expectations[last] = expected; else expectations.push(expected);
+      }
+    }
+    if (created || wordsPerCaption !== undefined || size !== undefined || position !== undefined || styleName === "pop-words") {
       actions.unshift(action("subtitle/setAll", { subtitles: cues }));
     }
     return editChecked("Edit captions", actions, expectations, before);
@@ -1154,6 +1168,20 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     if (!clipId || volume === undefined) return fail("Not done. Pass a clipId and a volume from 0 (silent) to 1 (full).");
     const before = viewFrom(project);
     return editChecked("Set volume", [action("audio/setVolume", { clipId, volume })], [{ kind: "volume", clipId, volume }], before);
+  }
+
+  if (tool === "edit_fades") {
+    const clipId = str(input.clipId);
+    const fadeIn = num(input.fadeIn);
+    const fadeOut = num(input.fadeOut);
+    if (!clipId || (fadeIn === undefined && fadeOut === undefined)) return fail("Not done. Pass a clipId and a fadeIn, a fadeOut, or both, in seconds.");
+    if ((fadeIn !== undefined && (fadeIn < 0 || fadeIn > 30)) || (fadeOut !== undefined && (fadeOut < 0 || fadeOut > 30))) return fail("Not done. A fade is from 0 to 30 seconds.");
+    const target = project.timeline.tracks.flatMap((track) => track.clips).find((clip) => clip.id === clipId);
+    if (!target) return fail(`Not done. No clip ${clipId}. Call read_timeline.`);
+    const room = target.duration;
+    if ((fadeIn ?? target.fade?.fadeIn ?? 0) + (fadeOut ?? target.fade?.fadeOut ?? 0) > room + 1e-6) return fail(`Not done. The two fades together are longer than the clip (${secs(room)}).`);
+    const before = viewFrom(project);
+    return editChecked("Set fades", [action("audio/setFade", { clipId, ...(fadeIn !== undefined ? { fadeIn } : {}), ...(fadeOut !== undefined ? { fadeOut } : {}) })], [{ kind: "fades", clipId, fadeIn, fadeOut }], before);
   }
 
   if (tool === "edit_speed") {

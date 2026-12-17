@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { MoreHorizontal, Trash2, Pencil, AlignLeft, Link2, Unlink, RefreshCw } from "@/icons/lucide-compat";
+import { MoreHorizontal, Trash2, Pencil, AlignLeft, Link2, Unlink, RefreshCw, Eye, EyeOff, Volume2, VolumeX, Headphones, Lock, Unlock, Crosshair } from "@/icons/lucide-compat";
 import {
   Button, Input, ContextMenu, ContextMenuTrigger, ContextMenuContent,
   ContextMenuItem, ContextMenuCheckboxItem, ContextMenuLabel, ContextMenuSeparator,
@@ -317,7 +317,7 @@ export const TrackHeader: React.FC<TrackHeaderProps> = React.memo(function Track
               <DropdownMenuSeparator />{trackActions("dropdown")}
             </DropdownMenuContent>
           </DropdownMenu>}
-          <div hidden={compact} className="workspace-track-controls flex items-center gap-2.5 shrink-0">
+          <div hidden={compact} className="workspace-track-controls flex items-center gap-1 shrink-0">
             {track.groupId && (
               <Link2
                 size={13}
@@ -367,28 +367,27 @@ export const TrackHeader: React.FC<TrackHeaderProps> = React.memo(function Track
                 title={targetKind === "audio"
                   ? (isTarget ? t("Source monitor audio goes to this track. Click to clear.") : t("Patch source audio to this track"))
                   : (isTarget ? t("Source monitor video goes to this track. Click to clear.") : t("Patch source video to this track"))}
-                className={`flex h-[18px] min-w-[18px] items-center justify-center rounded px-1 py-0 text-[9px] leading-[1.4] font-black transition-colors ${
-                  isTarget ? "bg-accent text-accent-fg" : "text-fg-muted hover:bg-hover hover:text-fg-2"
-                }`}
+                className="cb-track-btn cb-track-extra" data-on={isTarget ? "true" : undefined}
                 onClick={(e) => {
                   e.stopPropagation();
                   toggleTarget();
                 }}
               >
-                {targetKind === "audio" ? "A" : "V"}
+                <Crosshair aria-hidden />
               </Button>
             )}
             {isVisual && (
               <Button variant="ghost" size="sm"
                 type="button"
                 aria-label={track.hidden ? t("Show track") : t("Hide track")}
-                className="h-auto w-auto p-0 text-xs font-normal leading-[1.4] text-fg-muted hover:text-fg-2 transition-colors [&_svg]:size-[11px]"
+                title={track.hidden ? t("Show track") : t("Hide track")}
+                className="cb-track-btn" data-on={track.hidden ? "true" : undefined}
                 onClick={(e) => {
                   e.stopPropagation();
                   hideTrack(track.id, !track.hidden);
                 }}
               >
-                <span aria-hidden>{track.hidden ? "○" : "◉"}</span>
+                {track.hidden ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
               </Button>
             )}
             {track.type === "audio" && (
@@ -398,32 +397,26 @@ export const TrackHeader: React.FC<TrackHeaderProps> = React.memo(function Track
                   aria-label={track.muted ? t("Unmute {name}", { name: String(track.name) }) : t("Mute {name}", { name: String(track.name) })}
                   aria-pressed={track.muted}
                   title={track.muted ? t("Unmute track") : t("Mute track")}
-                  className={`h-auto w-auto p-0 text-xs font-normal leading-[1.4] transition-colors ${
-                    track.muted ? "text-destructive" : "text-fg-muted hover:text-fg-2"
-                  }`}
+                  className="cb-track-btn" data-on={track.muted ? "true" : undefined}
                   onClick={(e) => {
                     e.stopPropagation();
                     muteTrack(track.id, !track.muted);
                   }}
                 >
-                  M
+                  {track.muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
                 </Button>
                 <Button variant="ghost" size="sm"
                   type="button"
                   aria-label={track.solo ? t("Clear solo {name}", { name: String(track.name) }) : t("Solo {name}", { name: String(track.name) })}
                   aria-pressed={track.solo}
                   title={track.solo ? t("Clear solo") : t("Solo track")}
-                  className={`flex h-[18px] min-w-[18px] items-center justify-center rounded px-1 py-0 text-[9px] leading-[1.4] font-black transition-colors ${
-                    track.solo
-                      ? "bg-status-warning text-black"
-                      : "text-fg-muted hover:bg-hover hover:text-fg-2"
-                  }`}
+                  className="cb-track-btn" data-on={track.solo ? "true" : undefined}
                   onClick={(e) => {
                     e.stopPropagation();
                     soloTrack(track.id, !track.solo);
                   }}
                 >
-                  S
+                  <Headphones aria-hidden />
                 </Button>
               </>
             )}
@@ -433,9 +426,7 @@ export const TrackHeader: React.FC<TrackHeaderProps> = React.memo(function Track
               aria-label={t("Sync lock {name}", { name: track.name })}
               aria-pressed={syncLocked}
               title={syncLocked ? t("Sync Lock on: ripple edits keep this track in sync. Click to turn off (Shift+Y)") : t("Sync Lock off: ripple edits leave this track in place. Click to turn on (Shift+Y)")}
-              className={`h-auto w-auto p-0 text-xs font-normal leading-[1.4] transition-colors ${
-                syncLocked ? "text-accent" : "text-fg-muted opacity-60 hover:text-fg-2"
-              } [&_svg]:size-[11px]`}
+              className="cb-track-btn cb-track-extra" data-on={syncLocked ? "true" : undefined}
               onClick={(e) => {
                 e.stopPropagation();
                 toggleSyncLock();
@@ -446,15 +437,14 @@ export const TrackHeader: React.FC<TrackHeaderProps> = React.memo(function Track
             <Button variant="ghost" size="sm"
               type="button"
               aria-label={track.locked ? t("Unlock") : t("Lock")}
-              className={`h-auto w-auto p-0 text-xs font-normal leading-[1.4] transition-colors ${
-                track.locked ? "text-fg-2" : "text-fg-muted hover:text-fg-2"
-              }`}
+              title={track.locked ? t("Unlock") : t("Lock")}
+              className="cb-track-btn" data-on={track.locked ? "true" : undefined}
               onClick={(e) => {
                 e.stopPropagation();
                 lockTrack(track.id, !track.locked);
               }}
             >
-              <span aria-hidden>L</span>
+              {track.locked ? <Lock aria-hidden /> : <Unlock aria-hidden />}
             </Button>
           </div>
       </div>

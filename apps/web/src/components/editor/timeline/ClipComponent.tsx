@@ -1241,8 +1241,8 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
           className="absolute left-0 bottom-0 w-full pointer-events-none"
           data-clip-waveform={isAudio ? "audio" : "embedded"}
           aria-hidden
-          height={isAudio ? 28 : 18}
-          style={isAudio ? undefined : { opacity: 0.75, background: "linear-gradient(transparent, #0a0a0c99)" }}
+          height={isAudio ? 28 : 24}
+          style={isAudio ? undefined : { opacity: 0.95, background: "linear-gradient(transparent, #0a0a0ccc)" }}
           preserveAspectRatio="none"
           viewBox={`0 0 ${Math.max(1, width)} 28`}
         >

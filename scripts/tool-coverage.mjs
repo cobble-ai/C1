@@ -12,6 +12,9 @@ const handled = new Set([...session.matchAll(/tool === "([a-z_]+)"/g)].map((m) =
 // The companion answers these itself, without the editor.
 const mcp = readFileSync("packages/agent-bridge/src/mcp.ts", "utf8");
 for (const m of mcp.matchAll(/tool\.name === "([a-z_]+)"/g)) handled.add(m[1]);
+// The relay answers these itself too (propose_plan, in Plan mode).
+const relay = readFileSync("packages/agent-bridge/src/relay.ts", "utf8");
+for (const m of relay.matchAll(/tool === "([a-z_]+)"\) return this\./g)) handled.add(m[1]);
 const missing = [...offered].filter((name) => !handled.has(name)).sort();
 const extra = [...handled].filter((name) => !offered.has(name)).sort();
 console.log(`offered ${offered.size}, handled ${handled.size}`);

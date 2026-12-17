@@ -28,7 +28,7 @@ export function PreviewTimecode({ position, duration, frameRate, disabled = fals
     timeline.seekTo(Math.min(duration, Math.max(0, seconds)));
     timeline.scrollToPlayhead();
   };
-  return <div className="relative flex shrink-0 items-center gap-1 font-mono text-[11px] tabular-nums">
+  return <div className="relative flex shrink-0 items-center gap-1 cb-num text-ui-sm">
     <Input aria-label={t("Playhead timecode")} aria-describedby={id} title={startTimecode ? t("Go to a frame · {frameRate} fps · sequence timecode starting at {startTimecode}. You can also enter seconds.", { frameRate: String(frameRate), startTimecode: String(startTimecode) }) : t("Go to a frame · {frameRate} fps · HH:MM:SS:FF (non-drop-frame). You can also enter seconds.", { frameRate: String(frameRate) })}
       disabled={disabled} value={editing ? draft : label(position)}
       aria-invalid={error} spellCheck={false}

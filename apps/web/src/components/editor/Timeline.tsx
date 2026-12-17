@@ -2,11 +2,14 @@ import { useEditorWorkspaceStore } from "../../stores/editor-workspace-store";
 import { translateNow } from "@openreel/i18n/translate";
 import { useT } from "@openreel/i18n/react";
 import { getPrimarySelectedTrackId } from "./timeline/primary-track";
+import { COBBLE_LANE_HEIGHT, CobbleLaneHeaders, CobbleLanes, useCobbleLanes } from "./timeline/CobbleLanes";
+import { count } from "./cobble/ui";
 import { keyboardShortcuts } from "../../services/keyboard-shortcuts";
 import { Button as ShadcnButton, Input, Slider, Popover as ShadcnPopover, PopoverContent, PopoverTrigger } from "@openreel/ui";
 import { MousePointer2, Bookmark, MoreHorizontal, Columns2, Link2, Hand } from "lucide-react";
 import React, {
   Fragment,
+  useLayoutEffect,
   useRef,
   useCallback,
   useEffect,
@@ -47,6 +50,13 @@ import {
   Volume2,
   VolumeX,
   Pencil,
+  ChevronsRightLeft,
+  MoveHorizontal,
+  ArrowLeftRight,
+  StretchHorizontal,
+  Gauge,
+  ArrowRightToLine,
+  ArrowLeftToLine,
 } from "@/icons/lucide-compat";
 import { cn } from "@openreel/ui";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@openreel/ui";
@@ -554,13 +564,15 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
     return Array.from(points).sort((a, b) => a - b);
   }, [tracks, allTextClips, allShapeClips]);
 
+  const cobbleLanes = useCobbleLanes();
+  const laneRows = (cobbleLanes.captions > 0 ? 1 : 0) + (cobbleLanes.motion > 0 ? 1 : 0);
   const totalTracksHeight = useMemo(() => {
-    let height = 0;
+    let height = laneRows * COBBLE_LANE_HEIGHT;
     for (const track of tracks) {
       height += getRowHeight(track.id, track.type, track.name);
     }
     return height;
-  }, [tracks, getRowHeight, trackHeight, trackHeights]);
+  }, [tracks, getRowHeight, trackHeight, trackHeights, laneRows]);
 
   // A commit replaces `tracks`, but the heights rarely change: keep the previous Map when every
   // entry is equal so memoised clips (which receive it as a prop) do not all re-render.
@@ -592,6 +604,19 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
     return map;
   }, [tracks, getRowHeight, trackHeight, trackHeights]);
 
+  // Zoom with the slider or the buttons keeps the playhead where it is on screen, or brings it to the middle if it was off screen.
+  const previousZoomRef = useRef(pixelsPerSecond);
+  useLayoutEffect(() => {
+    const previous = previousZoomRef.current;
+    previousZoomRef.current = pixelsPerSecond;
+    const el = tracksRef.current;
+    if (phone || !el || previous === pixelsPerSecond) return;
+    const head = useTimelineStore.getState().playheadPosition;
+    const before = head * previous - el.scrollLeft;
+    const keep = before >= 0 && before <= el.clientWidth ? before : el.clientWidth / 2;
+    el.scrollLeft = Math.max(0, head * pixelsPerSecond - keep);
+  }, [pixelsPerSecond, phone]);
+
   useEffect(() => {
     const el = tracksRef.current;
     if (!el) return;
@@ -603,7 +628,12 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
         const { pixelsPerSecond: pps, setZoom: applyZoom } =
           useTimelineStore.getState();
         const inset = phone ? el.clientWidth / 2 : 0;
-        const timeAtCursor = (pointerX + el.scrollLeft - inset) / pps;
+        // Zoom around the playhead when it is on screen, so it stays where the person is looking; otherwise around the pointer.
+        const head = useTimelineStore.getState().playheadPosition;
+        const headX = head * pps + inset - el.scrollLeft;
+        const headVisible = !phone && headX >= 0 && headX <= el.clientWidth;
+        const anchorX = headVisible ? headX : pointerX;
+        const timeAtCursor = headVisible ? head : (pointerX + el.scrollLeft - inset) / pps;
         const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
         const next = Math.max(
           ZOOM_PRESETS.MIN,
@@ -614,7 +644,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
         requestAnimationFrame(() => {
           el.scrollLeft = phone
             ? useTimelineStore.getState().playheadPosition * next
-            : Math.max(0, timeAtCursor * next - pointerX);
+            : Math.max(0, timeAtCursor * next - anchorX);
         });
       } else if (e.shiftKey && e.deltaY !== 0) {
         e.preventDefault();
@@ -885,8 +915,9 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
       {
         minTime,
         maxTime,
-        minY: Math.min(selectionBox.startY, selectionBox.currentY),
-        maxY: Math.max(selectionBox.startY, selectionBox.currentY),
+        // The caption and motion lanes sit above the tracks; rows are measured from the first track.
+        minY: Math.min(selectionBox.startY, selectionBox.currentY) - laneRows * COBBLE_LANE_HEIGHT,
+        maxY: Math.max(selectionBox.startY, selectionBox.currentY) - laneRows * COBBLE_LANE_HEIGHT,
       },
       getRowHeight,
     );
@@ -913,6 +944,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
     pixelsPerSecond,
     project,
     getRowHeight,
+    laneRows,
     selectMultiple,
     selectedItems,
     clearSelection,
@@ -1074,20 +1106,28 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
     <DropdownMenuItem key={item.label} onSelect={() => void item.onClick()}>{item.icon}{t(item.label)}</DropdownMenuItem>,
   );
 
+  const clipTotal = tracks.reduce((sum, track) => sum + track.clips.length, 0) + (project.textClips?.length ?? 0) + (project.shapeClips?.length ?? 0) + (project.svgClips?.length ?? 0) + (project.stickerClips?.length ?? 0);
+  const timelineSummary = [
+    count(tracks.length, "track"),
+    project.timeline.duration > 0 ? count(clipTotal, "clip") : "No clips yet",
+    cobbleLanes.captions ? count(cobbleLanes.captions, "caption") : "",
+    cobbleLanes.motion ? count(cobbleLanes.motion, "motion graphic") : "",
+  ].filter(Boolean).join(" · ");
+
   const timelineToolbar = (
       <div className="workspace-timeline-toolbar">
         <TLTool title={t("Selection tool (V)")} active={tool === "select"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("select")}><MousePointer2 size={17} /></TLTool>
         <TLTool title={t("Blade tool (B)")} active={tool === "blade"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("blade")}><Scissors size={16} /></TLTool>
-        <span className="cobble-timeline-extra"><TLTool title={t("Ripple trim (R)")} active={tool === "ripple"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("ripple")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4" /></svg></TLTool></span>
-        <TLTool title={t("Slip (Y)")} active={tool === "slip"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("slip")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7.5 6h9A1.5 1.5 0 0 1 18 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 16.5v-9A1.5 1.5 0 0 1 7.5 6zM2 12h3M19 12h3" /></svg></TLTool>
-        <TLTool title={t("Rolling edit (Shift+N)")} active={tool === "roll"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("roll")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v16M8 9l-4 3 4 3M16 9l4 3-4 3M4 12h16" /></svg></TLTool>
-        <TLTool title={t("Slide (U)")} active={tool === "slide"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("slide")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 7h6v10H9zM3 12h3M18 12h3M4.5 10.5 3 12l1.5 1.5M19.5 10.5 21 12l-1.5 1.5" /></svg></TLTool>
-        <TLTool title={t("Rate stretch (Shift+R)")} active={tool === "stretch"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("stretch")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5v14M20 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3" /></svg></TLTool>
+        <span className="cobble-timeline-extra"><TLTool title={t("Ripple trim (R)")} active={tool === "ripple"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("ripple")}><ChevronsRightLeft size={16} aria-hidden /></TLTool></span>
+        <TLTool title={t("Slip (Y)")} active={tool === "slip"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("slip")}><MoveHorizontal size={16} aria-hidden /></TLTool>
+        <TLTool title={t("Rolling edit (Shift+N)")} active={tool === "roll"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("roll")}><ArrowLeftRight size={16} aria-hidden /></TLTool>
+        <TLTool title={t("Slide (U)")} active={tool === "slide"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("slide")}><StretchHorizontal size={16} aria-hidden /></TLTool>
+        <TLTool title={t("Rate stretch (Shift+R)")} active={tool === "stretch"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("stretch")}><Gauge size={16} aria-hidden /></TLTool>
         <span className="workspace-toolbar-divider" />
-        <TLTool title={t("Track select forward (A)")} active={tool === "trackSelectForward"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("trackSelectForward")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5v14M8 12h12M16 8l4 4-4 4" /></svg></TLTool>
-        <TLTool title={t("Track select backward (Shift+A)")} active={tool === "trackSelectBackward"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("trackSelectBackward")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 5v14M16 12H4M8 8l-4 4 4 4" /></svg></TLTool>
+        <TLTool title={t("Track select forward (A)")} active={tool === "trackSelectForward"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("trackSelectForward")}><ArrowRightToLine size={16} aria-hidden /></TLTool>
+        <TLTool title={t("Track select backward (Shift+A)")} active={tool === "trackSelectBackward"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("trackSelectBackward")}><ArrowLeftToLine size={16} aria-hidden /></TLTool>
         <TLTool title={t("Hand tool (H)")} active={tool === "hand"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("hand")}><Hand size={16} /></TLTool>
-        <TLTool title={t("Zoom tool (Z)")} active={tool === "zoom"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("zoom")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="11" cy="11" r="6.5" /><path d="M20.5 20.5 16 16M11 8.5v5M8.5 11h5" /></svg></TLTool>
+        <TLTool title={t("Zoom tool (Z)")} active={tool === "zoom"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("zoom")}><ZoomIn size={16} aria-hidden /></TLTool>
         <span className="workspace-toolbar-divider" />
         <TLTool title={snapSettings.enabled ? t("Snap on (N)") : t("Snap off (N)")} active={snapSettings.enabled} onClick={toggleSnap}><Magnet size={16} /></TLTool>
         <TLTool title={scrubAudio ? t("Audio scrubbing on") : t("Audio scrubbing off")} active={scrubAudio} onClick={toggleScrubAudio}>{scrubAudio ? <Volume2 size={16} /> : <VolumeX size={16} />}</TLTool>
@@ -1498,7 +1538,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
           </PopoverContent>
         </ShadcnPopover>
         <RenderCacheControls />
-        <div className="workspace-timeline-summary">{t("{count} tracks ·", { count: tracks.length })} {project.timeline.duration > 0 ? t("{count} clips", { count: tracks.reduce((sum,track) => sum+track.clips.length,0)+(project.textClips?.length??0)+(project.shapeClips?.length??0)+(project.svgClips?.length??0)+(project.stickerClips?.length??0) }) : t("empty")}</div>
+        <div className="workspace-timeline-summary cb-num" data-testid="timeline-summary">{timelineSummary}</div>
         <Slider aria-label={t("Timeline zoom")} className="workspace-timeline-zoom" min={ZOOM_PRESETS.MIN} max={ZOOM_PRESETS.MAX} value={[pixelsPerSecond]} onValueChange={([value]) => setZoom(value)} />
       </div>
   );
@@ -1588,6 +1628,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
             }}
           >
             <div className="flex flex-col">
+              <CobbleLaneHeaders />
               {visualOrderTracks.map((track, i) => {
                 const keyframeCount = track.clips.reduce(
                   (sum, clip) => sum + (clip.keyframes?.length || 0),
@@ -1776,6 +1817,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
                   style={{ left: navTools.zoomBand.left + timelineInset, width: navTools.zoomBand.width }}
                 />
               ) : null}
+              <CobbleLanes pixelsPerSecond={pixelsPerSecond} width={Math.max(1, timelineDuration * pixelsPerSecond)} frameRate={project.settings.frameRate} />
               {visualOrderTracks.map((track) => (
                 <Fragment key={track.id}>
                 <TrackLane
@@ -1783,7 +1825,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
                   phone={phone}
                   audioDivider={audioDividerTrackIds.has(track.id)}
                   phoneTrackScale={phoneTrackScale}
-                  trackTopInset={phone ? 6 : 0}
+                  trackTopInset={(phone ? 6 : 0) + laneRows * COBBLE_LANE_HEIGHT}
                   allTracks={visualOrderTracks}
                   pixelsPerSecond={pixelsPerSecond}
                   selectedClipIds={laneSelectedIds.get(track.id) ?? NO_SELECTED_CLIPS}
