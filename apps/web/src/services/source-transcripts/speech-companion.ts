@@ -50,6 +50,8 @@ export interface CompanionDeps {
   fetch: typeof fetch;
   /** "http://127.0.0.1:<port>" */
   base: () => Promise<string>;
+  /** The pairing token: the companion's speech routes need it like every other route. */
+  token?: () => Promise<string>;
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   now?: () => number;
 }
@@ -61,7 +63,16 @@ export const defaultCompanionDeps = (): CompanionDeps => ({
     const { companionBase } = await import("../../agent-bridge/client");
     return companionBase();
   },
+  token: async () => {
+    const { getBridgeSnapshot } = await import("../../agent-bridge/client");
+    return getBridgeSnapshot().token;
+  },
 });
+
+async function authHeader(deps: CompanionDeps): Promise<Record<string, string>> {
+  const token = deps.token ? await deps.token() : "";
+  return token ? { authorization: `Bearer ${token}` } : {};
+}
 
 /** The companion was reached but its engine failed; the browser can try instead. */
 export class CompanionError extends Error {
@@ -116,7 +127,7 @@ async function askStatus(deps: CompanionDeps, method: "GET" | "POST", path: stri
   const timeout = AbortSignal.timeout(3_000);
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
   try {
-    const response = await deps.fetch(`${await deps.base()}${path}`, { method, signal: combined, cache: "no-store" });
+    const response = await deps.fetch(`${await deps.base()}${path}`, { method, signal: combined, cache: "no-store", headers: await authHeader(deps) });
     if (!response.ok) return null;
     return parseSpeechStatus(await response.json());
   } catch (error) {
@@ -226,7 +237,7 @@ export async function transcribeOnCompanion(
   try {
     response = await deps.fetch(`${await deps.base()}/speech/transcribe${query}`, {
       method: "POST",
-      headers: { "content-type": "application/octet-stream" },
+      headers: { "content-type": "application/octet-stream", ...(await authHeader(deps)) },
       body: new Uint8Array(pcm.buffer as ArrayBuffer, pcm.byteOffset, pcm.byteLength),
       signal: options.signal,
     });

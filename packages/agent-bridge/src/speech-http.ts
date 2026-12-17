@@ -32,7 +32,7 @@ export async function handleSpeech(req: IncomingMessage, res: ServerResponse, en
     const headers: Record<string, string> = {
       ...cors(req),
       "access-control-allow-methods": "GET, POST, OPTIONS",
-      "access-control-allow-headers": "content-type",
+      "access-control-allow-headers": "content-type, authorization",
       "access-control-max-age": "600",
     };
     if (req.headers["access-control-request-private-network"] === "true") headers["access-control-allow-private-network"] = "true";

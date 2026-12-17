@@ -24,9 +24,11 @@ async function listen(withModel = true): Promise<BridgeHttp> {
   if (withModel) writeFileSync(join(models, "m.bin"), "abcd");
   const speech = new SpeechEngine({ root, env: { COBBLE_MODEL_DIR: models }, model: { name: "m.bin", url: "http://127.0.0.1:1/", bytes: 4, sha1: "x" }, whisperCli: FAKE_CLI });
   const gate = new PairingGate();
-  gate.arm("speech-test-token-0123456789abcdef");
+  gate.arm(TOKEN);
   return startBridgeHttp({ port: 0, gate, relay: new EditorRelay(gate), editorOrigins: [EDITOR], speech });
 }
+
+const TOKEN = "speech-test-token-0123456789abcdef";
 
 interface Reply {
   status: number;
@@ -35,7 +37,7 @@ interface Reply {
 }
 function call(port: number, method: string, path: string, headers: Record<string, string> = {}, body?: Buffer): Promise<Reply> {
   return new Promise((resolve, reject) => {
-    const sent = request({ host: "127.0.0.1", port, path, method, headers: { host: `127.0.0.1:${port}`, ...headers } }, (res) => {
+    const sent = request({ host: "127.0.0.1", port, path, method, headers: { host: `127.0.0.1:${port}`, authorization: `Bearer ${TOKEN}`, ...headers } }, (res) => {
       let text = "";
       res.setEncoding("utf8");
       res.on("data", (chunk: string) => (text += chunk));
@@ -74,6 +76,22 @@ describe("speech routes", () => {
     expect(fromProgram.headers["access-control-allow-origin"]).toBeUndefined();
   });
 
+  it("needs the pairing token on every speech route, like the rest of the bridge; only the preflight goes without", async () => {
+    http = await listen();
+    for (const [method, path] of [["GET", "/speech"], ["POST", "/speech/prepare"], ["POST", "/speech/transcribe"]]) {
+      const body = method === "POST" ? pcm(1) : undefined;
+      const none = await call(http.port, method, path, { origin: EDITOR, authorization: "", ...octet }, body);
+      expect(none.status, `${method} ${path} with no token`).toBe(401);
+      expect(none.headers["access-control-allow-origin"]).toBe(EDITOR);
+    }
+    // A wrong token counts toward the gate's lockout (five guesses), so try one.
+    const wrong = await call(http.port, "GET", "/speech", { authorization: "Bearer not-the-token-0123456789abcdef" });
+    expect(wrong.status).toBe(401);
+    const preflight = await call(http.port, "OPTIONS", "/speech/transcribe", { origin: EDITOR, authorization: "", "access-control-request-method": "POST", "access-control-request-headers": "authorization, content-type" });
+    expect(preflight.status).toBe(204);
+    expect(String(preflight.headers["access-control-allow-headers"])).toMatch(/authorization/);
+  });
+
   it("refuses other origins, a wrong Host, and their preflights", async () => {
     http = await listen();
     for (const [method, path] of [["GET", "/speech"], ["POST", "/speech/prepare"], ["POST", "/speech/transcribe"], ["OPTIONS", "/speech/transcribe"]]) {
@@ -98,13 +116,13 @@ describe("speech routes", () => {
     expect(preflight.status).toBe(204);
     expect(preflight.headers["access-control-allow-origin"]).toBe(EDITOR);
     expect(preflight.headers["access-control-allow-methods"]).toContain("POST");
-    expect(preflight.headers["access-control-allow-headers"]).toBe("content-type");
+    expect(preflight.headers["access-control-allow-headers"]).toBe("content-type, authorization");
     expect(preflight.headers["access-control-allow-private-network"]).toBe("true");
   });
 
   it("leaves /mcp behind its pairing token", async () => {
     http = await listen();
-    const mcp = await call(http.port, "POST", "/mcp", { "content-type": "application/json", accept: "application/json, text/event-stream" }, Buffer.from("{}"));
+    const mcp = await call(http.port, "POST", "/mcp", { authorization: "", "content-type": "application/json", accept: "application/json, text/event-stream" }, Buffer.from("{}"));
     expect(mcp.status).toBe(401);
   });
 
@@ -157,7 +175,7 @@ describe("speech routes", () => {
     process.env.FAKE_WHISPER_MODE = "slow";
     const port = http.port;
     await new Promise<void>((resolve) => {
-      const sent = request({ host: "127.0.0.1", port, path: "/speech/transcribe", method: "POST", headers: octet }, (res) => {
+      const sent = request({ host: "127.0.0.1", port, path: "/speech/transcribe", method: "POST", headers: { ...octet, authorization: `Bearer ${TOKEN}` } }, (res) => {
         res.on("data", (chunk: Buffer) => {
           // The engine is running (its first progress line): hang up.
           if (!String(chunk).includes("0.045")) return;

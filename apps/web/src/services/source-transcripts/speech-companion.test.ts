@@ -75,6 +75,18 @@ describe("companion status", () => {
     expect(await readSpeechStatus(missing)).toBeNull();
   });
 
+  it("sends the pairing token on every speech request, and nothing when there is none", async () => {
+    const seen: (string | null)[] = [];
+    const record = (async (_input: FetchInput, init?: FetchInit) => {
+      seen.push(new Headers(init?.headers).get("authorization"));
+      return new Response("{}", { status: 401 });
+    }) as unknown as typeof fetch;
+    await readSpeechStatus({ fetch: record, base: async () => "http://x", token: async () => "tok-123" });
+    await expect(transcribeOnCompanion({ fetch: record, base: async () => "http://x", token: async () => "tok-123" }, new Int16Array(4))).rejects.toThrow(CompanionError);
+    await readSpeechStatus({ fetch: record, base: async () => "http://x" });
+    expect(seen).toEqual(["Bearer tok-123", "Bearer tok-123", null]);
+  });
+
   it("keeps the engine's name, not its version, in the record", () => {
     expect(recordEngineOf("whisper.cpp 1.9.6")).toBe("whisper.cpp");
     expect(recordEngineOf("")).toBe("whisper.cpp");

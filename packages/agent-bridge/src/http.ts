@@ -7,7 +7,7 @@ import { AGENT_HEADER, AGENT_PATH, BRIDGE_HOST, CLIENT_HEADER, EDITOR_SOCKET_PAT
 import { UNPAIRED_MAX_BYTES, type EditorRelay } from "./relay";
 import { createBridgeServer } from "./mcp";
 import type { SpeechEngine } from "./speech-engine";
-import { handleSpeech } from "./speech-http";
+import { handleSpeech, SPEECH_PATHS } from "./speech-http";
 
 export interface BridgeHttp {
   port: number;
@@ -110,10 +110,24 @@ export function startBridgeHttp(options: {
       return;
     }
 
-    // Speech: no pairing token (the editor page has none for HTTP); the loopback, Host and Origin checks above still hold.
-    if (options.speech && (await handleSpeech(req, res, options.speech))) return;
-
     const path = (req.url ?? "/").split("?")[0];
+
+    // Speech needs the pairing token like every other route (prompt 8's open risk). Only the CORS preflight goes
+    // without it: a browser never sends credentials on one, and it changes nothing.
+    if (options.speech && SPEECH_PATHS.has(path)) {
+      if (req.method !== "OPTIONS") {
+        const decision = options.gate.check(bearer(req));
+        if (!decision.ok) {
+          const cors: Record<string, string> = req.headers.origin ? { "access-control-allow-origin": req.headers.origin, vary: "Origin" } : {};
+          res.writeHead(decision.reason === "locked" ? 429 : 401, { "content-type": "application/json", ...cors });
+          res.end(JSON.stringify({ error: decision.reason === "locked" ? "Too many wrong tokens. Try again in a minute." : "Wrong or missing pairing token." }));
+          return;
+        }
+      }
+      await handleSpeech(req, res, options.speech);
+      return;
+    }
+
     if (path !== MCP_PATH && path !== AGENT_PATH) {
       refuse(res, 404, "MCP is served at /mcp.");
       return;
