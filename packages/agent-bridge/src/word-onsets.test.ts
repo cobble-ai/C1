@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { frameLevels, snapStarts } from "./word-onsets";
+
+const RATE = 16_000;
+/** Quiet noise with tone bursts where words are. */
+function audio(seconds: number, bursts: [number, number][]): Int16Array {
+  const x = new Int16Array(seconds * RATE);
+  let seed = 1;
+  for (let i = 0; i < x.length; i += 1) {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    x[i] = ((seed / 0x7fffffff) * 2 - 1) * 30;
+  }
+  for (const [from, to] of bursts)
+    for (let i = Math.floor(from * RATE); i < to * RATE; i += 1) x[i] = Math.round(Math.sin((i / RATE) * 2 * Math.PI * 220) * 9000);
+  return x;
+}
+
+describe("snapStarts", () => {
+  it("moves a late start after a pause back to where the sound begins", () => {
+    const levels = frameLevels(audio(4, [[1.0, 1.6], [2.5, 3.2]]));
+    const out = snapStarts([{ text: "one", start: 1.2, end: 1.6 }, { text: "two", start: 2.75, end: 3.2 }], levels);
+    expect(out[0].start).toBeCloseTo(1.0, 1);
+    expect(out[1].start).toBeCloseTo(2.5, 1);
+  });
+
+  it("inside running speech, moves back by the bias but never before the previous word", () => {
+    const levels = frameLevels(audio(3, [[0.5, 2.5]]));
+    const out = snapStarts([{ text: "a", start: 0.6, end: 1.0 }, { text: "b", start: 1.05, end: 1.5 }], levels, { bias: 0.1 });
+    expect(out[0].start).toBeCloseTo(0.5, 1);
+    expect(out[1].start).toBeCloseTo(0.95, 2);
+    expect(out[0].end).toBeLessThanOrEqual(out[1].start);
+  });
+
+  it("never moves further than maxBack", () => {
+    const levels = frameLevels(audio(3, [[0.2, 2.0]]));
+    const [word] = snapStarts([{ text: "far", start: 1.5, end: 1.9 }], levels, { maxBack: 0.4, bias: 0.1 });
+    expect(word.start).toBeGreaterThanOrEqual(1.1 - 1e-9);
+  });
+
+  it("moves a start sitting in quiet forward to the sound", () => {
+    const levels = frameLevels(audio(2, [[1.05, 1.5]]));
+    const [word] = snapStarts([{ text: "x", start: 1.0, end: 1.5 }], levels);
+    expect(word.start).toBeCloseTo(1.05, 1);
+  });
+
+  it("keeps words in order and ends after starts", () => {
+    const levels = frameLevels(audio(3, [[0.3, 2.8]]));
+    const words = Array.from({ length: 10 }, (_, i) => ({ text: `w${i}`, start: 0.35 + i * 0.2, end: 0.5 + i * 0.2 }));
+    const out = snapStarts(words, levels);
+    for (let i = 1; i < out.length; i += 1) expect(out[i].start).toBeGreaterThan(out[i - 1].start);
+    for (const word of out) expect(word.end).toBeGreaterThan(word.start);
+  });
+});

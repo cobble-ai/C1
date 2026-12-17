@@ -1,0 +1,76 @@
+/**
+ * whisper.cpp's DTW word times land 0.07 to 0.31 s after the word really starts (measured on a known script,
+ * reference/p8-report.md). A cut on such a start clips the first syllable. This moves each start back to where the
+ * sound of that word begins, using the audio itself.
+ */
+export interface TimedWord {
+  text: string;
+  start: number;
+  end: number;
+}
+
+const FRAME = 0.01;
+
+/** Loudness in dB of each 10 ms frame of 16 kHz mono samples. */
+export function frameLevels(samples: Int16Array | Float32Array, rate = 16_000): Float32Array {
+  const hop = Math.round(rate * FRAME);
+  const scale = samples instanceof Int16Array ? 1 / 32768 : 1;
+  const frames = new Float32Array(Math.floor(samples.length / hop));
+  for (let f = 0; f < frames.length; f += 1) {
+    let sum = 0;
+    for (let i = f * hop; i < (f + 1) * hop; i += 1) {
+      const v = samples[i] * scale;
+      sum += v * v;
+    }
+    frames[f] = 10 * Math.log10(sum / hop + 1e-12);
+  }
+  return frames;
+}
+
+/**
+ * Moves each word's start back over sound that belongs to it: from the given start, step back while the frame is
+ * louder than the quiet floor, never past `maxBack`, never before the previous word's start. A word that follows a
+ * pause lands on the end of that pause. A word inside running speech, where there is no quiet to find, moves back by
+ * the engine's typical lateness (`bias`), held after the previous word.
+ */
+export function snapStarts(
+  words: readonly TimedWord[],
+  levels: Float32Array,
+  { maxBack = 0.4, bias = 0.1 } = {},
+): TimedWord[] {
+  if (!words.length || !levels.length) return words.map((word) => ({ ...word }));
+  const sorted = Array.from(levels).sort((a, b) => a - b);
+  const floor = sorted[Math.floor(sorted.length * 0.1)];
+  const peak = sorted[Math.floor(sorted.length * 0.95)];
+  // Halfway (in dB) between the quiet floor and loud speech, at least 12 dB over the floor.
+  const threshold = Math.max(floor + 12, (floor + peak) / 2 - 6);
+  const loud = (t: number) => {
+    const f = Math.floor(t / FRAME);
+    return f >= 0 && f < levels.length && levels[f] > threshold;
+  };
+  const out: TimedWord[] = [];
+  words.forEach((word, index) => {
+    const previous = out[index - 1];
+    const lowest = Math.max(0, word.start - maxBack, previous ? previous.start + 0.05 : 0);
+    let t = word.start;
+    // A start that sits in quiet is moved forward to the sound, up to 0.1 s.
+    if (!loud(t)) {
+      let ahead = t;
+      while (ahead < word.start + 0.1 && !loud(ahead)) ahead += FRAME;
+      if (loud(ahead)) t = ahead;
+    }
+    let found = false;
+    while (t - FRAME >= lowest) {
+      if (!loud(t - FRAME)) {
+        found = true;
+        break;
+      }
+      t -= FRAME;
+    }
+    const start = +(found ? t : Math.max(lowest, word.start - bias)).toFixed(3);
+    const end = +Math.max(start + 0.02, word.end).toFixed(3);
+    out.push({ ...word, start, end });
+    if (previous && previous.end > start) previous.end = Math.max(previous.start + 0.02, start);
+  });
+  return out;
+}
