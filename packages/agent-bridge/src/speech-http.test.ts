@@ -45,7 +45,12 @@ function call(port: number, method: string, path: string, headers: Record<string
     sent.end(body);
   });
 }
-const pcm = (seconds: number) => Buffer.alloc(Math.round(seconds * 16000) * 2, 1);
+/** Sound with a gap every 100 ms: loud enough that no word counts as invented over silence. */
+const pcm = (seconds: number) => {
+  const samples = new Int16Array(Math.round(seconds * 16000));
+  for (let i = 0; i < samples.length; i += 1) samples[i] = i % 1600 < 800 ? Math.round(Math.sin(i / 8) * 8000) : 0;
+  return Buffer.from(samples.buffer);
+};
 const octet = { "content-type": "application/octet-stream" };
 const lines = (body: string) => body.trim().split("\n").map((line) => JSON.parse(line));
 
@@ -121,7 +126,7 @@ describe("speech routes", () => {
     expect(out.slice(0, -1).map((line) => line.fraction)).toEqual([0, 0.05, 0.4, 0.8, 0.99, 1]);
     const result = out.at(-1);
     expect(result).toMatchObject({ type: "result", engine: "whisper.cpp 1.9.6" });
-    expect(result.words[0]).toEqual({ text: "I", start: 0.48, end: expect.any(Number) });
+    expect(result.words[0]).toEqual({ text: "I", start: 0.5, end: expect.any(Number) });
     expect(typeof result.seconds).toBe("number");
   });
 

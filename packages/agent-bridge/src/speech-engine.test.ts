@@ -251,7 +251,12 @@ function engineWith(options: { model?: boolean; cli?: string | null } = {}) {
   const engine = new SpeechEngine({ root, env: { COBBLE_MODEL_DIR: models }, model, whisperCli: options.cli === undefined ? FAKE_CLI : options.cli });
   return { engine, root };
 }
-const pcm = (seconds: number) => Buffer.alloc(Math.round(seconds * 16000) * 2, 1);
+/** Sound with a gap every 100 ms: loud enough that no word counts as invented over silence. */
+const pcm = (seconds: number) => {
+  const samples = new Int16Array(Math.round(seconds * 16000));
+  for (let i = 0; i < samples.length; i += 1) samples[i] = i % 1600 < 800 ? Math.round(Math.sin(i / 8) * 8000) : 0;
+  return Buffer.from(samples.buffer);
+};
 const logFile = () => join(temp(), "log.ndjson");
 const runs = (file: string) => (existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []);
 
@@ -277,7 +282,7 @@ describe("transcription", () => {
     const progress: number[] = [];
     const result = await engineWith().engine.transcribe(pcm(10), { onProgress: (fraction) => progress.push(fraction) });
     expect(result.engine).toBe(ENGINE_NAME);
-    expect(result.words[0]).toMatchObject({ text: "I", start: 0.48 });
+    expect(result.words[0]).toMatchObject({ text: "I", start: 0.5 });
     expect(result.segments).toHaveLength(2);
     expect(progress).toEqual([0.05, 0.4, 0.8, 0.99, 1]);
     const [run] = runs(log);
