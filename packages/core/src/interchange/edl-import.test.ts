@@ -48,7 +48,7 @@ describe("EDL import", () => {
     expect(clips[1]).toMatchObject({ startFrame: 96, endFrame: 168, name: "B002C001_broll.mov" });
     expect(clips[2].speed).toBeCloseTo(0.5);
     expect(sequence.tracks[0].transitions).toEqual([{ kind: "dissolve", startFrame: 96, endFrame: 108, alignment: "start" }]);
-    expect(sequence.markers).toEqual([{ frame: 48, name: "Beat one" }]);
+    expect(sequence.markers).toEqual([{ frame: 48, name: "Beat one", color: "#ef4444" }]);
     expect(report.warnings.join(" ")).toMatch(/audio-only/);
   });
 

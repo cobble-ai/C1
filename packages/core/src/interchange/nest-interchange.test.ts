@@ -149,9 +149,14 @@ describe("nests in interchange exports", () => {
       ...project,
       textClips: [{ id: "t", trackId: "v1", startTime: 0, duration: 1, text: "On parent", style: {}, transform, keyframes: [] }] as never,
     };
-    const nestReport = exportTimeline(withTitle, "otio", { sequenceId: nestId }).report;
-    expect(nestReport.items.find((i) => i.feature === "Text clip")).toBeUndefined();
-    expect(exportTimeline(withTitle, "otio").report.items.find((i) => i.feature === "Text clip")).toBeDefined();
+    const nestExport = exportTimeline(withTitle, "otio", { sequenceId: nestId });
+    expect(nestExport.files[0].content).not.toContain("On parent");
+    expect(exportTimeline(withTitle, "otio").files[0].content).toContain("On parent");
+    // Cobble's own layers are reported with the sequence they belong to, once.
+    const overlay = { id: "co1", start: 0, duration: 1, code: "" };
+    const withOverlay = { ...withTitle, codeOverlays: [overlay] } as Project;
+    expect(exportTimeline(withOverlay, "otio", { sequenceId: nestId }).report.items.filter((i) => i.feature === "Code overlay")).toHaveLength(1);
+    expect(exportTimeline(withOverlay, "otio").report.items.filter((i) => i.feature === "Code overlay")).toHaveLength(1);
   });
 
   it("keeps sequence In/Out untouched (export ignores them) and survives a nest inside a nest", () => {

@@ -1,6 +1,6 @@
 import { framesToTimecode, secondsToFrames, timecodeToFrames, fpsOf } from "./timecode";
 import { edlLocLines } from "./marker-export";
-import type { Sequence, SeqClip, SeqTrack, SeqTransition } from "./model";
+import type { Sequence, SeqClip, SeqMarker, SeqTrack, SeqTransition } from "./model";
 import { TRANSITION_NAMES } from "./transition-names";
 
 /**
@@ -121,7 +121,17 @@ export function serializeEdl(seq: Sequence, trackIndex = 0, options: EdlOptions 
     }
     lines.push("");
   }
-  const locs = edlLocLines(seq.markers, rate, startTimecode);
+  // Locators: the timeline markers plus the markers on this track's clips, placed where they fall in the cut.
+  const clipLocs: SeqMarker[] = [];
+  for (const c of clips) {
+    for (const m of c.markers ?? []) {
+      const into = c.reversed ? c.outSec - m.sec : m.sec - c.inSec;
+      const frame = c.startFrame + Math.round((into / c.speed) * fpsOf(rate));
+      if (frame < c.startFrame || frame >= c.endFrame) continue;
+      clipLocs.push({ frame, name: m.name, ...(m.color ? { color: m.color } : {}) });
+    }
+  }
+  const locs = edlLocLines([...seq.markers, ...clipLocs], rate, startTimecode);
   if (locs.length > 0) {
     lines.push(...locs, "");
   }

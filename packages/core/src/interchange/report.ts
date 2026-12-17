@@ -55,6 +55,19 @@ const near = (a: number, b: number, eps = 1e-6): boolean => Math.abs(a - b) <= e
 
 const labelOf = (name: string): string => (name.length > 40 ? `${name.slice(0, 37)}...` : name);
 
+const OWN_LAYER_REASON =
+  "Cobble draws this animation itself; none of these formats can carry it, so it is not in the file. Render it into the video to keep it.";
+
+/** Ids of the layers that belong to a live linked composition (reported once for the composition, not exported). */
+export function linkedMemberIds(project: Project): Set<string> {
+  const ids = new Set<string>();
+  for (const instance of project.graphicInstances ?? []) {
+    if (!instance.linkedCompositionId) continue;
+    for (const id of expectedMemberIds(instance, project.settings)) ids.add(id);
+  }
+  return ids;
+}
+
 /** Features of one media clip that the neutral sequence cannot represent. */
 export function clipUnsupported(clip: Clip, clipName: string, trackName: string): ReportItem[] {
   const where = { clipId: clip.id, clipName, trackName };
@@ -118,6 +131,8 @@ export function projectUnsupported(
   nameOfClip: (clip: Clip) => string,
   /** Track ids of OTHER sequences: their overlays are reported with their own sequence, not this one. */
   foreignTrackIds: ReadonlySet<string> = new Set(),
+  /** Report Cobble's own layers (code overlays); false for the inner call of a nested sequence. */
+  reportOwnLayers = true,
 ): ReportItem[] {
   const out: ReportItem[] = [];
   const reported = new Set<string>();
@@ -130,7 +145,12 @@ export function projectUnsupported(
     name: string;
   }
   const extras: Extra[] = [];
+  // Text clips are exported as titles (see formatItems); only those inside a live linked composition are left out here.
+  const linkedIds = linkedMemberIds(project);
+  const timelineTrackIds = new Set(project.timeline.tracks.map((t) => t.id));
   for (const c of project.textClips ?? []) {
+    // A text clip on a track of this timeline is a title; one in a live linked composition or on no track here is left out.
+    if (!linkedIds.has(c.id) && timelineTrackIds.has(c.trackId)) continue;
     extras.push({ id: c.id, trackId: c.trackId, feature: "Text clip", name: labelOf(c.text.replace(/\s+/g, " ")) });
   }
   for (const c of project.shapeClips ?? []) extras.push({ id: c.id, trackId: c.trackId, feature: "Shape clip", name: c.id });
@@ -141,6 +161,17 @@ export function projectUnsupported(
   }
   for (const c of project.motionInstances ?? []) {
     extras.push({ id: c.id, trackId: c.trackId ?? "", feature: "Motion graphic", name: c.name ?? c.id });
+  }
+  if (reportOwnLayers) {
+    for (const c of project.codeOverlays ?? []) {
+      reported.add(c.id);
+      out.push(
+        item("dropped", "Code overlay", `${OWN_LAYER_REASON} It plays from ${c.start.toFixed(1)} s for ${c.duration.toFixed(1)} s.`, {
+          clipId: c.id,
+          clipName: c.template ?? "Code overlay",
+        }),
+      );
+    }
   }
   // Nest clips on the timeline are exported (as nests, or flattened with their own report entry).
   // Only a legacy instance that has no clip on a track here is left out.
@@ -193,13 +224,12 @@ export function projectUnsupported(
         n.feature,
         n.feature === "Nested sequence"
           ? "This nested instance is not on the timeline and was not exported."
-          : `${n.feature} is not part of the interchange formats and was left out.`,
+          : n.feature === "Motion graphic"
+            ? OWN_LAYER_REASON
+            : `${n.feature} is not part of the interchange formats and was left out.`,
         { clipId: n.id, clipName: n.name, trackName: trackName(n.trackId) },
       ),
     );
-  }
-  if (project.timeline.subtitles.length) {
-    out.push(item("dropped", "Captions", `${project.timeline.subtitles.length} caption(s) are not exported; export SRT/VTT separately.`));
   }
   if (project.timeline.masterAudioRack?.effects.length) {
     out.push(item("dropped", "Master audio rack", "The master bus effect rack is not exported."));
@@ -302,6 +332,65 @@ export function formatItems(
     }
   };
   audioClips();
+
+  // Titles and captions: carried by FCPXML, xmeml and OTIO (captions as a separate .srt for xmeml); EDL and AAF have no slot.
+  const carriesTitles = format === "xmeml" || format === "fcpxml" || format === "otio";
+  let titleCount = 0;
+  for (const tt of seq.titleTracks ?? []) {
+    for (const t of tt.titles) {
+      titleCount++;
+      const name = labelOf(t.text.replace(/\s+/g, " "));
+      const where = { clipId: t.id, clipName: name, trackName: tt.name };
+      if (!carriesTitles) {
+        out.push(item("dropped", "Title", `${format.toUpperCase()} cannot carry titles; "${name}" was left out.`, where));
+      } else if (t.lost?.length) {
+        out.push(
+          item("approximated", "Title styling", `"${name}" keeps its text, timing, position and colour; its ${t.lost.join(", ")} ${t.lost.length === 1 ? "is" : "are"} not carried.`, where),
+        );
+      }
+    }
+  }
+  if (format === "xmeml" && titleCount > 0) {
+    out.push(
+      item(
+        "approximated",
+        "Titles in Premiere Pro",
+        `${titleCount} title(s) are written as Final Cut 7 text generators. DaVinci Resolve and Final Cut 7 read them as text; Premiere Pro may open them as an offline or blank item, so check the titles there.`,
+      ),
+    );
+  }
+  const captions = seq.captions ?? [];
+  if (captions.length > 0) {
+    if (format === "fcpxml" || format === "otio") {
+      if (captions.some((c) => c.styleLost)) {
+        out.push(item("approximated", "Captions", `${captions.length} caption(s) keep their text, timing and language; their styling, word-by-word timing and animation are not carried.`));
+      }
+    } else if (format === "xmeml") {
+      out.push(item("approximated", "Captions", `xmeml has no captions. ${captions.length} caption(s) are written to a separate .srt file next to the XML; open it alongside the XML to bring them back.`));
+    } else {
+      out.push(item("dropped", "Captions", `${format.toUpperCase()} cannot carry captions; ${captions.length} caption(s) were left out. Export SRT or VTT separately.`));
+    }
+  }
+  if (format === "fcpxml" || format === "edl") {
+    // Neither format has markers on a clip's own source time that come back as clip markers.
+    for (const t of [...videoTracks, ...audioTracks]) {
+      for (const c of t.clips) {
+        if (!c.markers?.length) continue;
+        if (format === "fcpxml" && (c.speed !== 1 || c.reversed)) {
+          out.push({ ...item("dropped", "Clip marker", `${c.markers.length} marker(s) on a clip with changed speed are not exported to FCPXML.`), clipId: c.id, clipName: c.name, trackName: label(t) });
+        } else if (t.kind === "video" || format === "fcpxml") {
+          out.push({
+            ...item("approximated", "Clip marker", format === "edl"
+              ? `${c.markers.length} marker(s) on this clip are written as timeline locators at their place in the cut.`
+              : `${c.markers.length} marker(s) on this clip are written inside the clip; Final Cut keeps them there, and they import back as timeline markers.`),
+            clipId: c.id,
+            clipName: c.name,
+            trackName: label(t),
+          });
+        }
+      }
+    }
+  }
   if (format === "xmeml" || format === "otio") {
     for (const t of videoTracks) {
       for (const tr of t.transitions) {
@@ -355,7 +444,7 @@ export function formatItems(
       }
     }
     for (const m of seq.markers) {
-      out.push(item("dropped", "Marker", `Marker "${m.name}" at frame ${m.frame} is not written (no marker lines in this EDL).`));
+      if (m.durationFrames) out.push(item("approximated", "Marker", `Marker "${m.name}" is a range; the EDL locator marks its first frame only.`));
     }
   } else if (format === "aaf") {
     syncDropped("AAF has no sync-lock field.");
@@ -417,3 +506,6 @@ export function buildExportReport(format: ExportFormatId, items: readonly Report
     byFeature,
   };
 }
+
+/** A line in an import's loss list (what the file held that could not be brought over). */
+export const importItem = item;

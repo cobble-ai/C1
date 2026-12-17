@@ -333,8 +333,9 @@ describe("OTIO export / import", () => {
     const bin = [media("m1", "shot_a.mov", "video", 10, 24, true)];
     const imported = importTimeline(text, { mediaItems: bin, makeId });
     expect(imported.settings.frameRate).toBe(24);
-    // "Shot A.mov" relinks to the bin's shot_a.mov? No: names differ by a space vs underscore, so it is unmatched.
-    expect(imported.unmatched.map((u) => u.name).sort()).toEqual(["Shot A.mov", "music.wav", "shot_b.mov"]);
+    // "Shot A.mov" is not "shot_a.mov" by name (space vs underscore), but it is the only bin item of its length: it relinks by duration.
+    expect(imported.unmatched.map((u) => u.name).sort()).toEqual(["music.wav", "shot_b.mov"]);
+    expect(imported.matched).toEqual([expect.objectContaining({ name: "Shot A.mov", mediaId: "m1", how: "duration" })]);
     const v = imported.tracks[0];
     expect(v.clips.map((c) => [c.startTime * 24, c.duration * 24, c.inPoint * 24])).toEqual([
       [0, 48, 10],
@@ -369,7 +370,7 @@ describe("OTIO export / import", () => {
     const bin = [media("m-interview", "interview.mp4", "video", 600, 24, true)];
     const imported = importTimeline(text, { mediaItems: bin, makeId });
     expect(imported.unmatched).toEqual([]);
-    expect(imported.matched).toEqual([{ name: "Interview.MP4", mediaId: "m-interview" }]);
+    expect(imported.matched).toEqual([{ name: "Interview.MP4", mediaId: "m-interview", how: "name" }]);
   });
 
   it("validateOtio flags structural problems", () => {

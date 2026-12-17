@@ -1,4 +1,5 @@
-import type { Clip, Marker, MarkerKind, Track, Transition } from "../types/timeline";
+import type { Clip, Marker, MarkerKind, Subtitle, Track, Transition } from "../types/timeline";
+import { DEFAULT_TEXT_STYLE, DEFAULT_TEXT_TRANSFORM, type TextClip } from "../text/types";
 import { MARKER_KINDS } from "../types/timeline";
 import type { MediaBin, MediaItem, Project } from "../types/project";
 import { ensureSequences, syncActiveSequence } from "../timeline/sequences";
@@ -6,6 +7,7 @@ import { getCompoundClipId } from "../timeline/timeline-items";
 import { getMulticamSource, multicamTag, MULTICAM_ANGLE_COLORS, type MulticamSource } from "../multicam/source";
 import type { TransitionType } from "../types/effects";
 import { projectUnsupported, type ReportItem } from "./report";
+import { captionFromSubtitle, parseSrt, titleFromTextClip } from "./titles";
 import { TRANSITION_NAMES, hasCustomSettings } from "./transition-names";
 import { flattenedSourceChannels, sourceAudioShape } from "../audio/source-channels";
 import { isIdentityChannelMap, resolveClipChannelMap, type ClipChannelFormat } from "../audio/channel-map";
@@ -165,6 +167,43 @@ export interface SeqMarker {
   readonly kind?: MarkerKind;
 }
 
+/** A caption cue: text on screen between two sequence frames (end exclusive). */
+export interface SeqCaption {
+  readonly text: string;
+  readonly startFrame: number;
+  readonly endFrame: number;
+  /** BCP-47 language tag, when the cue has one. */
+  readonly language?: string;
+  readonly speaker?: string;
+  /** The cue had styling (colours, word timing, animation) the formats do not carry. */
+  readonly styleLost?: boolean;
+}
+
+/** A title: text clip with a start, an end, a place on screen and a colour. */
+export interface SeqTitle {
+  readonly id?: string;
+  readonly text: string;
+  readonly startFrame: number;
+  readonly endFrame: number;
+  /** Centre of the text as a fraction of the frame (0..1, y down); 0.5 / 0.5 is the middle. */
+  readonly position?: { readonly x: number; readonly y: number };
+  /** #rrggbb */
+  readonly color?: string;
+  readonly fontFamily?: string;
+  readonly fontSize?: number;
+  readonly bold?: boolean;
+  readonly italic?: boolean;
+  readonly align?: "left" | "center" | "right";
+  /** Styling the formats do not carry (animation, outline, shadow ...), in plain words, for the report. */
+  readonly lost?: readonly string[];
+}
+
+/** One title lane (a text track). Lanes are listed bottom to top and sit above the video tracks. */
+export interface SeqTitleTrack {
+  readonly name: string;
+  readonly titles: SeqTitle[];
+}
+
 export interface Sequence {
   /** Id of the OpenReel sequence this was built from (nests): lets a format share one definition between instances. */
   readonly id?: string;
@@ -183,12 +222,19 @@ export interface Sequence {
   readonly startTimecodeFrames?: number;
   /** Multicam sources the clips of this sequence cut between (FCPXML mc-clip). */
   readonly multicam?: readonly SeqMulticam[];
+  /** Captions (the project's subtitles). */
+  readonly captions?: SeqCaption[];
+  /** Titles (the project's text clips), one lane per text track, bottom to top. */
+  readonly titleTracks?: SeqTitleTrack[];
 }
 
 export interface InterchangeReport {
   /** Non-fatal conversions the user should know about. */
   readonly warnings: string[];
-  /** Dropped / approximated features, per clip (export side only). */
+  /**
+   * Dropped / approximated features, per clip. On export: what the file could not carry. On import: what the
+   * file held that could not be brought over (effects, transitions that do not map, fonts, multicam ...).
+   */
   readonly items?: ReportItem[];
   /** Interchange track name ("V1", "A1") -> the OpenReel track's own name. */
   readonly trackNames?: Record<string, string>;
@@ -531,9 +577,24 @@ export function projectToSequence(
   visual.forEach((t, i) => (trackNames[`V${i + 1}`] = t.name));
   audio.forEach((t, i) => (trackNames[`A${i + 1}`] = t.name));
 
-  const durationFrames = tracks.reduce(
-    (max, t) => t.clips.reduce((m, c) => Math.max(m, c.endFrame), max),
-    0,
+  // Titles: the project's text clips, one lane per text track (bottom to top), above the video.
+  const textSource = project.timeline.ownOverlays?.textClips ?? project.textClips ?? [];
+  const titleTracks: SeqTitleTrack[] = [];
+  for (const track of [...all].reverse()) {
+    const titles = textSource
+      .filter((c) => c.trackId === track.id && c.duration > 0)
+      .sort((a, b) => a.startTime - b.startTime)
+      .map((c) => titleFromTextClip(c, rate));
+    if (titles.length > 0) titleTracks.push({ name: track.name, titles });
+  }
+  const captions: SeqCaption[] = [...project.timeline.subtitles]
+    .filter((c) => c.endTime > c.startTime && c.text.trim().length > 0)
+    .sort((a, b) => a.startTime - b.startTime)
+    .map((c) => captionFromSubtitle(c, rate));
+
+  const durationFrames = Math.max(
+    tracks.reduce((max, t) => t.clips.reduce((m, c) => Math.max(m, c.endFrame), max), 0),
+    ...titleTracks.flatMap((t) => t.titles.map((x) => x.endFrame)),
   );
 
   return {
@@ -548,6 +609,8 @@ export function projectToSequence(
       markers: options.includeMarkers === false ? [] : project.timeline.markers.map((m) => markerToSeq(m, rate)),
       media: [...usedMedia.values()],
       ...(usedMulticam.size ? { multicam: [...usedMulticam.values()] } : {}),
+      ...(captions.length ? { captions } : {}),
+      ...(titleTracks.length ? { titleTracks } : {}),
     },
     report: {
       warnings,
@@ -557,6 +620,8 @@ export function projectToSequence(
           project,
           (c) => mediaById.get(c.mediaId)?.sourceFile?.name ?? mediaById.get(c.mediaId)?.name ?? c.id,
           foreignTrackIds(),
+          // Only the sequence being exported reports Cobble's own layers; a nest's call would repeat them.
+          nestStack.length === 0,
         ),
         ...items,
       ],
@@ -577,7 +642,7 @@ export interface TimelineImportResult {
   readonly markers: Marker[];
   /** Placeholder items (isPlaceholder) for media that was not in the bin. */
   readonly newMedia: MediaItem[];
-  readonly matched: { name: string; mediaId: string }[];
+  readonly matched: { name: string; mediaId: string; /** How it was found; absent for results that predate relink reporting. */ how?: RelinkHow }[];
   readonly unmatched: UnmatchedMedia[];
   readonly settings: { width: number; height: number; frameRate: number };
   readonly sequenceName: string;
@@ -597,8 +662,12 @@ export interface TimelineImportResult {
   readonly multicamSources?: MulticamSource[];
   /** Project-panel bins to create for the imported media (`newMedia[].binId` points at them). Absent when none. */
   readonly newBins?: MediaBin[];
-  /** What the importer dropped or approximated, per item (.prproj import). */
+  /** What the importer dropped or approximated, per item: what the file held that could not be brought over. */
   readonly importReport?: ImportReport;
+  /** Text clips for the titles the file carried; their tracks (type "text") are in `tracks`. Absent when there are none. */
+  readonly textClips?: TextClip[];
+  /** Captions the file carried, as project subtitles. Absent when there are none. */
+  readonly captions?: Subtitle[];
 }
 
 export interface ImportReport {
@@ -647,6 +716,13 @@ export interface SequenceToTimelineOptions {
   makeId?: () => string;
   /** Project frame rate; EDLs carry no rate of their own. */
   frameRate?: number;
+  /**
+   * SubRip text that goes with the file (xmeml has no captions: Cobble writes them to an .srt next to it).
+   * Its cues are imported as captions when the file itself carried none.
+   */
+  captionsSrt?: string;
+  /** Language of the cues in `captionsSrt` (for example from "talk.es.srt"). */
+  captionsSrtLanguage?: string;
 }
 
 export function basenameOfUrl(value: string): string {
@@ -666,11 +742,34 @@ function defaultId(): string {
   return c?.randomUUID?.() ?? `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
-/** Relink imported media against the bin by filename (exact, then unique stem). */
-export function relinkMedia(
-  seqMedia: readonly SeqMedia[],
-  bin: readonly MediaItem[],
-): Map<string, MediaItem> {
+export type RelinkHow = "id" | "name" | "stem" | "duration";
+
+export interface RelinkPlan {
+  /** Sequence media key -> the bin item it was matched to. */
+  readonly linked: Map<string, MediaItem>;
+  /** Sequence media key -> how the match was made. */
+  readonly how: Map<string, RelinkHow>;
+  /** Media nothing in the bin fits: the only ones the UI needs to ask the user for. */
+  readonly missing: SeqMedia[];
+}
+
+/** A duration is a match when it is within one frame or 0.1 s, whichever is larger. */
+const durationTolerance = (rate: FrameRate): number => Math.max(0.1, rate.den / rate.num);
+
+/** Can this bin item stand in for the sequence's media? Images never match by duration (their length is arbitrary). */
+function compatibleByDuration(media: SeqMedia, item: MediaItem): boolean {
+  if (item.isPlaceholder || media.kind === "image" || item.type === "image") return false;
+  if (media.kind === item.type) return true;
+  // An EDL reel is always "video": a bin audio file fits when the reel carries no picture.
+  return media.kind === "video" && !media.hasVideo && media.hasAudio && item.type === "audio";
+}
+
+/**
+ * Match imported media to the bin: by the importer's own choice (id), then file name, then a unique stem, and
+ * last by duration (within 1 frame or 0.1 s) when exactly one not-yet-matched footage item of a compatible kind
+ * fits. What is still unmatched comes back as `missing`, so the UI can ask only for those files.
+ */
+export function planRelink(seqMedia: readonly SeqMedia[], bin: readonly MediaItem[]): RelinkPlan {
   const byName = new Map<string, MediaItem[]>();
   const byStem = new Map<string, MediaItem[]>();
   const add = (map: Map<string, MediaItem[]>, key: string, item: MediaItem) => {
@@ -686,16 +785,21 @@ export function relinkMedia(
       add(byStem, stem(name), item);
     }
   }
-  const out = new Map<string, MediaItem>();
+  const linked = new Map<string, MediaItem>();
+  const how = new Map<string, RelinkHow>();
   const byId = new Map(bin.map((item) => [item.id, item]));
+  const pending: SeqMedia[] = [];
   for (const media of seqMedia) {
+    if (linked.has(media.key)) continue;
     const chosen = media.mediaItemId ? byId.get(media.mediaItemId) : undefined;
     if (chosen) {
-      out.set(media.key, chosen);
+      linked.set(media.key, chosen);
+      how.set(media.key, "id");
       continue;
     }
     const candidates = [media.pathUrl ? basenameOfUrl(media.pathUrl) : "", media.name].filter(Boolean);
     let found: MediaItem | undefined;
+    let by: RelinkHow = "name";
     for (const candidate of candidates) {
       const hits = byName.get(candidate.toLowerCase());
       if (hits?.length) {
@@ -708,13 +812,49 @@ export function relinkMedia(
         const hits = byStem.get(stem(candidate).toLowerCase());
         if (hits?.length === 1) {
           found = hits[0];
+          by = "stem";
           break;
         }
       }
     }
-    if (found) out.set(media.key, found);
+    if (found) {
+      linked.set(media.key, found);
+      how.set(media.key, by);
+    } else {
+      pending.push(media);
+    }
   }
-  return out;
+
+  // Duration: only bin items nothing else claimed, and only when the fit is unambiguous both ways.
+  const claimed = new Set(linked.values());
+  const free = bin.filter((item) => !claimed.has(item));
+  const fits = (media: SeqMedia, item: MediaItem): boolean =>
+    media.durationSec > 0 &&
+    item.metadata.duration > 0 &&
+    compatibleByDuration(media, item) &&
+    Math.abs(item.metadata.duration - media.durationSec) <= durationTolerance(media.rate);
+  const candidatesOf = new Map<SeqMedia, MediaItem[]>(pending.map((m) => [m, free.filter((item) => fits(m, item))]));
+  const wantedBy = new Map<MediaItem, number>();
+  for (const list of candidatesOf.values()) for (const item of list) wantedBy.set(item, (wantedBy.get(item) ?? 0) + 1);
+  const missing: SeqMedia[] = [];
+  for (const media of pending) {
+    const list = candidatesOf.get(media) ?? [];
+    if (list.length === 1 && wantedBy.get(list[0]) === 1) {
+      linked.set(media.key, list[0]);
+      how.set(media.key, "duration");
+    } else {
+      missing.push(media);
+    }
+  }
+  return { linked, how, missing };
+}
+
+/** Relink imported media against the bin (see `planRelink`); returns just the matches. */
+export function relinkMedia(
+  seqMedia: readonly SeqMedia[],
+  bin: readonly MediaItem[],
+): Map<string, MediaItem> {
+  return planRelink(seqMedia, bin).linked;
 }
 
 const DEFAULT_TRANSFORM = (opacity: number, motion?: SeqClip["motion"]): Clip["transform"] => ({
@@ -732,12 +872,21 @@ export const DEFAULT_IMPORTED_MARKER_COLOR = "#3b82f6";
 export function sequenceToTimeline(
   seq: Sequence,
   options: SequenceToTimelineOptions,
-  inheritedWarnings: readonly string[] = [],
+  /** The parser's warnings, or its whole report (warnings plus the structured loss list). */
+  inherited: readonly string[] | InterchangeReport = [],
 ): TimelineImportResult {
   const makeId = options.makeId ?? defaultId;
+  const inheritedWarnings = Array.isArray(inherited) ? (inherited as readonly string[]) : (inherited as InterchangeReport).warnings;
+  const inheritedItems: readonly ReportItem[] = Array.isArray(inherited) ? [] : ((inherited as InterchangeReport).items ?? []);
   const warnings = [...inheritedWarnings];
+  /** Losses found while converting (the parser's own come from `inherited`). */
+  const convertItems: ReportItem[] = [];
+  const lost = (severity: ReportItem["severity"], feature: string, detail: string, clipName?: string): void => {
+    convertItems.push({ severity, feature, detail, ...(clipName ? { clipName } : {}) });
+  };
   const allMedia = collectMedia(seq);
-  const links = relinkMedia(allMedia, options.mediaItems);
+  const plan = planRelink(allMedia, options.mediaItems);
+  const links = plan.linked;
   const mediaIdFor = new Map<string, string>();
   const newMedia: MediaItem[] = [];
   const clipCounts = new Map<string, number>();
@@ -819,6 +968,7 @@ export function sequenceToTimeline(
     });
     if (angles.length < 2) {
       warnings.push(`Multicam clip "${mc.name}" has fewer than two usable angles and was imported as ordinary clips.`);
+      lost("approximated", "Multicam clip", `"${mc.name}" has fewer than two usable angles and was imported as ordinary clips.`, mc.name);
       continue;
     }
     multicamIds.set(mc.id, { sourceId, angles: angleIds });
@@ -828,7 +978,31 @@ export function sequenceToTimeline(
   const fps = seq.rate.num / seq.rate.den;
   const tracksOut: Track[] = [];
   const targetedTrackIds: string[] = [];
+  const textClipsOut: TextClip[] = [];
   let clipCount = 0;
+
+  /** Titles of one sequence as text tracks (top layer first, like the rest of an OpenReel timeline). */
+  const buildTitleTracks = (source: Sequence, sourceFps: number): Track[] => {
+    const out: Track[] = [];
+    for (const lane of source.titleTracks ?? []) {
+      const trackId = `track-${makeId()}`;
+      for (const t of lane.titles) {
+        const color = t.color;
+        textClipsOut.push({
+          id: `text-${makeId()}`,
+          trackId,
+          startTime: t.startFrame / sourceFps,
+          duration: Math.max(1, t.endFrame - t.startFrame) / sourceFps,
+          text: t.text,
+          style: { ...DEFAULT_TEXT_STYLE, ...(color ? { color } : {}), ...(t.align ? { textAlign: t.align } : {}) },
+          transform: { ...DEFAULT_TEXT_TRANSFORM, position: t.position ? { x: t.position.x, y: t.position.y } : DEFAULT_TEXT_TRANSFORM.position },
+          keyframes: [],
+        });
+      }
+      out.push({ id: trackId, type: "text", name: lane.name, clips: [], transitions: [], locked: false, hidden: false, muted: false, solo: false });
+    }
+    return out.reverse();
+  };
 
   // Nested sequences (compound clips): one project sequence per distinct nested definition.
   const nests: ImportedNest[] = [];
@@ -873,6 +1047,7 @@ export function sequenceToTimeline(
         const nestId = nestIdFor(sc.nested, stack);
         if (!nestId) {
           warnings.push(`Compound clip "${sc.name}" contains itself and was skipped.`);
+          lost("dropped", "Nested sequence", `The compound clip "${sc.name}" contains itself and was left out.`, sc.name);
           continue;
         }
         const nestClip: Clip = {
@@ -900,6 +1075,7 @@ export function sequenceToTimeline(
       const mediaId = mediaIdFor.get(sc.mediaKey);
       if (!mediaId) {
         warnings.push(`Clip "${sc.name}" has no media reference and was skipped.`);
+        lost("dropped", "Missing media", `"${sc.name}" has no media file and was left out.`, sc.name);
         continue;
       }
       clipCounts.set(sc.mediaKey, (clipCounts.get(sc.mediaKey) ?? 0) + 1);
@@ -961,6 +1137,7 @@ export function sequenceToTimeline(
       const bId = b && idForSeq.get(b);
       if (!aId || !bId) {
         warnings.push(`A transition at frame ${cut} is not between two adjacent clips and was skipped.`);
+        lost("dropped", "Transition", `A transition at frame ${cut} is not between two touching clips and was left out.`);
         continue;
       }
       transitions.push({
@@ -992,7 +1169,7 @@ export function sequenceToTimeline(
   function convertTracks(source: Sequence, sourceFps: number, stack: readonly unknown[]): Track[] {
     const video = source.tracks.filter((t) => t.kind === "video").map((t) => buildTrack(t, sourceFps, stack)).reverse();
     const audio = source.tracks.filter((t) => t.kind === "audio").map((t) => buildTrack(t, sourceFps, stack));
-    return [...video, ...audio];
+    return [...buildTitleTracks(source, sourceFps), ...video, ...audio];
   }
   tracksOut.push(...convertTracks(seq, fps, [nestKey(seq)]));
 
@@ -1001,7 +1178,24 @@ export function sequenceToTimeline(
     .map((m) => ({ name: m.name, pathUrl: m.pathUrl, clipCount: clipCounts.get(m.key) ?? 0 }));
   const matched = allMedia
     .filter((m) => links.has(m.key))
-    .map((m) => ({ name: m.name, mediaId: links.get(m.key)!.id }));
+    .map((m) => ({ name: m.name, mediaId: links.get(m.key)!.id, ...(plan.how.has(m.key) ? { how: plan.how.get(m.key) } : {}) }));
+
+  // Captions: the file's own, else the cues of a sidecar .srt (xmeml has no captions of its own).
+  const importItems: ReportItem[] = [...inheritedItems, ...convertItems];
+  let captionSource = seq.captions ?? [];
+  if (captionSource.length === 0 && options.captionsSrt) {
+    captionSource = parseSrt(options.captionsSrt, seq.rate, options.captionsSrtLanguage);
+  }
+  const captions: Subtitle[] = captionSource.map((c) => ({
+    id: `subtitle-${makeId()}`,
+    text: c.text,
+    startTime: c.startFrame / fps,
+    endTime: c.endFrame / fps,
+    ...(c.language ? { language: c.language } : {}),
+    ...(c.speaker ? { speaker: c.speaker } : {}),
+  }));
+  const dropped = importItems.filter((i) => i.severity === "dropped").length;
+  const approximated = importItems.length - dropped;
 
   return {
     tracks: tracksOut,
@@ -1016,6 +1210,14 @@ export function sequenceToTimeline(
     sequenceName: seq.name,
     warnings,
     clipCount,
+    importReport: {
+      items: importItems,
+      notes: [],
+      dropped,
+      approximated,
+    },
+    ...(textClipsOut.length ? { textClips: textClipsOut } : {}),
+    ...(captions.length ? { captions } : {}),
     ...(targetedTrackIds.length ? { targetedTrackIds } : {}),
     ...(nests.length ? { nests } : {}),
     ...(multicamSources.length ? { multicamSources } : {}),

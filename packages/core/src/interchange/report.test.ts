@@ -75,7 +75,9 @@ describe("interchange export report", () => {
     };
     const items = exportTimeline(withNested, "fcpxml").report.items;
     expect(items.find((i) => i.feature === "Nested sequence")).toMatchObject({ clipName: "Intro compound", trackName: "Main" });
-    expect(items.find((i) => i.feature === "Captions")?.severity).toBe("dropped");
+    // Plain captions are carried by FCPXML (text, timing, language): nothing to report; EDL cannot hold them.
+    expect(items.find((i) => i.feature === "Captions")).toBeUndefined();
+    expect(exportTimeline(withNested, "edl").report.items.find((i) => i.feature === "Captions")?.severity).toBe("dropped");
   });
 
   it("is quiet for a plain timeline in the formats that can carry it", () => {
@@ -88,7 +90,8 @@ describe("interchange export report", () => {
   it("adds format-specific losses for EDL: audio, opacity, level and markers", () => {
     const items = exportTimeline(buildProject(25), "edl").report.items;
     expect(items.filter((i) => i.feature === "Audio track").map((i) => i.trackName)).toEqual(["A1"]);
-    expect(items.filter((i) => i.feature === "Marker")).toHaveLength(2);
+    // Markers are written as `* LOC:` locators now, so they are not reported as dropped.
+    expect(items.filter((i) => i.feature === "Marker")).toHaveLength(0);
     expect(items.some((i) => i.feature === "Opacity" && i.clipId === "D")).toBe(true);
     expect(items.some((i) => i.feature === "Clip level" && i.clipId === "C")).toBe(true);
   });

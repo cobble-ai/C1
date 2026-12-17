@@ -22,6 +22,7 @@ import {
 import { parseXmeml, serializeXmeml } from "./xmeml";
 import { parseOtio, serializeOtio } from "./otio";
 import { buildExportReport, formatItems, type ExportReport, type ReportItem } from "./report";
+import { captionsToSrt, groupByLanguage } from "./titles";
 
 export * from "./timecode";
 export { parseXml, XmlParseError } from "./xml";
@@ -58,14 +59,21 @@ export type { PrprojDocument, PrprojImportResult, PrprojOptions, PrprojParse, Pr
 export { AAF_DECISION, AAF_LIMITS, aafNote } from "./aaf-decision";
 export { looksLikeCompoundFile } from "./aaf/aaf-reader";
 export type { EdlFile, EdlOptions } from "./edl";
-export { projectToSequence, sequenceToTimeline, relinkMedia } from "./model";
+export { projectToSequence, sequenceToTimeline, relinkMedia, planRelink } from "./model";
+export { captionsToSrt, parseSrt, languageOfSrtName } from "./titles";
+export { COBBLE_NAMESPACE } from "./otio";
 export type {
   ImportReport,
   InterchangeReport,
+  RelinkHow,
+  RelinkPlan,
   Sequence,
+  SeqCaption,
   SeqClip,
   SeqMarker,
   SeqMedia,
+  SeqTitle,
+  SeqTitleTrack,
   SeqTrack,
   SeqTransition,
   TimelineImportResult,
@@ -220,11 +228,21 @@ export function exportTimeline(
     };
   }
   if (format === "xmeml") {
+    // xmeml has no captions: they go to an .srt next to the XML (one per language), and the report says so.
+    const srt: InterchangeFile[] = [];
+    const groups = [...groupByLanguage(sequence.captions ?? [])];
+    for (const [language, list] of groups) {
+      srt.push({
+        filename: `${base}${language && groups.length > 1 ? `.${language}` : ""}.srt`,
+        mimeType: "application/x-subrip",
+        content: captionsToSrt(list, sequence.rate),
+      });
+    }
     return {
       format,
       warnings: report.warnings,
       report: exportReport(),
-      files: [{ filename: `${base}.xml`, mimeType: "application/xml", content: serializeXmeml(sequence) }],
+      files: [{ filename: `${base}.xml`, mimeType: "application/xml", content: serializeXmeml(sequence) }, ...srt],
     };
   }
   if (format === "fcpxml") {
@@ -276,7 +294,7 @@ export function importTimeline(
     detectInterchangeFormat(text) === "edl"
       ? { format: "edl" as const, ...parseEdl(text, { frameRate: options.frameRate, mediaItems: options.mediaItems }) }
       : parseInterchangeSequence(text);
-  return { format, ...sequenceToTimeline(sequence, options, report.warnings) };
+  return { format, ...sequenceToTimeline(sequence, options, report) };
 }
 
 /** Parse an AAF file (bytes) into the neutral sequence. */
@@ -290,7 +308,7 @@ export function importAaf(
   options: SequenceToTimelineOptions,
 ): TimelineImportResult & { format: ImportableFormat } {
   const { sequence, report } = parseAafSequence(bytes);
-  return { format: "aaf", ...sequenceToTimeline(sequence, options, report.warnings) };
+  return { format: "aaf", ...sequenceToTimeline(sequence, options, report) };
 }
 
 /** Import either kind of timeline file: AAF (binary) or xmeml / FCPXML / OTIO (text). */
@@ -317,8 +335,12 @@ export function planTimelineImport(
   project: Project,
   result: TimelineImportResult,
   mode: TimelineImportMode = "replace",
-): { timeline: Timeline; mediaItems: MediaItem[] } {
+): { timeline: Timeline; mediaItems: MediaItem[]; replacedTextTrackIds: ReadonlySet<string> } {
   const existing = project.timeline.tracks;
+  // Replacing swaps the unlocked title tracks too, when the file brought titles of its own.
+  const replacedTextTrackIds = new Set<string>(
+    mode === "replace" && (result.textClips?.length ?? 0) > 0 ? existing.filter((t) => t.type === "text" && !t.locked).map((t) => t.id) : [],
+  );
   const importedVideo = result.tracks.filter((t) => t.type !== "audio");
   const importedAudio = result.tracks.filter((t) => t.type === "audio");
   // Locked tracks are protected from edits, so "replace" never removes them.
@@ -329,7 +351,7 @@ export function planTimelineImport(
       ? [
           ...importedVideo,
           ...lockedVisual,
-          ...existing.filter((t) => !isInterchangeTrack(t)),
+          ...existing.filter((t) => !isInterchangeTrack(t) && !replacedTextTrackIds.has(t.id)),
           ...lockedAudio,
           ...importedAudio,
         ]
@@ -337,9 +359,17 @@ export function planTimelineImport(
   const markers =
     mode === "replace" ? result.markers : [...project.timeline.markers, ...result.markers];
   const mediaItems = [...project.mediaLibrary.items, ...result.newMedia];
-  const draft: Timeline = { ...project.timeline, tracks, markers };
-  const duration = calculateProjectDuration({ ...project, timeline: draft });
-  return { timeline: { ...draft, duration }, mediaItems };
+  const importedCaptions = result.captions ?? [];
+  const subtitles =
+    importedCaptions.length === 0
+      ? project.timeline.subtitles
+      : mode === "replace"
+        ? importedCaptions
+        : [...project.timeline.subtitles, ...importedCaptions];
+  const draft: Timeline = { ...project.timeline, tracks, markers, subtitles };
+  const textClips = [...(project.textClips ?? []).filter((c) => !replacedTextTrackIds.has(c.trackId)), ...(result.textClips ?? [])];
+  const duration = calculateProjectDuration({ ...project, timeline: draft, ...(textClips.length ? { textClips } : {}) });
+  return { timeline: { ...draft, duration }, mediaItems, replacedTextTrackIds };
 }
 
 /**
@@ -383,7 +413,9 @@ export function applyTimelineImport(
   const multicamSources = result.multicamSources?.length
     ? { multicamSources: [...(project.multicamSources ?? []), ...result.multicamSources] }
     : {};
-  if (!result.nests?.length) return { ...project, ...multicamSources, timeline: plan.timeline, mediaLibrary };
+  const textClipList = [...(project.textClips ?? []).filter((c) => !plan.replacedTextTrackIds.has(c.trackId)), ...(result.textClips ?? [])];
+  const textClips = textClipList.length || project.textClips ? { textClips: textClipList } : {};
+  if (!result.nests?.length) return { ...project, ...multicamSources, ...textClips, timeline: plan.timeline, mediaLibrary };
 
   const ensured = syncActiveSequence(ensureSequences(project));
   const taken = new Set((ensured.sequences ?? []).map((sequence) => sequence.name));
@@ -443,6 +475,7 @@ export function applyTimelineImport(
   return withNestProjection({
     ...ensured,
     ...multicamSources,
+    ...textClips,
     timeline,
     mediaLibrary,
     sequences,

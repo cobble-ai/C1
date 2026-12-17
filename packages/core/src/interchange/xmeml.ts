@@ -20,6 +20,8 @@ import type {
   InterchangeReport,
   Sequence,
   SeqClip,
+  SeqTitle,
+  SeqTitleTrack,
   SeqClipMarker,
   SeqMarker,
   SeqMedia,
@@ -30,6 +32,8 @@ import type {
   SeqTransitionKind,
 } from "./model";
 import { TRANSITION_NAMES, transitionTypeFromName } from "./transition-names";
+import { importItem, type ReportItem } from "./report";
+import { channelsToHex, hexChannels, normalizeText, round4 } from "./titles";
 
 /**
  * Final Cut Pro 7 XML (xmeml version 5) — the dialect Adobe Premiere Pro and
@@ -377,6 +381,41 @@ export function serializeXmeml(input: Sequence): string {
     w.leaf("enabled", bool(!track.disabled)).leaf("locked", bool(track.locked));
     w.close("track");
   });
+  // Titles: Final Cut 7 "Text" generator items, one video track per title lane above the picture.
+  (seq.titleTracks ?? []).forEach((tt, ti) => {
+    w.open("track");
+    tt.titles.forEach((title, ci) => {
+      const frames = title.endFrame - title.startFrame;
+      const text = normalizeText(title.text);
+      w.open("generatoritem", { id: `generatoritem-${idPrefix}t${ti + 1}-${ci + 1}` });
+      w.leaf("name", text.split("\n")[0].slice(0, 60) || "Text");
+      w.leaf("duration", frames);
+      writeRate(w, seq.rate);
+      w.leaf("in", 0).leaf("out", frames).leaf("start", title.startFrame).leaf("end", title.endFrame);
+      w.leaf("enabled", "TRUE").leaf("anamorphic", "FALSE").leaf("alphatype", "black");
+      w.open("effect");
+      w.leaf("name", "Text").leaf("effectid", "Text").leaf("effectcategory", "Text").leaf("effecttype", "generator").leaf("mediatype", "video");
+      writeFilterParam("str", "Text", text);
+      if (title.fontFamily) writeFilterParam("fontname", "Font", title.fontFamily);
+      if (title.fontSize) writeFilterParam("fontsize", "Size", title.fontSize);
+      writeFilterParam("fontstyle", "Style", title.bold && title.italic ? 4 : title.italic ? 3 : title.bold ? 2 : 1);
+      writeFilterParam("fontalign", "Alignment", title.align ?? "center");
+      const rgb = hexChannels(title.color) ?? [255, 255, 255];
+      w.open("parameter", { authoringApp: "PremierePro" });
+      w.leaf("parameterid", "fontcolor").leaf("name", "Font Color");
+      w.open("value").leaf("alpha", 255).leaf("red", rgb[0]).leaf("green", rgb[1]).leaf("blue", rgb[2]).close("value");
+      w.close("parameter");
+      const p = title.position ?? { x: 0.5, y: 0.5 };
+      w.open("parameter", { authoringApp: "PremierePro" });
+      w.leaf("parameterid", "origin").leaf("name", "Origin");
+      w.open("value").leaf("horiz", round4(p.x - 0.5)).leaf("vert", round4(p.y - 0.5)).close("value");
+      w.close("parameter");
+      w.close("effect");
+      w.close("generatoritem");
+    });
+    w.leaf("enabled", "TRUE").leaf("locked", "FALSE");
+    w.close("track");
+  });
   w.close("video");
 
   w.open("audio");
@@ -493,14 +532,28 @@ function paramValue(clipitem: XmlElement, effectId: string, paramId: string): st
   return undefined;
 }
 
+const KNOWN_FILTERS = new Set(["timeremap", "opacity", "audiolevels"]);
+
+/** Parameter `<value>` of an effect by parameter id, as an element (for colour / origin values) or its text. */
+function effectParam(effect: XmlElement | undefined, id: string): XmlElement | undefined {
+  return childrenNamed(effect, "parameter").find((p) => (childText(p, "parameterid") ?? "").toLowerCase() === id);
+}
+
 export function parseXmeml(source: string): { sequence: Sequence; report: InterchangeReport } {
   const warnings: string[] = [];
+  const items: ReportItem[] = [];
+  const lose = (severity: ReportItem["severity"], feature: string, detail: string, clipName?: string): void => {
+    items.push(importItem(severity, feature, detail, clipName ? { clipName } : {}));
+  };
   const root = parseXml(source);
   if (root.name !== "xmeml") throw new Error("Not a Final Cut Pro XML (xmeml) document.");
   const topLevel = topLevelSequences(root);
   const seqEl = topLevel.find((s) => child(s, "media")) ?? topLevel[0];
   if (!seqEl) throw new Error("The XML does not contain a sequence.");
-  if (topLevel.length > 1) warnings.push(`The file holds ${topLevel.length} sequences; only the first was imported.`);
+  if (topLevel.length > 1) {
+    warnings.push(`The file holds ${topLevel.length} sequences; only the first was imported.`);
+    lose("dropped", "Other sequences", `The file holds ${topLevel.length} sequences; only the first was imported.`);
+  }
 
   // Nested sequences are written in full once and referenced by id afterwards.
   const sequenceDefs = new Map<string, XmlElement>();
@@ -571,11 +624,13 @@ export function parseXmeml(source: string): { sequence: Sequence; report: Interc
       sequenceEl.children.length > 0 ? sequenceEl : sequenceEl.attrs.id ? sequenceDefs.get(sequenceEl.attrs.id) : undefined;
     if (!def) {
       warnings.push(`Nested sequence "${label}" references a sequence that is not in the file and was skipped.`);
+      lose("dropped", "Nested sequence", `The nested sequence "${label}" is not in the file and was left out.`, label);
       return null;
     }
     if (builtNests.has(def)) return builtNests.get(def) ?? null;
     if (inProgress.has(def)) {
       warnings.push(`Nested sequence "${label}" contains itself and was skipped.`);
+      lose("dropped", "Nested sequence", `The nested sequence "${label}" contains itself and was left out.`, label);
       return null;
     }
     inProgress.add(def);
@@ -630,10 +685,52 @@ export function parseXmeml(source: string): { sequence: Sequence; report: Interc
       const angleId = activeAngleId ?? fallbackAngleId;
       if (angles.length < 2 || !angleId) {
         warnings.push(`Multicam clip "${childText(mcEl, "name") ?? sourceId}" has no usable angles; imported as an ordinary clip.`);
+        lose("approximated", "Multicam clip", `"${childText(mcEl, "name") ?? sourceId}" has no usable angles and was imported as an ordinary clip.`);
         return undefined;
       }
       if (!multicams.has(sourceId)) multicams.set(sourceId, { id: sourceId, name: childText(mcEl, "name") ?? "Multicam", angles });
       return { sourceId, angleId };
+    };
+
+    /** Title lanes: video tracks whose generator items are text. */
+    const titleLanes: { index: number; titles: SeqTitle[] }[] = [];
+
+    /** A Final Cut 7 "Text" generator item as a title; other generators are reported and skipped. */
+    const parseGenerator = (el: XmlElement, lane: SeqTitle[]): void => {
+      const name = childText(el, "name") ?? "Generator";
+      const effect = child(el, "effect");
+      const effectId = (childText(effect, "effectid") ?? childText(effect, "name") ?? "").toLowerCase();
+      const strParam = effectParam(effect, "str");
+      if (effectId !== "text" && !strParam) {
+        lose("dropped", "Generator", `The generator "${name}" (colour mattes, bars, solids) is not imported.`, name);
+        return;
+      }
+      const text = normalizeText(childText(strParam, "value") ?? name).trim();
+      if (!text) {
+        lose("dropped", "Title", `The text generator "${name}" has no text and was not imported.`, name);
+        return;
+      }
+      let start = childNumber(el, "start") ?? 0;
+      let end = childNumber(el, "end") ?? start;
+      if (start < 0) start = 0;
+      if (end <= start) end = start + (childNumber(el, "duration") ?? 1);
+      const colorEl = child(effectParam(effect, "fontcolor"), "value");
+      const color = colorEl
+        ? channelsToHex(childNumber(colorEl, "red") ?? 255, childNumber(colorEl, "green") ?? 255, childNumber(colorEl, "blue") ?? 255)
+        : undefined;
+      const originEl = child(effectParam(effect, "origin"), "value");
+      const h = childNumber(originEl, "horiz");
+      const v = childNumber(originEl, "vert");
+      const align = (childText(effectParam(effect, "fontalign"), "value") ?? "").toLowerCase();
+      lane.push({
+        text,
+        startFrame: start,
+        endFrame: Math.max(start + 1, end),
+        ...(h !== undefined && v !== undefined ? { position: { x: round4(0.5 + h), y: round4(0.5 + v) } } : {}),
+        ...(color ? { color } : {}),
+        ...(align === "left" || align === "right" || align === "center" ? { align } : {}),
+      });
+      lose("approximated", "Title font and animation", `The font, size and animation of the title "${name}" are not imported; its text, timing, position and colour are.`, name);
     };
 
     const parseTrack = (
@@ -642,6 +739,12 @@ export function parseXmeml(source: string): { sequence: Sequence; report: Interc
       index: number,
     ): { track: SeqTrack; parsed: ParsedClip[] } => {
       const clips: ParsedClip[] = [];
+      const generated: SeqTitle[] = [];
+      for (const gen of childrenNamed(trackEl, "generatoritem")) {
+        if (kind === "video") parseGenerator(gen, generated);
+        else lose("dropped", "Generator", `The audio generator "${childText(gen, "name") ?? "item"}" is not imported.`);
+      }
+      if (generated.length) titleLanes.push({ index, titles: generated });
       const transitions: SeqTransition[] = [];
       const children = trackEl.children;
       // transition helpers for clipitems whose edges are -1 ("inside a transition")
@@ -658,7 +761,10 @@ export function parseXmeml(source: string): { sequence: Sequence; report: Interc
         const effectName = childText(child(el, "effect"), "name") ?? "";
         const typeOf = transitionTypeFromName(effectName);
         const kindOf = transitionKindFromName(effectName);
-        if (!kindOf && !typeOf) warnings.push(`Transition "${effectName}" is not supported; imported as a cross dissolve.`);
+        if (!kindOf && !typeOf) {
+          warnings.push(`Transition "${effectName}" is not supported; imported as a cross dissolve.`);
+          lose("approximated", "Transition", `The transition "${effectName}" has no match here and was imported as a cross dissolve.`);
+        }
         const alignmentRaw = (childText(el, "alignment") ?? "center").toLowerCase();
         const alignment = alignmentRaw.startsWith("start") ? "start" : alignmentRaw.startsWith("end") ? "end" : "center";
         const t: SeqTransition = { kind: typeOf ? "dissolve" : (kindOf ?? "dissolve"), ...(typeOf ? { type: typeOf } : {}), startFrame: start, endFrame: end, alignment };
@@ -673,7 +779,10 @@ export function parseXmeml(source: string): { sequence: Sequence; report: Interc
         const nested = nestEl ? nestFor(nestEl, name) : null;
         const media = nestEl ? null : useMedia(child(el, "file"), name);
         if (!nested && !media) {
-          if (!nestEl) warnings.push(`Clip "${name}" has no file reference and was skipped.`);
+          if (!nestEl) {
+            warnings.push(`Clip "${name}" has no file reference and was skipped.`);
+            lose("dropped", "Unsupported clip", `"${name}" has no media file and was left out.`, name);
+          }
           return;
         }
         const clipRate = rateOf(el) ?? media?.rate ?? nested?.rate ?? sequenceRate;
@@ -706,7 +815,23 @@ export function parseXmeml(source: string): { sequence: Sequence; report: Interc
         const levelParam = paramValue(el, "audiolevels", "level");
         const opacity = opacityParam !== undefined && Number.isFinite(Number(opacityParam)) ? Number(opacityParam) / 100 : 1;
         const volume = levelParam !== undefined && Number.isFinite(Number(levelParam)) ? Number(levelParam) : 1;
-        if (!asBool(childText(el, "enabled"), true)) warnings.push(`Clip "${name}" is disabled in the source; it was imported enabled.`);
+        if (!asBool(childText(el, "enabled"), true)) {
+          warnings.push(`Clip "${name}" is disabled in the source; it was imported enabled.`);
+          lose("approximated", "Disabled clip", `"${name}" is switched off in the file; it was imported switched on.`, name);
+        }
+        for (const filter of childrenNamed(el, "filter")) {
+          const fx = child(filter, "effect");
+          const id = (childText(fx, "effectid") ?? "").toLowerCase();
+          const fxName = childText(fx, "name") ?? id ?? "effect";
+          if (KNOWN_FILTERS.has(id)) {
+            if (id === "timeremap" && asBool(paramValue(el, "timeremap", "variablespeed"), false)) {
+              lose("approximated", "Speed ramp", `The speed ramp of "${name}" is imported as a constant ${Math.round(speed * 1000) / 1000}x speed.`, name);
+            }
+            continue;
+          }
+          const isAudio = (childText(fx, "mediatype") ?? "").toLowerCase() === "audio";
+          lose("dropped", isAudio ? "Audio effects" : "Video effects", `${fxName} on "${name}" is not imported; the clip comes in without it.`, name);
+        }
         const multicam = media && kind === "video" ? parseMulticam(el, media.key) : undefined;
         const clipMarkers: SeqClipMarker[] = childrenNamed(el, "marker").flatMap((m) => {
           const inM = childNumber(m, "in");
@@ -771,7 +896,10 @@ export function parseXmeml(source: string): { sequence: Sequence; report: Interc
       };
     };
 
-    const videoParsed = childrenNamed(videoEl, "track").map((t, i) => parseTrack(t, "video", i));
+    const videoParsedAll = childrenNamed(videoEl, "track").map((t, i) => parseTrack(t, "video", i));
+    // A video track that only held text generators is a title lane, not an empty picture track.
+    const titleOnly = new Set(videoParsedAll.filter((p, i) => p.parsed.length === 0 && titleLanes.some((l) => l.index === i)));
+    const videoParsed = videoParsedAll.filter((p) => !titleOnly.has(p));
     const audioParsed = childrenNamed(audioEl, "track").map((t, i) => parseTrack(t, "audio", i));
 
     // Fold audio items linked to a video item of the same file/time (or the same nest) into that video clip.
@@ -831,7 +959,15 @@ export function parseXmeml(source: string): { sequence: Sequence; report: Interc
     });
 
     const tracks = [...videoTracks, ...audioTracks];
-    const maxEnd = tracks.reduce((m, t) => t.clips.reduce((x, c) => Math.max(x, c.endFrame), m), 0);
+    const lanes = [...titleLanes].sort((a, b) => a.index - b.index);
+    const titleTracks: SeqTitleTrack[] = lanes.map((l, i) => ({
+      name: lanes.length === 1 ? "Titles" : `Titles ${i + 1}`,
+      titles: l.titles.sort((a, b) => a.startFrame - b.startFrame),
+    }));
+    const maxEnd = Math.max(
+      tracks.reduce((m, t) => t.clips.reduce((x, c) => Math.max(x, c.endFrame), m), 0),
+      ...lanes.flatMap((l) => l.titles.map((t) => t.endFrame)),
+    );
     return {
       ...(isNest && seqEl.attrs.id ? { id: `xmeml:${seqEl.attrs.id}` } : {}),
       name: childText(seqEl, "name") ?? "Imported Sequence",
@@ -843,8 +979,9 @@ export function parseXmeml(source: string): { sequence: Sequence; report: Interc
       markers,
       media: [...used.values()],
       ...(multicams.size ? { multicam: [...multicams.values()] } : {}),
+      ...(titleTracks.length ? { titleTracks } : {}),
     };
   }
 
-  return { sequence: buildSequence(seqEl, false), report: { warnings } };
+  return { sequence: buildSequence(seqEl, false), report: { warnings, items } };
 }
