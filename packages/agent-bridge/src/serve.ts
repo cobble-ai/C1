@@ -1,8 +1,10 @@
 import { randomBytes } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { startBridgeHttp } from "./http";
 import { PairingGate } from "./pairing";
 import { DEFAULT_BRIDGE_PORT } from "./protocol";
 import { EditorRelay } from "./relay";
+import { SpeechEngine } from "./speech-engine";
 import { installedSkills, readSession, removeSession, writeSession } from "./session-file";
 
 /**
@@ -37,7 +39,10 @@ function rotate(): void {
 const relay = new EditorRelay(gate, rotate);
 gate.arm(newToken());
 const origin = new URL(editorUrl).origin;
-const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [origin] });
+// COBBLE_ROOT is set by pnpm cobble; otherwise the repo this file sits in.
+const root = process.env.COBBLE_ROOT ?? fileURLToPath(new URL("../../..", import.meta.url)).replace(/\/$/, "");
+const speech = new SpeechEngine({ root });
+const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [origin], speech });
 boundPort = http.port;
 rotate();
 relay.setSkills(installedSkills());
@@ -50,6 +55,7 @@ console.log(`ready ${http.port}`);
 
 async function stop(): Promise<void> {
   clearInterval(tick);
+  speech.download.stop();
   if (readSession(file!)?.pid === process.pid) removeSession(file!);
   await http.close().catch(() => undefined);
   process.exit(0);
