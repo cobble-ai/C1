@@ -40,6 +40,12 @@ import { useTimelineStore } from "../stores/timeline-store";
 import { useUIStore } from "../stores/ui-store";
 import { cuesFromPlacedWords, evenSizes, followSpeech, titleLines, type SpeechClip } from "./caption-cues";
 import { clipIdsInOrder, orderKept } from "./line-order";
+import { placedTranscriptWords } from "./placed-words";
+import { cutWords, markFirstCut } from "./style-cut";
+import { markCut, readStyle, updateStyle } from "./style-tools";
+import { captionLook, pauseCuts } from "../services/style/style-apply";
+import { colourName, KEY_LABEL } from "../services/style/style-profile";
+import { activeStyle, findStyle, useStyleStore } from "../stores/style-store";
 import { renderInSandbox } from "./overlay-sandbox";
 import { overlayErrors } from "./overlay-renderer";
 import { exportedFile, exportedNames, exportVersionsAsVideo, framesOfFile } from "./export-mp4";
@@ -510,27 +516,6 @@ async function readFrames(times: number[]): Promise<AgentResult> {
   return { text: notes.join(" "), images, isError: images.length === 0 };
 }
 
-function placedTranscriptWords(project: Project): Array<{ text: string; start: number; end: number }> {
-  const entries = getSourceTranscriptStore().getState().entries;
-  const placed: Array<{ text: string; start: number; end: number }> = [];
-  for (const item of project.mediaLibrary.items) {
-    for (const word of entries[item.id]?.transcript?.words ?? []) {
-      const clip = project.timeline.tracks.flatMap((track) => track.clips).find((candidate) => {
-        if (candidate.mediaId !== item.id) return false;
-        return word.start >= candidate.inPoint - 0.01 && word.end <= candidate.outPoint + 0.01;
-      });
-      if (!clip || !word.text.trim()) continue;
-      const speed = clip.speed || 1;
-      placed.push({
-        text: word.text,
-        start: clip.startTime + (word.start - clip.inPoint) / speed,
-        end: clip.startTime + (word.end - clip.inPoint) / speed,
-      });
-    }
-  }
-  return placed;
-}
-
 function chunkCues(cues: readonly Subtitle[], maxWords: number): Subtitle[] {
   const next: Subtitle[] = [];
   for (const cue of cues) {
@@ -632,6 +617,59 @@ async function editPace(project: Project, factor: number): Promise<AgentResult> 
   }
   rememberVersion();
   return { text: `Done. The cut runs ${factor > 1 ? "faster" : "slower"}: ${secs(ends(after))}, was ${secs(ends(before))}. Nothing was cut.` };
+}
+
+/** Put a saved style on the cut: the pauses first, then the captions. One call is one undo. */
+async function applyStyle(input: Record<string, unknown>): Promise<AgentResult> {
+  const wanted = str(input.name);
+  const { styles } = useStyleStore.getState();
+  const style = wanted ? findStyle(styles, wanted) : activeStyle();
+  if (!style) {
+    return fail(wanted
+      ? `Not done. No style named “${wanted}”. read_style lists what is saved.`
+      : "Not done. No style is set. Save one with update_style (active: true), or ask the person to make one in Style.");
+  }
+  const { values } = style;
+  let project = projectNow();
+  if (!project.timeline.tracks.some((track) => track.clips.length)) return fail("Not done. The timeline is empty.");
+  const said: string[] = [];
+  // Pauses: no gap between two words stays longer than the style's.
+  const cuts = pauseCuts(cutWords(project), values.pauseSeconds);
+  if (cuts.length) {
+    const cut = await applyPlan(`Tightened ${cuts.length} ${cuts.length === 1 ? "pause" : "pauses"} to ${values.pauseSeconds} s.`, project, cuts);
+    if (cut.isError) return fail(`Not done. The pauses were not tightened, and nothing else was changed. ${cut.text}`);
+    said.push(`${cuts.length} ${cuts.length === 1 ? "pause" : "pauses"} tightened to ${values.pauseSeconds} s (${secs(cutDuration(cuts))} cut)`);
+  } else {
+    said.push(`no pause was longer than ${values.pauseSeconds} s`);
+  }
+  // Captions: the words regrouped, and the look.
+  project = projectNow();
+  const cues = project.timeline.subtitles ?? [];
+  const timed = cues.flatMap((cue) => (cue.words ?? []).filter((word) => word.text.trim()).map((word) => ({ text: word.text, start: word.startTime, end: word.endTime })));
+  const plain = cues.every((cue) => !cue.captionTrackId && !cue.language);
+  const source = timed.length && plain ? timed : cues.length ? [] : placedTranscriptWords(project);
+  let next: Subtitle[];
+  if (source.length) {
+    const animation = cues[0]?.animationStyle;
+    next = cuesFromPlacedWords(source, values.wordsPerCaption).map((cue) => ({ id: crypto.randomUUID(), ...cue, ...(animation ? { animationStyle: animation } : {}) }));
+  } else if (cues.length) {
+    next = chunkCues(cues, values.wordsPerCaption);
+  } else {
+    return fail(`Not done. ${said.join("; ")}. There are no caption words on the timeline and no transcript words inside the clips, so the captions were not made.`);
+  }
+  const height = project.settings.height;
+  const styled = next.map((cue) => ({ ...cue, style: captionLook(values, height, cue.style ?? SUBTITLE_STYLE_PRESETS.default) }));
+  const look = styled[0]?.style;
+  const before = viewFrom(project);
+  const result = await editChecked("Apply style", [action("subtitle/setAll", { subtitles: styled })], [
+    { kind: "words-per-caption", maxWords: values.wordsPerCaption },
+    ...(look ? [{ kind: "caption-style" as const, fontFamily: look.fontFamily, fontSize: look.fontSize, color: look.color, position: look.position }] : []),
+  ], before);
+  if (result.isError) return fail(`Not done. ${said.join("; ")}, but the captions were not changed. ${result.text}`);
+  markFirstCut(style.id);
+  return {
+    text: `Done. Applied “${style.name}”: ${styled.length} captions of at most ${values.wordsPerCaption} ${values.wordsPerCaption === 1 ? "word" : "words"}, ${values.captionWeight} ${colourName(values.captionColor)} text with ${values.captionEdge === "box" ? "a box" : values.captionEdge === "outline" ? "an outline" : "a soft shadow"}; ${said.join("; ")}. ${KEY_LABEL.hook} in this style: ${values.hook}; cuts a minute: ${values.cutsPerMinute}. Remembered this cut, so Refine can tell what the person changes by hand next.`,
+  };
 }
 
 /**
@@ -750,7 +788,7 @@ async function overlayFrames(overlay: CodeOverlay, times: number[]): Promise<Age
 
 /** Tools that change the cut itself. */
 export function changesTheCut(tool: string): boolean {
-  return tool.startsWith("edit_") || tool === "undo" || tool === "redo" || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
+  return tool.startsWith("edit_") || tool === "apply_style" || tool === "undo" || tool === "redo" || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
 }
 
 /** Frames of a version that is not on screen, drawn by the same engine as the preview. */
@@ -789,6 +827,8 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (offScreen() && (tool === "play_range" || tool === "export_project")) {
     return fail("Not done. That version is not on screen. Bring it to the front with switch_version first.");
   }
+  if (tool === "read_style") return readStyle();
+  if (tool === "update_style") return updateStyle(input);
   if (tool === "list_overlay_examples") {
     return {
       text: overlayTemplateNames.map((name) => `${name}: ${overlayTemplates[name].description} Defaults ${JSON.stringify(overlayTemplates[name].params)}.`).join("\n")
@@ -929,6 +969,8 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (!store.hasOpenProject) return fail("Not done. Open a project in Cobble before using the bridge.");
   const project = store.project;
 
+  if (tool === "apply_style") return applyStyle(input);
+  if (tool === "mark_first_cut") return markCut();
   if (tool === "read_project") return { text: readProject(projectNow()) };
   if (tool === "read_timeline") return { text: readTimeline(projectNow()) };
   if (tool === "read_media") return { text: readMedia(project) };

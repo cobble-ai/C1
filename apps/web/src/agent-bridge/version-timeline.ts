@@ -67,7 +67,7 @@ function editsFrom(saved: Memory): VersionEdits {
       end: cue.endTime,
       // What the viewer sees of the style, so two caption styles are a difference (AUDIT.md M8).
       style: cue.style || cue.animationStyle
-        ? JSON.stringify([cue.style?.fontFamily, cue.style?.fontSize, cue.style?.color, cue.style?.position, cue.animationStyle ?? null])
+        ? JSON.stringify([cue.style?.fontFamily, cue.style?.fontSize, cue.style?.color, cue.style?.position, cue.animationStyle ?? null, cue.style?.fontWeight ?? null, cue.style?.strokeWidth ?? null, cue.style?.shadowBlur ?? null, cue.style?.backgroundColor ?? null])
         : "default",
     })),
     broll: [],

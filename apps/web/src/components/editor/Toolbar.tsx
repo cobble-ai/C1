@@ -7,6 +7,7 @@ import { useEditorWorkspaceStore } from "../../stores/editor-workspace-store";
 import { DesktopExportButton } from "../../desktop/editor/DesktopExportButton";
 import { WindowControls } from "../../desktop/shell/WindowControls";
 import { Button as ShadcnButton, Input } from "@openreel/ui";
+import { Palette } from "lucide-react";
 import { EditorHeaderIcon } from "./EditorHeaderIcon";
 import { EditorExportControl } from "./EditorExportControl";
 import { getQuickExportPresets, type QuickExportPresetId } from "../../services/quick-export-presets";
@@ -330,6 +331,7 @@ export const Toolbar: React.FC = () => {
           <ShadcnButton variant="ghost" aria-pressed={aiMode} onClick={() => { const c = useAIConnectionStore.getState(); if (!c.model.trim() || (!c.apiKey && c.provider !== "compatible")) useEditorWorkspaceStore.getState().setAIConnectionOpen(true); else useUIStore.getState().setPanelVisible("agentChat", true); }}><EditorHeaderIcon kind="ai" /> {t("AI assist")}</ShadcnButton>
         </div>}
         <ShadcnButton variant="ghost" data-testid="open-projects" onClick={() => window.dispatchEvent(new Event("cobble:projects"))}>{t("Projects")}</ShadcnButton>
+        <ShadcnButton variant="ghost" data-testid="open-style" title={t("How you cut: captions, pauses and how you open")} onClick={() => window.dispatchEvent(new Event("cobble:style"))}><Palette size={16} aria-hidden /> {t("Style")}</ShadcnButton>
         {versionSet.versions.length > 1 && <ShadcnButton variant="ghost" data-testid="open-variations" title={t("See every version side by side")} className="max-w-56" onClick={() => window.dispatchEvent(new Event("cobble:variations"))}>
           <span className="truncate">{versionSet.versions.find((version) => version.id === versionSet.currentId)?.name}</span> · {t("Variations")} ({versionSet.versions.length})
         </ShadcnButton>}
