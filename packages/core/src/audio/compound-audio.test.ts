@@ -184,7 +184,11 @@ describe("compound audio uses the canonical range renderer", () => {
   it("schedules the audible peak of overlapping fades in the actual renderer", async () => {
     const { instance } = engine();
     await instance.renderAudio(project({ duration: 5, outPoint: 5, fade: { fadeIn: 5, fadeOut: 5 } }), 0, 5);
-    expect(contexts[0].gains[1].gain.linearRampToValueAtTime.mock.calls).toEqual([[0.5, 2.5], [0, 5]]);
+    const calls = contexts[0].gains[1].gain.linearRampToValueAtTime.mock.calls;
+    // The 4 ms cut fades at either edge add corners; the peak of the overlapping fades is still scheduled.
+    expect(calls).toContainEqual([0.5, 2.5]);
+    expect(calls.at(-1)).toEqual([0, 5]);
+    expect(Math.max(...calls.map(([value]: number[]) => value))).toBeCloseTo(0.5, 6);
   });
 
   it("keeps cropped parent fade timing distinct from a new local transition", async () => {
@@ -193,7 +197,9 @@ describe("compound audio uses the canonical range renderer", () => {
     await instance.renderAudio(input, 0, 2);
     const gain = contexts[0].gains[1].gain;
     expect(gain.setValueAtTime).toHaveBeenCalledWith(0, 0);
-    expect(gain.linearRampToValueAtTime.mock.calls.at(-1)).toEqual([1, 2]);
+    // The clip's last 4 ms is the cut fade to silence (CUT_FADE_SECONDS).
+    expect(gain.linearRampToValueAtTime.mock.calls.at(-1)).toEqual([0, 2]);
+    expect(gain.linearRampToValueAtTime.mock.calls.some(([value, time]) => value > 0.99 && Math.abs(time - 1.996) < 1e-6)).toBe(true);
     expect(gain.linearRampToValueAtTime.mock.calls.some(([value, time]) => value > 0.99 && Math.abs(time - 1) < 1e-8)).toBe(true);
   });
 
