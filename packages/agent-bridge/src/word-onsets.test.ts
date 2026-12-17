@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frameLevels, snapStarts } from "./word-onsets";
+import { dropSilentWords, frameLevels, snapStarts } from "./word-onsets";
 
 const RATE = 16_000;
 /** Quiet noise with tone bursts where words are. */
@@ -49,5 +49,13 @@ describe("snapStarts", () => {
     const out = snapStarts(words, levels);
     for (let i = 1; i < out.length; i += 1) expect(out[i].start).toBeGreaterThan(out[i - 1].start);
     for (const word of out) expect(word.end).toBeGreaterThan(word.start);
+  });
+});
+
+describe("dropSilentWords", () => {
+  it("drops words invented over silence and keeps spoken ones", () => {
+    const levels = frameLevels(audio(6, [[4.0, 5.0]]));
+    const kept = dropSilentWords([{ text: "Thank", start: 0.4, end: 0.45 }, { text: "you.", start: 0.45, end: 0.6 }, { text: "Hello", start: 4.1, end: 4.6 }], levels);
+    expect(kept.map((word) => word.text)).toEqual(["Hello"]);
   });
 });

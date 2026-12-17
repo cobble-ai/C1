@@ -1,4 +1,4 @@
-import { frameLevels, snapStarts } from "./word-onsets";
+import { dropSilentWords, frameLevels, snapStarts } from "./word-onsets";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { accessSync, constants, createReadStream, createWriteStream, mkdirSync, renameSync, rmSync, statSync } from "node:fs";
@@ -443,7 +443,8 @@ export class SpeechEngine {
       const samples = even.byteOffset % 2 === 0
         ? new Int16Array(even.buffer, even.byteOffset, even.length / 2)
         : new Int16Array(new Uint8Array(even).buffer);
-      const words = snapStarts(transcript.words, frameLevels(samples, SAMPLE_RATE));
+      const levels = frameLevels(samples, SAMPLE_RATE);
+      const words = snapStarts(dropSilentWords(transcript.words, levels), levels);
       return { ...transcript, words, seconds: (Date.now() - started) / 1000, engine: ENGINE_NAME };
     } finally {
       await rm(dir, { recursive: true, force: true }).catch(() => undefined);

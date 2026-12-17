@@ -33,17 +33,37 @@ export function frameLevels(samples: Int16Array | Float32Array, rate = 16_000): 
  * pause lands on the end of that pause. A word inside running speech, where there is no quiet to find, moves back by
  * the engine's typical lateness (`bias`), held after the previous word.
  */
+function loudness(levels: Float32Array): { floor: number; threshold: number } {
+  const sorted = Array.from(levels).sort((a, b) => a - b);
+  const floor = sorted[Math.floor(sorted.length * 0.1)];
+  const peak = sorted[Math.floor(sorted.length * 0.95)];
+  // Halfway (in dB) between the quiet floor and loud speech, at least 12 dB over the floor.
+  return { floor, threshold: Math.max(floor + 12, (floor + peak) / 2 - 6) };
+}
+
+/**
+ * Whisper invents words in silence ("Thank you." over 42 s of nothing, measured). A word with no frame louder than the
+ * quiet floor by 12 dB anywhere under it, or within 0.1 s of it, has no sound and is dropped.
+ */
+export function dropSilentWords(words: readonly TimedWord[], levels: Float32Array): TimedWord[] {
+  if (!levels.length) return [...words];
+  const { floor } = loudness(levels);
+  const heard = (word: TimedWord) => {
+    const from = Math.max(0, Math.floor((word.start - 0.1) / FRAME));
+    const to = Math.min(levels.length - 1, Math.ceil((word.end + 0.1) / FRAME));
+    for (let f = from; f <= to; f += 1) if (levels[f] > floor + 12) return true;
+    return false;
+  };
+  return words.filter(heard);
+}
+
 export function snapStarts(
   words: readonly TimedWord[],
   levels: Float32Array,
   { maxBack = 0.4, bias = 0.1 } = {},
 ): TimedWord[] {
   if (!words.length || !levels.length) return words.map((word) => ({ ...word }));
-  const sorted = Array.from(levels).sort((a, b) => a - b);
-  const floor = sorted[Math.floor(sorted.length * 0.1)];
-  const peak = sorted[Math.floor(sorted.length * 0.95)];
-  // Halfway (in dB) between the quiet floor and loud speech, at least 12 dB over the floor.
-  const threshold = Math.max(floor + 12, (floor + peak) / 2 - 6);
+  const { threshold } = loudness(levels);
   const loud = (t: number) => {
     const f = Math.floor(t / FRAME);
     return f >= 0 && f < levels.length && levels[f] > threshold;
