@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cobble: can this page reach your companion?</title>
+<style>
+  body { margin: 0; background: #0b0b0b; color: #e8e8e8; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 640px; margin: 48px auto; padding: 0 20px; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 8px; }
+  p { color: #a8a8a8; margin: 0 0 16px; }
+  label { display: block; color: #a8a8a8; font-size: 12px; margin: 12px 0 4px; }
+  input { width: 100%; box-sizing: border-box; background: #0b0b0b; color: #e8e8e8; border: 1px solid #333; border-radius: 4px; padding: 8px; font: inherit; }
+  button { margin-top: 16px; background: #e8e8e8; color: #0b0b0b; border: 0; border-radius: 4px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+  ol { padding-left: 20px; }
+  li { margin: 6px 0; }
+  #result { margin-top: 20px; border-top: 1px solid #333; padding-top: 12px; }
+  .ok { color: #e8e8e8; } .bad { color: #a8a8a8; }
+  code { color: #e8e8e8; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Can this page reach your Cobble companion?</h1>
+  <p>This checks whether a page served from this address can talk to the Cobble companion running on your own computer. The token you type is sent only to that companion, on 127.0.0.1, and is not kept.</p>
+  <label for="port">Companion port (shown by <code>pnpm cobble</code>)</label>
+  <input id="port" inputmode="numeric" value="47321" />
+  <label for="token">Pairing token</label>
+  <input id="token" type="password" autocomplete="off" />
+  <button id="check" type="button">Check</button>
+  <div id="result" role="status" aria-live="polite"></div>
+</main>
+<script>
+(function () {
+  var out = document.getElementById("result");
+  function show(lines, ok) {
+    out.innerHTML = "";
+    var ol = document.createElement("ol");
+    lines.forEach(function (line) { var li = document.createElement("li"); li.textContent = line; ol.appendChild(li); });
+    out.className = ok ? "ok" : "bad";
+    out.setAttribute("data-outcome", ok ? "reached" : "not-reached");
+    out.appendChild(ol);
+  }
+  function browserName() {
+    var ua = navigator.userAgent;
+    if (/Firefox\//.test(ua)) return "Firefox";
+    if (/Edg\//.test(ua)) return "Edge";
+    if (/Chrome\//.test(ua)) return "Chrome";
+    if (/Safari\//.test(ua)) return "Safari";
+    return "this browser";
+  }
+  function withLoopback(init) {
+    // Chrome's Local Network Access: say up front that this goes to this computer, so it can ask once.
+    try { init.targetAddressSpace = "loopback"; } catch (e) { /* older browsers ignore it */ }
+    return init;
+  }
+  document.getElementById("check").addEventListener("click", async function () {
+    var port = Number(document.getElementById("port").value);
+    var token = document.getElementById("token").value.trim();
+    var origin = location.origin;
+    var facts = ["This page: " + origin + (isSecureContext ? " (secure)" : " (not secure)") + ", in " + browserName() + "."];
+    if (!(port > 0 && port < 65536)) { show(facts.concat(["Type the companion's port."]), false); return; }
+    var base = "http://127.0.0.1:" + port;
+    out.removeAttribute("data-outcome");
+    out.textContent = "Checking…";
+    var response = null;
+    try {
+      response = await fetch(base + "/speech", withLoopback({ headers: token ? { authorization: "Bearer " + token } : {}, cache: "no-store" }));
+    } catch (error) {
+      // The browser hides why. A request that does not read the reply tells reaching from being refused.
+      var reachable = false;
+      try { await fetch(base + "/speech", { mode: "no-cors", cache: "no-store" }); reachable = true; } catch (e) { reachable = false; }
+      if (reachable) {
+        show(facts.concat([
+          "The companion is running, but it refused this page's address.",
+          "Start it allowing this page: COBBLE_EDITOR_ORIGIN=" + origin + " pnpm cobble",
+        ]), false);
+      } else {
+        show(facts.concat([
+          "Nothing could be reached at " + base + ".",
+          "Either the companion is not running on that port, or " + browserName() + " blocked a secure page from calling this computer.",
+          browserName() === "Chrome" || browserName() === "Edge" ? "In Chrome, allow “Access other apps and services on this device” for this site (the lock icon → Site settings), then check again." :
+          browserName() === "Safari" ? "Safari blocks secure pages from calling http://127.0.0.1. Use the editor from your own computer instead: pnpm cobble." :
+          "In Firefox, allow the “Device apps and services” prompt for this site, then check again.",
+        ]), false);
+      }
+      return;
+    }
+    if (response.status === 401) { show(facts.concat(["The companion answered, and said the pairing token is wrong or missing."]), false); return; }
+    if (response.status === 429) { show(facts.concat(["The companion answered, but it is locked after too many wrong tokens. Wait a minute."]), false); return; }
+    if (!response.ok) { show(facts.concat(["The companion answered " + response.status + "."]), false); return; }
+    var body = {};
+    try { body = await response.json(); } catch (e) { /* the status is enough */ }
+    show(facts.concat([
+      "Reached the companion at " + base + ", with the token.",
+      "Its speech engine is " + (body.ready ? "ready." : "not ready yet."),
+    ]), true);
+  });
+})();
+</script>
+</body>
+</html>

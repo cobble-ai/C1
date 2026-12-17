@@ -23,8 +23,13 @@ function bearer(req: IncomingMessage): string | null {
   return match?.[1] ?? null;
 }
 
+/**
+ * A refusal says no in a way a page can notice without reading it: CORP lets a cross-origin-isolated page see that a
+ * no-cors request was answered (the local network test page tells "refused" from "not running" that way). The body
+ * stays unreadable to any origin that is not allowed.
+ */
 function refuse(res: ServerResponse, status: number, message: string): void {
-  res.writeHead(status, { "content-type": "application/json" });
+  res.writeHead(status, { "content-type": "application/json", "cross-origin-resource-policy": "cross-origin" });
   res.end(JSON.stringify({ error: message }));
 }
 
@@ -119,7 +124,7 @@ export function startBridgeHttp(options: {
         const decision = options.gate.check(bearer(req));
         if (!decision.ok) {
           const cors: Record<string, string> = req.headers.origin ? { "access-control-allow-origin": req.headers.origin, vary: "Origin" } : {};
-          res.writeHead(decision.reason === "locked" ? 429 : 401, { "content-type": "application/json", ...cors });
+          res.writeHead(decision.reason === "locked" ? 429 : 401, { "content-type": "application/json", "cross-origin-resource-policy": "cross-origin", ...cors });
           res.end(JSON.stringify({ error: decision.reason === "locked" ? "Too many wrong tokens. Try again in a minute." : "Wrong or missing pairing token." }));
           return;
         }

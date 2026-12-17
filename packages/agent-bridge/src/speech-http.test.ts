@@ -83,6 +83,8 @@ describe("speech routes", () => {
       const none = await call(http.port, method, path, { origin: EDITOR, authorization: "", ...octet }, body);
       expect(none.status, `${method} ${path} with no token`).toBe(401);
       expect(none.headers["access-control-allow-origin"]).toBe(EDITOR);
+      // Shareable as a bare answer, so a page can tell "refused" from "not running"; the body stays unreadable.
+      expect(none.headers["cross-origin-resource-policy"]).toBe("cross-origin");
     }
     // A wrong token counts toward the gate's lockout (five guesses), so try one.
     const wrong = await call(http.port, "GET", "/speech", { authorization: "Bearer not-the-token-0123456789abcdef" });
