@@ -21,7 +21,7 @@
 
 Run:
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git status
 git fetch origin main
 ```

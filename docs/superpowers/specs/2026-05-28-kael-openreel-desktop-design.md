@@ -350,4 +350,4 @@ These do not block starting Phase 0. They need concrete answers no later than th
 - `Openreel Video Android/app/src/main/.../ui/editor/EditorScreen.kt` — Android editor entry.
 - `apps/web/src/components/editor/EditorInterface.tsx` — web editor layout reference.
 - `packages/core/src/index.ts` — feature inventory of the existing TypeScript engine.
-- `/Users/augustusotu/Projects/kael` — kael UI framework (published as `kael` 0.1.2 on crates.io).
+- `~/Projects/kael` — kael UI framework (published as `kael` 0.1.2 on crates.io).

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getSpeechPrep, resetSpeechPrep, speechPrepMessage, startSpeechModelPrep, type SpeechPrepDeps } from "./speech-model-prep";
+import { agreeAndStartSpeechModelPrep, getSpeechPrep, resetSpeechPrep, speechPrepMessage, startSpeechModelPrep, type SpeechPrepDeps } from "./speech-model-prep";
 import type { SpeechStatus } from "./speech-companion";
 
 type FetchInit = Parameters<typeof fetch>[1];
@@ -46,7 +46,7 @@ describe("speech model on the first-run screen", () => {
     const seen: string[] = [];
     const companion = companionAnswering([{ ...status(0), model: { ...status(0).model, downloading: false } }, status(120e6), status(547e6, true)]);
     const web = browser(async () => undefined);
-    const deps: SpeechPrepDeps = { companion: companion.deps, browser: web.deps, sleep: async () => void seen.push(speechPrepMessage(getSpeechPrep())) };
+    const deps: SpeechPrepDeps = { companion: companion.deps, browser: web.deps, mayDownload: () => true, sleep: async () => void seen.push(speechPrepMessage(getSpeechPrep())) };
     await startSpeechModelPrep(deps);
     expect(companion.calls.slice(0, 2)).toEqual(["GET /speech", "POST /speech/prepare"]);
     expect(seen).toContain("Speech model: 120 of 547 MB, about 30 s left");
@@ -64,7 +64,7 @@ describe("speech model on the first-run screen", () => {
         seen.push(speechPrepMessage(getSpeechPrep()));
       }
     });
-    await startSpeechModelPrep({ companion: companionAnswering(["down"]).deps, browser: web.deps, now: () => clock });
+    await startSpeechModelPrep({ companion: companionAnswering(["down"]).deps, browser: web.deps, mayDownload: () => true, now: () => clock });
     expect(seen.at(-1)).toBe("Speech model: 120 of 547 MB, about 15 s left");
     expect(getSpeechPrep().phase).toBe("ready");
   });
@@ -73,7 +73,7 @@ describe("speech model on the first-run screen", () => {
     const web = browser(async () => {
       throw new Error("Failed to fetch");
     });
-    const deps: SpeechPrepDeps = { companion: companionAnswering(["down"]).deps, browser: web.deps };
+    const deps: SpeechPrepDeps = { companion: companionAnswering(["down"]).deps, browser: web.deps, mayDownload: () => true };
     await Promise.all([startSpeechModelPrep(deps), startSpeechModelPrep(deps)]);
     expect(web.preload).toHaveBeenCalledTimes(1);
     expect(getSpeechPrep().phase).toBe("failed");
@@ -85,5 +85,30 @@ describe("speech model on the first-run screen", () => {
     await startSpeechModelPrep({ companion: companionAnswering(["down"]).deps, browser: web.deps, allowBrowserDownload: () => false });
     expect(web.preload).not.toHaveBeenCalled();
     expect(getSpeechPrep().phase).toBe("skipped");
+  });
+
+  it("downloads nothing until the person says yes, then gets the model", async () => {
+    localStorage.removeItem("cobble-speech-download-ok");
+    const idle = { ...status(0), model: { ...status(0).model, downloading: false } };
+    const companion = companionAnswering([idle, idle, status(547e6, true)]);
+    const web = browser(async () => undefined);
+    const deps: SpeechPrepDeps = { companion: companion.deps, browser: web.deps, sleep: async () => undefined };
+    await startSpeechModelPrep(deps);
+    expect(companion.calls).toEqual(["GET /speech"]);
+    expect(getSpeechPrep().phase).toBe("ask");
+    expect(speechPrepMessage(getSpeechPrep())).toBe("Speech model: not on this computer yet. Transcripts need it: 547 MB, downloaded once from Hugging Face. Your audio stays here.");
+
+    await agreeAndStartSpeechModelPrep(deps);
+    expect(companion.calls).toContain("POST /speech/prepare");
+    expect(getSpeechPrep().phase).toBe("ready");
+    expect(localStorage.getItem("cobble-speech-download-ok")).toBe("1");
+  });
+
+  it("does not fetch the browser model without a yes either", async () => {
+    localStorage.removeItem("cobble-speech-download-ok");
+    const web = browser(async () => undefined);
+    await startSpeechModelPrep({ companion: companionAnswering(["down"]).deps, browser: web.deps });
+    expect(web.preload).not.toHaveBeenCalled();
+    expect(getSpeechPrep()).toMatchObject({ phase: "ask", where: "browser" });
   });
 });

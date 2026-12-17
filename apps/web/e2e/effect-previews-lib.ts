@@ -163,7 +163,7 @@ async function scrubLongTasks(page: Page): Promise<number[]> {
 const describeTasks = (tasks: number[]): string =>
   `${tasks.length} long tasks (longest ${Math.round(tasks.length ? Math.max(...tasks) : 0)} ms, ${tasks.filter((t) => t > 100).length} over 100 ms)`;
 
-const REAL_FOOTAGE = process.env.OPENREEL_REAL_FOOTAGE ?? "/Users/augustusotu/Projects/openreel/promo/teaser/footage";
+const REAL_FOOTAGE = process.env.OPENREEL_REAL_FOOTAGE ?? "";
 
 /** Fraction of pixels of a card that are near black (the empty corners / sides a spin or flip leaves). */
 const darkShare = (page: Page, label: string): Promise<number> =>

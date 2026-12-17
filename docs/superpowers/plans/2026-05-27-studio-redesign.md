@@ -27,7 +27,7 @@
 - [ ] **Step 1: Create the working branch**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git checkout feat/studio-app
 git checkout -b feat/studio-redesign
 ```
@@ -37,7 +37,7 @@ Expected: `Switched to a new branch 'feat/studio-redesign'`
 - [ ] **Step 2: Add dependencies**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 pnpm --filter @openreel/studio add zod nanoid @mediapipe/tasks-vision idb
 pnpm --filter @openreel/studio add -D vitest @vitest/ui @testing-library/react @testing-library/jest-dom @testing-library/user-event jsdom @types/jsdom
 ```
@@ -97,7 +97,7 @@ import "@testing-library/jest-dom/vitest";
 Look at the existing tsconfig.json and ensure `compilerOptions.types` includes `"vitest/globals"` (it shouldn't — we set `globals: false`, so leave types alone). Just ensure `include` covers `src/**/*` — no change needed if it already does. Confirm by running:
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm typecheck
 ```
 
@@ -120,7 +120,7 @@ describe("smoke", () => {
 Run:
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run
 ```
 
@@ -129,7 +129,7 @@ Expected: `1 passed`.
 - [ ] **Step 8: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/package.json apps/studio/vitest.config.ts apps/studio/src/test/ pnpm-lock.yaml
 git commit -m "test(studio): add vitest, RTL, MediaPipe, nanoid, idb deps"
 ```
@@ -194,7 +194,7 @@ describe("subject capability registry", () => {
 - [ ] **Step 2: Run the test to verify it fails**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/subjects.test.ts
 ```
 
@@ -312,7 +312,7 @@ export function activeDetectorKinds(subjectKinds: SubjectKind[]): DetectorKind[]
 - [ ] **Step 5: Run the test to verify it passes**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/subjects.test.ts
 ```
 
@@ -321,7 +321,7 @@ Expected: `5 passed`.
 - [ ] **Step 6: Typecheck**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm typecheck
 ```
 
@@ -330,7 +330,7 @@ Expected: passes.
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/effect/
 git commit -m "feat(studio): scene/subject types + capability registry"
 ```
@@ -399,7 +399,7 @@ describe("behavior registry", () => {
 - [ ] **Step 2: Run the test — verify failure**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/behaviors/registry.test.ts
 ```
 
@@ -539,7 +539,7 @@ export const GLOW = defineBehavior<GlowParams>({
 - [ ] **Step 6: Run the test — verify it passes**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/behaviors/registry.test.ts
 ```
 
@@ -548,7 +548,7 @@ Expected: `5 passed`.
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/effect/behaviors/
 git commit -m "feat(studio): behavior registry interface + Glow atomic"
 ```
@@ -635,7 +635,7 @@ describe("atomic behaviors", () => {
 - [ ] **Step 2: Run — verify failure**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/behaviors/atomics/atomics.test.ts
 ```
 
@@ -912,7 +912,7 @@ export const ALL_ATOMICS: BehaviorDef[] = [GLOW, PARTICLES, COLOR_TINT, BLUR, RE
 - [ ] **Step 10: Run tests — verify pass**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/behaviors/
 ```
 
@@ -921,7 +921,7 @@ Expected: all atomics tests pass (plus existing registry test).
 - [ ] **Step 11: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/effect/behaviors/atomics/
 git commit -m "feat(studio): 7 atomic behaviors (glow, particles, color-tint, blur, replace, distort, mask-edge)"
 ```
@@ -1011,7 +1011,7 @@ describe("preset behaviors", () => {
 - [ ] **Step 2: Run — verify failure**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/behaviors/presets/presets.test.ts
 ```
 
@@ -1498,7 +1498,7 @@ export const ALL_PRESETS: BehaviorDef[] = [
 - [ ] **Step 14: Run tests — verify pass**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/behaviors/presets/
 ```
 
@@ -1511,7 +1511,7 @@ Open `apps/studio/src/icons.tsx`. Confirm the union includes: `sparkle`, `flame`
 Run typecheck:
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm typecheck
 ```
 
@@ -1520,7 +1520,7 @@ Expected: passes.
 - [ ] **Step 16: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/effect/behaviors/presets/ apps/studio/src/icons.tsx
 git commit -m "feat(studio): 10 preset behaviors (fire aura, sparkles, ghost trail, clone, aura, bg replace, face tint, warm look, cinematic bars, dreamy)"
 ```
@@ -1634,7 +1634,7 @@ describe("sceneToGraph", () => {
 - [ ] **Step 2: Run — verify failure**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/compile.test.ts
 ```
 
@@ -1768,7 +1768,7 @@ registerAllBehaviors();
 - [ ] **Step 5: Run tests — verify pass**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/compile.test.ts
 ```
 
@@ -1782,7 +1782,7 @@ Document whichever choice you make in the commit message.
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/effect/compile.ts apps/studio/src/effect/compile.test.ts
 git commit -m "feat(studio): sceneToGraph compilation + property tests"
 ```
@@ -1907,7 +1907,7 @@ describe("scene store", () => {
 - [ ] **Step 2: Run — verify failure**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/store.test.ts
 ```
 
@@ -2042,7 +2042,7 @@ export function useScene() {
 - [ ] **Step 4: Run tests — verify pass**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/store.test.ts
 ```
 
@@ -2051,7 +2051,7 @@ Expected: 7 passed.
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/effect/store.ts apps/studio/src/effect/store.test.ts
 git commit -m "feat(studio): scene store (useReducer) with subject/behavior actions"
 ```
@@ -2139,7 +2139,7 @@ describe("VideoSource", () => {
 - [ ] **Step 3: Run — verify failure**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/preview/VideoSource.test.ts
 ```
 
@@ -2197,7 +2197,7 @@ export class VideoSource {
 - [ ] **Step 5: Run tests — verify pass**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/preview/VideoSource.test.ts
 ```
 
@@ -2206,7 +2206,7 @@ Expected: 4 passed.
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/public/samples/ apps/studio/src/effect/preview/
 git commit -m "feat(studio): sample clip index + VideoSource abstraction"
 ```
@@ -2280,7 +2280,7 @@ describe("DetectorPool", () => {
 - [ ] **Step 2: Run — verify failure**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/preview/DetectorPool.test.ts
 ```
 
@@ -2369,7 +2369,7 @@ export class DetectorPool {
 - [ ] **Step 4: Run — verify pass**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/preview/DetectorPool.test.ts
 ```
 
@@ -2378,7 +2378,7 @@ Expected: 4 passed.
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/effect/preview/DetectorPool.ts apps/studio/src/effect/preview/DetectorPool.test.ts
 git commit -m "feat(studio): DetectorPool for lazy MediaPipe loading"
 ```
@@ -2449,7 +2449,7 @@ describe("PreviewEngine", () => {
 - [ ] **Step 2: Run — verify failure**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/preview/PreviewEngine.test.ts
 ```
 
@@ -2594,7 +2594,7 @@ export class PreviewEngine {
 - [ ] **Step 5: Run tests — verify pass**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/preview/PreviewEngine.test.ts
 ```
 
@@ -2603,7 +2603,7 @@ Expected: 2 passed.
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/effect/preview/PreviewEngine.ts apps/studio/src/effect/preview/RenderLoop.ts apps/studio/src/effect/preview/PreviewEngine.test.ts
 git commit -m "feat(studio): PreviewEngine + RenderLoop with perf hooks"
 ```
@@ -2621,7 +2621,7 @@ Goal: Replace the `// Hook for real pipeline execution` placeholder with a real 
 - [ ] **Step 1: Investigate what fxpkg exports**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 cat packages/fxpkg/src/compiler/filter.ts 2>/dev/null | head -60
 ls packages/fxpkg/src/compiler/
 ```
@@ -2668,7 +2668,7 @@ And add the cached fields to the class:
 - [ ] **Step 3: Run all studio tests**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run
 ```
 
@@ -2677,7 +2677,7 @@ Expected: all green.
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/effect/preview/PreviewEngine.ts
 git commit -m "feat(studio): cache compiled graph by structure key in PreviewEngine"
 ```
@@ -2735,7 +2735,7 @@ describe("SceneTree", () => {
 - [ ] **Step 2: Run — verify failure**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/SceneTree.test.tsx
 ```
 
@@ -2872,7 +2872,7 @@ export function SceneTree() {
 - [ ] **Step 4: Run tests**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/SceneTree.test.tsx
 ```
 
@@ -2881,7 +2881,7 @@ Expected: 3 passed.
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/effect/SceneTree.tsx apps/studio/src/effect/SceneTree.test.tsx
 git commit -m "feat(studio): SceneTree with subject picker"
 ```
@@ -2936,7 +2936,7 @@ describe("BehaviorPaletteSheet", () => {
 - [ ] **Step 2: Run — verify failure**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/BehaviorPaletteSheet.test.tsx
 ```
 
@@ -3030,7 +3030,7 @@ function Section({
 - [ ] **Step 4: Run tests**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/BehaviorPaletteSheet.test.tsx
 ```
 
@@ -3039,7 +3039,7 @@ Expected: 3 passed.
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/effect/BehaviorPaletteSheet.tsx apps/studio/src/effect/BehaviorPaletteSheet.test.tsx
 git commit -m "feat(studio): BehaviorPaletteSheet with preset/atomic filtering + search"
 ```
@@ -3117,7 +3117,7 @@ describe("Inspector", () => {
 - [ ] **Step 2: Run — verify failure**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/Inspector.test.tsx
 ```
 
@@ -3356,7 +3356,7 @@ export function Inspector() {
 - [ ] **Step 5: Run tests**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/effect/Inspector.test.tsx
 ```
 
@@ -3365,7 +3365,7 @@ Expected: 3 passed.
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/effect/Inspector.tsx apps/studio/src/effect/param-renderers.tsx apps/studio/src/effect/Inspector.test.tsx
 git commit -m "feat(studio): Inspector + param renderers (slider/enum/bool/string)"
 ```
@@ -3530,7 +3530,7 @@ export function Preview({ onPerf }: { onPerf?: (p: PerfSample) => void }) {
 - [ ] **Step 4: Typecheck**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm typecheck
 ```
 
@@ -3539,7 +3539,7 @@ Expected: passes.
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/effect/SampleClipSelector.tsx apps/studio/src/effect/Preview.tsx apps/studio/src/effect/sample-clips.ts
 git commit -m "feat(studio): SampleClipSelector + Preview component wiring PreviewEngine"
 ```
@@ -3634,7 +3634,7 @@ function EffectEditorBody() {
 - [ ] **Step 2: Typecheck**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm typecheck
 ```
 
@@ -3643,7 +3643,7 @@ Expected: passes.
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/effect/EffectEditor.tsx
 git commit -m "feat(studio): EffectEditor 3-column shell composition"
 ```
@@ -3703,7 +3703,7 @@ describe("filterDocToGraph", () => {
 - [ ] **Step 2: Run — verify failure**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/filter/compile.test.ts
 ```
 
@@ -3789,7 +3789,7 @@ export function filterDocToGraph(doc: FilterDoc): SceneCompileResult {
 - [ ] **Step 6: Run compile test — verify pass**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/filter/compile.test.ts
 ```
 
@@ -3974,7 +3974,7 @@ export function FilterEditor() {
 - [ ] **Step 9: Typecheck**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm typecheck
 ```
 
@@ -3983,7 +3983,7 @@ Expected: passes.
 - [ ] **Step 10: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/filter/
 git commit -m "feat(studio): Filter editor (types, store, compile, AdjustmentStack, shell)"
 ```
@@ -4045,7 +4045,7 @@ describe("drafts (IndexedDB)", () => {
 Add `fake-indexeddb` as a devDependency:
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 pnpm --filter @openreel/studio add -D fake-indexeddb
 ```
 
@@ -4111,7 +4111,7 @@ export async function deleteDraft(id: string): Promise<void> {
 - [ ] **Step 3: Run — verify pass**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/hub/drafts.test.ts
 ```
 
@@ -4120,7 +4120,7 @@ Expected: 2 passed.
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/hub/drafts.ts apps/studio/src/hub/drafts.test.ts pnpm-lock.yaml apps/studio/package.json
 git commit -m "feat(studio): IndexedDB drafts persistence (saveDraft/loadDraft/listDrafts)"
 ```
@@ -4310,7 +4310,7 @@ export function PresetGallery({ onOpen }: { onOpen: (id: string) => void }) {
 - [ ] **Step 4: Typecheck**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm typecheck
 ```
 
@@ -4319,7 +4319,7 @@ Expected: passes.
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/hub/
 git commit -m "feat(studio): Hub with kind tiles, RecentProjects, PresetGallery"
 ```
@@ -4436,7 +4436,7 @@ export function validatePublishable(input: PublishInput): ValidateResult {
 - [ ] **Step 3: Run validate test — verify pass**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run src/publish/validate.test.ts
 ```
 
@@ -4586,7 +4586,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 - [ ] **Step 6: Typecheck**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm typecheck
 ```
 
@@ -4595,7 +4595,7 @@ Expected: passes.
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/publish/
 git commit -m "feat(studio): publish flow (validate + submit + PublishDialog)"
 ```
@@ -4762,7 +4762,7 @@ export function StatusBar({ view }: { view: View }) {
 - [ ] **Step 5: Typecheck**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm typecheck
 ```
 
@@ -4771,7 +4771,7 @@ Expected: passes.
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/App.tsx apps/studio/src/commands.tsx apps/studio/src/components/TopBar.tsx apps/studio/src/components/StatusBar.tsx
 git commit -m "feat(studio): wire App + TopBar + StatusBar + commands to new editors"
 ```
@@ -4878,7 +4878,7 @@ Extending the editors to accept a fully-loaded `Scene` / `FilterDoc` is a small 
 - [ ] **Step 4: Typecheck**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm typecheck
 ```
 
@@ -4887,7 +4887,7 @@ Expected: passes.
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/src/hub/openPreset.ts apps/studio/src/App.tsx apps/studio/src/effect/EffectEditor.tsx apps/studio/src/filter/FilterEditor.tsx
 git commit -m "feat(studio): preset routing + draft hydration on Hub open"
 ```
@@ -4915,7 +4915,7 @@ git commit -m "feat(studio): preset routing + draft hydration on Hub open"
 - [ ] **Step 1: Confirm no remaining imports from these files**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 grep -rEn '(from "./editor/|from "\\.\\./editor/|from "./components/Gallery|from "./components/blueprint/)' src/
 ```
 
@@ -4924,7 +4924,7 @@ Expected: no results (or only results from inside the to-be-deleted files themse
 - [ ] **Step 2: Delete the files**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git rm apps/studio/src/editor/Canvas.tsx apps/studio/src/editor/Palette.tsx apps/studio/src/editor/Inspector.tsx \
        apps/studio/src/editor/CompilePanel.tsx apps/studio/src/editor/EffectEditor.tsx apps/studio/src/editor/Preview.tsx \
        apps/studio/src/editor/store.tsx apps/studio/src/editor/nodeFields.ts apps/studio/src/editor/visuals.ts \
@@ -4936,7 +4936,7 @@ rmdir apps/studio/src/components/blueprint 2>/dev/null || true
 - [ ] **Step 3: Typecheck the whole studio**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm typecheck
 ```
 
@@ -4945,7 +4945,7 @@ Expected: passes. Fix any stragglers (likely import sites we missed).
 - [ ] **Step 4: Run all studio tests**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:run
 ```
 
@@ -4954,7 +4954,7 @@ Expected: all green.
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git commit -m "refactor(studio): delete legacy node-graph editor and Gallery/Blueprint views"
 ```
 
@@ -4965,7 +4965,7 @@ git commit -m "refactor(studio): delete legacy node-graph editor and Gallery/Blu
 - [ ] **Step 1: Full build**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 pnpm --filter @openreel/studio build
 ```
 
@@ -4974,7 +4974,7 @@ Expected: success (or fix any remaining issues).
 - [ ] **Step 2: Lint**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 pnpm --filter @openreel/studio lint
 ```
 
@@ -4983,7 +4983,7 @@ Expected: no errors. Fix warnings if any.
 - [ ] **Step 3: Run all package tests (regression sweep)**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 pnpm --filter @openreel/fxpkg test:run
 pnpm --filter @openreel/studio test:run
 ```
@@ -4993,7 +4993,7 @@ Expected: all green.
 - [ ] **Step 4: Commit any cleanups**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git status
 # only commit if files changed
 git add -u && git commit -m "chore(studio): post-redesign lint + build cleanup" || true
@@ -5013,7 +5013,7 @@ git add -u && git commit -m "chore(studio): post-redesign lint + build cleanup" 
 - [ ] **Step 1: Install Playwright**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 pnpm --filter @openreel/studio add -D @playwright/test
 pnpm --filter @openreel/studio exec playwright install chromium
 ```
@@ -5071,7 +5071,7 @@ In `apps/studio/package.json` scripts:
 - [ ] **Step 5: Run**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel/apps/studio
+cd <your openreel checkout>/apps/studio
 pnpm test:e2e
 ```
 
@@ -5080,7 +5080,7 @@ Expected: 1 passed.
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git add apps/studio/playwright.config.ts apps/studio/e2e/ apps/studio/package.json pnpm-lock.yaml
 git commit -m "test(studio): Playwright golden flow — Hub → Effect → Subject → Behavior"
 ```
@@ -5092,7 +5092,7 @@ git commit -m "test(studio): Playwright golden flow — Hub → Effect → Subje
 - [ ] **Step 1: Push the branch**
 
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd <your openreel checkout>
 git push -u origin feat/studio-redesign
 ```
 

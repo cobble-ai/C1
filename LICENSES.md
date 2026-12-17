@@ -77,3 +77,10 @@ Still present, and allowed by the GPL/AGPL rule:
 | `@img/sharp-libvips-*` | LGPL-3.0-or-later | Transitive image library. `pnpm-workspace.yaml` sets `allowBuilds.sharp: false`, so it is not built or shipped by the editor. |
 
 No other installed package had a GPL or AGPL licence file.
+
+## Open-source readiness (prompt 9)
+
+| Name | Licence | Purpose |
+| --- | --- | --- |
+| gitleaks 8.30.1 | MIT | Used once to scan the git history for secrets. A tool, not a dependency; nothing of it is in the repo. |
+| git-filter-repo | see its COPYING file (not verified here) | Named in `reference/history-cleanup.md` for the person to run once. Not installed or bundled. |

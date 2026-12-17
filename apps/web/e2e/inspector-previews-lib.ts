@@ -449,7 +449,7 @@ export function registerInspectorPreviewTests(): void {
   });
 
   // The same check on real footage (a screenshot pass to look at, plus the same assertions).
-  const REAL = process.env.OPENREEL_REAL_FOOTAGE ?? "/Users/augustusotu/Projects/openreel/promo/teaser/footage/Interview_Office.mp4";
+  const REAL = process.env.OPENREEL_REAL_FOOTAGE ?? "";
   (existsSync(REAL) ? test : test.skip)("Particle and emphasis posters on real footage", async ({ page }, testInfo) => {
     test.setTimeout(240_000);
     mkdirSync(SHOTS, { recursive: true });

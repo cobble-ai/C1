@@ -11,8 +11,8 @@ out/
 
 # Environment variables
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # IDE
 .vscode/
@@ -53,6 +53,8 @@ docs/*
 !docs/ui/**
 !docs/demo/
 !docs/demo/**
+!docs/openreel/
+!docs/openreel/**
 .worktrees/
 # Project-specific
 /public/projects/

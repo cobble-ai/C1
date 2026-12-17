@@ -12,7 +12,7 @@ Goal: **feature-parity and visual parity** with iOS. Every screen, every panel, 
 
 ## Source of Truth
 
-iOS code lives at: `/Users/augustusotu/Projects/openreel/Openreel Video/Openreel Video/`
+iOS code lives at: `<your openreel checkout>/Openreel Video/Openreel Video/`
 
 When this doc and the Swift source disagree, **the Swift source wins**. Update the doc.
 

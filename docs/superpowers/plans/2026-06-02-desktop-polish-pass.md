@@ -8,7 +8,7 @@
 
 **Assets (in this repo / machine):**
 - App icon: `Openreel Video/Openreel Video/Assets.xcassets/AppIcon.appiconset/icon_1024.png` (1024×1024, dark square + green aperture mark) + `icon_1024_dark.png`, `icon_1024_tinted.png`.
-- UI icon set: `/Users/augustusotu/Downloads/icons/` (6,430 SF-Symbols SVGs, names like `square.and.arrow.up.svg`, `play.fill.svg`, `sidebar.left.svg`, `plus.svg`, `clock.svg`).
+- UI icon set: `~/Downloads/icons/` (6,430 SF-Symbols SVGs, names like `square.and.arrow.up.svg`, `play.fill.svg`, `sidebar.left.svg`, `plus.svg`, `clock.svg`).
 
 **Reuse seams (from recon):** resize pattern = `EditorInterface.tsx:325-389` (`beginResize`, CSS vars `--media-w`/`--inspector-w`/`--tl-height`); export = `Toolbar.tsx` `runExport`(:211)/`showSavePicker`(:249) + `ExportDialog` (`components/editor/ExportDialog.tsx:120`, props `{isOpen,onClose,onExport(VideoExportSettings),duration?,projectWidth?,projectHeight?}`); bootstrap loader = `apps/web/src/desktop/editor/EditorBootstrapGate.tsx`; workspace = `apps/web/src/desktop/shell/Workspace.tsx`; title bar = `apps/web/src/desktop/shell/DesktopTitleBar.tsx`; edit page = `apps/web/src/desktop/pages/EditPage.tsx`.
 

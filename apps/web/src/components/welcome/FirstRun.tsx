@@ -13,6 +13,7 @@ import {
   defaultSpeechPrepDeps,
   getSpeechPrep,
   speechPrepMessage,
+  agreeAndStartSpeechModelPrep,
   startSpeechModelPrep,
   subscribeSpeechPrep,
 } from "../../services/source-transcripts/speech-model-prep";
@@ -75,9 +76,20 @@ function SpeechModelLine() {
   }, []);
   const ready = prep.phase === "ready";
   return (
-    <p data-testid="first-run-speech" data-phase={prep.phase} role="status" className={`mt-3 text-xs ${ready ? "text-green-500" : "text-fg-2"}`}>
-      {speechPrepMessage(prep)}
-    </p>
+    <div className="mt-3 flex items-center gap-2">
+      <p data-testid="first-run-speech" data-phase={prep.phase} role="status" className={`text-xs ${ready ? "text-green-500" : "text-fg-2"}`}>
+        {speechPrepMessage(prep)}
+      </p>
+      {prep.phase === "ask" && (
+        <button
+          type="button"
+          className="shrink-0 text-xs text-fg underline underline-offset-4 hover:text-fg-2"
+          onClick={() => void agreeAndStartSpeechModelPrep(defaultSpeechPrepDeps(defaultCompanionDeps()))}
+        >
+          Get it now
+        </button>
+      )}
+    </div>
   );
 }
 

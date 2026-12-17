@@ -8,7 +8,7 @@
 
 **Tech Stack:** Rust 1.95, edition 2024, `serde 1`, `serde_json 1`, `thiserror 2`, `assert-json-diff 2` for fixture comparison in tests.
 
-**Branch:** continuing on `feat/desktop-workspace-scaffolding` inside the existing worktree at `/Users/augustusotu/Projects/openreel/.worktrees/feat/desktop-workspace-scaffolding`. No new branch.
+**Branch:** continuing on `feat/desktop-workspace-scaffolding` inside the existing worktree at `<your openreel checkout>/.worktrees/feat/desktop-workspace-scaffolding`. No new branch.
 
 **Scope is deliberately narrow:** the iOS schema has ~60 types (templates, captions, graphics, text animations, beat analysis, etc.). Plan 2 implements only the ~16 types reachable from a single-video-clip-with-one-LUT fixture. Plans 3+ will extend the crate as later slices need them; everything else gets either an opaque `JSONValue` passthrough or a deferred TODO captured in module docs.
 

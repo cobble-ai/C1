@@ -10,11 +10,14 @@ import {
 } from "./speech-companion";
 
 /**
- * Getting the speech model in the background as soon as the first-run screen opens, so the first clip does not wait
- * for it: the companion's model when Cobble's companion answers, otherwise the browser's. Nothing here blocks setup.
+ * Getting the speech model in the background from the first-run screen, so the first clip does not wait for it: the
+ * companion's model when Cobble's companion answers, otherwise the browser's. Nothing here blocks setup.
+ *
+ * Local by default: the model comes from the internet (Hugging Face), so it is downloaded only once the person has
+ * said yes (the button on the first-run screen, or transcribing a clip). Until then this only checks what is here.
  */
 export interface SpeechPrepState {
-  phase: "idle" | "checking" | "downloading" | "ready" | "failed" | "skipped";
+  phase: "idle" | "checking" | "ask" | "downloading" | "ready" | "failed" | "skipped";
   where: "companion" | "browser" | null;
   received: number;
   total: number;
@@ -36,6 +39,27 @@ export interface SpeechPrepDeps {
   sleep?: (ms: number) => Promise<void>;
   /** Whether to fetch the browser model at all (not under test automation unless asked). */
   allowBrowserDownload?: () => boolean;
+  /** Whether the person has said yes to downloading the model. Default: the saved answer. */
+  mayDownload?: () => boolean;
+}
+
+export const DOWNLOAD_OK_KEY = "cobble-speech-download-ok";
+
+/** The person's yes to downloading the speech model, kept on this device. */
+export function speechDownloadAllowed(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(DOWNLOAD_OK_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function allowSpeechDownload(): void {
+  try {
+    globalThis.localStorage?.setItem(DOWNLOAD_OK_KEY, "1");
+  } catch {
+    // No storage: the yes lasts for this page only, through the restart below.
+  }
 }
 
 let state: SpeechPrepState = { phase: "idle", where: null, received: 0, total: 0, remaining: null };
@@ -70,6 +94,8 @@ export function speechPrepMessage(prep: SpeechPrepState): string {
       return `Speech model: ${megabytes(prep.received)} of ${megabytes(prep.total)} MB${prep.remaining === null ? "" : `, ${aboutTime(prep.remaining)} left`}`;
     case "failed":
       return prep.problem ?? "The speech model could not be downloaded. Cobble will try again when you transcribe a clip.";
+    case "ask":
+      return `Speech model: not on this computer yet. Transcripts need it: ${prep.total > 0 ? `${megabytes(prep.total)} MB` : "about 1 GB"}, downloaded once from Hugging Face. Your audio stays here.`;
     case "skipped":
       return "Speech model: it downloads when you transcribe your first clip.";
     default:
@@ -107,16 +133,30 @@ export function startSpeechModelPrep(deps: SpeechPrepDeps): Promise<void> {
   return started;
 }
 
+/** The person said yes: remember it and get the model now. */
+export function agreeAndStartSpeechModelPrep(deps: SpeechPrepDeps): Promise<void> {
+  allowSpeechDownload();
+  if (state.phase === "ask" || state.phase === "failed") started = null;
+  return startSpeechModelPrep({ ...deps, mayDownload: () => true });
+}
+
 async function run(deps: SpeechPrepDeps): Promise<void> {
   const now = deps.now ?? Date.now;
   const sleep = deps.sleep ?? ((ms: number) => defaultSleep(ms));
   const setting = (deps.setting ?? engineSetting)();
+  const mayDownload = deps.mayDownload ?? speechDownloadAllowed;
   setState({ phase: "checking" });
   if (setting !== "browser") {
     let status: SpeechStatus | null = await readSpeechStatus(deps.companion);
     if (status) {
       setState({ where: "companion" });
-      if (!status.ready && !status.model.downloading && !status.problem) status = (await prepareSpeech(deps.companion)) ?? status;
+      if (!status.ready && !status.model.downloading && !status.problem) {
+        if (!mayDownload()) {
+          setState({ phase: "ask", total: status.model.total || status.model.bytes });
+          return;
+        }
+        status = (await prepareSpeech(deps.companion)) ?? status;
+      }
       const meter = new RateMeter();
       while (status && !status.ready && !status.problem) {
         meter.add(status.model.received, now());
@@ -146,6 +186,10 @@ async function run(deps: SpeechPrepDeps): Promise<void> {
   }
   if (deps.allowBrowserDownload && !deps.allowBrowserDownload()) {
     setState({ phase: "skipped", where: "browser" });
+    return;
+  }
+  if (!mayDownload()) {
+    setState({ phase: "ask", where: "browser", total: 0 });
     return;
   }
   const browser = await deps.browser();
