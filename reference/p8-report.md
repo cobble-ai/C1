@@ -92,3 +92,30 @@ The proof found two more faults, both fixed:
 - **Music clip, 82% word errors on the companion.** The invented-word filter compared speech with the clip's quiet floor, which under music is the music. It now drops only words over true silence (below −45 dBFS).
 
 The browser engine also improved, because the model now loads once and stays (36 s clips: about 20–30 s, mostly the first load). Five minutes takes 127 s. The speed target (under 60 s for five minutes) is met by the companion only: 12.7 to 18.3 s, depending on what else the Mac is doing.
+
+## Part 2: the agent inside the editor
+
+There is now an agent panel in the editor with a chat box. The companion starts the person's own installed Claude Code (`claude -p`, stream-json) for each request. The run's settings:
+- connected back to the bridge through a temporary MCP config readable only by the person;
+- limited to Cobble's tools, with built-in tools such as Bash off;
+- the mode's instructions and the playbook appended.
+
+Cobble never reads a login: it is signed in only if `claude auth status --json` says `loggedIn`. If the CLI is missing or signed out, the panel gives the exact commands. Codex is detected the same way, but it is not installed here. The terminal works as before.
+
+**Modes, enforced in the bridge** (`relay.ts`), for panel runs and terminal agents alike:
+- **Ask:** every tool that is not read-only is refused with "Ask mode: this would change the edit, so it was not done. Switch to Agent or Plan."
+- **Plan:** edits are refused the same way. `propose_plan` shows numbered steps in the request card. **Apply plan** runs them as one undo step, optionally in a new version.
+- **Agent:** edits directly.
+
+The mode returns to Agent when the editor tab goes away.
+
+Each request is a card. It shows the request, live status in plain words with elapsed time, what changed, Undo, and a one-line result with details. Stop, Retry and Continue (which resumes the session) are on the card.
+
+| Proof | Result |
+| --- | --- |
+| Browser test with a stand-in CLI that calls the real connector (`e2e/cobble-agent-panel.spec.ts`) | PASS. Ask refuses an edit and nothing changes. Plan changes nothing until Apply, then Apply is exactly one undo step. Agent edits. Stop ends a run, and the clock keeps ticking. |
+| Real headless Claude Code 2.1.336, sample shoot, Ask | PASS. Told to cut anyway, it called the cut tool and the bridge refused with the plain reason. No change, no undo step. |
+| Real, Plan, then Apply | PASS. A four-step plan; the project was unchanged until Apply. Apply cut 0.94 s and added captions in exactly one undo step, and one Undo restored it. |
+| Real, Agent | PASS. It cut the first half second and checked frames. One undo step. |
+| "Apply in a new version" end to end | NOT TESTED (unit tests only). |
+| Codex | NOT TESTED (not installed). |

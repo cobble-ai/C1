@@ -8,7 +8,7 @@ import { expectPaired, freePort, startCompanion } from "./cobble-bridge";
  * Screenshots for the UI review (prompt 8, part 3), at 1440×900. Not a pass/fail test: it records what a person sees.
  *   SHOTS=before|after pnpm exec playwright test -c playwright.audit.config.ts e2e/cobble-ui-shots.spec.ts
  */
-const phase = process.env.SHOTS ?? "before";
+const phase = process.env.SHOTS;
 const dir = fileURLToPath(new URL(`../../../docs/ui/p8/${phase}/`, import.meta.url));
 mkdirSync(dir, { recursive: true });
 const shot = (page: Page, name: string) => page.screenshot({ path: `${dir}${name}.png` });
