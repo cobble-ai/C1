@@ -39,6 +39,11 @@ type FFmpegInstance = {
   writeFile(name: string, data: Uint8Array | string): Promise<void>;
   readFile(name: string): Promise<Uint8Array>;
   deleteFile(name: string): Promise<void>;
+  /** Present in @ffmpeg/ffmpeg 0.12: WORKERFS reads a File or Blob in place instead of copying it into memory. */
+  mount?(fsType: string, options: { blobs?: Array<{ name: string; data: Blob }> }, mountPoint: string): Promise<boolean>;
+  unmount?(mountPoint: string): Promise<boolean>;
+  createDir?(path: string): Promise<boolean>;
+  deleteDir?(path: string): Promise<boolean>;
   listDir(path: string): Promise<{ name: string; isDir: boolean }[]>;
   exec(args: string[]): Promise<number>;
   on(
@@ -401,6 +406,66 @@ export class FFmpegFallback {
     } finally {
       this.removeProgressTracking();
       await this.cleanupFiles([inputFilename, outputFilename]);
+    }
+  }
+
+  /**
+   * The sound of one track as 16 kHz mono 32-bit float samples, the form speech recognition reads. ffmpeg resamples and
+   * mixes down itself, so no 48 kHz stereo copy is ever made (a 30-minute clip is 115 MB here, against about 690 MB as a
+   * 48 kHz stereo float WAV, plus the decoded AudioBuffer and a resampled copy of that). The source is mounted read-only
+   * (WORKERFS) when this ffmpeg build can, so the file itself is not copied into WebAssembly memory either.
+   */
+  async extractSpeechPcm(
+    file: File | Blob,
+    streamIndex = 0,
+    options: { onProgress?: (progress: ExportProgress) => void } = {},
+  ): Promise<Float32Array> {
+    await this.load();
+    this.ensureLoaded();
+    const ffmpeg = this.ffmpeg!;
+    const operationId = crypto.randomUUID();
+    const mountDir = `/speech_${operationId}`;
+    const outputFilename = `speech_${operationId}.f32`;
+    let inputPath = `speech_${operationId}_input`;
+    let mounted = false;
+    const logs: string[] = [];
+    const onLog = (event: { message?: string }) => {
+      if (event.message) logs.push(event.message);
+      if (logs.length > 200) logs.shift();
+    };
+    try {
+      if (ffmpeg.mount && ffmpeg.createDir) {
+        try {
+          await ffmpeg.createDir(mountDir);
+          await ffmpeg.mount("WORKERFS", { blobs: [{ name: "input", data: file }] }, mountDir);
+          inputPath = `${mountDir}/input`;
+          mounted = true;
+        } catch {
+          mounted = false;
+        }
+      }
+      if (!mounted) await ffmpeg.writeFile(inputPath, await this.fileToUint8Array(file));
+      this.setupProgressTracking(options.onProgress);
+      ffmpeg.on("log", onLog);
+      const exitCode = await ffmpeg.exec(speechPcmArgs(inputPath, outputFilename, streamIndex));
+      if (exitCode !== 0) {
+        if (logs.some((line) => NO_AUDIO_LOG.test(line))) throw new NoAudioTrackError();
+        throw new Error(`Could not read the sound of audio stream ${streamIndex} (FFmpeg exited with ${exitCode})`);
+      }
+      const data = await ffmpeg.readFile(outputFilename);
+      if (data.byteLength < 4) throw new NoAudioTrackError();
+      // Copy out of ffmpeg's buffer into an aligned one of exactly the samples.
+      const samples = new Float32Array(Math.floor(data.byteLength / 4));
+      new Uint8Array(samples.buffer).set(data.subarray(0, samples.length * 4));
+      return samples;
+    } finally {
+      ffmpeg.off("log", onLog);
+      this.removeProgressTracking();
+      await this.cleanupFiles(mounted ? [outputFilename] : [inputPath, outputFilename]);
+      if (mounted) {
+        await ffmpeg.unmount?.(mountDir).catch(() => undefined);
+        await ffmpeg.deleteDir?.(mountDir).catch(() => undefined);
+      }
     }
   }
 
@@ -1298,6 +1363,28 @@ export class FFmpegFallback {
   }
 }
 let ffmpegInstance: FFmpegFallback | null = null;
+
+/** The rate and layout speech recognition reads: 16 kHz, one channel. */
+export const SPEECH_SAMPLE_RATE = 16_000;
+
+/** ffmpeg arguments that write one audio stream as raw 16 kHz mono 32-bit float samples. */
+export function speechPcmArgs(input: string, output: string, streamIndex = 0): string[] {
+  return ["-nostdin", "-i", input, "-map", `0:a:${streamIndex}`, "-vn", "-sn", "-dn", "-ac", "1", "-ar", String(SPEECH_SAMPLE_RATE), "-f", "f32le", "-acodec", "pcm_f32le", output];
+}
+
+/** Bytes the speech samples of `seconds` of sound take: 4 bytes a sample at 16 kHz mono. */
+export const speechPcmBytes = (seconds: number): number => Math.ceil(seconds * SPEECH_SAMPLE_RATE) * 4;
+
+const NO_AUDIO_LOG = /matches no streams|does not contain any stream|Output file .* does not contain any stream/i;
+
+/** The file has no sound track at all, so there is nothing to listen to. */
+export class NoAudioTrackError extends Error {
+  readonly code = "no-audio";
+  constructor() {
+    super("This clip has no sound.");
+    this.name = "NoAudioTrackError";
+  }
+}
 
 export function getFFmpegFallback(): FFmpegFallback {
   if (!ffmpegInstance) {

@@ -244,9 +244,9 @@ export function SourceTranscriptPanel() {
           <p className="text-fg-3">{t("Images have no transcript.")}</p>
         ) : status === "offline" ? (
           <p className="text-fg-3">{t("This media is offline. Relink it to work with its transcript.")}</p>
-        ) : status === "transcribing" ? (
+        ) : status === "transcribing" || status === "queued" ? (
           <p data-testid="source-transcript-progress" className="text-fg-2">
-            {entry?.message ?? t("Transcribing…")} {typeof entry?.progress === "number" ? `${Math.round(entry.progress * 100)}%` : ""}
+            {status === "queued" ? t("Waiting") : (entry?.message ?? t("Transcribing…"))}
           </p>
         ) : transcript && words.length ? (
           <div data-testid="source-transcript-words" className="leading-[1.9]">

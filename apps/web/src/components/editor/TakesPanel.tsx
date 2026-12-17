@@ -53,21 +53,29 @@ function TranscribeRow({ media }: { media: MediaItem }) {
   const entry = useSourceTranscripts((s) => s.entries[media.id]);
   const status = entry?.status ?? "idle";
   const busy = status === "transcribing";
+  const queued = status === "queued";
+  const failed = status === "error";
   const again = status === "ready";
+  const estimated = again && entry?.record?.engine === "whisper";
   return (
-    <li className="flex items-center gap-2 py-0.5" data-testid="takes-media" data-media-id={media.id}>
+    <li className="flex items-center gap-2 py-0.5" data-testid="takes-media" data-media-id={media.id} data-status={status}>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-fg-2">{media.name}</span>
         {busy ? (
-          <span className="block truncate text-fg-3">
-            {entry?.message ?? t("Transcribing…")} {typeof entry?.progress === "number" ? `${Math.round(entry.progress * 100)}%` : ""}
+          <span className="block truncate text-fg-3" role="status" data-testid="takes-progress">
+            {entry?.message ?? t("Transcribing…")}
           </span>
+        ) : queued ? (
+          <span className="block text-fg-3" data-testid="takes-progress">{t("Waiting")}</span>
         ) : status === "offline" ? (
           <span className="block text-fg-3">{t("This media is offline. Relink it to work with its transcript.")}</span>
-        ) : status === "error" ? (
-          <span className="block text-accent" role="alert">{entry?.error ?? t("Transcription failed.")}</span>
+        ) : failed ? (
+          <span className="block text-accent" role="alert" data-testid="takes-error">{entry?.error ?? t("Transcription stopped before it finished. Try again.")}</span>
         ) : again ? (
-          <span className="block text-fg-3">{t("Word times are estimated.")}</span>
+          <>
+            {entry?.done && <span className="block text-fg-3" data-testid="takes-done">{entry.done}</span>}
+            {estimated && <span className="block text-fg-3">{t("Word times are estimated.")}</span>}
+          </>
         ) : null}
       </span>
       <Button
@@ -75,11 +83,11 @@ function TranscribeRow({ media }: { media: MediaItem }) {
         size="sm"
         variant="secondary"
         className="h-7 px-2 text-[11px]"
-        disabled={busy || status === "offline" || status === "checking" || status === "idle"}
+        disabled={busy || queued || status === "offline" || status === "checking" || status === "idle"}
         data-testid="takes-transcribe"
         onClick={() => void getSourceTranscriptStore().getState().transcribe(media)}
       >
-        {again ? t("Transcribe again") : t("Transcribe")}
+        {failed ? t("Retry") : again ? t("Transcribe again") : t("Transcribe")}
       </Button>
     </li>
   );
@@ -118,7 +126,7 @@ export function TakesPanel() {
   // Clips with no transcript yet, and clips whose old transcript only guesses the word times.
   const waiting = spoken.filter((media) => {
     const entry = entries[media.id];
-    return entry?.status !== "ready" || entry.record?.engine === "whisper";
+    return entry?.status !== "ready" || entry.record?.engine === "whisper" || Boolean(entry.done);
   });
   const manyFiles = new Set(lines.flatMap((line) => line.takes.map((take) => take.mediaHash))).size > 1;
   const tc = (seconds: number) => formatFrameTimecode(seconds, frameRate);
@@ -259,7 +267,7 @@ export function TakesPanel() {
                 <TranscribeRow key={media.id} media={media} />
               ))}
             </ul>
-            <p className="mt-1 text-fg-3">{t("Transcribing runs on this device and the result is remembered for this file.")}</p>
+            <p className="mt-1 text-fg-3">{t("Clips are transcribed on this computer, one at a time, and the result is remembered for each file.")}</p>
           </div>
         )}
         {spoken.length === 0 ? (

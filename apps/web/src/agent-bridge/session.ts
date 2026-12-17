@@ -445,7 +445,7 @@ async function readSpeechTakes(project: Project): Promise<string> {
   const recorded = recordedTakes(project);
   const working = project.mediaLibrary.items
     .map((item) => ({ item, entry: getSourceTranscriptStore().getState().entries[item.id] }))
-    .find(({ entry }) => entry?.status === "transcribing");
+    .find(({ entry }) => entry?.status === "transcribing" || entry?.status === "queued");
   if (!sources.length && working) {
     const at = typeof working.entry.progress === "number" ? ` (${Math.round(working.entry.progress * 100)}%)` : "";
     return `Cobble is transcribing “${working.item.name}” now${at}. The first time, it downloads a speech model, which can take several minutes. Call read_takes again in a minute.`;

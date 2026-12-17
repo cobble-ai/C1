@@ -1,20 +1,30 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildTranscript, type MediaItem } from "@openreel/core";
 import { transcribeMediaItem, wordChunksToCues } from "./transcribe";
+import { closeWhisperWorker, IDLE_CLOSE_MS, setWhisperWorkerFactory, whisperWorkerOpen } from "./browser-whisper";
+import type { CompanionDeps, SpeechStatus } from "./speech-companion";
+import { NO_SOUND } from "./progress-words";
 
-/** Six seconds with speech-level sound from 1 s to 2 s, or silence throughout. */
-const audio = vi.hoisted(() => ({ silent: false }));
+type FetchInput = Parameters<typeof fetch>[0];
+type FetchInit = Parameters<typeof fetch>[1];
 
-vi.mock("../../utils/load-audio-buffer", () => ({
-  loadAudioBuffer: async () => ({
-    duration: 6,
-    length: 96_000,
-    sampleRate: 16_000,
-    numberOfChannels: 1,
-    getChannelData: () =>
-      Float32Array.from({ length: 96_000 }, (_, i) => (!audio.silent && i >= 16_000 && i < 32_000 ? Math.sin(i) * 0.3 : 0)),
-  }),
-}));
+/** Six seconds with speech-level sound from 1 s to 2 s, or silence throughout, or no sound track at all. */
+const audio = vi.hoisted(() => ({ silent: false, none: false, loads: 0 }));
+
+vi.mock("./speech-audio", async (importOriginal) => {
+  const real = await importOriginal<typeof import("./speech-audio")>();
+  return {
+    ...real,
+    loadSpeechAudio: async () => {
+      audio.loads += 1;
+      if (audio.none) throw new (await import("@openreel/core/media/ffmpeg-fallback")).NoAudioTrackError();
+      return {
+        duration: 6,
+        samples: Float32Array.from({ length: 96_000 }, (_, i) => (!audio.silent && i >= 16_000 && i < 32_000 ? Math.sin(i) * 0.3 : 0)),
+      };
+    },
+  };
+});
 
 const chunk = (text: string, start: number | null, end: number | null) => ({
   text,
@@ -57,64 +67,235 @@ describe("wordChunksToCues", () => {
   });
 });
 
+/** A stand-in for the Whisper worker: records each request and answers it. */
+function stubWorker(reply: Record<string, unknown> | ((message: Record<string, unknown>) => Array<Record<string, unknown>>)) {
+  const requests: Array<Record<string, unknown>> = [];
+  const terminate = vi.fn();
+  let created = 0;
+  class FakeWorker {
+    private listeners: Array<(event: { data: Record<string, unknown> }) => void> = [];
+    constructor() {
+      created += 1;
+    }
+    addEventListener(type: string, listener: (event: { data: Record<string, unknown> }) => void) {
+      if (type === "message") this.listeners.push(listener);
+    }
+    postMessage(message: Record<string, unknown>) {
+      requests.push(message);
+      const replies = typeof reply === "function" ? reply(message) : [reply];
+      queueMicrotask(() => {
+        for (const data of replies) for (const listener of this.listeners) listener({ data: { requestId: message.requestId, ...data } });
+      });
+    }
+    terminate = terminate;
+  }
+  setWhisperWorkerFactory(() => new FakeWorker() as unknown as Worker);
+  return { requests, terminate, created: () => created };
+}
+
+const media = (id = "media-1234", name = "interview.mov") =>
+  ({ id, name, blob: new Blob(["x"]), metadata: { duration: 6 } }) as unknown as MediaItem;
+
+const ready: SpeechStatus = {
+  ready: true,
+  engine: "whisper.cpp 1.9.6",
+  model: { name: "large-v3-turbo", bytes: 547_000_000, present: true, downloading: false, received: 547_000_000, total: 547_000_000, etaSeconds: null },
+};
+
+const ndjson = (...lines: Array<Record<string, unknown>>) =>
+  new Response(new ReadableStream({
+    start(controller) {
+      const text = lines.map((line) => JSON.stringify(line)).join("\n") + "\n";
+      // Split mid-line, the way a real stream arrives.
+      const bytes = new TextEncoder().encode(text);
+      const middle = Math.floor(bytes.length / 2);
+      controller.enqueue(bytes.slice(0, middle));
+      controller.enqueue(bytes.slice(middle));
+      controller.close();
+    },
+  }));
+
+/** A fake companion: answers `/speech` with each status in turn and `/speech/transcribe` with the given lines. */
+function fakeCompanion(options: { statuses?: Array<SpeechStatus | "down">; transcribe?: () => Response } = {}) {
+  const calls: Array<{ path: string; method: string; body?: unknown }> = [];
+  const statuses = [...(options.statuses ?? [ready])];
+  const fetchFn = vi.fn(async (input: FetchInput, init?: FetchInit) => {
+    const url = new URL(String(input));
+    calls.push({ path: url.pathname + url.search, method: init?.method ?? "GET", body: init?.body });
+    if (url.pathname === "/speech" || url.pathname === "/speech/prepare") {
+      const next = statuses.length > 1 ? statuses.shift()! : statuses[0];
+      if (next === "down") throw new TypeError("Failed to fetch");
+      return Response.json(next);
+    }
+    if (url.pathname === "/speech/transcribe") {
+      return options.transcribe?.() ??
+        ndjson(
+          { type: "progress", fraction: 0.5 },
+          { type: "result", words: [{ text: " Hi", start: 1, end: 1.4 }, { text: " all.", start: 1.4, end: 2 }], seconds: 0.4, engine: "whisper.cpp 1.9.6" },
+        );
+    }
+    return new Response("", { status: 404 });
+  });
+  const deps: CompanionDeps = { fetch: fetchFn as unknown as typeof fetch, base: async () => "http://127.0.0.1:5999", sleep: async () => undefined };
+  return { deps, calls, fetchFn };
+}
+
+const browserReply = { type: "result", timestamps: "word", chunks: [chunk(" Hi", 1, 1.4), chunk(" all.", 1.4, 2)] };
+
 describe("transcribeMediaItem", () => {
+  beforeEach(() => {
+    audio.silent = false;
+    audio.none = false;
+  });
   afterEach(() => {
-    vi.unstubAllGlobals();
+    closeWhisperWorker();
+    vi.useRealTimers();
   });
 
-  /** A stand-in for the Whisper worker: records the request and answers it. */
-  function stubWorker(reply: Record<string, unknown>) {
-    const requests: Array<Record<string, unknown>> = [];
-    const terminate = vi.fn();
-    class FakeWorker {
-      private listener?: (event: { data: Record<string, unknown> }) => void;
-      addEventListener(_type: string, listener: (event: { data: Record<string, unknown> }) => void) {
-        this.listener = listener;
-      }
-      postMessage(message: Record<string, unknown>) {
-        requests.push(message);
-        queueMicrotask(() => this.listener?.({ data: { requestId: message.requestId, ...reply } }));
-      }
-      terminate = terminate;
-    }
-    vi.stubGlobal("Worker", FakeWorker);
-    globalThis.AudioContext = class { close = async () => undefined; } as unknown as typeof AudioContext;
-    return { requests, terminate };
-  }
-
-  const media = { id: "media-1234", name: "a.wav", blob: new Blob(["x"]), metadata: { duration: 6 } } as unknown as MediaItem;
-
-  it("asks the on-device worker for word times and returns them", async () => {
-    const worker = stubWorker({ type: "result", timestamps: "word", chunks: [chunk(" Hi", 1, 1.4), chunk(" all.", 1.4, 2)] });
-    const cues = await transcribeMediaItem(media);
+  it("in the browser, asks the worker for word times and returns them", async () => {
+    const worker = stubWorker(browserReply);
+    const outcome = await transcribeMediaItem(media(), { setting: "browser" });
     expect(worker.requests[0]).toMatchObject({ type: "transcribe", wordTimestamps: true });
     expect(worker.requests[0].audio).toBeInstanceOf(Float32Array);
     expect(worker.requests[0].spans).toEqual([{ start: 1, end: 2 }]);
-    expect(cues).toHaveLength(1);
-    expect(cues[0].words).toEqual([
+    expect(outcome.engine).toBe("whisper-words");
+    expect(outcome.engineLabel).toBe("Whisper in this browser");
+    expect(outcome.cues).toHaveLength(1);
+    expect(outcome.cues[0].words).toEqual([
       { text: "Hi", startTime: 1, endTime: 1.4 },
       { text: "all.", startTime: 1.4, endTime: 2 },
     ]);
-    expect(worker.terminate).toHaveBeenCalled();
+  });
+
+  it("keeps one browser worker across clips and closes it after a few idle minutes", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const worker = stubWorker(browserReply);
+    await transcribeMediaItem(media("a"), { setting: "browser" });
+    await transcribeMediaItem(media("b"), { setting: "browser" });
+    expect(worker.created()).toBe(1);
+    expect(worker.terminate).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(IDLE_CLOSE_MS - 1_000);
+    expect(whisperWorkerOpen()).toBe(true);
+    vi.advanceTimersByTime(2_000);
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
+    expect(whisperWorkerOpen()).toBe(false);
   });
 
   it("keeps phrase cues, without claiming word times, when the model cannot give them", async () => {
     stubWorker({ type: "result", timestamps: "phrase", chunks: [chunk(" Hi all.", 1, 2)] });
-    const cues = await transcribeMediaItem(media);
+    const { cues, engine } = await transcribeMediaItem(media(), { setting: "browser" });
     expect(cues[0]).toMatchObject({ text: "Hi all.", startTime: 1, endTime: 2 });
     expect(cues[0].words).toBeUndefined();
+    expect(engine).toBe("whisper");
   });
 
-  it("does not load the model for a silent recording", async () => {
+  it("does not load any model for a silent recording", async () => {
     const worker = stubWorker({ type: "error", message: "unused" });
+    const companion = fakeCompanion();
     audio.silent = true;
-    await expect(transcribeMediaItem(media)).resolves.toEqual([]);
-    audio.silent = false;
+    await expect(transcribeMediaItem(media(), { companion: companion.deps })).resolves.toMatchObject({ cues: [] });
+    expect(worker.requests).toEqual([]);
+    expect(companion.calls).toEqual([]);
+  });
+
+  it("says plainly that a clip with no sound has nothing to transcribe", async () => {
+    stubWorker(browserReply);
+    audio.none = true;
+    await expect(transcribeMediaItem(media(), { setting: "browser" })).rejects.toThrow(NO_SOUND);
+  });
+
+  it("puts a browser failure in plain words", async () => {
+    stubWorker({ type: "error", message: "Failed to fetch https://huggingface.co/x: net::ERR_INTERNET_DISCONNECTED" });
+    await expect(transcribeMediaItem(media(), { setting: "browser" })).rejects.toThrow(
+      "The speech model could not be downloaded. Check your internet connection, then try again.",
+    );
+  });
+
+  it("uses the companion when it is ready and sends it 16 kHz 16-bit PCM", async () => {
+    const worker = stubWorker(browserReply);
+    const companion = fakeCompanion();
+    const messages: string[] = [];
+    const outcome = await transcribeMediaItem(media(), { companion: companion.deps, language: "en", onProgress: (_f, m) => messages.push(m) });
+    const post = companion.calls.find((call) => call.path.startsWith("/speech/transcribe"))!;
+    expect(post.path).toBe("/speech/transcribe?language=en");
+    expect(post.method).toBe("POST");
+    expect((post.body as Uint8Array).byteLength).toBe(96_000 * 2);
+    expect(outcome).toMatchObject({ engine: "whisper.cpp", engineLabel: "whisper.cpp 1.9.6 on this computer" });
+    expect(outcome.note).toBeUndefined();
+    expect(outcome.cues.map((cue) => cue.text)).toEqual(["Hi all."]);
+    expect(outcome.cues[0].words).toEqual([
+      { text: "Hi", startTime: 1, endTime: 1.4 },
+      { text: "all.", startTime: 1.4, endTime: 2 },
+    ]);
+    expect(messages).toContain("Transcribing interview.mov: 50%");
     expect(worker.requests).toEqual([]);
   });
 
-  it("reports a worker failure", async () => {
-    stubWorker({ type: "error", message: "no model" });
-    await expect(transcribeMediaItem(media)).rejects.toThrow("no model");
+  it("falls back to the browser when no companion answers", async () => {
+    const worker = stubWorker(browserReply);
+    const companion = fakeCompanion({ statuses: ["down"] });
+    const outcome = await transcribeMediaItem(media(), { companion: companion.deps });
+    expect(outcome.engine).toBe("whisper-words");
+    expect(outcome.note).toBeUndefined();
+    expect(worker.requests).toHaveLength(1);
+  });
+
+  it("falls back to the browser once when the companion fails, and says so", async () => {
+    const worker = stubWorker(browserReply);
+    const companion = fakeCompanion({ transcribe: () => ndjson({ type: "progress", fraction: 0.1 }, { type: "error", message: "model file is corrupt" }) });
+    const outcome = await transcribeMediaItem(media(), { companion: companion.deps });
+    expect(outcome.engine).toBe("whisper-words");
+    expect(outcome.note).toMatch(/transcribed in the browser instead/);
+    expect(companion.calls.filter((call) => call.path.startsWith("/speech/transcribe"))).toHaveLength(1);
+    expect(worker.requests).toHaveLength(1);
+  });
+
+  it("says both when the companion fails and the browser cannot take over", async () => {
+    stubWorker({ type: "error", message: "Failed to fetch" });
+    const companion = fakeCompanion({ transcribe: () => ndjson({ type: "error", message: "whisper_full failed: -7" }) });
+    await expect(transcribeMediaItem(media(), { companion: companion.deps })).rejects.toThrow(
+      "Cobble's speech engine on this computer stopped, and the browser could not take over: the speech model could not be downloaded. Check your internet connection, then try again.",
+    );
+  });
+
+  it("waits while the companion gets its model, showing how far it is, then uses it", async () => {
+    stubWorker(browserReply);
+    const downloading = (received: number): SpeechStatus => ({
+      ready: false,
+      engine: null,
+      model: { ...ready.model, present: false, downloading: true, received, total: 547_000_000, etaSeconds: 20 },
+    });
+    const companion = fakeCompanion({ statuses: [downloading(100_000_000), downloading(210_000_000), ready] });
+    const messages: string[] = [];
+    const outcome = await transcribeMediaItem(media(), { companion: companion.deps, onProgress: (_f, m) => messages.push(m) });
+    expect(messages).toContain("Getting the speech model ready: 210 of 547 MB, about 20 s");
+    expect(outcome.engine).toBe("whisper.cpp");
+  });
+
+  it("asks the companion to get its model when nothing is downloading yet", async () => {
+    stubWorker(browserReply);
+    const missing: SpeechStatus = { ready: false, engine: null, model: { ...ready.model, present: false, downloading: false, received: 0, etaSeconds: null } };
+    const companion = fakeCompanion({ statuses: [missing, ready] });
+    await transcribeMediaItem(media(), { companion: companion.deps });
+    expect(companion.calls.map((call) => `${call.method} ${call.path}`).slice(0, 2)).toEqual(["GET /speech", "POST /speech/prepare"]);
+  });
+
+  it("falls back to the browser when the companion reports a problem with its model", async () => {
+    const worker = stubWorker(browserReply);
+    const companion = fakeCompanion({ statuses: [{ ...ready, ready: false, problem: "disk full" }] });
+    const outcome = await transcribeMediaItem(media(), { companion: companion.deps });
+    expect(outcome.engine).toBe("whisper-words");
+    expect(worker.requests).toHaveLength(1);
+  });
+
+  it("never asks the companion when the browser is chosen, and never falls back when the companion is", async () => {
+    const worker = stubWorker(browserReply);
+    const companion = fakeCompanion({ statuses: ["down"] });
+    await transcribeMediaItem(media(), { companion: companion.deps, setting: "browser" });
+    expect(companion.fetchFn).not.toHaveBeenCalled();
+    await expect(transcribeMediaItem(media(), { companion: companion.deps, setting: "companion" })).rejects.toThrow(
+      "Cobble's speech engine is not running. Start Cobble with pnpm cobble, then try again.",
+    );
+    expect(worker.requests).toHaveLength(1);
   });
 });

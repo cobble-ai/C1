@@ -6,6 +6,14 @@ import { startAutoTranscribe } from "../../services/auto-transcribe";
 import { finishFirstRun } from "../../services/first-run";
 import { openSampleShoot, startFromFootage } from "../../services/footage";
 import { useProjectStore } from "../../stores/project-store";
+import {
+  defaultSpeechPrepDeps,
+  getSpeechPrep,
+  speechPrepMessage,
+  startSpeechModelPrep,
+  subscribeSpeechPrep,
+} from "../../services/source-transcripts/speech-model-prep";
+import { defaultCompanionDeps } from "../../services/source-transcripts/speech-companion";
 
 type Agent = "claude" | "codex" | "cursor";
 const AGENTS: Record<Agent, string> = { claude: "Claude Code", codex: "Codex", cursor: "Cursor" };
@@ -48,6 +56,20 @@ function Step({ done, title, id, children }: { done: boolean; title: string; id:
       </div>
       {!done && children}
     </li>
+  );
+}
+
+/** The speech model, getting ready in the background. Never one of the steps: nothing waits for it. */
+function SpeechModelLine() {
+  const prep = useSyncExternalStore(subscribeSpeechPrep, getSpeechPrep, getSpeechPrep);
+  useEffect(() => {
+    void startSpeechModelPrep(defaultSpeechPrepDeps(defaultCompanionDeps()));
+  }, []);
+  const ready = prep.phase === "ready";
+  return (
+    <p data-testid="first-run-speech" data-phase={prep.phase} role="status" className={`mt-3 text-xs ${ready ? "text-green-500" : "text-fg-2"}`}>
+      {speechPrepMessage(prep)}
+    </p>
   );
 }
 
@@ -147,6 +169,7 @@ export function FirstRun() {
           <button type="button" className="text-fg-2 hover:text-fg" onClick={() => setGone(true)}>Hide</button>
         </div>
         {!done && steps}
+        <SpeechModelLine />
       </div>
     );
   }
@@ -156,6 +179,7 @@ export function FirstRun() {
         <h1 className="text-2xl font-semibold">Set up Cobble</h1>
         <p className="mb-6 mt-1 text-sm text-fg-2">Three steps. Each one turns green when it is done.</p>
         {steps}
+        <SpeechModelLine />
         <button type="button" className="mt-6 text-xs text-fg-2 hover:text-fg" onClick={() => setGone(true)}>Skip for now</button>
       </div>
     </div>

@@ -2,7 +2,20 @@
 export { getMediaEngine, initializeMediaEngine } from "./mediabunny-engine";
 
 // FFmpeg Fallback
-export { FFmpegFallback, getFFmpegFallback } from "./ffmpeg-fallback";
+export {
+  FFmpegFallback,
+  getFFmpegFallback,
+  NoAudioTrackError,
+  SPEECH_SAMPLE_RATE,
+  speechPcmArgs,
+  speechPcmBytes,
+} from "./ffmpeg-fallback";
+export {
+  decodeSpeechSamplesStreaming,
+  SpeechResampler,
+  MAX_SPEECH_SECONDS,
+  type SpeechDecodeResult,
+} from "./decode-speech-streaming";
 
 // Native media bridge (desktop) + shared audio-extract helper
 export {
