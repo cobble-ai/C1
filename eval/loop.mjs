@@ -56,16 +56,10 @@ const profile = join(out, "chrome");
 
 const [numberWord] = NUMBERS[shootId];
 
-const tools = [
-  "read_project", "read_timeline", "read_media", "read_transcript", "read_takes", "read_frames",
-  "edit_keep", "edit_cut", "edit_trim", "edit_split", "edit_reorder", "edit_delete", "edit_add_clip",
-  "edit_add_overlay", "edit_captions", "edit_text", "edit_volume", "edit_speed", "undo", "redo",
-  "play_range", "export_project", "list_overlay_examples", "place_overlay_template", "create_code_overlay",
-  "edit_code_overlay", "remove_code_overlay", "list_code_overlays", "read_overlay_error", "read_overlay_code",
-  "render_overlay_frames", "read_export_frames",
-  "list_versions", "create_version", "switch_version", "diff_versions", "export_versions", "edit_opening",
-  "what_can_you_do",
-].map((name) => `mcp__cobble__${name}`).join(",");
+// Every tool the bridge offers, read from its list, so a new tool is never refused here by accident (prompt 8: a
+// hand-written list without create_variations and edit_pace scored every shoot 0 on versions).
+const tools = [...readFileSync(join(repo, "packages/agent-bridge/src/tools.ts"), "utf8").matchAll(/name: "([a-z_]+)"/g)]
+  .map((m) => `mcp__cobble__${m[1]}`).join(",");
 
 function freePort() {
   return new Promise((resolve, reject) => {

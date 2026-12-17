@@ -98,3 +98,33 @@ export function snapStarts(
   });
   return out;
 }
+
+/**
+ * whisper.cpp's word ends run on into the silence after the word: a median 0.32 s late, 0.73 s at worst, on the four
+ * eval shoots (eval/shoot-ends.ts). A cut kept to such an end leaves that silence in. This pulls each end back over
+ * trailing quiet to where the word's sound stops, plus a short tail so a soft last consonant is not clipped. "Quiet"
+ * is lower than for starts (a word fades out), and only a run of at least `minQuiet` moves the end: a dip inside
+ * running speech does not.
+ */
+export function snapEnds(
+  words: readonly TimedWord[],
+  levels: Float32Array,
+  { tail = 0.05, minQuiet = 0.08 } = {},
+): TimedWord[] {
+  if (!words.length || !levels.length) return words.map((word) => ({ ...word }));
+  const { floor, threshold } = loudness(levels);
+  const quietBelow = floor + (threshold - floor) / 2;
+  const quiet = (f: number) => f < 0 || f >= levels.length || levels[f] <= quietBelow;
+  return words.map((word) => {
+    const lowest = word.start + 0.02;
+    let f = Math.min(levels.length, Math.round(word.end / FRAME)) - 1;
+    let run = 0;
+    while (f * FRAME >= lowest && quiet(f)) {
+      f -= 1;
+      run += FRAME;
+    }
+    if (run < minQuiet || f * FRAME < lowest) return { ...word };
+    const end = +Math.min(word.end, Math.max(lowest, (f + 1) * FRAME + tail)).toFixed(3);
+    return { ...word, end };
+  });
+}

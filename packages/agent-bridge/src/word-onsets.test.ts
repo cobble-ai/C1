@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dropSilentWords, frameLevels, snapStarts } from "./word-onsets";
+import { dropSilentWords, frameLevels, snapEnds, snapStarts } from "./word-onsets";
 
 const RATE = 16_000;
 /** Quiet noise with tone bursts where words are. */
@@ -67,5 +67,29 @@ describe("dropSilentWords under music", () => {
     for (let i = 0; i < x.length; i += 1) x[i] = Math.max(-32768, Math.min(32767, x[i] + Math.round(Math.sin((i / RATE) * 2 * Math.PI * 330) * 1500)));
     const words = [{ text: "one", start: 1.1, end: 1.5 }, { text: "two", start: 2.6, end: 3.1 }, { text: "between", start: 1.9, end: 2.2 }];
     expect(dropSilentWords(words, frameLevels(x)).map((word) => word.text)).toEqual(["one", "two", "between"]);
+  });
+});
+
+describe("snapEnds", () => {
+  it("pulls a late end back over trailing silence to where the sound stops, plus a short tail", () => {
+    const levels = frameLevels(audio(4, [[1.0, 1.6], [2.5, 3.2]]));
+    const [a, b] = snapEnds([{ text: "one", start: 1.0, end: 2.1 }, { text: "two", start: 2.5, end: 3.6 }], levels);
+    expect(a.end).toBeGreaterThanOrEqual(1.6);
+    expect(a.end).toBeLessThanOrEqual(1.7);
+    expect(b.end).toBeGreaterThanOrEqual(3.2);
+    expect(b.end).toBeLessThanOrEqual(3.3);
+  });
+
+  it("leaves an end inside running speech where it is", () => {
+    const levels = frameLevels(audio(3, [[0.5, 2.5]]));
+    const words = [{ text: "a", start: 0.5, end: 1.2 }, { text: "b", start: 1.2, end: 2.0 }];
+    expect(snapEnds(words, levels)).toEqual(words);
+  });
+
+  it("never moves an end before its start, and never later", () => {
+    const levels = frameLevels(audio(3, [[0.2, 0.4]]));
+    const [word] = snapEnds([{ text: "late", start: 1.0, end: 2.0 }], levels);
+    expect(word.end).toBeGreaterThan(word.start);
+    expect(word.end).toBeLessThanOrEqual(2.0);
   });
 });
