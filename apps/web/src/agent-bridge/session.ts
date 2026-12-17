@@ -52,6 +52,7 @@ import { exportedFile, exportedNames, exportVersionsAsVideo, framesOfFile } from
 import { addVersions, forkOntoNewVersion, offScreen, rememberVersion, switchToVersion, syncSpeeds, theCut, withSpeedsOf } from "./version-timeline";
 import { useEngineStore } from "../stores/engine-store";
 import { useVersions } from "../stores/versions-store";
+import { handleTrialTool, TRIAL_TOOLS } from "./trial-tools";
 
 export interface AgentResult {
   text: string;
@@ -827,6 +828,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (offScreen() && (tool === "play_range" || tool === "export_project")) {
     return fail("Not done. That version is not on screen. Bring it to the front with switch_version first.");
   }
+  if (TRIAL_TOOLS.has(tool)) return handleTrialTool(tool, input);
   if (tool === "read_style") return readStyle();
   if (tool === "update_style") return updateStyle(input);
   if (tool === "list_overlay_examples") {

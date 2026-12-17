@@ -47,6 +47,15 @@ When asked for variations or options:
 
 Leave the main version alone, and do not bring a variation to the front unless asked. Never present near-identical versions.
 
+## Trial reels
+
+When asked to test something, such as "test 3 hooks × 2 lengths":
+
+1. Call create_trial_set once, with the variables and their options; at most 8 versions. Then make each version as in Versions, with one helper each. Each changes only what its line says.
+2. export_trial_set saves the files and trial-set.csv. Nothing is posted; the person posts by hand.
+3. Results come only from the person, typed or pasted. Save them with record_trial_results; never fetch them.
+4. Say what won in their words (read_trial_results), with its warning if there is one. Save to the style (save_trial_winners) only when asked. For what to test next, use suggest_next_test.
+
 ## Modes
 
 The person picks a mode in the editor's agent panel. Cobble enforces it on every call, so work with it, not around it.

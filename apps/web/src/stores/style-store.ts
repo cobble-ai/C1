@@ -9,6 +9,7 @@ import {
   type StyleKey,
   type StyleValues,
 } from "../services/style/style-profile";
+import { addVerdict, type TrialPreference, type VariableVerdict } from "../services/trial-reels/trial";
 
 /** A style the person keeps: the values, where each came from, and the videos it was worked out from. */
 export interface NamedStyle {
@@ -18,6 +19,8 @@ export interface NamedStyle {
   basis: Record<StyleKey, Basis>;
   /** Names of the videos the style was worked out from. */
   sources: string[];
+  /** What trial reels taught: "Hook: Question beat Bold claim, 3 of 3 tests". Absent on styles from before. */
+  preferences?: TrialPreference[];
   createdAt: number;
   updatedAt: number;
 }
@@ -41,6 +44,8 @@ interface StyleState {
   remove: (id: string) => void;
   setActive: (id: string | null) => void;
   setBaseline: (key: string, baseline: FirstCutBaseline) => void;
+  /** Add test verdicts to a style. Only conclusive ones count. Returns the style, or an error. */
+  addVerdicts: (id: string, verdicts: readonly VariableVerdict[]) => { error: string } | { style: NamedStyle; added: number };
 }
 
 const BASELINE_LIMIT = 40;
@@ -114,6 +119,20 @@ export const useStyleStore = create<StyleState>()(
         activeId: state.activeId === id ? state.styles.find((style) => style.id !== id)?.id ?? null : state.activeId,
       })),
       setActive: (id) => set({ activeId: id }),
+      addVerdicts: (id, verdicts) => {
+        const style = get().styles.find((item) => item.id === id);
+        if (!style) return { error: "That style is not saved." };
+        let preferences = style.preferences ?? [];
+        let added = 0;
+        for (const verdict of verdicts) {
+          if (!verdict.conclusive) continue;
+          preferences = addVerdict(preferences, verdict);
+          added += 1;
+        }
+        const updated: NamedStyle = { ...style, preferences, updatedAt: Date.now() };
+        set((state) => ({ styles: state.styles.map((item) => (item.id === id ? updated : item)) }));
+        return { style: updated, added };
+      },
       setBaseline: (key, baseline) => set((state) => {
         const entries = Object.entries({ ...state.baselines, [key]: baseline }).sort((a, b) => b[1].at - a[1].at).slice(0, BASELINE_LIMIT);
         return { baselines: Object.fromEntries(entries) };

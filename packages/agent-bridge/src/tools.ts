@@ -306,6 +306,75 @@ export const bridgeTools: BridgeTool[] = [
     }),
   },
   {
+    name: "create_trial_set",
+    title: "Create a trial set",
+    description:
+      "Make a test matrix, such as 3 hooks × 2 lengths, into one named set of variations: one version for every combination, each changing only the asked variables. Variables: hook, opening, length, pace, captions, firstFrame, overlay. At most 8 versions. Returns each version's id and its one-line spec; then give each to its own helper, as with create_variations. Nothing on screen changes.",
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({
+      name: z.string().max(60).optional().describe("Short name for the set, such as Hook test week 3. It names the files."),
+      variables: z.array(z.object({
+        variable: z.enum(["hook", "opening", "length", "pace", "captions", "firstFrame", "overlay"]),
+        options: z.array(z.object({
+          label: z.string().min(1).max(30).describe("Short words for the card and file name, such as Question or 30 s."),
+          detail: z.string().max(120).optional().describe("What exactly to do, such as the opening line itself."),
+        })).min(2).max(8),
+      })).min(1).max(3),
+      from: z.string().optional().describe("Version to copy. Default: the main one."),
+    }),
+  },
+  {
+    name: "export_trial_set",
+    title: "Export a trial set",
+    description: "Export every version of a trial set as an MP4 with a clear file name, plus trial-set.csv listing each file and what differs. Saves them as downloads; posts nothing.",
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({ setId: z.string().optional().describe("Trial set id or name. Default: this project's latest.") }),
+  },
+  {
+    name: "record_trial_results",
+    title: "Record a trial version's results",
+    description:
+      "Save one version's results after the person posted it by hand: views, average watch time in seconds, shares, saves. Pass the numbers, or the text the person pasted from Instagram's insights screen as pasted. Never fetch them yourself. The reply gives the set's results so far and what won.",
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({
+      setId: z.string().optional(),
+      versionId: z.string().optional().describe("The version these results are for."),
+      index: z.number().int().min(1).optional().describe("Or its number in the set, from 1."),
+      views: z.number().min(0).optional(),
+      avgWatchSeconds: z.number().min(0).optional(),
+      shares: z.number().min(0).optional(),
+      saves: z.number().min(0).optional(),
+      pasted: z.string().max(4000).optional().describe("Text pasted from the insights screen."),
+    }),
+  },
+  {
+    name: "read_trial_results",
+    title: "Read a trial set's results",
+    description: "Each version's results, which option of each variable won in plain words, and a warning when the numbers are too small or too close to mean anything.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({ setId: z.string().optional() }),
+  },
+  {
+    name: "save_trial_winners",
+    title: "Save trial winners to the style",
+    description: "Keep a trial set's clear winners in the person's style as a preference, such as Hook: Question beat Bold claim, 3 of 3 tests. Results that are too small or too close are not saved. Only when the person asks.",
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({ setId: z.string().optional() }),
+  },
+  {
+    name: "suggest_next_test",
+    title: "Suggest the next test",
+    description: "What to test next, from past trial sets and the style's preferences, in one or two sentences.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({}),
+  },
+  {
     name: "export_project",
     title: "Open export",
     description:

@@ -100,7 +100,10 @@ export function offerDownload(name: string, blob: Blob): void {
  * Export the named versions as MP4 files plus the text of what differs, and
  * offer each as a download. Returns the files in order.
  */
-export async function exportVersionsAsVideo(ids: string[]): Promise<ExportedFile[]> {
+export async function exportVersionsAsVideo(
+  ids: string[],
+  options: { names?: string[]; notes?: { name: string; text: string; type?: string } } = {},
+): Promise<ExportedFile[]> {
   rememberVersion();
   const projectName = useProjectStore.getState().project.name || "project";
   const bundle = useVersions.getState().exportFiles(projectName, ids);
@@ -108,7 +111,7 @@ export async function exportVersionsAsVideo(ids: string[]): Promise<ExportedFile
   const projects = ids.map((id) => projectOfVersion(id));
   const files: ExportedFile[] = [];
   for (let index = 0; index < ids.length; index += 1) {
-    const name = bundle[index].name.replace(/\.[a-z0-9]+$/i, "") + ".mp4";
+    const name = options.names?.[index] ?? bundle[index].name.replace(/\.[a-z0-9]+$/i, "") + ".mp4";
     const { blob, overlayErrors } = await withSpeedsOf(projects[index], () => exportProjectMp4(projects[index]));
     const file = { name, blob, overlayErrors };
     kept.set(name, file);
@@ -116,7 +119,9 @@ export async function exportVersionsAsVideo(ids: string[]): Promise<ExportedFile
     files.push(file);
   }
   const notes = bundle[bundle.length - 1];
-  const text: ExportedFile = { name: notes.name, blob: new Blob([Uint8Array.from(notes.bytes)], { type: "text/plain" }), overlayErrors: [] };
+  const text: ExportedFile = options.notes
+    ? { name: options.notes.name, blob: new Blob([options.notes.text], { type: options.notes.type ?? "text/plain" }), overlayErrors: [] }
+    : { name: notes.name, blob: new Blob([Uint8Array.from(notes.bytes)], { type: "text/plain" }), overlayErrors: [] };
   for (const file of [...files, text]) offerDownload(file.name, file.blob);
   return [...files, text];
 }
