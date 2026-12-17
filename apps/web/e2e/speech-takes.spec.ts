@@ -61,7 +61,7 @@ test("transcribes speech on this device and edits its takes", async ({ baseURL }
       return !!(await Promise.race([adapter, new Promise((resolve) => setTimeout(resolve, 8_000, null))]));
     });
 
-    await page.getByRole("button", { name: "Takes", exact: true }).click({ timeout: 60_000 });
+    await page.getByRole("button", { name: "Footage", exact: true }).click({ timeout: 60_000 });
     const panel = page.getByTestId("takes-panel");
     const transcribe = panel.getByTestId("takes-transcribe");
     await expect(transcribe).toBeEnabled({ timeout: 60_000 });

@@ -246,7 +246,7 @@
   font-weight: 500;
 }
 
-/* The Takes panel keeps the Cobble palette inside the editor workspace, whose own theme sets other colours. */
+/* The Footage panel keeps the Cobble palette inside the editor workspace, whose own theme sets other colours. */
 .cobble-takes {
   --bg: #121212;
   --bg-1: #1A1A1A;
@@ -257,7 +257,7 @@
   --fg-2: #9A9488;
   --fg-3: #9A9488;
   --fg-muted: #9A9488;
-  --accent: #4C1620;
+  --accent: #EC8E2D;
   --secondary: 343 18% 9%;
   --secondary-foreground: 41 42% 86%;
   --ring: 30 83% 55%;

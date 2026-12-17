@@ -1,6 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Bot, Check, Copy, PlugZap, RotateCcw } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@openreel/ui";
+import { useT } from "@openreel/i18n/react";
+import { translateNow } from "@openreel/i18n/translate";
 import { agentCommands, MANAGED, copyConnectCommand, getBridgeSnapshot, rotateBridgeToken, startAgentBridge, subscribeBridge } from "./client";
 
 const STATUS: Record<ReturnType<typeof getBridgeSnapshot>["status"], string> = {
@@ -12,11 +14,11 @@ const STATUS: Record<ReturnType<typeof getBridgeSnapshot>["status"], string> = {
 };
 
 function statusText(snapshot: ReturnType<typeof getBridgeSnapshot>): string {
-  if (!snapshot.managed) return STATUS[snapshot.status];
-  if (snapshot.status === "paired") return snapshot.agents.length ? `Connected: ${snapshot.agents.join(", ")}` : "Paired, waiting for an agent";
-  if (snapshot.status === "refused") return "Cobble is open in another tab";
-  if (snapshot.status === "impostor") return STATUS.impostor;
-  return "Waiting for Cobble to start";
+  if (!snapshot.managed) return translateNow(STATUS[snapshot.status]);
+  if (snapshot.status === "paired") return snapshot.agents.length ? translateNow("Connected: {agents}", { agents: snapshot.agents.join(", ") }) : translateNow("Paired, waiting for an agent");
+  if (snapshot.status === "refused") return translateNow("Cobble is open in another tab");
+  if (snapshot.status === "impostor") return translateNow(STATUS.impostor);
+  return translateNow("Waiting for Cobble to start");
 }
 
 /**
@@ -24,6 +26,7 @@ function statusText(snapshot: ReturnType<typeof getBridgeSnapshot>): string {
  * The token the companion must be started with is never shown; it is only in the command that is copied.
  */
 export function AgentBridgeChip() {
+  const t = useT();
   const snapshot = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
   const [copied, setCopied] = useState(false);
 
@@ -43,24 +46,24 @@ export function AgentBridgeChip() {
   return (
     <div data-testid="agent-bridge-chip" className="flex min-h-8 shrink-0 items-center gap-2 bg-bg-1 px-4 py-1 text-ui-xs text-fg-2">
       <Bot className="size-4 shrink-0" aria-hidden />
-      <span className="font-semibold text-fg">Agent</span>
+      <span className="font-semibold text-fg">{t("Agent")}</span>
       <span className="min-w-0 flex-1 truncate" role="status">{statusText(snapshot)}</span>
       <code className="sr-only" data-testid="agent-bridge-token">{snapshot.token}</code>
       <Popover>
         <PopoverTrigger asChild>
-          <button type="button" className="cb-btn" data-quiet aria-label={connected ? "Connection options" : "Connect an agent"}>
-            <PlugZap aria-hidden />{connected ? "Connection" : "Connect"}
+          <button type="button" className="cb-btn" data-quiet aria-label={connected ? t("Connection options") : t("Connect an agent")}>
+            <PlugZap aria-hidden />{connected ? t("Connection") : t("Connect")}
           </button>
         </PopoverTrigger>
         <PopoverContent side="top" align="end" className="flex w-[280px] flex-col gap-3 rounded-panel p-4">
-          <h2 className="text-ui-sm font-semibold text-fg">Connect an agent</h2>
-          <p className="text-ui-xs text-fg-2">Copy the command, then paste it into your agent&rsquo;s terminal once. It connects to this project and nothing leaves your computer.</p>
+          <h2 className="text-ui-sm font-semibold text-fg">{t("Connect an agent")}</h2>
+          <p className="text-ui-xs text-fg-2">{t("Copy the command, then paste it into your agent’s terminal once. It connects to this project and nothing leaves your computer.")}</p>
           <button type="button" className="cb-btn" data-primary onClick={() => void copy()}>
-            {copied ? <Check aria-hidden /> : <Copy aria-hidden />}{copied ? "Copied" : "Copy connect command"}
+            {copied ? <Check aria-hidden /> : <Copy aria-hidden />}{copied ? t("Copied") : t("Copy connect command")}
           </button>
           {!snapshot.managed && (
             <button type="button" className="cb-btn" data-quiet onClick={rotateBridgeToken}>
-              <RotateCcw aria-hidden />Reset the connection
+              <RotateCcw aria-hidden />{t("Reset the connection")}
             </button>
           )}
         </PopoverContent>

@@ -653,7 +653,8 @@ export const EditorInterface: React.FC = () => {
           className="editor-panel bg-bg-1 min-w-0 min-h-0 overflow-hidden workspace-surface flex flex-col"
           style={{ gridArea: "inspector" }}
         >
-          <div className="min-h-0 flex-1 overflow-hidden">
+          {/* The inspector keeps most of the column; the agent panel below sizes to what it shows, up to half. */}
+          <div className="min-h-[200px] flex-1 overflow-hidden">
           <PanelErrorBoundary name="Inspector">
             {chatVisible && !compact ? <React.Suspense fallback={null}><ChangesPanel /></React.Suspense> : <InspectorPanel />}
           </PanelErrorBoundary>

@@ -1,18 +1,28 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { AgentRuns } from "../../../packages/agent-bridge/src/agent-runs";
+import { writeSession } from "../../../packages/agent-bridge/src/session-file";
 import { openEditor } from "./helpers";
 import { expectPaired, freePort, startCompanion } from "./cobble-bridge";
+
+const FAKE = fileURLToPath(new URL("../../../packages/agent-bridge/src/fixtures/fake-agent.mjs", import.meta.url));
+const CONNECTOR = fileURLToPath(new URL("../../../packages/agent-bridge/bin/cobble-mcp.mjs", import.meta.url));
 
 /**
  * Screenshots for the UI review (prompt 8, part 3), at 1440×900. Not a pass/fail test: it records what a person sees.
  *   SHOTS=before|after pnpm exec playwright test -c playwright.audit.config.ts e2e/cobble-ui-shots.spec.ts
  */
 const phase = process.env.SHOTS;
-const dir = fileURLToPath(new URL(`../../../docs/ui/p8/${phase}/`, import.meta.url));
+// Without SHOTS (an ordinary test run) the pictures go to a temporary folder, so the reviewed ones stay as they are.
+const dir = phase ? fileURLToPath(new URL(`../../../docs/ui/p8/${phase}/`, import.meta.url)) : `${mkdtempSync(join(tmpdir(), "cobble-ui-shots-"))}/`;
 mkdirSync(dir, { recursive: true });
 const shot = (page: Page, name: string) => page.screenshot({ path: `${dir}${name}.png` });
 type Hook = { __openreelE2E: Record<string, { getState(): any }> };
+const rail = (page: Page, name: string) =>
+  page.getByRole("navigation", { name: "Editor tools" }).getByRole("button", { name, exact: true }).click();
 const select = (page: Page, item: { type: string; id: string; trackId?: string }) =>
   page.evaluate((value) => (window as unknown as Hook).__openreelE2E.ui.getState().select(value), item);
 
@@ -64,12 +74,51 @@ test("screenshots of each state", async ({ page }) => {
     await page.waitForTimeout(600);
     await shot(page, "03b-timeline-zoomed");
     await page.evaluate(() => (window as unknown as Hook).__openreelE2E.timeline.getState().seekTo(0));
-    await page.evaluate(() => (window as unknown as Hook).__openreelE2E.timeline.getState().setZoom(50));
+    // Back to the fitted zoom the project opened with.
+    await page.evaluate(() => {
+      const { timeline, project } = (window as unknown as Hook).__openreelE2E;
+      timeline.getState().zoomToFit(project.getState().getTimelineDuration());
+    });
+
+    // The Footage panel: a line said three times, then one said once. The cached transcript is put back afterwards.
+    const saved = await page.evaluate(async () => {
+      const { getSourceTranscriptStore } = await import("/src/stores/source-transcript-store.ts" as string);
+      const store = getSourceTranscriptStore();
+      const before = store.getState().entries;
+      const [id] = Object.keys(before);
+      const said = ["The camera has a", "The camera has a bright screen.", "The camera has a bright screen.", "It lasts nine hours."];
+      const words: Array<{ text: string; start: number; end: number }> = [];
+      let at = 0.1;
+      for (const line of said) {
+        for (const text of line.split(" ")) { words.push({ text, start: at, end: at + 0.22 }); at += 0.25; }
+        at += 0.6;
+      }
+      (window as unknown as { __shotsEntries?: unknown }).__shotsEntries = before;
+      store.setState({ refreshAll: async () => undefined, entries: { ...before, [id]: { ...before[id], transcript: { words } } } });
+      return id;
+    });
+    await rail(page, "Footage");
+    await expect(page.getByTestId("take-line").first()).toBeVisible();
+    await page.getByTestId("take").nth(1).hover();
+    await page.waitForTimeout(800);
+    await shot(page, "02b-footage-panel");
+    await page.mouse.move(700, 300);
+    await rail(page, "Media");
+    await page.evaluate(async (id) => {
+      const { getSourceTranscriptStore } = await import("/src/stores/source-transcript-store.ts" as string);
+      const before = (window as unknown as { __shotsEntries: Record<string, unknown> }).__shotsEntries;
+      getSourceTranscriptStore().setState({ entries: { ...before, [id]: before[id] } });
+    }, saved);
+
     if (state.clip) {
       await agent.call("edit_fades", { clipId: state.clip.id, fadeIn: 0.5, fadeOut: 0.8 });
       await select(page, { type: "clip", ...state.clip });
       await page.waitForTimeout(800);
       await shot(page, "04-inspector-clip");
+      // The rest of the clip inspector, scrolled to the fades.
+      await page.getByTestId("inspector-fades").scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      await shot(page, "04b-inspector-clip-fades");
     }
     if (state.subtitle) {
       await select(page, { type: "subtitle", id: state.subtitle });
@@ -96,12 +145,26 @@ test("screenshots of each state", async ({ page }) => {
     await page.waitForTimeout(2_000);
     await shot(page, "07-variations");
     await page.keyboard.press("Escape");
-    // The agent panel, if this build has one.
-    const panel = page.getByTestId("agent-panel-open");
-    if (await panel.count()) {
-      await panel.click();
-      await page.waitForTimeout(800);
-      await shot(page, "09-agent-panel");
+    // The agent panel while a request is running, with a stand-in CLI that looks at the timeline and then waits.
+    const work = mkdtempSync(join(tmpdir(), "cobble-shots-"));
+    const sessionFile = join(work, "session.json");
+    writeSession(sessionFile, { token: companion.token, bridgePort: port, editorUrl: page.url(), pid: process.pid });
+    const runs = new AgentRuns({ relay: companion.relay, sessionFile, connector: CONNECTOR, workDir: join(work, "work"), env: { ...process.env, COBBLE_AGENT_CLI: FAKE } });
+    try {
+      await runs.check();
+      const panel = page.getByTestId("agent-panel");
+      const toggle = panel.locator("header button[aria-expanded]");
+      if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+      await panel.getByTestId("agent-panel-mode-agent").click();
+      await panel.getByTestId("agent-panel-input").fill("call read_timeline {}\nsleep 60000");
+      await panel.getByTestId("agent-panel-send").click();
+      await expect(panel.getByTestId("agent-card").last().getByTestId("agent-card-status")).toContainText("Looking at the timeline", { timeout: 30_000 });
+      await page.waitForTimeout(1_500);
+      await shot(page, "09-agent-panel-running");
+      await panel.getByTestId("agent-card-stop").click();
+    } finally {
+      runs.stopAll();
+      rmSync(work, { recursive: true, force: true });
     }
   } finally {
     await companion.close();

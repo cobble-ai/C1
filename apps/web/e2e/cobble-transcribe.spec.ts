@@ -145,7 +145,7 @@ test("transcribes with the companion's engine, shows progress with an estimate, 
     await page.getByLabel("Select media interview.wav").waitFor({ timeout: 60_000 });
     await page.getByLabel("Select media broll-voice.wav").waitFor({ timeout: 60_000 });
 
-    await page.getByRole("button", { name: "Takes", exact: true }).click({ timeout: 60_000 });
+    await page.getByRole("button", { name: "Footage", exact: true }).click({ timeout: 60_000 });
     const panel = page.getByTestId("takes-panel");
     const row = (name: string) => panel.getByTestId("takes-media").filter({ hasText: name });
 

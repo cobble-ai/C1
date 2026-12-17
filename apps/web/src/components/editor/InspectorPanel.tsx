@@ -960,7 +960,7 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
     >
       {openMore !== null && (
         <div className="flex items-center gap-2 border-b border-border px-4 py-2">
-          <button type="button" className="cb-btn" data-quiet onClick={() => setOpenMore(null)}>Back to simple controls</button>
+          <button type="button" className="cb-btn" data-quiet onClick={() => setOpenMore(null)}>{t("Back to simple controls")}</button>
         </div>
       )}
       {selectedTransition ? <h2 className="workspace-transition-heading">{t("Transition")}</h2> : selectedClip && (
@@ -1168,7 +1168,7 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
               }}
             />
           ) : selectedSubtitle ? (
-            <React.Suspense fallback={<PanelState kind="loading" title="Loading caption options" />}>
+            <React.Suspense fallback={<PanelState kind="loading" title={t("Loading caption options")} />}>
               <SubtitleInspector key={selectedSubtitle.id} subtitle={selectedSubtitle} />
             </React.Suspense>
           ) : (

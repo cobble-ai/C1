@@ -319,3 +319,10 @@ textarea.cb-input { height: auto; padding: var(--sp-2); resize: vertical; }
 /* Rail wide enough for the five icon buttons on a track. */
 :root { --tl-rail: 232px; }
 [data-density="compact"] { --tl-rail: 200px; }
+
+/* A dense inspector body (the clip inspector): tighter gaps, and room to scroll the last control clear of the agent strip. */
+.cb-panel-body.cb-panel-body-compact {
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) var(--sp-5);
+  scroll-padding-bottom: var(--sp-5);
+}

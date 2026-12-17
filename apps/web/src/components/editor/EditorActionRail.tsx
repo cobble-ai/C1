@@ -33,7 +33,7 @@ import { showOpenReelExtras } from "../../cobble-extras";
 
 const tools = [
   ["media", "Media", Film],
-  ["takes", "Takes", ListVideo],
+  ["takes", "Footage", ListVideo],
   ["audio", "Audio", Music2],
   ["text", "Text & captions", Type],
   ["effects", "Effects", Pencil],

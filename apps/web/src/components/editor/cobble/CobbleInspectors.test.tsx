@@ -65,7 +65,8 @@ const typeNumber = (label: string, value: string) => {
 describe("clip inspector", () => {
   it("shows trim, speed, volume and fades, with no id on screen", () => {
     const { container } = render(<CobbleClipInspector clipId={CLIP} />);
-    for (const title of ["Trim", "Speed", "Volume", "Fades"]) expect(screen.getByRole("region", { name: title })).toBeInTheDocument();
+    for (const title of ["Trim", "Speed", "Volume and fades"]) expect(screen.getByRole("region", { name: title })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Fades" })).toBeInTheDocument();
     expect(screen.getByText("three-scenes.mp4")).toBeInTheDocument();
     expect(container.textContent).not.toContain(CLIP);
     expect(container.textContent).not.toContain("media-1");

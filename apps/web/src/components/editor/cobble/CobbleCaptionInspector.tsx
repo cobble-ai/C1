@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { AlignVerticalJustifyCenter, ArrowDownToLine, ArrowUpToLine, Captions, Hash, Play, Palette, SlidersHorizontal, Type } from "lucide-react";
 import { SUBTITLE_STYLE_PRESETS, type Subtitle } from "@openreel/core";
 import { useProjectStore } from "../../../stores/project-store";
+import { useT } from "@openreel/i18n/react";
 import { CONTROL_TOOLS, runControl } from "./edit";
 import { Group, NumberField, PanelHeader, PanelState, Row, Segmented, clock } from "./ui";
 
@@ -23,11 +24,12 @@ const words = (cue: Subtitle) => cue.text.trim().split(/\s+/).filter(Boolean).le
  * preview. These apply to every caption, the way the agent's edit_captions does.
  */
 export function CobbleCaptionInspector({ subtitleId, onMore }: { subtitleId: string; onMore?: () => void }) {
+  const t = useT();
   const cues = useProjectStore((state) => state.project.timeline.subtitles) ?? [];
   const frame = useProjectStore((state) => state.project.settings);
   const cue = cues.find((item) => item.id === subtitleId);
   const longest = useMemo(() => cues.reduce((max, item) => Math.max(max, words(item)), 1), [cues]);
-  if (!cue) return <PanelState kind="empty" icon={Captions} title="That caption is gone" text="Click a caption on the Captions track to edit it." />;
+  if (!cue) return <PanelState kind="empty" icon={Captions} title={t("That caption is gone")} text={t("Click a caption on the Captions track to edit it.")} />;
 
   const style = { ...SUBTITLE_STYLE_PRESETS.default, ...cue.style };
   const look = LOOKS.find(([name]) => {
@@ -40,12 +42,12 @@ export function CobbleCaptionInspector({ subtitleId, onMore }: { subtitleId: str
   return (
     <div className="cb-panel h-full" data-testid="cobble-caption-inspector">
       <PanelHeader
-        title="Captions"
-        subtitle={`Caption ${Math.max(1, cues.findIndex((item) => item.id === cue.id) + 1)} of ${cues.length} · ${clock(cue.startTime)} to ${clock(cue.endTime)}`}
-        actions={onMore ? [<button key="more" type="button" className="cb-btn" data-quiet onClick={onMore}><SlidersHorizontal aria-hidden />More</button>] : undefined}
+        title={t("Captions")}
+        subtitle={t("Caption {number} of {count} · {start} to {end}", { number: Math.max(1, cues.findIndex((item) => item.id === cue.id) + 1), count: cues.length, start: clock(cue.startTime), end: clock(cue.endTime) })}
+        actions={onMore ? [<button key="more" type="button" className="cb-btn" data-quiet onClick={onMore}><SlidersHorizontal aria-hidden />{t("More")}</button>] : undefined}
       />
       <div className="cb-panel-body">
-        <Group title="Preview" icon={Captions} testId="inspector-caption-preview">
+        <Group title={t("Preview")} icon={Captions} testId="inspector-caption-preview">
           <div className="overflow-hidden rounded-control border border-border bg-bg-2" style={{ aspectRatio: `${frame.width} / ${frame.height}`, containerType: "inline-size", maxHeight: 128, marginInline: "auto", width: `min(100%, ${Math.round(128 * frame.width / frame.height)}px)` }}>
             <div className="flex h-full flex-col px-[6%] py-[6%]" style={{ justifyContent: place, alignItems: "center" }}>
               <span
@@ -57,11 +59,11 @@ export function CobbleCaptionInspector({ subtitleId, onMore }: { subtitleId: str
             </div>
           </div>
           <button type="button" className="cb-btn self-start" onClick={() => void runControl(CONTROL_TOOLS.playRange, { start: cue.startTime, end: cue.endTime }, "Could not play the caption.")}>
-            <Play aria-hidden />Play this caption
+            <Play aria-hidden />{t("Play this caption")}
           </button>
         </Group>
 
-        <Group title="Style" icon={Palette} testId="inspector-caption-style">
+        <Group title={t("Style")} icon={Palette} testId="inspector-caption-style">
           <div className="grid grid-cols-2 gap-1">
             {LOOKS.map(([name, label]) => (
               <button
@@ -73,30 +75,30 @@ export function CobbleCaptionInspector({ subtitleId, onMore }: { subtitleId: str
                 style={look === name ? { borderColor: "var(--accent)", background: "var(--selected)", fontWeight: "var(--weight-strong)" } : undefined}
                 onClick={() => void runControl(CONTROL_TOOLS.captions, { style: name }, "Could not change the style.")}
               >
-                {label}
+                {t(label)}
               </button>
             ))}
           </div>
-          <Row label="Text size">
-            <NumberField label="Caption text size" value={style.fontSize} min={12} max={200} step={1} decimals={0} suffix="px" onCommit={(size) => void runControl(CONTROL_TOOLS.captions, { size }, "Could not change the text size.")} />
+          <Row label={t("Text size")}>
+            <NumberField label={t("Caption text size")} value={style.fontSize} min={12} max={200} step={1} decimals={0} suffix="px" onCommit={(size) => void runControl(CONTROL_TOOLS.captions, { size }, "Could not change the text size.")} />
           </Row>
         </Group>
 
-        <Group title="Words per caption" icon={Hash} testId="inspector-caption-words">
-          <Row label="At most">
-            <NumberField label="Most words in a caption" value={longest} min={1} max={12} step={1} decimals={0} onCommit={(value) => void runControl(CONTROL_TOOLS.captions, { wordsPerCaption: Math.round(value) }, "Could not change the words per caption.")} />
+        <Group title={t("Words per caption")} icon={Hash} testId="inspector-caption-words">
+          <Row label={t("At most")}>
+            <NumberField label={t("Most words in a caption")} value={longest} min={1} max={12} step={1} decimals={0} onCommit={(value) => void runControl(CONTROL_TOOLS.captions, { wordsPerCaption: Math.round(value) }, "Could not change the words per caption.")} />
           </Row>
-          <p className="cb-hint">Shorter captions keep up with fast speech.</p>
+          <p className="cb-hint">{t("Shorter captions keep up with fast speech.")}</p>
         </Group>
 
-        <Group title="Position" icon={Type} testId="inspector-caption-position">
+        <Group title={t("Position")} icon={Type} testId="inspector-caption-position">
           <Segmented
-            label="Caption position"
+            label={t("Caption position")}
             value={style.position}
             options={[
-              { value: "top", label: "Top", icon: ArrowUpToLine },
-              { value: "center", label: "Middle", icon: AlignVerticalJustifyCenter },
-              { value: "bottom", label: "Bottom", icon: ArrowDownToLine },
+              { value: "top", label: t("Top"), icon: ArrowUpToLine },
+              { value: "center", label: t("Middle"), icon: AlignVerticalJustifyCenter },
+              { value: "bottom", label: t("Bottom"), icon: ArrowDownToLine },
             ]}
             onChange={(position) => void runControl(CONTROL_TOOLS.captions, { position }, "Could not move the captions.")}
           />

@@ -38,8 +38,18 @@ test("every inspector control and its agent tool change the same thing", async (
     await select(page, { type: "clip", ...clip });
     const inspector = page.getByTestId("cobble-clip-inspector");
     await expect(inspector).toBeVisible();
-    for (const name of ["Trim", "Speed", "Volume", "Fades"]) await expect(inspector.getByRole("region", { name })).toBeVisible();
+    for (const name of ["Trim", "Speed", "Volume and fades"]) await expect(inspector.getByRole("region", { name })).toBeVisible();
+    await expect(inspector.getByRole("group", { name: "Fades" })).toBeVisible();
     await expect(inspector).not.toContainText(clip.id);
+    // The fades can be scrolled into view, and then nothing below the inspector (the agent panel or strip) covers them.
+    const fadeOut = inspector.getByLabel("Fade out");
+    await fadeOut.scrollIntoViewIfNeeded();
+    const covered = await fadeOut.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return !(top && (element === top || element.contains(top) || top.contains(element)));
+    });
+    expect(covered, "the Fade out slider is covered").toBe(false);
 
     // Control -> tool: the fade slider, then the agent reads it.
     await inspector.getByLabel("Fade in").fill("1");
