@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cobble layout, version 2: from first principles</title>
+<style>
+  :root {
+    --bg: #161617;           /* one shade, everywhere */
+    --line: #29292c;         /* thin lines are the only separators */
+    --text: #ececec;
+    --muted: #9a9a9f;
+    --faint: #626267;
+    --hover: #212124;
+    --video: #3d6fa8;
+    --audio: #3f8a5c;
+    --motion: #6e5aa6;
+    --ok: #3fbf6a;
+    --bad: #e0524c;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    font-size: 13px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { color: var(--text); }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  svg.i { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .icon-btn { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
+  .icon-btn:hover, .icon-btn.on { background: var(--hover); color: var(--text); }
+
+  .app { width: 1440px; height: 900px; background: var(--bg); border-radius: 10px; overflow: hidden; position: relative;
+         display: grid; grid-template-rows: 40px 1fr; border: 1px solid var(--line); }
+
+  /* ---------- top bar: menus, versions you can see, style, export ---------- */
+  .titlebar { display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+  .lights { display: flex; gap: 8px; margin-right: 4px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .brand { display: flex; align-items: center; gap: 6px; font-weight: 600; padding: 4px 8px; border-radius: 6px; position: relative; cursor: pointer; }
+  .brand:hover { background: var(--hover); }
+  .menus { display: flex; }
+  .menus button { padding: 4px 8px; border-radius: 6px; color: var(--muted); }
+  .menus button:hover { background: var(--hover); color: var(--text); }
+  .versions { margin-left: auto; display: flex; align-items: center; gap: 2px; padding-right: 8px; border-right: 1px solid var(--line); }
+  .versions button { padding: 4px 10px; border-radius: 6px; color: var(--muted); }
+  .versions button.on { color: var(--text); background: var(--hover); }
+  .tb-btn { display: flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 7px; color: var(--muted); }
+  .tb-btn:hover { background: var(--hover); color: var(--text); }
+  .tb-btn.solid { background: var(--text); color: #111; font-weight: 600; }
+
+  /* ---------- columns ---------- */
+  .body { display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
+  .side { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .main { display: grid; grid-template-rows: 1fr 300px; min-height: 0; }
+  .upper { display: grid; grid-template-columns: 1fr 300px; min-height: 0; border-bottom: 1px solid var(--line); }
+  .head { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; flex: none; }
+  .head h3 { font-size: 13px; font-weight: 600; }
+  .sp { flex: 1; }
+
+  /* ---------- chat ---------- */
+  .chat .scroll { flex: 1; overflow: auto; padding: 8px 18px; display: flex; flex-direction: column; }
+  .empty { margin: auto 0; display: flex; flex-direction: column; gap: 2px; }
+  .empty p { color: var(--muted); margin-bottom: 8px; }
+  .suggest { display: flex; align-items: center; gap: 10px; padding: 7px 0; text-align: left; color: var(--text); }
+  .suggest:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+  .suggest svg { color: var(--muted); }
+  .msg-user { align-self: flex-end; background: var(--hover); padding: 8px 12px; border-radius: 12px; max-width: 85%; margin: 6px 0; }
+  .msg-agent { margin: 8px 0; line-height: 1.5; }
+  .msg-agent .steps { color: var(--muted); font-size: 12px; margin: 4px 0 8px; display: flex; flex-direction: column; gap: 3px; }
+  .differs { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 10px 0; margin-top: 10px; }
+  .differs h4 { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .differs ul { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .differs .row { display: flex; gap: 8px; margin-top: 10px; }
+  .chip { border: 1px solid var(--line); border-radius: 7px; padding: 4px 10px; font-size: 12px; }
+  .chip:hover { background: var(--hover); }
+  .composer { margin: 10px 12px 8px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 10px 8px; }
+  .composer textarea { width: 100%; background: none; border: 0; outline: none; color: var(--text); font: inherit; resize: none; height: 44px; }
+  .composer textarea::placeholder { color: var(--faint); }
+  .composer .bar { display: flex; align-items: center; gap: 4px; }
+  .select { cursor: pointer; display: flex; align-items: center; gap: 4px; padding: 4px 7px; border-radius: 6px; color: var(--muted); font-size: 12px; position: relative; }
+  .select:hover { background: var(--hover); color: var(--text); }
+  .send { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: #111; display: grid; place-items: center; }
+  .status { display: flex; align-items: center; gap: 8px; padding: 0 14px 10px; font-size: 12px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+  .status.off .dot { background: var(--bad); }
+  .status .connect { margin-left: auto; border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; color: var(--text); display: none; }
+  .status.off .connect { display: block; }
+  .menu { position: absolute; bottom: 30px; left: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 4px; min-width: 170px; display: none; z-index: 5; box-shadow: 0 8px 30px #0008; }
+  .menu.open { display: block; }
+  .menu button { display: flex; width: 100%; padding: 6px 9px; border-radius: 6px; justify-content: space-between; color: var(--text); }
+  .menu button:hover { background: var(--hover); }
+  .menu small { color: var(--muted); }
+
+  /* ---------- viewer ---------- */
+  .viewer { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+  .viewer .stage { flex: 1; position: relative; overflow: hidden; display: grid; place-items: center; }
+  .frame { position: relative; height: 86%; aspect-ratio: 9/16; transform-origin: center; background: linear-gradient(160deg, #3b4b5e, #1c2430 60%, #2a2320); }
+  .frame .who { position: absolute; left: 22%; right: 22%; top: 30%; bottom: 0; border-radius: 45% 45% 0 0; background: linear-gradient(#6b5446, #3a2c24); }
+  .frame .cap { position: absolute; left: 0; right: 0; bottom: 22%; text-align: center; font-weight: 800; font-size: 18px; text-shadow: 0 2px 6px #000c; }
+  .frame .h { position: absolute; width: 7px; height: 7px; background: #ddd; }
+  .transport { padding: 6px 12px 10px; }
+  .scrub { height: 3px; background: var(--line); border-radius: 2px; position: relative; margin: 4px 0 10px; }
+  .scrub i { position: absolute; left: 0; top: 0; bottom: 0; width: 36%; background: var(--text); border-radius: 2px; }
+  .scrub b { position: absolute; left: 36%; top: -4px; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: var(--text); }
+  .transport .row { display: flex; align-items: center; gap: 6px; }
+  .tc { font-variant-numeric: tabular-nums; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; }
+  .tc span { color: var(--muted); }
+  .transport .mid { margin: 0 auto; display: flex; gap: 4px; }
+
+  /* ---------- right column: one place, three tabs ---------- */
+  .right { display: flex; flex-direction: column; min-height: 0; }
+  .tabs { display: flex; gap: 2px; padding: 0 8px; height: 38px; align-items: center; border-bottom: 1px solid var(--line); }
+  .tabs button { padding: 4px 10px; border-radius: 6px; color: var(--muted); }
+  .tabs button.on { color: var(--text); background: var(--hover); }
+  .pane { flex: 1; overflow: auto; display: none; }
+  .pane.on { display: block; }
+  .filters { display: flex; gap: 2px; padding: 8px 10px 4px; align-items: center; }
+  .filters button { padding: 3px 9px; border-radius: 6px; color: var(--muted); font-size: 12px; }
+  .filters button.on { background: var(--hover); color: var(--text); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; padding: 6px 10px 12px; }
+  .thumb { cursor: pointer; }
+  .thumb .img { aspect-ratio: 16/10; border-radius: 5px 5px 0 0; position: relative; overflow: hidden; }
+  .thumb .img b { position: absolute; right: 6px; bottom: 5px; font-size: 11px; font-weight: 600; text-shadow: 0 1px 2px #000; }
+  .thumb .under { height: 3px; border-radius: 0 0 3px 3px; }
+  .thumb.video .under { background: var(--video); }
+  .thumb.audio .under { background: var(--audio); }
+  .thumb .label { margin-top: 5px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .lines { padding: 0 12px; }
+  .line { padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .line .t { font-size: 12px; margin-bottom: 6px; }
+  .line .clips { display: flex; gap: 6px; }
+  .line .clips span { border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; font-size: 12px; color: var(--muted); }
+  .line .clips span.on { border-color: var(--text); color: var(--text); }
+  .sec { border-bottom: 1px solid var(--line); padding: 10px 14px; }
+  .sec h4 { font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .prop { display: flex; align-items: center; justify-content: space-between; padding: 5px 0; color: var(--muted); font-size: 12px; }
+  .prop .v { color: var(--text); display: flex; gap: 6px; align-items: center; }
+  .slider { width: 110px; height: 3px; background: var(--line); border-radius: 2px; position: relative; }
+  .slider i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--muted); border-radius: 2px; }
+  .ghost { color: var(--faint); text-align: center; padding: 30px 10px; font-size: 12px; }
+
+  /* ---------- timeline ---------- */
+  .tl { display: flex; flex-direction: column; min-height: 0; }
+  .tl .tools { display: flex; align-items: center; gap: 1px; }
+  .tl .icon-btn { width: 24px; height: 24px; }
+  .tl svg.i { width: 13px; height: 13px; }
+  .sep { width: 1px; height: 14px; background: var(--line); margin: 0 6px; }
+  .zoom { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+  .zoom input { width: 100px; accent-color: #ddd; }
+  .tl-body { flex: 1; display: grid; grid-template-columns: 110px 1fr; min-height: 0; }
+  .heads { border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+  .heads .rulerpad { height: 26px; }
+  .trackhead { height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-top: 1px solid var(--line); }
+  .trackhead .n { font-weight: 600; font-size: 12px; }
+  .trackhead .k { margin-left: auto; display: flex; color: var(--muted); }
+  .addtrack { cursor: pointer; display: flex; align-items: center; gap: 6px; color: var(--muted); padding: 8px 10px; border-top: 1px solid var(--line); position: relative; font-size: 12px; }
+  .addtrack:hover { color: var(--text); }
+  .addtrack .menu { top: 32px; bottom: auto; }
+  .lanes { position: relative; overflow: hidden; }
+  .ruler { height: 26px; position: relative; }
+  .ruler canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lane { height: 52px; position: relative; border-top: 1px solid var(--line); }
+  .clip { position: absolute; top: 5px; bottom: 5px; border-radius: 5px; overflow: hidden; cursor: pointer; border: 1px solid transparent; }
+  .clip.sel { border-color: #fff; }
+  .clip .lbl { font-size: 11px; padding: 2px 6px; white-space: nowrap; overflow: hidden; }
+  .clip.video { background: var(--video); }
+  .clip.audio { background: var(--audio); }
+  .clip.motion { background: var(--motion); }
+  .clip .wave { position: absolute; left: 0; right: 0; bottom: 3px; height: 14px; opacity: .55; background: repeating-linear-gradient(90deg, #fff 0 1px, transparent 1px 3px); -webkit-mask: linear-gradient(transparent 30%, #000 30% 70%, transparent 70%); }
+  .playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: #fff; pointer-events: none; }
+  .playhead::before { content: ""; position: absolute; top: 0; left: -5px; border: 5px solid transparent; border-top: 7px solid #fff; }
+
+  .mock { position: absolute; right: 14px; bottom: 14px; background: #000c; border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: flex; gap: 4px; font-size: 12px; z-index: 50; }
+  .mock button { padding: 4px 9px; border-radius: 6px; color: var(--muted); }
+  .mock button.on { background: var(--hover); color: var(--text); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="titlebar">
+    <div class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+    <!-- Projects live behind the name: click it for the project list -->
+    <div class="brand" role="button" data-menu="projects">Camera review<svg class="i" viewBox="0 0 24 24" style="width:12px"><path d="m6 9 6 6 6-6"/></svg>
+      <div class="menu" id="projects" style="top:30px;bottom:auto"><button>All projects</button><button>New project</button><button>Camera review <small>open</small></button><button>Kettle <small>2 d ago</small></button></div>
+    </div>
+    <nav class="menus"><button>File</button><button>Edit</button><button>Clip</button><button>Sequence</button><button>View</button><button>Help</button></nav>
+    <div class="versions">
+      <button class="on">Main</button><button>Hook: question</button><button>Pace 1.15×</button>
+      <button class="icon-btn" title="Compare versions side by side"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="16" rx="1"/><rect x="13" y="4" width="8" height="16" rx="1"/></svg></button>
+    </div>
+    <button class="tb-btn">Style</button>
+    <button class="icon-btn" title="Undo"><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button class="icon-btn" title="Redo"><svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+    <button class="tb-btn solid">Export</button>
+  </header>
+
+  <div class="body">
+    <section class="side chat">
+      <div class="head">
+        <h3>Chat</h3><span class="sp"></span>
+        <button class="icon-btn" title="History"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>
+        <button class="icon-btn" title="New chat"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+      <div class="scroll" id="chatScroll"></div>
+      <div class="composer">
+        <textarea placeholder="Ask, or type @ to use a clip"></textarea>
+        <div class="bar">
+          <button class="icon-btn" title="Add media (goes into the project too)"><svg class="i" viewBox="0 0 24 24"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
+          <div class="select" role="button" data-menu="model">Opus 5.5<svg class="i" viewBox="0 0 24 24" style="width:12px"><path d="m6 9 6 6 6-6"/></svg>
+            <div class="menu" id="model"><button>Opus 5.5 <small>best</small></button><button>Sonnet 5.5 <small>fast</small></button><button>Haiku 5.5 <small>fastest</small></button><button>Fable 5.2</button></div>
+          </div>
+          <div class="select" role="button" data-menu="mode"><span id="modeLabel">Agent</span><svg class="i" viewBox="0 0 24 24" style="width:12px"><path d="m6 9 6 6 6-6"/></svg>
+            <div class="menu" id="mode"><button data-mode="Agent">Agent <small>edits</small></button><button data-mode="Plan">Plan <small>asks first</small></button><button data-mode="Ask">Ask <small>changes nothing</small></button></div>
+          </div>
+          <button class="send" title="Send"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        </div>
+      </div>
+      <div class="status" id="status"><span class="dot"></span><span id="statusText">Connected · Claude Code</span><button class="connect">Connect</button></div>
+    </section>
+
+    <div class="main">
+      <div class="upper">
+        <section class="viewer">
+          <div class="head">
+            <span style="color:var(--muted)">Sequence 1</span><span class="sp"></span>
+            <button class="icon-btn" id="zoomLabel" style="width:auto;padding:0 6px">Fit</button>
+            <button class="icon-btn" title="Safe areas"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button>
+            <button class="icon-btn" title="Full screen"><svg class="i" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+          </div>
+          <div class="stage" id="stage">
+            <div class="frame" id="frame">
+              <div class="who"></div>
+              <div class="cap">a very bright screen</div>
+              <span class="h" style="left:-4px;top:-4px"></span><span class="h" style="right:-4px;top:-4px"></span><span class="h" style="left:-4px;bottom:-4px"></span><span class="h" style="right:-4px;bottom:-4px"></span>
+            </div>
+          </div>
+          <div class="transport">
+            <div class="scrub"><i></i><b></b></div>
+            <div class="row">
+              <span class="tc">00:00:08:12 <span>/ 00:00:23:06</span></span>
+              <div class="mid">
+                <button class="icon-btn"><svg class="i" viewBox="0 0 24 24"><path d="M19 20 9 12l10-8zM5 19V5"/></svg></button>
+                <button class="icon-btn"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor"><path d="M7 4v16l13-8Z"/></svg></button>
+                <button class="icon-btn"><svg class="i" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8zM19 5v14"/></svg></button>
+              </div>
+              <span style="width:120px"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="right">
+          <div class="tabs">
+            <button class="on" id="tabMedia">Media</button>
+            <button id="tabLines" title="Each spoken line and its clips">Lines</button>
+            <button id="tabInsp">Inspector</button>
+            <span class="sp"></span>
+            <button class="icon-btn" title="Import"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg></button>
+          </div>
+          <div class="pane on" id="paneMedia">
+            <div class="filters"><button class="on">All</button><button>Video</button><button>Audio</button><button>Images</button></div>
+            <div class="grid" id="grid"></div>
+          </div>
+          <div class="pane" id="paneLines"><div class="lines" id="lines"></div></div>
+          <div class="pane" id="paneInsp"><div id="insp"></div></div>
+        </section>
+      </div>
+
+      <section class="tl">
+        <div class="head">
+          <div class="tools">
+            <button class="icon-btn on" title="Select"><svg class="i" viewBox="0 0 24 24"><path d="m4 4 7 17 2.5-7.5L21 11Z"/></svg></button>
+            <button class="icon-btn" title="Blade"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg></button>
+            <span class="sep"></span>
+            <button class="icon-btn" title="Text"><svg class="i" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></button>
+            <button class="icon-btn" title="Music"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button>
+          </div>
+          <span class="sp"></span>
+          <div class="zoom"><button class="icon-btn" id="fitTl" title="Fit" style="width:auto;padding:0 6px;font-size:12px">Fit</button><input type="range" id="zoom" min="2" max="160" value="14"></div>
+        </div>
+        <div class="tl-body">
+          <div class="heads" id="heads"></div>
+          <div class="lanes" id="lanes"><div class="ruler"><canvas id="ruler"></canvas></div></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+<div class="mock">
+  <button class="on" data-state="empty">Empty chat</button>
+  <button data-state="talk">After a request</button>
+  <button data-state="off">Not connected</button>
+</div>
+</div>
+<script>
+/* -------- data -------- */
+const media = [
+  { n: "A001_C288.mov", d: "01:07", k: "video", c: ["#4f7a52", "#9fc3e0"] },
+  { n: "A001_C277.mov", d: "00:34", k: "video", c: ["#3a3a40", "#6d8fa8"] },
+  { n: "A001_C278.mov", d: "00:18", k: "video", c: ["#2e2e33", "#5f7f96"] },
+  { n: "A001_C280.mov", d: "00:28", k: "video", c: ["#3c3c41", "#7d9cb2"] },
+  { n: "Voice memo.m4a", d: "02:28", k: "audio", c: ["#101010", "#2b2b2b"] },
+  { n: "A001_C302.mov", d: "03:58", k: "video", c: ["#30343c", "#576b82"] },
+];
+let tracks = [{ name: "Main", kind: "video", clips: [
+  { id: "c1", n: "A001_C288.mov", s: 0, e: 4.2, k: "video" },
+  { id: "c2", n: "A001_C288.mov", s: 4.2, e: 9.8, k: "video" },
+  { id: "c3", n: "A001_C302.mov", s: 9.8, e: 16.4, k: "video" },
+  { id: "c4", n: "A001_C277.mov", s: 16.4, e: 23.2, k: "video" },
+] }];
+let pxPerSec = 14, selected = null, playhead = 8.4;
+
+/* -------- media grid -------- */
+const grid = document.getElementById("grid");
+grid.innerHTML = media.map((m) => `
+  <div class="thumb ${m.k}">
+    <div class="img" style="background:${m.k === "audio" ? `repeating-linear-gradient(90deg,#3f8a5c88 0 2px,transparent 2px 5px) center/100% 40% no-repeat, ${m.c[0]}` : `linear-gradient(160deg,${m.c[1]},${m.c[0]})`}"><b>${m.d}</b></div>
+    <div class="under"></div>
+    <div class="label">${m.n}</div>
+  </div>`).join("");
+document.getElementById("lines").innerHTML = [
+  ["The camera has a very bright screen…", ["Clip 1", "Clip 2", "Clip 3"], 2],
+  ["The battery lasts about nine hours…", ["Clip 1", "Clip 2"], 1],
+  ["The microphone picks up my voice…", ["Clip 1", "Clip 2"], 1],
+].map(([t, clips, on]) => `<div class="line"><div class="t">${t}</div><div class="clips">${clips.map((c, i) => `<span class="${i === on ? "on" : ""}">${c}</span>`).join("")}</div></div>`).join("");
+const tabMedia = document.getElementById("tabMedia"), tabLines = document.getElementById("tabLines");
+tabMedia.onclick = () => { tabMedia.classList.add("on"); tabLines.classList.remove("on"); grid.style.display = ""; lines.style.display = "none"; document.querySelector(".filters").style.display = ""; };
+tabLines.onclick = () => { tabLines.classList.add("on"); tabMedia.classList.remove("on"); grid.style.display = "none"; lines.style.display = "block"; document.querySelector(".filters").style.display = "none"; };
+
+/* -------- inspector -------- */
+function inspector() {
+  const el = document.getElementById("insp");
+  const sel = tracks.flatMap((t) => t.clips).find((c) => c.id === selected);
+  const prop = (k, v) => `<div class="prop"><span>${k}</span><span class="v">${v}<svg class="i" viewBox="0 0 24 24" style="width:11px"><path d="m6 9 6 6 6-6"/></svg></span></div>`;
+  const slide = (k, v, w) => `<div class="prop"><span>${k}</span><span style="display:flex;gap:8px;align-items:center"><span class="slider"><i style="width:${w}%"></i></span><span style="color:var(--text);width:38px;text-align:right">${v}</span></span></div>`;
+  const chev = `<svg class="i" viewBox="0 0 24 24" style="width:12px"><path d="m6 9 6 6 6-6"/></svg>`;
+  el.innerHTML = sel
+    ? `<div class="sec"><h4>${chev}${sel.n}</h4><div class="prop"><span>Uses</span><span style="color:var(--text)">${(sel.e - sel.s).toFixed(1)} s</span></div></div>
+       <div class="sec"><h4>${chev}Trim</h4>${prop("Starts at", sel.s.toFixed(2) + " s")}${prop("Ends at", sel.e.toFixed(2) + " s")}</div>
+       <div class="sec"><h4>${chev}Speed</h4>${slide("Speed", "1.0×", 30)}</div>
+       <div class="sec"><h4>${chev}Sound</h4>${slide("Volume", "0 dB", 70)}${slide("Fade in", "0.00 s", 0)}${slide("Fade out", "0.00 s", 0)}</div>`
+    : `<div class="sec"><h4>${chev}Project</h4>${prop("Resolution", "2160 × 3840")}${prop("Frame rate", "30 fps")}${prop("Aspect ratio", "9:16")}</div>
+       <div class="sec"><h4>${chev}Captions</h4>${prop("Words at a time", "3")}${prop("Look", "Bold, white")}</div>
+       <div class="ghost">Click a clip, caption or motion graphic to edit it here.</div>`;
+}
+
+/* -------- timeline -------- */
+const heads = document.getElementById("heads"), lanesEl = document.getElementById("lanes");
+const icon = { eye: `<svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>`, lock: `<svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`, speaker: `<svg class="i" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7"/></svg>` };
+function drawTracks() {
+  heads.innerHTML = `<div class="rulerpad"></div>` + tracks.map((t) => `<div class="trackhead"><span class="n">${t.name}</span><span class="k"><button class="icon-btn">${t.kind === "audio" ? icon.speaker : icon.eye}</button><button class="icon-btn">${icon.lock}</button></span></div>`).join("")
+    + `<div class="addtrack" role="button" id="addTrack"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Track<div class="menu" id="addMenu"><button data-k="video">Video track</button><button data-k="audio">Audio track</button></div></div>`;
+  lanesEl.querySelectorAll(".lane, .playhead").forEach((n) => n.remove());
+  for (const t of tracks) {
+    const lane = document.createElement("div");
+    lane.className = "lane";
+    lane.innerHTML = t.clips.map((c) => `<div class="clip ${c.k} ${c.id === selected ? "sel" : ""}" data-id="${c.id}" style="left:${c.s * pxPerSec}px;width:${(c.e - c.s) * pxPerSec - 2}px"><div class="lbl">${c.n}</div>${c.k !== "motion" ? `<div class="wave"></div>` : ""}</div>`).join("");
+    lanesEl.appendChild(lane);
+  }
+  const ph = document.createElement("div");
+  ph.className = "playhead";
+  ph.style.left = playhead * pxPerSec + "px";
+  lanesEl.appendChild(ph);
+  document.getElementById("addTrack").onclick = (e) => { e.stopPropagation(); document.getElementById("addMenu").classList.toggle("open"); };
+  document.querySelectorAll("#addMenu button").forEach((b) => b.onclick = (e) => {
+    e.stopPropagation();
+    const k = b.dataset.k, n = tracks.filter((t) => t.kind === k).length + (k === "video" ? 1 : 0);
+    tracks.push({ name: k === "video" ? `Video ${n}` : `Audio ${n + 1}`, kind: k, clips: k === "audio" ? [{ id: "m" + Date.now(), n: "Voice memo.m4a", s: 0, e: 23.2, k: "audio" }] : [{ id: "t" + Date.now(), n: "Counting number", s: 5.5, e: 8, k: "motion" }] });
+    drawTracks();
+  });
+  lanesEl.querySelectorAll(".clip").forEach((c) => c.onclick = () => { selected = c.dataset.id; drawTracks(); inspector(); });
+  drawRuler();
+}
+
+/* the ruler: ticks that get finer as you zoom, no background of its own */
+function drawRuler() {
+  const cv = document.getElementById("ruler"), r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  cv.width = r.width * dpr; cv.height = r.height * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, r.width, r.height);
+  const steps = [1 / 30, 2 / 30, 5 / 30, 10 / 30, 1, 2, 5, 10, 15, 30, 60, 120, 300];
+  const major = steps.find((s) => s * pxPerSec >= 90) ?? 600;     // a label every ~90 px or more
+  const minor = steps.slice().reverse().find((s) => s < major && s * pxPerSec >= 8 && (major / s) % 1 < 1e-6) ?? major / 5;
+  g.strokeStyle = "#5a5a5f"; g.fillStyle = "#9a9a9f"; g.font = "10px ui-monospace, SF Mono, Menlo, monospace"; g.lineWidth = 1;
+  for (let t = 0; t * pxPerSec < r.width; t += minor) {
+    const x = Math.round(t * pxPerSec) + .5, isMajor = Math.abs(t / major - Math.round(t / major)) < 1e-6;
+    g.beginPath(); g.moveTo(x, r.height); g.lineTo(x, r.height - (isMajor ? 12 : 5)); g.stroke();
+    if (isMajor) g.fillText(label(t, major), x + 3, 11);
+  }
+}
+function label(t, major) {
+  const m = Math.floor(t / 60), s = Math.floor(t % 60), f = Math.round((t % 1) * 30);
+  return major < 1 ? `${m}:${String(s).padStart(2, "0")}:${String(f).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+}
+const zoom = document.getElementById("zoom");
+zoom.oninput = () => { pxPerSec = +zoom.value; drawTracks(); };
+lanesEl.addEventListener("wheel", (e) => {           // pinch or ctrl/cmd + scroll zooms the timeline
+  if (!(e.ctrlKey || e.metaKey)) return;
+  e.preventDefault();
+  pxPerSec = Math.min(160, Math.max(2, pxPerSec * (e.deltaY < 0 ? 1.12 : 0.89)));
+  zoom.value = pxPerSec; drawTracks();
+}, { passive: false });
+addEventListener("resize", drawRuler);
+
+/* -------- viewer zoom with the wheel -------- */
+let scale = 1;
+document.getElementById("stage").addEventListener("wheel", (e) => {
+  e.preventDefault();
+  scale = Math.min(4, Math.max(.4, scale * (e.deltaY < 0 ? 1.08 : .93)));
+  document.getElementById("frame").style.transform = `scale(${scale})`;
+  document.getElementById("zoomLabel").textContent = Math.abs(scale - 1) < .03 ? "Fit" : Math.round(scale * 100) + "%";
+}, { passive: false });
+document.getElementById("zoomLabel").onclick = () => { scale = 1; document.getElementById("frame").style.transform = ""; document.getElementById("zoomLabel").textContent = "Fit"; };
+
+/* -------- chat states -------- */
+const empty = `<div class="empty"><p>Ask anything, or start with:</p>
+  ${[["M6 6 18 18M6 18 18 6", "Keep the best clips"], ["M3 12h4l3-8 4 16 3-8h4", "Cut the pauses"], ["M4 6h16M4 12h10M4 18h7", "Add captions"], ["M7 3h10v18H7z", "Make a vertical short"], ["M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "Show me three hooks"]]
+    .map(([d, t]) => `<button class="suggest"><svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>${t}</button>`).join("")}</div>`;
+const talk = `<div class="msg-user">Make the first cut. Make it good.</div>
+  <div class="msg-agent">
+    <div class="steps"><span>✓ Read 4 clips and their words</span><span>✓ Kept the last clean clip of each line</span><span>✓ Cut 31 pauses, added captions</span></div>
+    The first cut is 23 s, down from 1 min 7 s. Every line is in order, with the last clean clip of each.
+    <div class="differs"><h4>What changed</h4><ul><li>Kept 4 of 11 clips</li><li>Removed 44 s of pauses and false starts</li><li>Captions, 3 words at a time</li></ul>
+      <div class="row"><button class="chip">Undo</button><button class="chip">Show me</button></div></div>
+  </div>`;
+function setState(s) {
+  document.getElementById("chatScroll").innerHTML = s === "talk" ? talk : empty;
+  const st = document.getElementById("status");
+  st.classList.toggle("off", s === "off");
+  document.getElementById("statusText").textContent = s === "off" ? "Not connected" : "Connected · Claude Code";
+  document.querySelectorAll(".mock button").forEach((b) => b.classList.toggle("on", b.dataset.state === s));
+}
+document.querySelectorAll(".mock button").forEach((b) => b.onclick = () => setState(b.dataset.state));
+
+/* -------- dropdowns -------- */
+document.querySelectorAll("[data-menu]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); document.getElementById(b.dataset.menu).classList.toggle("open"); });
+document.querySelectorAll("#mode button").forEach((b) => b.onclick = (e) => { e.stopPropagation(); document.getElementById("modeLabel").textContent = b.dataset.mode; b.parentElement.classList.remove("open"); });
+addEventListener("click", () => document.querySelectorAll(".menu.open").forEach((m) => m.classList.remove("open")));
+
+setState("empty"); inspector();
+// Start zoomed to fit the cut.
+requestAnimationFrame(() => { const end = Math.max(...tracks.flatMap((t) => t.clips.map((c) => c.e))); pxPerSec = (lanesEl.clientWidth - 40) / end; zoom.value = pxPerSec; drawTracks(); });
+</script>
+<script>
+/* Version 2: one right column. Selecting something on the timeline brings the Inspector forward. */
+const panes = { Media: "paneMedia", Lines: "paneLines", Insp: "paneInsp" };
+function show(name) {
+  for (const [k, id] of Object.entries(panes)) {
+    document.getElementById(id).classList.toggle("on", k === name);
+    document.getElementById("tab" + k).classList.toggle("on", k === name);
+  }
+}
+for (const k of Object.keys(panes)) document.getElementById("tab" + k).onclick = () => show(k);
+lanesEl.addEventListener("click", (e) => { if (e.target.closest(".clip")) show("Insp"); });
+document.getElementById("fitTl").onclick = () => { const end = Math.max(...tracks.flatMap((t) => t.clips.map((c) => c.e))); pxPerSec = (lanesEl.clientWidth - 40) / end; zoom.value = pxPerSec; drawTracks(); };
+</script>
+</body>
+</html>

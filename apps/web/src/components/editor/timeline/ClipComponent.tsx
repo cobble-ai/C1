@@ -54,6 +54,7 @@ import {
 import { v4 as uuidv4 } from "uuid";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
+import { autoScrollStep } from "./auto-scroll";
 
 /** Whether a mouse button or touch is currently down, tracked once for every clip. */
 let pointerIsDown = false;
@@ -113,8 +114,6 @@ interface ClipComponentProps {
   ) => void | Promise<void>;
 }
 
-const AUTO_SCROLL_THRESHOLD = 80;
-const AUTO_SCROLL_SPEED = 10;
 const DRAG_THRESHOLD = 5;
 
 const ClipComponentImpl: React.FC<ClipComponentProps> = ({
@@ -655,6 +654,12 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
     let animationFrameId: number | null = null;
     const dragBatchKey = `drag-${clip.id}-${Date.now()}`;
 
+    // Auto-scroll near the top and bottom of the tracks. It used fixed 80 px zones at 10 px a frame: in a short
+    // timeline the two zones covered nearly all of it (and overlapped under 160 px), so grabbing a clip low in the
+    // panel scrolled down at once and moving up scrolled back: the tracks twitched up and down near a border.
+    // Now the zones are small and never overlap, the speed grows with how far into a zone the pointer is, and a zone
+    // the drag started in does nothing until the pointer has left it once.
+    const armed = { top: false, bottom: false };
     const scrollLoop = () => {
       if (!timelineRef.current) {
         animationFrameId = requestAnimationFrame(scrollLoop);
@@ -663,20 +668,9 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
 
       const timeline = timelineRef.current;
       const timelineRect = timeline.getBoundingClientRect();
-      const mouseY = mousePositionRef.current.y;
-      const timelineTop = timelineRect.top;
-      const timelineBottom = timelineRect.bottom;
-      const canScrollUp = timeline.scrollTop > 0;
-      const canScrollDown = timeline.scrollTop < timeline.scrollHeight - timeline.clientHeight;
-
-      const distanceFromTop = mouseY - timelineTop;
-      const distanceFromBottom = timelineBottom - mouseY;
-
-      if (distanceFromTop < AUTO_SCROLL_THRESHOLD && canScrollUp) {
-        timeline.scrollTop -= AUTO_SCROLL_SPEED;
-      } else if (distanceFromBottom < AUTO_SCROLL_THRESHOLD && canScrollDown) {
-        timeline.scrollTop += AUTO_SCROLL_SPEED;
-      }
+      const step = autoScrollStep(mousePositionRef.current.y, timelineRect.top, timelineRect.bottom, armed);
+      if (step < 0 && timeline.scrollTop > 0) timeline.scrollTop += step;
+      else if (step > 0 && timeline.scrollTop < timeline.scrollHeight - timeline.clientHeight) timeline.scrollTop += step;
 
       animationFrameId = requestAnimationFrame(scrollLoop);
     };
