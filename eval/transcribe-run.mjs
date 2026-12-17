@@ -42,7 +42,7 @@ mkdirSync(out, { recursive: true });
 const log = (line) => console.log(`[transcribe] ${line}`);
 const children = [];
 function start(command, args, cwd, env = {}) {
-  const child = spawn(command, args, { cwd, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(command, args, { cwd, env: { ...process.env, ...env }, stdio: ["pipe", "pipe", "pipe"] });
   let text = "";
   child.stdout.on("data", (chunk) => { text = (text + chunk).slice(-6000); });
   child.stderr.on("data", (chunk) => { text = (text + chunk).slice(-6000); });
@@ -102,7 +102,7 @@ try {
     await page.addInitScript((value) => {
       localStorage.setItem("cobble-transcribe-engine", value);
     }, engine);
-    await page.goto(editorUrl);
+    await page.goto(engine === "browser" ? editorUrl : `${editorUrl}?bridgePort=${bridgePort}`);
     await page.waitForFunction(() => Boolean(window.__openreelE2E), null, { timeout: 120_000 });
   };
 
@@ -110,12 +110,29 @@ try {
     await open();
     log(`${name}: start`);
     const started = Date.now();
+    // What the editor says while it works, every 5 s, so a crash shows where it happened.
+    const watch = setInterval(() => {
+      page.evaluate(async () => {
+        const { getSourceTranscriptStore } = await import("/src/stores/source-transcript-store.ts");
+        const entries = Object.values(getSourceTranscriptStore().getState().entries);
+        const memory = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null;
+        return entries.map((e) => `${e.status} ${e.message ?? ""}`).join(" | ") + (memory ? ` heap ${memory} MB` : "");
+      }).then((text) => log(`  ${((Date.now() - started) / 1000).toFixed(0)}s ${text}`), () => undefined);
+    }, 5000);
+    // The file arrives the way a person's does: picked in a file input, so the browser reads it from disk.
+    await page.evaluate(() => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.id = "harness-file";
+      input.style.display = "none";
+      document.body.appendChild(input);
+    });
+    await page.setInputFiles("#harness-file", join(clipsDir, name));
     const result = await page.evaluate(async ({ name }) => {
       const { getSourceTranscriptStore } = await import("/src/stores/source-transcript-store.ts");
       const project = window.__openreelE2E.project;
-      const blob = await (await fetch(`/__clips/${encodeURIComponent(name)}`)).blob();
-      const type = name.endsWith(".m4a") ? "audio/mp4" : name.endsWith(".mov") ? "video/quicktime" : "video/mp4";
-      const imported = await project.getState().importMedia(new File([blob], name, { type }));
+      const file = document.getElementById("harness-file").files[0];
+      const imported = await project.getState().importMedia(file);
       if (!imported.success) return { status: "import-failed", error: imported.error?.message ?? "import failed" };
       const media = project.getState().project.mediaLibrary.items.find((item) => item.name === name);
       if (!media) return { status: "import-failed", error: "not in the library" };
@@ -127,6 +144,7 @@ try {
       );
       return { status: entry.status, error: entry.error, engine: entry.record?.engine, seconds, words };
     }, { name }).catch((error) => ({ status: "harness-error", error: String(error?.message ?? error) }));
+    clearInterval(watch);
     result.wall = (Date.now() - started) / 1000;
     result.score = scoreClip(truth[name], result.words ?? []);
     results[name] = result;

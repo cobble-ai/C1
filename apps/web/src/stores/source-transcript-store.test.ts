@@ -113,4 +113,69 @@ describe("source transcript store", () => {
     expect(ctx.backend.values.size).toBe(0);
     expect(ctx.store.getState().entries.m1.status).toBe("none");
   });
+
+  it("runs clips one at a time: the others wait, then go in order", async () => {
+    const a = new Blob(["a"]);
+    const b = new Blob(["b"]);
+    const ctx = setup({ m1: a, m2: b }, new Map([[a, "H1"], [b, "H2"]]));
+    const gates: Array<() => void> = [];
+    const order: string[] = [];
+    ctx.deps.transcribe = (m) =>
+      new Promise((resolve) => {
+        order.push(m.id);
+        gates.push(() => resolve({ cues, engine: "whisper.cpp", engineLabel: "whisper.cpp 1.9.6 on this computer", seconds: 3 }));
+      });
+    const store = createSourceTranscriptStore(ctx.deps);
+    const first = store.getState().transcribe(media("m1"));
+    const second = store.getState().transcribe(media("m2"));
+    await vi.waitFor(() => expect(store.getState().entries.m1.status).toBe("transcribing"));
+    expect(store.getState().entries.m2).toMatchObject({ status: "queued", message: "Waiting" });
+    expect(order).toEqual(["m1"]);
+    gates[0]();
+    expect((await first).status).toBe("ready");
+    await vi.waitFor(() => expect(order).toEqual(["m1", "m2"]));
+    gates[1]();
+    const done = await second;
+    expect(done.status).toBe("ready");
+    expect(done.record?.engine).toBe("whisper.cpp");
+    expect(done.done).toBe("Transcribed with whisper.cpp 1.9.6 on this computer in 3 s.");
+  });
+
+  it("retries one failed clip by itself and leaves the others alone", async () => {
+    const a = new Blob(["a"]);
+    const b = new Blob(["b"]);
+    const ctx = setup({ m1: a, m2: b }, new Map([[a, "H1"], [b, "H2"]]));
+    let failM1 = true;
+    const calls: string[] = [];
+    ctx.deps.transcribe = async (m) => {
+      calls.push(m.id);
+      if (m.id === "m1" && failM1) throw new Error("This clip has no sound, so there is nothing to transcribe.");
+      return { cues, engine: "whisper-words", engineLabel: "Whisper in this browser", seconds: 1 };
+    };
+    const store = createSourceTranscriptStore(ctx.deps);
+    const [bad, good] = await Promise.all([store.getState().transcribe(media("m1")), store.getState().transcribe(media("m2"))]);
+    expect(bad).toMatchObject({ status: "error", error: "This clip has no sound, so there is nothing to transcribe." });
+    expect(good.status).toBe("ready");
+    const goodRecord = store.getState().entries.m2.record;
+
+    failM1 = false;
+    const retried = await store.getState().transcribe(media("m1"));
+    expect(retried.status).toBe("ready");
+    expect(retried.error).toBeUndefined();
+    expect(calls).toEqual(["m1", "m2", "m1"]);
+    // The clip that worked was not transcribed again or changed.
+    expect(store.getState().entries.m2.record).toBe(goodRecord);
+    expect(store.getState().entries.m2.status).toBe("ready");
+  });
+
+  it("puts failures in the words it is given", async () => {
+    const blob = new Blob(["a"]);
+    const ctx = setup({ m1: blob }, new Map([[blob, "H1"]]));
+    ctx.deps.transcribe = async () => {
+      throw new RangeError("Array buffer allocation failed");
+    };
+    ctx.deps.describeError = () => "Too long for the browser.";
+    const entry = await createSourceTranscriptStore(ctx.deps).getState().transcribe(media("m1"));
+    expect(entry).toMatchObject({ status: "error", error: "Too long for the browser." });
+  });
 });

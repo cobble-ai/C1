@@ -51,6 +51,11 @@ const SUPPORTED_VIDEO_FORMATS = [
 
 const SUPPORTED_AUDIO_FORMATS = [
   "audio/mp4",
+  // What macOS reports for a Voice Memos .m4a picked from disk, and for some .wav files.
+  "audio/x-m4a",
+  "audio/m4a",
+  "audio/x-wav",
+  "audio/wave",
   "audio/mpeg",
   "audio/mp3",
   "audio/wav",

@@ -308,6 +308,25 @@ export function rotateBridgeToken(): void {
   connect();
 }
 
+let sessionRead: Promise<boolean> | null = null;
+
+/**
+ * Where the companion answers plain HTTP (its speech engine): the bridge's host and port. Under `pnpm cobble` the
+ * port comes from the dev server, so it is read first if the bridge has not done so yet.
+ */
+export async function companionBase(): Promise<string> {
+  const params = new URLSearchParams(window.location.search);
+  const requested = Number(params.get("bridgePort"));
+  if (Number.isInteger(requested) && requested > 0 && requested < 65536) port = requested;
+  else if (MANAGED && status !== "paired") {
+    sessionRead ??= readSession().finally(() => {
+      sessionRead = null;
+    });
+    await sessionRead;
+  }
+  return `http://127.0.0.1:${port}`;
+}
+
 export async function copyConnectCommand(): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(connectCommand());

@@ -1,15 +1,29 @@
 import type { MediaItem, Subtitle, SubtitleWord } from "@openreel/core";
 import { backgroundTasks } from "@openreel/core/tasks/task-registry";
-import { loadAudioBuffer } from "../../utils/load-audio-buffer";
-import { audioBufferToWhisperSamples, WHISPER_SAMPLE_RATE } from "../../utils/whisper-audio";
+import { WHISPER_SAMPLE_RATE } from "../../utils/whisper-audio";
 import { findSpeechSpans } from "../../utils/speech-spans";
 import { DEFAULT_WHISPER_MODEL, WHISPER_MODELS, type WhisperModelKey } from "../../workers/whisper-models";
-import { isDesktopRenderer } from "../../workers/whisper-threads";
-
-interface WorkerChunk {
-  text: string;
-  timestamp: [number | null, number | null];
-}
+import { browserModelState, subscribeBrowserModel, transcribeInBrowser, type WorkerChunk } from "./browser-whisper";
+import {
+  engineSetting,
+  defaultCompanionDeps,
+  readSpeechStatus,
+  recordEngineOf,
+  transcribeOnCompanion,
+  waitForCompanionModel,
+  type CompanionDeps,
+  type EngineSetting,
+} from "./speech-companion";
+import { loadSpeechAudio, toInt16Pcm, type SpeechAudio } from "./speech-audio";
+import {
+  modelMessage,
+  OFFLINE,
+  PlainError,
+  plainTranscribeError,
+  RateMeter,
+  readingSoundMessage,
+  transcribingMessage,
+} from "./progress-words";
 
 export const mediaBlobOf = async (media: MediaItem): Promise<Blob | null> =>
   media.blob ?? (media.fileHandle ? await media.fileHandle.getFile().catch(() => null) : null);
@@ -71,65 +85,151 @@ export interface TranscribeOptions {
   language?: string;
   signal?: AbortSignal;
   onProgress?: (fraction: number | null, message: string) => void;
+  /** Stand-ins for tests. */
+  companion?: CompanionDeps;
+  setting?: EngineSetting;
+  now?: () => number;
 }
 
-/** Transcribe one media item's first audio track with the on-device Whisper worker (the Auto Caption pipeline). */
-export async function transcribeMediaItem(media: MediaItem, options: TranscribeOptions = {}): Promise<Subtitle[]> {
+export interface TranscribeOutcome {
+  cues: Subtitle[];
+  /** Kept in the transcript record: "whisper.cpp", "whisper-words" (browser, word times) or "whisper" (phrases). */
+  engine: string;
+  /** Said to the person: which engine did the work, and where. */
+  engineLabel: string;
+  /** Set when the first choice of engine could not be used. */
+  note?: string;
+  /** Seconds the whole job took. */
+  seconds: number;
+}
+
+const BROWSER_LABEL = "Whisper in this browser";
+
+/**
+ * Transcribe one media item's first audio track. The companion's whisper.cpp engine is used when it is ready (it waits
+ * while the companion gets its model); otherwise, or if it fails, the browser's Whisper model does the work, once.
+ */
+export async function transcribeMediaItem(media: MediaItem, options: TranscribeOptions = {}): Promise<TranscribeOutcome> {
+  const now = options.now ?? (() => performance.now());
+  const began = now();
+  const signal = options.signal;
+  const report = (fraction: number | null, message: string) => options.onProgress?.(fraction, message);
   const blob = await mediaBlobOf(media);
-  if (!blob) throw new Error("Reconnect the source media before transcribing it.");
-  const model = options.model ?? DEFAULT_WHISPER_MODEL;
-  const context = new AudioContext();
+  if (!blob) throw new PlainError(OFFLINE);
+  const name = media.name;
+
+  report(0, readingSoundMessage(name, null));
+  let audio: SpeechAudio;
   try {
-    const buffer = await loadAudioBuffer(context, blob, {
-      onProgress: (p) => options.onProgress?.(p.progress * 0.2, p.message),
-    });
-    if (!buffer) throw new Error("The audio of this clip could not be decoded.");
-    const samples = audioBufferToWhisperSamples(buffer);
-    const spans = findSpeechSpans(samples, WHISPER_SAMPLE_RATE);
-    if (!spans.length) return [];
-    const worker = new Worker(new URL("../../workers/whisper-worker.ts", import.meta.url), { type: "module" });
-    try {
-      const requestId = crypto.randomUUID();
-      options.onProgress?.(0.2, `Loading ${WHISPER_MODELS[model].shortLabel}…`);
-      const result = await new Promise<{ chunks: WorkerChunk[]; words: boolean }>((resolve, reject) => {
-        const abort = () => reject(new DOMException("Aborted", "AbortError"));
-        if (options.signal?.aborted) return abort();
-        options.signal?.addEventListener("abort", abort, { once: true });
-        worker.addEventListener("message", (event: MessageEvent<Record<string, unknown>>) => {
-          if (event.data.requestId !== requestId) return;
-          const type = event.data.type;
-          if (type === "model-progress") {
-            const value = Number(event.data.progress ?? 0);
-            options.onProgress?.(0.2 + Math.min(1, value > 1 ? value / 100 : value) * 0.3, "Loading the speech model…");
-          } else if (type === "transcription-progress")
-            options.onProgress?.(0.5 + Number(event.data.progress ?? 0) * 0.5, "Transcribing on this device…");
-          else if (type === "result")
-            resolve({ chunks: (event.data.chunks as WorkerChunk[] | undefined) ?? [], words: event.data.timestamps === "word" });
-          else if (type === "error") reject(new Error(String(event.data.message ?? "Local transcription failed.")));
-        });
-        worker.postMessage({
-          requestId,
-          type: "transcribe",
-          audio: samples,
-          model,
-          language: options.language,
-          desktop: isDesktopRenderer(),
-          wordTimestamps: true,
-          spans,
-        });
-      });
-      const toCues = result.words ? wordChunksToCues : chunksToCues;
-      return toCues(result.chunks, buffer.duration, `st-${media.id.slice(0, 8)}`);
-    } finally {
-      worker.terminate();
+    audio = await loadSpeechAudio(blob, { signal, onProgress: (f) => report(f * 0.1, readingSoundMessage(name, f)) });
+  } catch (error) {
+    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    throw new PlainError(plainTranscribeError(error));
+  }
+  const duration = media.metadata.duration > 0 ? media.metadata.duration : audio.duration;
+  const idPrefix = `st-${media.id.slice(0, 8)}`;
+  const spans = findSpeechSpans(audio.samples, WHISPER_SAMPLE_RATE);
+  const finish = (cues: Subtitle[], engine: string, engineLabel: string, note?: string): TranscribeOutcome => ({
+    cues,
+    engine,
+    engineLabel,
+    ...(note ? { note } : {}),
+    seconds: (now() - began) / 1000,
+  });
+  if (!spans.length) return finish([], "none", "");
+
+  const setting = options.setting ?? engineSetting();
+  const deps = options.companion ?? defaultCompanionDeps();
+  let note: string | undefined;
+
+  if (setting !== "browser") {
+    let status = await readSpeechStatus(deps, signal);
+    if (status && !status.ready && !status.problem) {
+      const meter = new RateMeter();
+      status = await waitForCompanionModel(
+        deps,
+        status,
+        (waiting) => {
+          meter.add(waiting.model.received, now());
+          const remaining = waiting.model.etaSeconds ?? meter.remaining(waiting.model.total);
+          report(0.1, modelMessage(waiting.model.received, waiting.model.total, remaining));
+        },
+        signal,
+      );
     }
+    if (status?.ready) {
+      try {
+        const pcm = await toInt16Pcm(audio.samples, signal);
+        const meter = new RateMeter();
+        meter.add(0, now());
+        report(0.15, transcribingMessage(name, 0, null));
+        const result = await transcribeOnCompanion(deps, pcm, {
+          language: options.language,
+          signal,
+          onProgress: (fraction) => {
+            meter.add(fraction, now());
+            report(0.15 + fraction * 0.85, transcribingMessage(name, fraction, meter.remaining(1)));
+          },
+        });
+        const chunks = result.words.map((word) => ({ text: word.text, timestamp: [word.start, word.end] as [number, number] }));
+        return finish(wordChunksToCues(chunks, duration, idPrefix), recordEngineOf(result.engine), `${result.engine} on this computer`);
+      } catch (error) {
+        if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
+        if (setting === "companion") throw new PlainError("Cobble's speech engine on this computer stopped. Try again.");
+        note = "Cobble's speech engine on this computer stopped, so this clip was transcribed in the browser instead.";
+      }
+    } else if (setting === "companion") {
+      throw new PlainError(
+        status === null
+          ? "Cobble's speech engine is not running. Start Cobble with pnpm cobble, then try again."
+          : "Cobble's speech engine on this computer is not ready. Try again in a minute.",
+      );
+    }
+  }
+
+  const model = options.model ?? DEFAULT_WHISPER_MODEL;
+  const meter = new RateMeter();
+  let loadingShown = false;
+  const showLoading = () => {
+    const state = browserModelState();
+    if (state.ready) return;
+    loadingShown = true;
+    report(0.15, modelMessage(state.loaded, state.total, null, `Loading ${WHISPER_MODELS[model].shortLabel}`));
+  };
+  const stop = subscribeBrowserModel(() => {
+    if (!browserModelState().ready) showLoading();
+  });
+  try {
+    report(0.15, transcribingMessage(name, 0, null));
+    const result = await transcribeInBrowser(audio.samples, {
+      spans,
+      language: options.language,
+      model,
+      signal,
+      onModelLoading: showLoading,
+      onProgress: (fraction) => {
+        if (loadingShown) {
+          loadingShown = false;
+          meter.reset();
+        }
+        meter.add(fraction, now());
+        report(0.15 + fraction * 0.85, transcribingMessage(name, fraction, meter.remaining(1)));
+      },
+    });
+    const toCues = result.words ? wordChunksToCues : chunksToCues;
+    return finish(toCues(result.chunks, duration, idPrefix), result.words ? "whisper-words" : "whisper", BROWSER_LABEL, note);
+  } catch (error) {
+    if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
+    const reason = plainTranscribeError(error);
+    if (!note) throw new PlainError(reason);
+    throw new PlainError(`Cobble's speech engine on this computer stopped, and the browser could not take over: ${reason.charAt(0).toLowerCase()}${reason.slice(1)}`);
   } finally {
-    void context.close().catch(() => undefined);
+    stop();
   }
 }
 
 /** Transcribe as a tracked background task, so it shows in the Background Tasks panel and can be cancelled. */
-export const transcribeMediaTracked = (media: MediaItem, options: Omit<TranscribeOptions, "signal"> = {}): Promise<Subtitle[]> =>
+export const transcribeMediaTracked = (media: MediaItem, options: Omit<TranscribeOptions, "signal"> = {}): Promise<TranscribeOutcome> =>
   backgroundTasks.track({ kind: "transcription", source: "transcription", title: `Transcribing ${media.name}` }, (ctx) =>
     transcribeMediaItem(media, {
       ...options,

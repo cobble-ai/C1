@@ -59,3 +59,13 @@ describe("dropSilentWords", () => {
     expect(kept.map((word) => word.text)).toEqual(["Hello"]);
   });
 });
+
+describe("dropSilentWords under music", () => {
+  it("keeps every word when music fills the pauses", () => {
+    const x = audio(4, [[1.0, 1.6], [2.5, 3.2]]);
+    // A music bed about 15 dB under the voice, everywhere.
+    for (let i = 0; i < x.length; i += 1) x[i] = Math.max(-32768, Math.min(32767, x[i] + Math.round(Math.sin((i / RATE) * 2 * Math.PI * 330) * 1500)));
+    const words = [{ text: "one", start: 1.1, end: 1.5 }, { text: "two", start: 2.6, end: 3.1 }, { text: "between", start: 1.9, end: 2.2 }];
+    expect(dropSilentWords(words, frameLevels(x)).map((word) => word.text)).toEqual(["one", "two", "between"]);
+  });
+});

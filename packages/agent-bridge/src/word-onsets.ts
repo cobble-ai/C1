@@ -41,17 +41,21 @@ function loudness(levels: Float32Array): { floor: number; threshold: number } {
   return { floor, threshold: Math.max(floor + 12, (floor + peak) / 2 - 6) };
 }
 
+/** Quieter than this (dBFS) is silence: digital silence, or a room with nothing going on. */
+export const SILENCE_DB = -45;
+
 /**
- * Whisper invents words in silence ("Thank you." over 42 s of nothing, measured). A word with no frame louder than the
- * quiet floor by 12 dB anywhere under it, or within 0.1 s of it, has no sound and is dropped.
+ * Whisper invents words in silence ("Thank you." over 42 s of nothing, measured). A word with no frame above
+ * SILENCE_DB anywhere under it, or within 0.1 s of it, has no sound and is dropped. The level is absolute, not
+ * relative to the clip's quiet floor: under music the floor is the music, and speech over it is not 12 dB louder
+ * (a relative rule dropped 80% of the words of the music clip, measured).
  */
 export function dropSilentWords(words: readonly TimedWord[], levels: Float32Array): TimedWord[] {
   if (!levels.length) return [...words];
-  const { floor } = loudness(levels);
   const heard = (word: TimedWord) => {
     const from = Math.max(0, Math.floor((word.start - 0.1) / FRAME));
     const to = Math.min(levels.length - 1, Math.ceil((word.end + 0.1) / FRAME));
-    for (let f = from; f <= to; f += 1) if (levels[f] > floor + 12) return true;
+    for (let f = from; f <= to; f += 1) if (levels[f] > SILENCE_DB) return true;
     return false;
   };
   return words.filter(heard);

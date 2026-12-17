@@ -32,7 +32,7 @@ Eleven clips, all made from one known script by `eval/make-transcribe-set.mjs`, 
 | Thirty minutes | 29.5 min | **tab crashed, 3 of 3 runs**, and took every later clip in that tab down with it | – | – |
 
 Causes, found before fixing:
-1. **30 minutes crashes the tab.** The whole file goes into ffmpeg.wasm's memory and comes out as 48 kHz stereo float WAV (about 680 MB for 30 minutes). That is decoded again into an AudioBuffer, then copied to 16 kHz. The tab runs out of memory.
+1. **30 minutes: 3.2 GB.** The whole file goes into ffmpeg.wasm's memory and comes out as 48 kHz stereo float WAV (about 680 MB for 30 minutes). That is decoded again into an AudioBuffer, then copied to 16 kHz: 3.2 GB of tab memory for this one clip (measured in real Chrome). Correction: the crash in the table above came from my harness, which handed the 122 MB file over through Playwright's `route.fulfill`. Picked through a file input, as a person does, the old route did not crash here; it used 3.2 GB, which a smaller Mac would not have.
 2. **No audio track** is reported as a decoding failure, with no next step.
 3. **Every clip reloads the 1.6 GB model.** A new worker is made for each clip and closed after it, so a 36 s clip takes about 20 s, mostly loading.
 4. **Each pause costs a full model run.** Speech is split by loudness, and each span is run on its own. That is why music under the voice (one long span) was faster but looser.
@@ -51,3 +51,44 @@ whisper.cpp 1.9.6 (MIT), built on this Mac with Metal in 23 s, and Whisper Large
 | `-mc 0 -nfa -dtw large.v3.turbo` | **12.7 s** | **0%** | 0.14 / 0.31 s | DTW needs flash attention off, or it is silently skipped |
 
 DTW starts are always late, by 0.07 to 0.31 s, which would clip a first syllable at a cut. That is fixed below.
+
+Two fixes on top of the engine, both in `packages/agent-bridge/src/word-onsets.ts`:
+- **Starts snapped to the sound:** each word's start moves back to where its sound begins. Five minutes: 0.14 / 0.31 s became 0.01 / 0.01 s.
+- **Invented words dropped:** over 42 s of silence the engine wrote "Thank you." A word with no sound under it is now dropped.
+
+The engine alone, every clip (`eval/transcribe-engine.ts`), on a machine also running three subagents:
+
+| Clip | Engine | Word errors | Start error, median / worst |
+| --- | --- | --- | --- |
+| Each 36–38 s clip (HEVC, H.264, screen, portrait, variable frame rate, voice memo) | 3.2–3.7 s | 0% | 0.01 / 0.01 s |
+| Music under the voice | 3.3 s | 0% | 0.16 / 0.30 s (music fills the pauses, so there is no quiet to snap to) |
+| 42 s of silence first | 4.6 s | 0% after the fix (2.9% before) | 0.01 / 0.45 s |
+| Five minutes | 17.7 s (12.7 s on an idle machine) | 0% | 0.00 / 0.01 s |
+| Thirty minutes | 99.8 s | 0% | 0.00 / 0.01 s |
+| No audio track | refused before the engine: no sound | – | – |
+
+### Proof, in real Chrome, after the fixes
+
+Every clip is picked through a file input, as a person picks it, and transcribed by the editor with the engine it chooses itself (`eval/transcribe-run.mjs --engine auto`). It is checked against the known script.
+
+| Clip | Companion (whisper.cpp, Metal) | Browser (fallback) | Word errors (companion / browser) |
+| --- | --- | --- | --- |
+| iPhone HEVC `.mov` | 3.4 s | 30.5 s | 0% / 0% |
+| iPhone H.264 `.mov` | 3.3 s | 27.5 s | 0% / 0% |
+| Screen recording | 4.1 s | 20.4 s | 0% / 0% |
+| Portrait `.mp4` | 3.5 s | 21.7 s | 0% / 0% |
+| Variable frame rate | 3.5 s | 30.8 s | 0% / 0% |
+| Music under the voice | 2.9 s | 9.4 s | 0% / 1% |
+| 42 s of silence first | 5.1 s | 19.6 s | 1% / 0% |
+| Voice memo `.m4a` | 2.7 s | 24.1 s | 0% / 0% |
+| Five minutes | **18.3 s** | 127.4 s | 0.1% / 0% |
+| Thirty minutes | **92.7 s** | 838 s (no crash; tab memory steady) | 0% / 0% |
+| No audio track | "This clip has no sound, so there is nothing to transcribe." | same | – |
+
+Start error against the script: 0.01 s median on every clip except music under the voice (0.16 s companion, 0.38 s browser).
+
+The proof found two more faults, both fixed:
+- **`.m4a` refused.** Picked from disk, macOS calls it `audio/x-m4a`, which the importer did not accept. My earlier harness had forced a type and hidden this.
+- **Music clip, 82% word errors on the companion.** The invented-word filter compared speech with the clip's quiet floor, which under music is the music. It now drops only words over true silence (below −45 dBFS).
+
+The browser engine also improved, because the model now loads once and stays (36 s clips: about 20–30 s, mostly the first load). Five minutes takes 127 s. The speed target (under 60 s for five minutes) is met by the companion only: 12.7 to 18.3 s, depending on what else the Mac is doing.
