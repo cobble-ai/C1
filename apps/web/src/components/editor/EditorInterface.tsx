@@ -11,6 +11,7 @@ import { PhoneLinkBar } from "../../phone-link/PhoneLinkBar";
 import { AgentStatus } from "./AgentStatus";
 import { AgentAtWork } from "./AgentAtWork";
 import { VariationsView } from "./VariationsView";
+import { StyleHost } from "./StyleView";
 import { Toolbar } from "./Toolbar";
 import { EditorActionRail } from "./EditorActionRail";
 import { AssetsPanel } from "./AssetsPanel";
@@ -578,6 +579,7 @@ export const EditorInterface: React.FC = () => {
     >
       <Toolbar />
       <VariationsHost />
+      <StyleHost />
       <AgentAtWork />
       <ProjectLockBanner />
       <MissingFontsBanner />

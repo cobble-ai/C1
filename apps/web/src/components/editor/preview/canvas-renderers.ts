@@ -1598,7 +1598,7 @@ const renderAnimatedSubtitle = (
   const fontFamily = style.fontFamily || "Inter";
   const baseColor = style.color || "#ffffff";
 
-  ctx.font = captionFont(fontSize, fontFamily);
+  ctx.font = captionFont(fontSize, fontFamily, style.fontWeight);
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
 

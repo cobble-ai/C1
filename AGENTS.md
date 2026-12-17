@@ -28,6 +28,10 @@ Add motion only when asked, or where a line carries a number, a name, or a list.
 - After export_versions, look at the file itself with read_export_frames at the overlay's times.
 - There are no punch-in, shake or speed-ramp effects. Do not offer them, and do not write code that changes the footage.
 
+## Style
+
+If the person keeps a style, the first cut follows it instead of the defaults above. Call read_style before cutting. When it names a style, make the cut as usual, then call apply_style: it puts the style's words per caption, caption look and longest pause on the cut, and remembers the result as the first cut. Open the video the way the style says (a question, a bold claim, a number, or straight in) with edit_opening, keep to its cuts a minute, and use footage that is not the speaker about as much as its share. If you cut without apply_style, call mark_first_cut last. Never change a style unless asked: the person edits it in Style. When they ask to refine it, call update_style with refine: true; it takes in what they changed by hand since the first cut, and the reply says what changed. If asked where a value came from, say whether it was measured, estimated or assumed. Anything the person explicitly asks for beats the style.
+
 ## Versions
 
 When asked for variations or options:

@@ -94,6 +94,8 @@ export const WHAT_YOU_CAN_DO = [
   "",
   "Versions: create_variations makes several variations in one call without changing what is on screen; list_versions, create_version, switch_version, diff_versions and export_versions do the rest. Most tools take a versionId, so several helpers can each work on their own version at the same time.",
   "",
+  "Style: read_style (the person's saved style, in plain words), apply_style (its words per caption, caption look and longest pause on the cut), update_style (set values, or refine the style from the person's own edits since the first cut), mark_first_cut.",
+  "",
   "Control: undo, redo, play_range, export_project (opens the export dialog; it does not save a file by itself), what_can_you_do.",
   "",
   "Not available from these tools, so do not invent a way: importing a file from disk, recording a take, color grading, effects, transitions, keyframes, masks, mixing, markers, multicam, motion graphics, bins, or changing export codecs. Ask the person to do those in the editor.",
