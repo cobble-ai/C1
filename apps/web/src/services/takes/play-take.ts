@@ -12,3 +12,8 @@ export function playTake(take: Take): CommandOutcome {
   if (outcome.success) useSourceMonitorStore.getState().playRange(take.end + TAIL_SECONDS);
   return outcome;
 }
+
+/** Stop the Source monitor's playback (a hover preview ending). */
+export function stopTake(): void {
+  useSourceMonitorStore.getState().stop();
+}

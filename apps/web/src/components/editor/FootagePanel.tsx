@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { buildTakeLines, resolveTakeBoard, type BoardLine, type MediaItem, type Take } from "@openreel/core";
 import { Button } from "@openreel/ui";
-import { ArrowDown, ArrowUp, GripVertical, ListVideo, Lock, Play } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Film, GripVertical, Lock, Play } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
 import { useProjectStore } from "../../stores/project-store";
@@ -9,15 +9,18 @@ import { getSourceTranscriptStore, useSourceTranscripts } from "../../stores/sou
 import { getTakesStore, useTakes } from "../../stores/takes-store";
 import { toast } from "../../stores/notification-store";
 import { takeSourcesOf } from "../../services/takes/sources";
-import { playTake } from "../../services/takes/play-take";
+import { playTake, stopTake } from "../../services/takes/play-take";
 import { formatFrameTimecode } from "../../utils/frame-timecode";
 
 /**
- * Takes: every spoken line of the project's transcribed clips with its attempts. Clicking an attempt plays it, its
- * radio button chooses it, and lines can be dragged into a new order. Choices and order made here are manual: they are
+ * Footage: every spoken line of the project's transcribed clips with its attempts (each one a clip). Hovering a clip
+ * plays it in the Source monitor, clicking it chooses it, and lines can be dragged into a new order. Choices and order made here are manual: they are
  * saved apart from the project's undo history and are locked against agents. The timeline is not changed.
  */
 const DRAG_TYPE = "application/x-cobble-take-line";
+
+/** How long the pointer rests on a clip before it plays. */
+export const HOVER_DELAY_MS = 250;
 
 const CHIP = "rounded border border-border px-1 text-[10px] leading-4";
 
@@ -93,7 +96,7 @@ function TranscribeRow({ media }: { media: MediaItem }) {
   );
 }
 
-export function TakesPanel() {
+export function FootagePanel() {
   const t = useT();
   const projectId = useProjectStore((s) => s.project.id);
   const items = useProjectStore((s) => s.project.mediaLibrary.items);
@@ -132,14 +135,36 @@ export function TakesPanel() {
   const tc = (seconds: number) => formatFrameTimecode(seconds, frameRate);
 
   const report = (work: Promise<{ ok: boolean }>) =>
-    void work.catch(() => toast.warning(translateNow("Takes"), translateNow("Saved take choices could not be read.")));
+    void work.catch(() => toast.warning(translateNow("Footage"), translateNow("Saved clip choices could not be read.")));
   const choose = (take: Take) => report(getTakesStore().getState().choose(projectId, lines, take.id, "manual"));
   const move = (lineId: string, toIndex: number) =>
     report(getTakesStore().getState().move(projectId, lines, lineId, toIndex, "manual"));
   const play = (take: Take) => {
     const outcome = playTake(take);
-    if (!outcome.success) toast.warning(translateNow("Takes"), outcome.message ?? "");
+    if (!outcome.success) toast.warning(translateNow("Footage"), outcome.message ?? "");
   };
+  // Hover plays a clip after a short pause, so sweeping the pointer across the list does not jump the monitor.
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const clearHover = () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    hoverTimer.current = null;
+  };
+  const startPreview = (take: Take) => {
+    clearHover();
+    hoverTimer.current = setTimeout(() => {
+      hoverTimer.current = null;
+      const outcome = playTake(take);
+      if (outcome.success) setHovered(take.id);
+    }, HOVER_DELAY_MS);
+  };
+  const endPreview = (take: Take) => {
+    clearHover();
+    if (hovered !== take.id) return;
+    setHovered(null);
+    stopTake();
+  };
+  useEffect(() => clearHover, []);
   const endDrag = () => {
     setDragged(null);
     setOver(null);
@@ -180,7 +205,7 @@ export function TakesPanel() {
       >
         <GripVertical size={12} aria-hidden />
         <span className="font-semibold text-fg-2">{t("Line {number}", { number: index + 1 })}</span>
-        <span>{line.takes.length === 1 ? t("1 take") : t("{count} takes", { count: line.takes.length })}</span>
+        <span>{line.takes.length === 1 ? t("1 clip") : t("{count} clips", { count: line.takes.length })}</span>
         <span className="ml-auto flex">
           <Button type="button" variant="ghost" size="icon" className="h-5 w-5" aria-label={t("Move line {number} up", { number: index + 1 })} disabled={index === 0} onClick={() => move(line.id, index - 1)}>
             <ArrowUp size={11} aria-hidden />
@@ -190,18 +215,22 @@ export function TakesPanel() {
           </Button>
         </span>
       </div>
-      <ul role="radiogroup" aria-label={t("Attempts at line {number}", { number: index + 1 })} className="mt-1 flex flex-col gap-1">
+      <ul role="radiogroup" aria-label={t("Clips for line {number}", { number: index + 1 })} className="mt-1 flex flex-col gap-1">
         {line.takes.map((take, attempt) => {
           const chosen = take.id === line.chosen.id;
+          const previewing = hovered === take.id;
           return (
             <li
               key={take.id}
               data-testid="take"
               data-take-id={take.id}
               data-chosen={chosen ? "true" : undefined}
-              className={`flex items-start gap-1.5 rounded border-l-2 px-1.5 py-1 ${chosen ? "border-accent bg-bg-2" : "border-transparent hover:bg-bg-2"}`}
+              data-previewing={previewing ? "true" : undefined}
+              onMouseEnter={() => startPreview(take)}
+              onMouseLeave={() => endPreview(take)}
+              className={`group flex items-start gap-1.5 rounded border px-1.5 py-1 transition-colors ${chosen ? "border-accent bg-accent/10" : "border-transparent hover:border-border hover:bg-bg-2"}`}
             >
-              {/* A click, not a change: choosing the take already picked by default still locks it. */}
+              {/* A click, not a change: choosing the clip already picked by default still locks it. */}
               <input
                 type="radio"
                 name={`take-line-${line.id}`}
@@ -209,26 +238,27 @@ export function TakesPanel() {
                 onChange={() => undefined}
                 onClick={() => choose(take)}
                 onKeyDown={(event) => event.stopPropagation()}
-                aria-label={t("Use take {number} for line {line}", { number: attempt + 1, line: index + 1 })}
+                aria-label={t("Use clip {number} for line {line}", { number: attempt + 1, line: index + 1 })}
                 data-testid="take-choose"
                 className="mt-0.5 shrink-0 accent-[var(--accent)]"
               />
               <button
                 type="button"
-                data-testid="take-play"
-                aria-label={t("Play take {number} of line {line}", { number: attempt + 1, line: index + 1 })}
-                onClick={() => play(take)}
+                data-testid="take-pick"
+                title={chosen ? undefined : t("Use this clip")}
+                onClick={() => choose(take)}
                 className="min-w-0 flex-1 text-left"
               >
-                <span className={`block break-words ${chosen ? "text-fg" : "text-fg-2"}`}>{take.text}</span>
-                <span className="flex items-center gap-1 text-fg-3">
-                  <Play size={9} aria-hidden />
-                  <span className="font-mono tabular-nums">{tc(take.start)} – {tc(take.end)}</span>
+                <span className="flex flex-wrap items-center gap-x-1.5 text-fg-3">
+                  <span className={`whitespace-nowrap font-semibold ${chosen ? "text-accent" : "text-fg-2"}`}>{t("Clip {number}", { number: attempt + 1 })}</span>
+                  <span className="whitespace-nowrap font-mono tabular-nums">{tc(take.start)} – {tc(take.end)}</span>
                   {manyFiles && <span className="min-w-0 truncate">{take.mediaName}</span>}
+                  {previewing && <span className="whitespace-nowrap text-accent" data-testid="take-previewing">{t("Playing")}</span>}
                 </span>
+                <span className={`block break-words ${chosen ? "text-fg" : "text-fg-2"}`}>{take.text}</span>
                 {chosen && (
-                  <span className="flex items-center gap-1 text-accent" data-testid="take-chosen" data-chosen-by={line.chosenBy}>
-                    {line.chosenBy === "manual" && <Lock size={9} aria-hidden />}
+                  <span className="flex items-center gap-1 font-semibold text-accent" data-testid="take-chosen" data-chosen-by={line.chosenBy}>
+                    {line.chosenBy === "manual" ? <Lock size={9} aria-hidden /> : <Check size={10} aria-hidden />}
                     {line.chosenBy === "manual"
                       ? t("Chosen by you (locked)")
                       : line.chosenBy === "agent"
@@ -238,6 +268,18 @@ export function TakesPanel() {
                 )}
                 <Signals take={take} />
               </button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-5 w-5 shrink-0 text-fg-3"
+                data-testid="take-play"
+                aria-label={t("Play clip {number} of line {line}", { number: attempt + 1, line: index + 1 })}
+                title={t("Play clip {number} of line {line}", { number: attempt + 1, line: index + 1 })}
+                onClick={() => play(take)}
+              >
+                <Play size={10} aria-hidden />
+              </Button>
             </li>
           );
         })}
@@ -246,18 +288,18 @@ export function TakesPanel() {
   );
 
   return (
-    <section className="cobble-takes flex min-h-0 flex-1 flex-col text-[11px] text-fg" aria-label={t("Takes")} data-testid="takes-panel">
+    <section className="cobble-takes flex min-h-0 flex-1 flex-col text-[11px] text-fg" aria-label={t("Footage")} data-testid="takes-panel">
       <header className="border-b border-border px-3 py-3">
         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold">
-          <ListVideo size={14} aria-hidden />
-          {t("Takes")}
+          <Film size={14} aria-hidden />
+          {t("Footage")}
           <span className="rounded-full bg-bg-2 px-1.5 text-[11px] font-normal text-fg-muted" data-testid="takes-count">
             {shown.length}
           </span>
         </h2>
-        <p className="mt-1 text-fg-3">{t("Click a take to play it. Your choices stay put when you undo, and the timeline is not changed.")}</p>
-        {loadFailed && <p role="alert" className="mt-1 text-accent">{t("Saved take choices could not be read.")}</p>}
-        {unsaved && <p role="alert" className="mt-1 text-accent">{t("Take choices could not be saved. They last until this tab closes.")}</p>}
+        <p className="mt-1 text-fg-3">{t("Each line shows its clips. Rest the pointer on a clip to play it, click it to use it. Your choices stay put when you undo.")}</p>
+        {loadFailed && <p role="alert" className="mt-1 text-accent">{t("Saved clip choices could not be read.")}</p>}
+        {unsaved && <p role="alert" className="mt-1 text-accent">{t("Clip choices could not be saved. They last until this tab closes.")}</p>}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {waiting.length > 0 && (
@@ -271,9 +313,9 @@ export function TakesPanel() {
           </div>
         )}
         {spoken.length === 0 ? (
-          <p className="px-4 py-8 text-center text-fg-3">{t("Import a video or audio clip to find its takes.")}</p>
+          <p className="px-4 py-8 text-center text-fg-3">{t("Import a video or audio clip to see its footage line by line.")}</p>
         ) : shown.length === 0 ? (
-          <p className="px-4 py-8 text-center text-fg-3" data-testid="takes-empty">{t("No takes yet. Transcribe a clip with speech in it.")}</p>
+          <p className="px-4 py-8 text-center text-fg-3" data-testid="takes-empty">{t("No spoken lines yet. Transcribe a clip with speech in it.")}</p>
         ) : (
           <ol aria-label={t("Lines")}>{shown.map(lineRow)}</ol>
         )}
@@ -282,4 +324,4 @@ export function TakesPanel() {
   );
 }
 
-export default TakesPanel;
+export default FootagePanel;

@@ -459,7 +459,7 @@ async function readSpeechTakes(project: Project): Promise<string> {
     return `Cobble is transcribing “${working.item.name}” now${at}. The first time, it downloads a speech model, which can take several minutes. Call read_takes again in a minute.`;
   }
   if (!sources.length) {
-    return recorded || "There are no speech takes yet. Transcribe a clip in the Takes panel. Words, times, and the chosen attempt show up here after that.";
+    return recorded || "There are no speech takes yet. Transcribe a clip in the Footage panel. Words, times, and the chosen attempt show up here after that.";
   }
   const grouped = buildTakeLines(sources);
   const board = await getTakesStore().getState().load(project.id);

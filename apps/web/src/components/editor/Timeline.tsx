@@ -604,6 +604,41 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
     return map;
   }, [tracks, getRowHeight, trackHeight, trackHeights]);
 
+  // Open a project zoomed in to fit its cut, so a short reel's clips and captions are readable. A long project keeps
+  // the default zoom (fitting it would mount every clip at once). When the cut grows past the view (an agent added to
+  // it) and the zoom is still the one fitted here, zoom out to fit again. A shorter cut keeps the zoom, so nothing
+  // rescales under the person's pointer, and a zoom the person or a test chose stays.
+  const projectId = useProjectStore((state) => state.project.id);
+  const contentEnd = useMemo(() => {
+    let end = 0;
+    for (const track of tracks) for (const clip of track.clips) end = Math.max(end, clip.startTime + clip.duration);
+    for (const clip of [...allTextClips, ...allShapeClips]) end = Math.max(end, clip.startTime + clip.duration);
+    return end;
+  }, [tracks, allTextClips, allShapeClips]);
+  const fittedRef = useRef<{ projectId: string; end: number; zoom: number } | null>(null);
+  useEffect(() => {
+    if (phone || viewportWidth <= 1 || contentEnd <= 0) return;
+    const fitted = fittedRef.current;
+    const store = useTimelineStore.getState();
+    const current = store.pixelsPerSecond;
+    const fit = Math.max(ZOOM_PRESETS.MIN, Math.min(ZOOM_PRESETS.MAX, (viewportWidth - 100) / contentEnd));
+    let next: number | null = null;
+    if (fitted?.projectId !== projectId) {
+      // A first mount fits only from the untouched default; opening another project fits from any zoom.
+      if (fitted || current === ZOOM_PRESETS.DEFAULT) next = Math.max(fit, ZOOM_PRESETS.DEFAULT);
+    } else if (contentEnd > fitted.end + 1e-3 && fit < current && Math.abs(current - fitted.zoom) < 1e-6) {
+      next = Math.max(fit, ZOOM_PRESETS.DEFAULT);
+    }
+    if (next === null) {
+      // Nothing to fit: remember the length, and (for a project first seen at a chosen zoom) that it was not fitted.
+      fittedRef.current = fitted?.projectId === projectId ? { ...fitted, end: contentEnd } : { projectId, end: contentEnd, zoom: Number.NaN };
+      return;
+    }
+    if (Math.abs(next - current) > 1e-6) store.setZoom(next);
+    if (next !== current) store.setScrollX(0);
+    fittedRef.current = { projectId, end: contentEnd, zoom: useTimelineStore.getState().pixelsPerSecond };
+  }, [phone, viewportWidth, contentEnd, projectId]);
+
   // Zoom with the slider or the buttons keeps the playhead where it is on screen, or brings it to the middle if it was off screen.
   const previousZoomRef = useRef(pixelsPerSecond);
   useLayoutEffect(() => {

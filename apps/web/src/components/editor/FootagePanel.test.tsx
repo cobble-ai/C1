@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sourceTranscriptOf, type MediaItem } from "@openreel/core";
-import TakesPanel from "./TakesPanel";
+import FootagePanel from "./FootagePanel";
 import { useProjectStore } from "../../stores/project-store";
 import { useSourceMonitorStore } from "../../stores/source-monitor-store";
 import { getSourceTranscriptStore } from "../../stores/source-transcript-store";
@@ -54,11 +54,11 @@ const transfer = () => {
 };
 const boardOf = () => getTakesStore().getState().boards[useProjectStore.getState().project.id];
 
-describe("TakesPanel", () => {
+describe("FootagePanel", () => {
   beforeEach(() => setup());
 
   it("shows each line with its attempts, signals and the chosen take", async () => {
-    render(<TakesPanel />);
+    render(<FootagePanel />);
     await waitFor(() => expect(rows()).toHaveLength(2));
     expect(attempts(0)).toHaveLength(3);
     expect(attempts(0)[2].getAttribute("data-chosen")).toBe("true");
@@ -72,7 +72,7 @@ describe("TakesPanel", () => {
   it("plays a clicked take in the Source monitor up to its end, without changing the choice", async () => {
     const playRange = vi.fn();
     useSourceMonitorStore.setState({ playRange });
-    render(<TakesPanel />);
+    render(<FootagePanel />);
     await waitFor(() => expect(rows()).toHaveLength(2));
     fireEvent.click(within(attempts(0)[1]).getByTestId("take-play"));
     const source = useSourceMonitorStore.getState();
@@ -81,8 +81,55 @@ describe("TakesPanel", () => {
     expect(boardOf().choices).toEqual([]);
   });
 
+  it("says footage and clips, never takes", async () => {
+    render(<FootagePanel />);
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const panel = screen.getByTestId("takes-panel");
+    expect(panel.getAttribute("aria-label")).toBe("Footage");
+    expect(within(rows()[0]).getByText("3 clips")).toBeTruthy();
+    const visible = [panel.textContent ?? "", ...[...panel.querySelectorAll("[aria-label],[title]")].flatMap((el) => [el.getAttribute("aria-label") ?? "", el.getAttribute("title") ?? ""])].join(" ");
+    expect(visible).not.toMatch(/\btakes?\b/i);
+  });
+
+  it("plays a clip while the pointer rests on it and stops when it leaves", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const playRange = vi.fn();
+      const stop = vi.fn();
+      useSourceMonitorStore.setState({ playRange, stop });
+      render(<FootagePanel />);
+      await waitFor(() => expect(rows()).toHaveLength(2));
+      const clip = attempts(0)[1];
+      fireEvent.mouseEnter(clip);
+      expect(playRange).not.toHaveBeenCalled();
+      await act(async () => void vi.advanceTimersByTime(300));
+      expect(playRange).toHaveBeenCalledTimes(1);
+      expect(useSourceMonitorStore.getState()).toMatchObject({ mediaId: "m1", position: 3 });
+      expect(attempts(0)[1].getAttribute("data-previewing")).toBe("true");
+      fireEvent.mouseLeave(attempts(0)[1]);
+      expect(stop).toHaveBeenCalledTimes(1);
+      // A pointer that only passes over a clip plays nothing.
+      fireEvent.mouseEnter(attempts(0)[0]);
+      fireEvent.mouseLeave(attempts(0)[0]);
+      await act(async () => void vi.advanceTimersByTime(300));
+      expect(playRange).toHaveBeenCalledTimes(1);
+      expect(boardOf().choices).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("clicking a clip makes it the chosen one", async () => {
+    render(<FootagePanel />);
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    await act(async () => void fireEvent.click(within(attempts(0)[0]).getByTestId("take-pick")));
+    expect(attempts(0)[0].getAttribute("data-chosen")).toBe("true");
+    expect(attempts(0)[2].getAttribute("data-chosen")).toBeNull();
+    expect(within(attempts(0)[0]).getByTestId("take-chosen").getAttribute("data-chosen-by")).toBe("manual");
+  });
+
   it("switches the chosen take and locks it as a manual choice", async () => {
-    render(<TakesPanel />);
+    render(<FootagePanel />);
     await waitFor(() => expect(rows()).toHaveLength(2));
     await act(async () => void fireEvent.click(within(attempts(0)[1]).getByTestId("take-choose")));
     expect(attempts(0)[1].getAttribute("data-chosen")).toBe("true");
@@ -91,14 +138,14 @@ describe("TakesPanel", () => {
   });
 
   it("locks the automatic choice when it is confirmed by hand", async () => {
-    render(<TakesPanel />);
+    render(<FootagePanel />);
     await waitFor(() => expect(rows()).toHaveLength(2));
     await act(async () => void fireEvent.click(within(attempts(0)[2]).getByTestId("take-choose")));
     expect(within(attempts(0)[2]).getByTestId("take-chosen").getAttribute("data-chosen-by")).toBe("manual");
   });
 
   it("reorders lines by dragging and with the arrow buttons", async () => {
-    render(<TakesPanel />);
+    render(<FootagePanel />);
     await waitFor(() => expect(rows()).toHaveLength(2));
     const ids = () => rows().map((row) => row.getAttribute("data-line-id"));
     const [first, second] = ids();
@@ -116,7 +163,7 @@ describe("TakesPanel", () => {
     setup("whisper");
     const transcribe = vi.fn(async () => ({ status: "ready" as const }));
     getSourceTranscriptStore().setState({ transcribe });
-    render(<TakesPanel />);
+    render(<FootagePanel />);
     fireEvent.click(await screen.findByTestId("takes-transcribe"));
     expect(transcribe).toHaveBeenCalledWith(media);
   });

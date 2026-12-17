@@ -79,7 +79,7 @@ const MediaBrowserPanel = React.lazy(() => import("./MediaBrowserPanel").then((m
 const MetadataPanel = React.lazy(() => import("./MetadataPanel").then((m) => ({ default: m.MetadataPanel })));
 const MarkersPanel = React.lazy(() => import("./MarkersPanel").then((m) => ({ default: m.MarkersPanel })));
 const CommentsPanel = React.lazy(() => import("./CommentsPanel").then((m) => ({ default: m.CommentsPanel })));
-const TakesPanel = React.lazy(() => import("./TakesPanel"));
+const FootagePanel = React.lazy(() => import("./FootagePanel"));
 
 const formatDuration = (seconds: number): string => {
   const mins = Math.floor(seconds / 60);
@@ -1576,7 +1576,7 @@ export const AssetsPanel: React.FC = () => {
       case "takes":
         return (
           <div className="flex min-h-0 flex-1 flex-col bg-background-secondary content-area-fix">
-            <React.Suspense fallback={panelFallback}><TakesPanel /></React.Suspense>
+            <React.Suspense fallback={panelFallback}><FootagePanel /></React.Suspense>
           </div>
         );
       case "versions":

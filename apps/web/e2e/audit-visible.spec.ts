@@ -36,7 +36,7 @@ async function titlesTrack(mcp: Mcp): Promise<string> {
   return found[1];
 }
 
-/** Give the imported clip a source transcript, as the Takes panel would after Transcribe. */
+/** Give the imported clip a source transcript, as the Footage panel would after Transcribe. */
 async function loadTranscript(page: Page): Promise<void> {
   await page.evaluate(async () => {
     const path = "/src/stores/source-transcript-store.ts";

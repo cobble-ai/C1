@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { acceptChunk, decodeChunk } from "@openreel/phone-link/wire";
 import { useProjectStore } from "../stores/project-store";
+import { useT } from "@openreel/i18n/react";
 
 /** The phone link's port: 47322, or `?phonePort=` (tests use a free port). */
 function phonePort(): number {
@@ -26,7 +27,10 @@ interface Incoming {
  * QR for a phone on the same network. The page it opens sends the original
  * file over WebRTC. This computer only exchanges the connection details.
  */
+const PHONE_LINK_COMMAND = "COBBLE_PHONE_LINK=1 pnpm --filter @openreel/phone-link start";
+
 export function PhoneLinkBar() {
+  const t = useT();
   const PORT = phonePort();
   const [card, setCard] = useState<SessionCard | null>(null);
   /** Files that arrived and wait for the person to add them. Nothing is imported without a click (AUDIT.md H1). */
@@ -138,15 +142,15 @@ export function PhoneLinkBar() {
 
   return (
     <div data-testid="phone-link" className="flex items-center gap-2 border-t border-border bg-bg px-2 py-1 text-[11px] text-fg-2">
-      <span className="font-medium text-fg">From phone</span>
+      <span className="font-medium text-fg">{t("From phone")}</span>
       {card ? (
         <>
           {/* An image cannot run script, whatever answered on the port (AUDIT.md H2). */}
-          <img className="h-12 w-12 shrink-0 bg-bg-1" data-testid="phone-link-qr" alt="QR code for the phone" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(card.qr)}`} />
+          <img className="h-12 w-12 shrink-0 bg-bg-1" data-testid="phone-link-qr" alt={t("QR code for the phone")} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(card.qr)}`} />
           <span className="min-w-0 flex-1 truncate" data-testid="phone-link-url">{card.url}</span>
         </>
       ) : (
-        <span>Start the phone link, then this code appears. COBBLE_PHONE_LINK=1 pnpm --filter @openreel/phone-link start</span>
+        <span>{t("Start the phone link, then this code appears.")} <code>{PHONE_LINK_COMMAND}</code></span>
       )}
       <span data-testid="phone-link-received" data-bytes={received.bytes} data-name={received.name}>{progress}</span>
       {waiting.map((file, index) => (
@@ -160,10 +164,10 @@ export function PhoneLinkBar() {
               void useProjectStore.getState().importMedia(file).catch(() => undefined);
             }}
           >
-            Add to project
+            {t("Add to project")}
           </button>
           <button type="button" className="text-fg-2 hover:text-fg" onClick={() => setWaiting((list) => list.filter((item) => item !== file))}>
-            Discard
+            {t("Discard")}
           </button>
         </span>
       ))}

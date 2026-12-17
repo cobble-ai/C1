@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Clock, Sparkles, SlidersHorizontal, Trash2 } from "lucide-react";
 import { overlayTemplates, type CodeOverlay, type OverlayParam } from "@openreel/core";
 import { useProjectStore } from "../../../stores/project-store";
+import { useT } from "@openreel/i18n/react";
 import { useUIStore } from "../../../stores/ui-store";
 import { renderInSandbox } from "../../../agent-bridge/overlay-sandbox";
 import { CONTROL_TOOLS, runControl } from "./edit";
@@ -18,6 +19,7 @@ export const overlayName = (overlay: Pick<CodeOverlay, "template">): string => {
 const labelOf = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, " $1").toLowerCase();
 
 function ParamField({ overlay, name, value }: { overlay: CodeOverlay; name: string; value: OverlayParam }) {
+  const t = useT();
   const set = (next: OverlayParam) => void runControl(CONTROL_TOOLS.overlay, { id: overlay.id, params: { [name]: next } }, `Could not change ${labelOf(name)}.`);
   const [draft, setDraft] = useState(Array.isArray(value) ? value.join("\n") : String(value));
   useEffect(() => setDraft(Array.isArray(value) ? value.join("\n") : String(value)), [value]);
@@ -28,7 +30,7 @@ function ParamField({ overlay, name, value }: { overlay: CodeOverlay; name: stri
       : <NumberField label={labelOf(name)} value={value} step={name === "duration" ? 0.1 : 1} decimals={2} onCommit={set} />;
   }
   if (typeof value === "boolean") {
-    return <button type="button" className="cb-btn" role="switch" aria-checked={value} aria-label={labelOf(name)} onClick={() => set(!value)}>{value ? "On" : "Off"}</button>;
+    return <button type="button" className="cb-btn" role="switch" aria-checked={value} aria-label={labelOf(name)} onClick={() => set(!value)}>{value ? t("On") : t("Off")}</button>;
   }
   if (Array.isArray(value)) {
     return <textarea className="cb-input" rows={3} aria-label={labelOf(name)} value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={() => { const lines = draft.split("\n").map((line) => line.trim()).filter(Boolean); if (lines.join("\n") !== value.join("\n")) set(lines); }} />;
@@ -41,6 +43,7 @@ function ParamField({ overlay, name, value }: { overlay: CodeOverlay; name: stri
 
 /** One motion overlay: its parameters, when it plays, and a picture of it that updates as they change. */
 export function CobbleOverlayInspector({ overlayId, onMore }: { overlayId: string; onMore?: () => void }) {
+  const t = useT();
   const overlay = useProjectStore((state) => state.project.codeOverlays?.find((item) => item.id === overlayId));
   const [seek, setSeek] = useState<number | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
@@ -75,42 +78,42 @@ export function CobbleOverlayInspector({ overlayId, onMore }: { overlayId: strin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [overlay?.id, overlay?.code, paramsKey, at]);
 
-  if (!overlay) return <PanelState kind="empty" icon={Sparkles} title="That motion graphic is gone" text="Click one on the Motion track to edit it." />;
+  if (!overlay) return <PanelState kind="empty" icon={Sparkles} title={t("That motion graphic is gone")} text={t("Click one on the Motion track to edit it.")} />;
 
   return (
     <div className="cb-panel h-full" data-testid="cobble-overlay-inspector">
       <PanelHeader
         title={overlayName(overlay)}
-        subtitle={`Motion graphic · ${clock(overlay.start)} to ${clock(overlay.start + overlay.duration)}`}
+        subtitle={t("Motion graphic · {start} to {end}", { start: clock(overlay.start), end: clock(overlay.start + overlay.duration) })}
         actions={[
-          <button key="delete" type="button" className="cb-icon-btn" data-quiet aria-label="Remove this motion graphic" title="Remove this motion graphic" onClick={async () => { const done = await runControl(CONTROL_TOOLS.removeOverlay, { id: overlay.id }, "Could not remove it."); if (done.ok) useUIStore.getState().clearSelection(); }}><Trash2 aria-hidden /></button>,
-          onMore ? <button key="more" type="button" className="cb-icon-btn" data-quiet aria-label="More controls" title="More controls" onClick={onMore}><SlidersHorizontal aria-hidden /></button> : undefined,
+          <button key="delete" type="button" className="cb-icon-btn" data-quiet aria-label={t("Remove this motion graphic")} title={t("Remove this motion graphic")} onClick={async () => { const done = await runControl(CONTROL_TOOLS.removeOverlay, { id: overlay.id }, "Could not remove it."); if (done.ok) useUIStore.getState().clearSelection(); }}><Trash2 aria-hidden /></button>,
+          onMore ? <button key="more" type="button" className="cb-icon-btn" data-quiet aria-label={t("More controls")} title={t("More controls")} onClick={onMore}><SlidersHorizontal aria-hidden /></button> : undefined,
         ]}
       />
       <div className="cb-panel-body">
-        <Group title="Preview" icon={Sparkles} testId="inspector-overlay-preview">
+        <Group title={t("Preview")} icon={Sparkles} testId="inspector-overlay-preview">
           <div className="relative mx-auto overflow-hidden rounded-control border border-border bg-bg-2" style={{ aspectRatio: "16 / 9", width: "min(100%, 228px)" }}>
-            <canvas ref={canvas} width={PREVIEW.width} height={PREVIEW.height} className="h-full w-full" aria-label="Preview of the motion graphic" />
+            <canvas ref={canvas} width={PREVIEW.width} height={PREVIEW.height} className="h-full w-full" aria-label={t("Preview of the motion graphic")} />
             {state !== "ready" ? (
               <div className="absolute inset-0 flex items-center justify-center bg-bg-2/80">
-                <PanelState kind={state === "error" ? "error" : "loading"} title={state === "error" ? "It does not draw" : "Drawing preview"} text={state === "error" ? problem : undefined} />
+                <PanelState kind={state === "error" ? "error" : "loading"} title={state === "error" ? t("It does not draw") : t("Drawing preview")} text={state === "error" ? problem : undefined} />
               </div>
             ) : null}
           </div>
-          <Row label="Moment">
-            <SliderField label="Preview moment" value={at} min={0} max={overlay.duration} step={0.05} format={(value) => `${value.toFixed(1)} s`} onCommit={setSeek} />
+          <Row label={t("Moment")}>
+            <SliderField label={t("Preview moment")} value={at} min={0} max={overlay.duration} step={0.05} format={(value) => `${value.toFixed(1)} s`} onCommit={setSeek} />
           </Row>
         </Group>
 
-        <Group title="Settings" icon={SlidersHorizontal} testId="inspector-overlay-params">
+        <Group title={t("Settings")} icon={SlidersHorizontal} testId="inspector-overlay-params">
           {fields.length ? fields.map(([name, value]) => (
             <Row key={name} label={labelOf(name)}><ParamField overlay={overlay} name={name} value={value} /></Row>
-          )) : <p className="cb-hint">This one has no settings. Change its timing below.</p>}
+          )) : <p className="cb-hint">{t("This one has no settings. Change its timing below.")}</p>}
         </Group>
 
-        <Group title="Timing" icon={Clock} testId="inspector-overlay-timing">
-          <Row label="Starts at"><NumberField label="Motion graphic start, seconds" value={overlay.start} min={0} step={0.1} suffix="s" onCommit={(start) => void runControl(CONTROL_TOOLS.overlay, { id: overlay.id, start }, "Could not move it.")} /></Row>
-          <Row label="Lasts"><NumberField label="Motion graphic duration, seconds" value={overlay.duration} min={0.1} step={0.1} suffix="s" onCommit={(duration) => void runControl(CONTROL_TOOLS.overlay, { id: overlay.id, duration }, "Could not change the length.")} /></Row>
+        <Group title={t("Timing")} icon={Clock} testId="inspector-overlay-timing">
+          <Row label={t("Starts at")}><NumberField label={t("Motion graphic start, seconds")} value={overlay.start} min={0} step={0.1} suffix="s" onCommit={(start) => void runControl(CONTROL_TOOLS.overlay, { id: overlay.id, start }, "Could not move it.")} /></Row>
+          <Row label={t("Lasts")}><NumberField label={t("Motion graphic duration, seconds")} value={overlay.duration} min={0.1} step={0.1} suffix="s" onCommit={(duration) => void runControl(CONTROL_TOOLS.overlay, { id: overlay.id, duration }, "Could not change the length.")} /></Row>
         </Group>
       </div>
     </div>

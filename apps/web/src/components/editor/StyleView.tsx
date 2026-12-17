@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Palette, Plus, RefreshCw, Sparkles, Trash2, X } from "lucide-react";
 import { Button } from "@openreel/ui";
+import { useT } from "@openreel/i18n/react";
 import { refineStyle } from "../../agent-bridge/style-cut";
 import { useStyleStore, type NamedStyle } from "../../stores/style-store";
 import { useProjectStore } from "../../stores/project-store";
@@ -40,6 +41,7 @@ const NUMBERS: Partial<Record<StyleKey, { step: number; unit: string; scale?: nu
 const ROWS: StyleKey[] = ["wordsPerCaption", "captionWeight", "captionColor", "captionEdge", "captionSize", "captionPosition", "pauseSeconds", "cutsPerMinute", "hook", "brollShare", "overlaysPerMinute"];
 
 function ValueRow({ style, name }: { style: NamedStyle; name: StyleKey }) {
+  const t = useT();
   const value = style.values[name];
   const number = NUMBERS[name];
   const shown = typeof value === "number" ? String(Math.round(value * (number?.scale ?? 1) * 100) / 100) : typeof value === "string" ? value : "";
@@ -62,7 +64,7 @@ function ValueRow({ style, name }: { style: NamedStyle; name: StyleKey }) {
             </select>
           ) : name === "captionColor" ? (
             <>
-              <input type="color" aria-label="Caption colour" className="h-8 w-8 cursor-pointer rounded-[6px] border border-border bg-bg p-1" value={String(value)} onChange={(event) => commit(event.target.value)} />
+              <input type="color" aria-label={t("Caption colour")} className="h-8 w-8 cursor-pointer rounded-[6px] border border-border bg-bg p-1" value={String(value)} onChange={(event) => commit(event.target.value)} />
               <input id={id} data-testid={id} className={`${field} w-24`} value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={() => { if (draft !== shown) commit(draft); }} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
             </>
           ) : (
@@ -74,7 +76,7 @@ function ValueRow({ style, name }: { style: NamedStyle; name: StyleKey }) {
                 inputMode="decimal"
                 step={number?.step}
                 className={`${field} w-20`}
-                placeholder={value === null ? (name === "overlaysPerMinute" ? "not detected" : "not worked out") : undefined}
+                placeholder={value === null ? (name === "overlaysPerMinute" ? t("not detected") : t("not worked out")) : undefined}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onBlur={() => { if (draft !== shown) commit(draft === "" ? null : Number(draft) / (number?.scale ?? 1)); }}
@@ -92,6 +94,7 @@ function ValueRow({ style, name }: { style: NamedStyle; name: StyleKey }) {
 }
 
 function StyleView({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const styles = useStyleStore((state) => state.styles);
   const activeId = useStyleStore((state) => state.activeId);
   const [chosenId, setChosenId] = useState(activeId ?? styles[0]?.id ?? "");
@@ -156,25 +159,27 @@ function StyleView({ onClose }: { onClose: () => void }) {
 
   return createPortal(
     <div className="fixed inset-0 z-[55] flex items-start justify-center overflow-y-auto bg-black/60 p-4 select-none" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div role="dialog" aria-label="Style" data-testid="style-view" className="w-full max-w-[600px] rounded-[10px] border border-border bg-bg-1 p-4 text-fg shadow-xl">
+      <div role="dialog" aria-label={t("Style")} data-testid="style-view" className="w-full max-w-[600px] rounded-[10px] border border-border bg-bg-1 p-4 text-fg shadow-xl">
         <div className="mb-2 flex items-center gap-2">
           <Palette size={20} aria-hidden />
-          <h1 className="min-w-0 flex-1 text-[20px] font-semibold">Style</h1>
-          <button type="button" aria-label="Close" className="grid h-8 w-8 place-items-center rounded-[6px] text-fg-2 hover:text-fg" onClick={onClose}><X size={16} /></button>
+          <h1 className="min-w-0 flex-1 text-[20px] font-semibold">{t("Style")}</h1>
+          <button type="button" aria-label={t("Close")} className="grid h-8 w-8 place-items-center rounded-[6px] text-fg-2 hover:text-fg" onClick={onClose}><X size={16} /></button>
         </div>
-        <p className="mb-4 text-[13px] text-fg-2">Add one to three videos you have already made. Cobble works out how you cut, then your agent uses it for the first cut of {projectName || "this project"}. Nothing leaves this computer.</p>
+        <p className="mb-4 text-[13px] text-fg-2">{projectName
+            ? t("Add one to three videos you have already made. Cobble works out how you cut, then your agent uses it for the first cut of {project}. Nothing leaves this computer.", { project: projectName })
+            : t("Add one to three videos you have already made. Cobble works out how you cut, then your agent uses it for the first cut of this project. Nothing leaves this computer.")}</p>
 
-        <section aria-label="Your videos" className="mb-4 rounded-[10px] border border-border p-2">
+        <section aria-label={t("Your videos")} className="mb-4 rounded-[10px] border border-border p-2">
           <input ref={picker} data-testid="style-files" type="file" accept="video/*" multiple className="sr-only" onChange={(event) => { setFiles(Array.from(event.target.files ?? []).slice(0, 3)); event.target.value = ""; }} />
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="ghost" disabled={!!progress} onClick={() => picker.current?.click()}>Choose videos</Button>
-            <span className="min-w-0 flex-1 truncate text-[13px] text-fg-2">{files.length ? files.map((file) => file.name).join(", ") : "Up to three, from your computer"}</span>
-            <Button type="button" data-testid="find-my-style" disabled={!files.length || !!progress} onClick={() => void find()}><Sparkles size={16} className="mr-1" aria-hidden />Find my style</Button>
+            <Button type="button" variant="ghost" disabled={!!progress} onClick={() => picker.current?.click()}>{t("Choose videos")}</Button>
+            <span className="min-w-0 flex-1 truncate text-[13px] text-fg-2">{files.length ? files.map((file) => file.name).join(", ") : t("Up to three, from your computer")}</span>
+            <Button type="button" data-testid="find-my-style" disabled={!files.length || !!progress} onClick={() => void find()}><Sparkles size={16} className="mr-1" aria-hidden />{t("Find my style")}</Button>
           </div>
           {progress && (
             <p role="status" data-testid="style-progress" className="pt-2 text-[12px] text-fg-2">
-              Video {progress.video} of {progress.videos}: {progress.step}… {Math.round(progress.fraction * 100)}%{" "}
-              <button type="button" className="text-accent" onClick={() => abort.current?.abort()}>Stop</button>
+              {t("Video {video} of {videos}: {step}… {percent}%", { video: progress.video, videos: progress.videos, step: progress.step, percent: Math.round(progress.fraction * 100) })}{" "}
+              <button type="button" className="text-accent" onClick={() => abort.current?.abort()}>{t("Stop")}</button>
             </p>
           )}
         </section>
@@ -182,22 +187,22 @@ function StyleView({ onClose }: { onClose: () => void }) {
         {message && <p role="status" data-testid="style-message" className="mb-2 text-[13px] text-fg">{message}</p>}
 
         {style ? (
-          <section aria-label="Saved style" className="mb-2">
+          <section aria-label={t("Saved style")} className="mb-2">
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <select aria-label="Saved styles" data-testid="style-select" className={`${field} min-w-0 flex-1`} value={style.id} onChange={(event) => { setChosenId(event.target.value); setChanges(null); }}>
-                {styles.map((item) => <option key={item.id} value={item.id}>{item.name}{item.id === activeId ? " (used for first cuts)" : ""}</option>)}
+              <select aria-label={t("Saved styles")} data-testid="style-select" className={`${field} min-w-0 flex-1`} value={style.id} onChange={(event) => { setChosenId(event.target.value); setChanges(null); }}>
+                {styles.map((item) => <option key={item.id} value={item.id}>{item.name}{item.id === activeId ? ` ${t("(used for first cuts)")}` : ""}</option>)}
               </select>
-              <button type="button" aria-label="New style" title="New style" className="grid h-8 w-8 place-items-center rounded-[6px] border border-border text-fg-2 hover:text-fg" onClick={() => setChosenId(useStyleStore.getState().create("My style").id)}><Plus size={16} /></button>
-              <button type="button" aria-label="Delete style" title="Delete style" className="grid h-8 w-8 place-items-center rounded-[6px] border border-border text-fg-2 hover:text-red-400" onClick={() => { useStyleStore.getState().remove(style.id); setChosenId(""); }}><Trash2 size={16} /></button>
+              <button type="button" aria-label={t("New style")} title={t("New style")} className="grid h-8 w-8 place-items-center rounded-[6px] border border-border text-fg-2 hover:text-fg" onClick={() => setChosenId(useStyleStore.getState().create("My style").id)}><Plus size={16} /></button>
+              <button type="button" aria-label={t("Delete style")} title={t("Delete style")} className="grid h-8 w-8 place-items-center rounded-[6px] border border-border text-fg-2 hover:text-red-400" onClick={() => { useStyleStore.getState().remove(style.id); setChosenId(""); }}><Trash2 size={16} /></button>
             </div>
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <input aria-label="Style name" data-testid="style-name" className={`${field} min-w-0 flex-1`} value={nameDraft} onChange={(event) => setNameDraft(event.target.value)} onBlur={rename} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
+              <input aria-label={t("Style name")} data-testid="style-name" className={`${field} min-w-0 flex-1`} value={nameDraft} onChange={(event) => setNameDraft(event.target.value)} onBlur={rename} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
               <label className="flex items-center gap-2 text-[13px]">
                 <input type="checkbox" data-testid="style-active" checked={style.id === activeId} onChange={(event) => useStyleStore.getState().setActive(event.target.checked ? style.id : null)} />
-                Use for first cuts
+                {t("Use for first cuts")}
               </label>
             </div>
-            <p className="mb-2 text-[12px] text-fg-2">{style.sources.length ? `Worked out from ${style.sources.join(", ")}.` : "Made by hand."}</p>
+            <p className="mb-2 text-[12px] text-fg-2">{style.sources.length ? t("Worked out from {sources}.", { sources: style.sources.join(", ") }) : t("Made by hand.")}</p>
             <ul data-testid="style-words" className="mb-2 list-disc space-y-1 pl-4 text-[13px]">
               {describeStyle(style.values).map((line) => <li key={line}>{line}</li>)}
             </ul>
@@ -205,24 +210,24 @@ function StyleView({ onClose }: { onClose: () => void }) {
               {ROWS.map((name) => <ValueRow key={name} style={style} name={name} />)}
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Button type="button" data-testid="refine-style" variant="ghost" onClick={refine}><RefreshCw size={16} className="mr-1" aria-hidden />Refine my style</Button>
-              <span className="text-[12px] text-fg-2">Takes what you changed by hand since the first cut.</span>
+              <Button type="button" data-testid="refine-style" variant="ghost" onClick={refine}><RefreshCw size={16} className="mr-1" aria-hidden />{t("Refine my style")}</Button>
+              <span className="text-[12px] text-fg-2">{t("Uses what you changed by hand since the first cut.")}</span>
             </div>
             {changes && changes.length > 0 && (
               <ul data-testid="style-changes" className="mt-2 list-disc space-y-1 pl-4 text-[13px]">
-                {changes.map((change) => <li key={change.key}>{KEY_LABEL[change.key]}: {valueText(change.key, change.from as never)} became {valueText(change.key, change.to)}</li>)}
+                {changes.map((change) => <li key={change.key}>{t("{setting}: {from} became {to}", { setting: KEY_LABEL[change.key], from: valueText(change.key, change.from as never), to: valueText(change.key, change.to) })}</li>)}
               </ul>
             )}
           </section>
         ) : (
-          <p className="mb-2 text-[13px] text-fg-2">No style is saved yet.{" "}
-            <button type="button" className="text-accent" onClick={() => setChosenId(useStyleStore.getState().create("My style").id)}>Start one by hand</button>
+          <p className="mb-2 text-[13px] text-fg-2">{t("No style is saved yet.")}{" "}
+            <button type="button" className="text-accent" onClick={() => setChosenId(useStyleStore.getState().create("My style").id)}>{t("Start one by hand")}</button>
           </p>
         )}
 
         {notes.length > 0 && (
-          <section aria-label="What was measured" className="mt-2 rounded-[10px] border border-border p-2">
-            <h2 className="mb-1 text-[13px] font-medium">What was measured, and what was not</h2>
+          <section aria-label={t("What was measured")} className="mt-2 rounded-[10px] border border-border p-2">
+            <h2 className="mb-1 text-[13px] font-medium">{t("What was measured, and what was not")}</h2>
             <ul data-testid="style-notes" className="list-disc space-y-1 pl-4 text-[12px] text-fg-2">
               {notes.map((note) => <li key={note}>{note}</li>)}
             </ul>
