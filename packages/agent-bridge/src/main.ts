@@ -6,6 +6,8 @@ import { createBridgeServer } from "./mcp";
 import { PairingGate } from "./pairing";
 import { BRIDGE_HOST, DEFAULT_BRIDGE_PORT, MCP_PATH } from "./protocol";
 import { EditorRelay } from "./relay";
+import { SpeechEngine } from "./speech-engine";
+import { fileURLToPath } from "node:url";
 
 function arg(name: string): string | undefined {
   const index = process.argv.indexOf(name);
@@ -56,7 +58,10 @@ try {
 }
 
 const relay = new EditorRelay(gate);
-const http = await startBridgeHttp({ port, gate, relay, editorOrigins });
+// The on-device speech engine, as under `pnpm cobble`: the editor transcribes with it when it is installed.
+const root = process.env.COBBLE_ROOT ?? fileURLToPath(new URL("../../..", import.meta.url)).replace(/\/$/, "");
+const speech = new SpeechEngine({ root });
+const http = await startBridgeHttp({ port, gate, relay, editorOrigins, speech });
 console.error(
   `Cobble agent bridge on http://${BRIDGE_HOST}:${http.port}${MCP_PATH} (streamable HTTP) and stdio. ` +
     `The editor connects to ws://${BRIDGE_HOST}:${http.port}/editor. Nothing is written to disk.`,
@@ -74,6 +79,7 @@ async function stop(): Promise<void> {
   stopping = true;
   await stdio.close().catch(() => undefined);
   await http.close().catch(() => undefined);
+  speech.download.stop();
 }
 const shutDown = (): void => {
   void stop().finally(() => process.exit(0));

@@ -186,26 +186,7 @@ try {
   await page.getByRole("button", { name: "Match Video" }).click({ timeout: 8_000 }).catch(() => undefined);
   log("clip on the timeline");
 
-  await page.getByRole("button", { name: "Takes", exact: true }).click({ timeout: 60_000 });
-  const panel = page.getByTestId("takes-panel");
-  const transcribe = panel.getByRole("listitem").filter({ hasText: "talking-head.wav" }).getByTestId("takes-transcribe");
-  await transcribe.waitFor({ timeout: 60_000 });
-  const started = Date.now();
-  await transcribe.click();
-  const lines = panel.getByTestId("take-line");
-  let lastLog = 0;
-  for (;;) {
-    if (await lines.first().isVisible().catch(() => false)) break;
-    const alert = await panel.getByRole("alert").allInnerTexts().catch(() => []);
-    if (alert.length && !/transcrib|load|model|%/i.test(alert.join(" "))) throw new Error(`transcription failed: ${alert.join(" ")}`);
-    if (Date.now() - started > 20 * 60_000) throw new Error(`transcription still running after 20 min. ${alert.join(" ")}`);
-    if (Date.now() - lastLog > 30_000) { lastLog = Date.now(); log(`transcribing ${alert.join(" ").slice(0, 120)}`); }
-    await delay(500);
-  }
-  summary.transcribeSeconds = Number(((Date.now() - started) / 1000).toFixed(1));
-  summary.takeLines = await lines.count();
-  log(`takes ready in ${summary.transcribeSeconds}s, ${summary.takeLines} lines`);
-
+  // The companion first, so the editor transcribes with its on-device engine (prompt 8, part 1).
   const token = (await page.getByTestId("agent-bridge-chip").locator("code").innerText()).trim();
   if (token.length < 16) throw new Error("the editor did not show a pairing token");
   companion = spawn("pnpm", ["--filter", "@openreel/agent-bridge", "start", "--", "--port", String(bridgePort)], {
@@ -224,6 +205,29 @@ try {
   const chip = await page.getByTestId("agent-bridge-chip").innerText();
   if (!chip.includes("Paired")) throw new Error(`editor did not pair. chip: ${chip.replace(token, "[token]")}\n${companionLog.replaceAll(token, "[token]")}`);
   log(`paired on ${bridgePort}`);
+
+  await page.getByRole("button", { name: "Takes", exact: true }).click({ timeout: 60_000 });
+  const panel = page.getByTestId("takes-panel");
+  const transcribe = panel.getByRole("listitem").filter({ hasText: "talking-head.wav" }).getByTestId("takes-transcribe");
+  await transcribe.waitFor({ timeout: 60_000 });
+  const started = Date.now();
+  await transcribe.click();
+  const lines = panel.getByTestId("take-line");
+  let lastLog = 0;
+  for (;;) {
+    if (await lines.first().isVisible().catch(() => false)) break;
+    const alert = await panel.getByRole("alert").allInnerTexts().catch(() => []);
+    if (alert.length && !/transcrib|load|model|%/i.test(alert.join(" "))) throw new Error(`transcription failed: ${alert.join(" ")}`);
+    if (Date.now() - started > 20 * 60_000) throw new Error(`transcription still running after 20 min. ${alert.join(" ")}`);
+    if (Date.now() - lastLog > 30_000) { lastLog = Date.now(); log(`transcribing ${alert.join(" ").slice(0, 120)}`); }
+    await delay(500);
+  }
+  summary.transcribeSeconds = Number(((Date.now() - started) / 1000).toFixed(1));
+  summary.takeLines = await lines.count();
+  // Which engine did the work (prompt 8: the companion's whisper.cpp when it is installed).
+  summary.transcribeEngine = (await page.locator("body").innerText()).split("\n").find((line) => /whisper|speech engine|this computer|in the browser/i.test(line)) ?? "";
+  log(`takes ready in ${summary.transcribeSeconds}s, ${summary.takeLines} lines`);
+
 
   const mcpPath = join(out, "mcp.json");
   // Readable by this user only, and deleted when the run ends (AUDIT.md M5).
