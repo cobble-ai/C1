@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { AgentRuns } from "./agent-runs";
 import { startBridgeHttp } from "./http";
 import { PairingGate } from "./pairing";
 import { DEFAULT_BRIDGE_PORT } from "./protocol";
@@ -37,10 +39,18 @@ function rotate(): void {
 }
 
 const relay = new EditorRelay(gate, rotate);
-gate.arm(newToken());
-const origin = new URL(editorUrl).origin;
 // COBBLE_ROOT is set by pnpm cobble; otherwise the repo this file sits in.
 const root = process.env.COBBLE_ROOT ?? fileURLToPath(new URL("../../..", import.meta.url)).replace(/\/$/, "");
+// Requests typed in the editor's agent panel start the person's own agent, connected back here.
+new AgentRuns({
+  relay,
+  sessionFile: file,
+  connector: join(root, "packages/agent-bridge/bin/cobble-mcp.mjs"),
+  workDir: join(dirname(file), "agent"),
+  playbook: AgentRuns.playbookAt(root),
+});
+gate.arm(newToken());
+const origin = new URL(editorUrl).origin;
 const speech = new SpeechEngine({ root });
 const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [origin], speech });
 boundPort = http.port;

@@ -474,6 +474,18 @@ export const bridgeTools: BridgeTool[] = [
     }),
   },
   {
+    name: "propose_plan",
+    title: "Propose a plan",
+    description:
+      "Show the person a plan before anything changes: a one-line summary and numbered steps in plain words (no tool names, ids or times in seconds unless they help). Use it in Plan mode instead of editing; the person applies it from the editor as one undo step. It does not change the project.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({
+      summary: z.string().min(1).max(160).describe("One line: what the plan does, such as Tighten the opening and add captions."),
+      steps: z.array(z.string().min(1).max(240)).min(1).max(20).describe("The steps, in order, each one short sentence a person can read."),
+    }),
+  },
+  {
     name: "what_can_you_do",
     title: "What you can do",
     description: "List the editing tools on this bridge and the editor features they do not cover. Call this when you are unsure. It does not read or change the project.",

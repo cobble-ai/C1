@@ -38,6 +38,21 @@ let agents: string[] = [];
 let skills: string[] = [];
 let root = "";
 let snapshot: BridgeSnapshot = { status, token, port, managed: MANAGED, agents, skills, root };
+/** Messages for the agent panel: which agent can run, a run's progress, a proposed plan, and pairing. */
+type ControlListener = (message: Record<string, unknown>) => void;
+const controlListeners = new Set<ControlListener>();
+
+export function onCompanionControl(listener: ControlListener): () => void {
+  controlListeners.add(listener);
+  return () => controlListeners.delete(listener);
+}
+
+/** Send a control message to the paired companion. False when it is not paired. */
+export function sendToCompanion(message: object): boolean {
+  if (!socket || socket.readyState !== WebSocket.OPEN || status !== "paired") return false;
+  socket.send(JSON.stringify(message));
+  return true;
+}
 /** The key a dropped socket pairs again with. Derived in the first handshake; never sent. */
 let session = "";
 
@@ -200,6 +215,7 @@ async function onMessage(ws: WebSocket, raw: string, handshake: { nonce: string;
       return;
     }
     setStatus("paired");
+    for (const listener of controlListeners) listener({ type: "paired" });
     return;
   }
   if (message.type === "refused") {
@@ -213,6 +229,11 @@ async function onMessage(ws: WebSocket, raw: string, handshake: { nonce: string;
     agents = names(message.agents);
     skills = names(message.skills);
     emit();
+    return;
+  }
+  if (message.type === "agent-cli" || message.type === "run" || message.type === "plan") {
+    if (!handshake.proven || status !== "paired") return;
+    for (const listener of controlListeners) listener(message as Record<string, unknown>);
     return;
   }
   if (message.type !== "call" || !message.id || !message.tool) return;

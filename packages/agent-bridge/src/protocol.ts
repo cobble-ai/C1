@@ -62,8 +62,91 @@ export interface ToolReply {
   images?: BridgeImage[];
 }
 
-export type EditorMessage = EditorHello | ToolReply;
-export type CompanionMessage = CompanionHello | ToolCall | TurnEnd | CompanionStatus;
+/**
+ * How much the agent may do. The companion enforces it on every tool call,
+ * for agents started from the editor's panel and from a terminal alike.
+ *   ask:   read only. Anything that would change the edit is refused.
+ *   plan:  read, then propose_plan. Edits are refused until the person applies the plan.
+ *   agent: edits directly. The default, so a terminal agent works as it always did.
+ */
+export const AGENT_MODES = ["ask", "plan", "agent"] as const;
+export type AgentMode = (typeof AGENT_MODES)[number];
+
+/** Why an edit was not done in each mode. The first sentence is what the panel shows. */
+export const MODE_REFUSALS: Record<Exclude<AgentMode, "agent">, string> = {
+  ask: "Ask mode: this would change the edit, so it was not done. Switch to Agent or Plan.",
+  plan: "Plan mode: this would change the edit, so it was not done. Write the steps with propose_plan instead; the person applies the plan.",
+};
+
+/** The editor's mode. Sent by the paired editor when it pairs and whenever the person switches. */
+export interface ModeMessage {
+  type: "mode";
+  mode: AgentMode;
+}
+
+/** Start one request with the person's own agent. Only the paired editor tab can send this. */
+export interface RunStart {
+  type: "run-start";
+  /** Made by the editor. Also the undo step's id: every call of the run is one undo step. */
+  runId: string;
+  prompt: string;
+  mode: AgentMode;
+  /** The agent's session to continue, from an earlier run's "session" event. */
+  resume?: string;
+  /** Carry out a plan the agent proposed. Edits are allowed for this run whatever the mode. */
+  apply?: { steps: string[]; versionId?: string };
+}
+
+export interface RunStop {
+  type: "run-stop";
+  runId: string;
+}
+
+/** Ask again which agent is installed and signed in. */
+export interface CliCheck {
+  type: "cli-check";
+}
+
+export type AgentCliKind = "claude" | "codex";
+
+/** Which agent the companion can start. The panel turns this into plain words and fix steps. */
+export interface AgentCliStatus {
+  type: "agent-cli";
+  /** ready: installed and signed in. missing: neither is installed. signed-out: installed, not signed in. */
+  state: "ready" | "missing" | "signed-out" | "checking";
+  kind?: AgentCliKind;
+  /** Claude Code or Codex. */
+  name?: string;
+  version?: string;
+}
+
+/** What a run is doing, already worked out from the agent's own stream. */
+export type RunEvent =
+  | { kind: "started"; agent: string }
+  | { kind: "session"; sessionId: string }
+  | { kind: "step"; id: string; tool: string; state: "running" }
+  | { kind: "step-end"; id: string; ok: boolean; refused?: AgentMode; text?: string }
+  | { kind: "say"; text: string }
+  | { kind: "end"; ok: boolean; stopped?: boolean; exitCode: number | null; text: string; signedOut?: boolean };
+
+export interface RunEventMessage {
+  type: "run";
+  runId: string;
+  event: RunEvent;
+}
+
+/** A plan the agent proposed with propose_plan. runId is empty for a terminal agent. */
+export interface PlanMessage {
+  type: "plan";
+  runId: string;
+  agent: string;
+  summary: string;
+  steps: string[];
+}
+
+export type EditorControl = ModeMessage | RunStart | RunStop | CliCheck;
+export type EditorMessage = EditorHello | ToolReply | EditorControl;
+export type CompanionMessage = CompanionHello | ToolCall | TurnEnd | CompanionStatus | AgentCliStatus | RunEventMessage | PlanMessage;
 
 export const CAPTION_STYLE_NAMES = [
   "default",
@@ -93,6 +176,8 @@ export const WHAT_YOU_CAN_DO = [
   "Edit, each call is one undo step shared with the person's own undo: edit_keep and edit_cut (by word times from read_transcript, or by {start, end} seconds), edit_trim (source in and out), edit_split, edit_reorder, edit_delete, edit_add_clip (media already in the library), edit_add_overlay (a text line or a shape), edit_captions (a named style, a size and/or a maximum words per caption), edit_pace (the whole cut faster or slower), edit_text, edit_volume (0 is silent, 1 is full), edit_speed (1 is normal).",
   "",
   "Versions: create_variations makes several variations in one call without changing what is on screen; list_versions, create_version, switch_version, diff_versions and export_versions do the rest. Most tools take a versionId, so several helpers can each work on their own version at the same time.",
+  "",
+  "Modes: the person picks Ask, Plan or Agent in the editor. In Ask every edit is refused, so only read and answer. In Plan, read, then call propose_plan with numbered steps in plain words and stop; the person applies it. In Agent, edit as usual.",
   "",
   "Control: undo, redo, play_range, export_project (opens the export dialog; it does not save a file by itself), what_can_you_do.",
   "",

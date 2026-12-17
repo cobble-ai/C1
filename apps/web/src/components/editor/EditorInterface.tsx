@@ -9,6 +9,7 @@ import { Button, Button as ShadcnButton, Dialog, DialogContent, DialogTitle, Scr
 import { AgentBridgeChip } from "../../agent-bridge/AgentBridgeChip";
 import { PhoneLinkBar } from "../../phone-link/PhoneLinkBar";
 import { AgentStatus } from "./AgentStatus";
+import { AgentPanel } from "./AgentPanel";
 import { AgentAtWork } from "./AgentAtWork";
 import { VariationsView } from "./VariationsView";
 import { Toolbar } from "./Toolbar";
@@ -655,6 +656,7 @@ export const EditorInterface: React.FC = () => {
             {chatVisible && !compact ? <React.Suspense fallback={null}><ChangesPanel /></React.Suspense> : <InspectorPanel />}
           </PanelErrorBoundary>
           </div>
+          {!compact && <AgentPanel />}
           {!compact && <div className="shrink-0 border-t border-border" data-testid="agent-dock"><AgentStatus /><AgentBridgeChip /></div>}
         </div></>
 

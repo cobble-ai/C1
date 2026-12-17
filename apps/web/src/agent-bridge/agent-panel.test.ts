@@ -1,0 +1,100 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const sent: Array<Record<string, unknown>> = [];
+let listener: ((message: Record<string, unknown>) => void) | null = null;
+vi.mock("./client", () => ({
+  onCompanionControl: (fn: (message: Record<string, unknown>) => void) => { listener = fn; return () => undefined; },
+  sendToCompanion: (message: Record<string, unknown>) => { sent.push(message); return true; },
+}));
+vi.mock("./version-timeline", () => ({
+  addVersions: () => ["v-plan"],
+  projectOfVersion: () => { throw new Error("not in this test"); },
+  removeVersion: vi.fn(),
+  switchToVersion: vi.fn(),
+}));
+
+const { changeInWords, installAgentPanel, plainWords, usePanel } = await import("./agent-panel");
+
+const companion = (message: Record<string, unknown>) => listener!(message);
+const run = (runId: string, event: Record<string, unknown>) => companion({ type: "run", runId, event });
+const card = (id: string) => usePanel.getState().cards.find((item) => item.id === id)!;
+
+describe("agent panel", () => {
+  beforeEach(() => {
+    installAgentPanel();
+    sent.length = 0;
+    usePanel.setState({ mode: "agent", cards: [], cli: { type: "agent-cli", state: "ready", kind: "claude", name: "Claude Code" } });
+  });
+
+  it("says the mode and asks which agent is there each time it pairs, and ends a run the companion lost", () => {
+    usePanel.getState().setMode("plan");
+    expect(usePanel.getState().send("Tighten the opening")).toBe(true);
+    const id = usePanel.getState().cards[0].id;
+    sent.length = 0;
+    companion({ type: "paired" });
+    expect(sent).toEqual([{ type: "mode", mode: "plan" }, { type: "cli-check" }]);
+    expect(card(id).state).toBe("failed");
+  });
+
+  it("turns a run's stream into plain words, with no tool names", () => {
+    expect(usePanel.getState().send("Cut the pauses")).toBe(true);
+    const { id } = usePanel.getState().cards[0];
+    expect(sent.at(-1)).toEqual({ type: "run-start", runId: id, prompt: "Cut the pauses", mode: "agent" });
+    // One at a time.
+    expect(usePanel.getState().send("Something else")).toBe(false);
+    run(id, { kind: "started", agent: "Claude Code" });
+    run(id, { kind: "session", sessionId: "s-1" });
+    run(id, { kind: "step", id: "t1", tool: "read_transcript", state: "running" });
+    expect(card(id).steps).toEqual([{ id: "t1", words: "Reading what was said", state: "running" }]);
+    run(id, { kind: "step-end", id: "t1", ok: true });
+    run(id, { kind: "step", id: "t2", tool: "edit_cut", state: "running" });
+    run(id, { kind: "step-end", id: "t2", ok: false, refused: "ask", text: "Ask mode: this would change the edit, so it was not done. Switch to Agent or Plan." });
+    run(id, { kind: "say", text: "I called `mcp__cobble__edit_cut` and `read_timeline`.\n```json\n{\"a\":1}\n```" });
+    expect(card(id).said).toBe("I called cutting a part out and looking at the timeline.");
+    run(id, { kind: "end", ok: true, exitCode: 0, text: "Cut two pauses." });
+    expect(card(id)).toMatchObject({ state: "done", result: "Cut two pauses.", sessionId: "s-1" });
+    expect(card(id).steps.map((step) => [step.words, step.state, step.reason])).toEqual([
+      ["Reading what was said", "done", undefined],
+      ["Cutting a part out", "refused", "Not done in Ask mode: this would change the edit."],
+    ]);
+    expect(JSON.stringify(card(id).steps)).not.toMatch(/edit_cut|read_transcript|mcp__/);
+  });
+
+  it("retries the same request, and continues the agent's session", () => {
+    usePanel.getState().send("Add captions");
+    const { id } = usePanel.getState().cards[0];
+    run(id, { kind: "session", sessionId: "s-9" });
+    run(id, { kind: "end", ok: false, exitCode: 1, text: "It failed." });
+    expect(usePanel.getState().retry(id)).toBe(true);
+    const retry = sent.at(-1)!;
+    expect(retry).toMatchObject({ type: "run-start", prompt: "Add captions", mode: "agent" });
+    expect(retry.runId).not.toBe(id);
+    run(retry.runId as string, { kind: "end", ok: true, exitCode: 0, text: "Done." });
+    expect(usePanel.getState().send("Make them bigger", { resume: "s-9" })).toBe(true);
+    expect(sent.at(-1)).toMatchObject({ prompt: "Make them bigger", resume: "s-9" });
+  });
+
+  it("shows a terminal agent's plan as a card, and applies it as its own run", () => {
+    usePanel.getState().setMode("plan");
+    companion({ type: "plan", runId: "", agent: "Claude Code", summary: "Tighten it", steps: ["Cut the first pause.", "Add captions."] });
+    const plan = usePanel.getState().cards[0];
+    expect(plan).toMatchObject({ fromTerminal: true, prompt: "Plan from Claude Code in Terminal", plan: { summary: "Tighten it", steps: ["Cut the first pause.", "Add captions."] } });
+    expect(usePanel.getState().apply(plan.id, true)).toBe(true);
+    expect(sent.at(-1)).toMatchObject({ type: "run-start", mode: "plan", apply: { steps: ["Cut the first pause.", "Add captions."], versionId: "v-plan" } });
+    expect(card(plan.id).appliedBy).toBe(sent.at(-1)!.runId);
+    // A plan is applied once.
+    expect(usePanel.getState().apply(plan.id, false)).toBe(false);
+  });
+
+  it("says what changed in a few words", () => {
+    const item = (id: string, start: number, extra: object = {}) => [id, { id, kind: "clip", start, duration: 4, track: "t", mediaId: "m", inPoint: 0, outPoint: 4, speed: 1, ...extra }] as const;
+    const work = (items: ReadonlyArray<readonly [string, object]>, captions = "[]") => ({ items: new Map(items), captions }) as never;
+    const before = work([item("a", 0), item("b", 4, { inPoint: 4, outPoint: 8 })]);
+    // A split: one more clip. A trim of another, and new captions.
+    expect(changeInWords(before, work([item("a", 0, { duration: 2, outPoint: 2 }), item("a2", 2, { duration: 2, inPoint: 2 }), item("b", 4, { inPoint: 4, outPoint: 8 })], "[1]"))).toBe("Now 3 clips (was 2), changed the captions.");
+    expect(changeInWords(before, work([item("a", 0, { duration: 3, outPoint: 3 }), item("b", 4, { inPoint: 4, outPoint: 8 })]))).toBe("Trimmed or retimed 1 clip.");
+    expect(changeInWords(before, before)).toBe("Nothing on the timeline changed.");
+    expect(changeInWords(before, before, true)).toBe("Changed settings that move nothing on the timeline, such as volume.");
+    expect(plainWords("Use `some_unknown_thing`.")).toBe("Use `some_unknown_thing`.");
+  });
+});

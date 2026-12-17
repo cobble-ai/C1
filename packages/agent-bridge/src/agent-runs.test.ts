@@ -1,0 +1,152 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AgentRuns, cliArgs, detectCli } from "./agent-runs";
+import { writeSession } from "./session-file";
+import { pairedEditor, TEST_TOKEN, until, type TestEditor } from "./test-editor";
+
+const FAKE = fileURLToPath(new URL("./fixtures/fake-agent.mjs", import.meta.url));
+const CONNECTOR = fileURLToPath(new URL("../bin/cobble-mcp.mjs", import.meta.url));
+
+/** The run lifecycle with a fake CLI that speaks Claude Code's stream-json and calls tools through the real connector. */
+describe("agent runs", () => {
+  let editor: TestEditor;
+  let dir: string;
+  let log: string;
+  let runs: AgentRuns;
+
+  const setup = async (env: Record<string, string> = {}) => {
+    editor = await pairedEditor((tool) => (tool === "read_timeline" ? "Timeline 4.0 s.\nTrack t1 “Main” (video).\n  Clip clip-a media m1 “a” at 0.00 s" : "Done."));
+    const sessionFile = join(dir, "session.json");
+    writeSession(sessionFile, { token: TEST_TOKEN, bridgePort: editor.http.port, editorUrl: "http://localhost:1/", pid: process.pid });
+    runs = new AgentRuns({
+      relay: editor.relay, sessionFile, connector: CONNECTOR, workDir: join(dir, "work"), playbook: "PLAYBOOK TEXT",
+      env: { ...process.env, COBBLE_AGENT_CLI: FAKE, FAKE_AGENT_LOG: log, ...env },
+    });
+  };
+  const events = (runId: string) => editor.received.filter((message) => message.type === "run" && message.runId === runId).map((message) => message.event as Record<string, unknown>);
+  const ended = (runId: string, ms = 30_000) => editor.waitFor((message) => message.type === "run" && message.runId === runId && (message.event as { kind: string }).kind === "end", ms).then((message) => message.event as Record<string, unknown>);
+  const logged = () => readFileSync(log, "utf8").trim().split("\n").map((line) => JSON.parse(line) as { argv: string[]; prompt: string });
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "cobble-runs-test-"));
+    log = join(dir, "agent.log");
+  });
+  afterEach(async () => {
+    runs?.stopAll();
+    await editor?.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("finds the CLI and whether it is signed in, only from the CLI itself", async () => {
+    expect((await detectCli({ ...process.env, COBBLE_AGENT_CLI: FAKE })).status).toEqual({ type: "agent-cli", state: "ready", kind: "claude", name: "Claude Code", version: "9.9.9 (Fake Agent)" });
+    expect((await detectCli({ ...process.env, COBBLE_AGENT_CLI: FAKE, FAKE_AGENT_SIGNED_OUT: "1" })).status.state).toBe("signed-out");
+    expect((await detectCli({ ...process.env, COBBLE_AGENT_CLI: join(dir, "no-such-agent") })).status).toEqual({ type: "agent-cli", state: "missing" });
+  });
+
+  it("tells the editor when no agent is installed, and starts nothing", async () => {
+    await setup({ COBBLE_AGENT_CLI: join(dir, "no-such-agent") });
+    editor.send({ type: "cli-check" });
+    expect(await editor.waitFor((message) => message.type === "agent-cli" && message.state !== "checking")).toEqual({ type: "agent-cli", state: "missing" });
+    editor.send({ type: "run-start", runId: "run-missing-1", prompt: "Cut the pauses", mode: "agent" });
+    expect(await ended("run-missing-1")).toEqual({ kind: "end", ok: false, exitCode: null, text: "No agent is installed." });
+    expect(existsSync(log)).toBe(false);
+  });
+
+  it("starts a run with the bridge's tools only, streams its steps, and ends", async () => {
+    await setup();
+    editor.send({ type: "run-start", runId: "run-start-1", prompt: "say Looking first\ncall read_timeline {}\ncall edit_split {\"clipId\":\"$clip0\",\"time\":1}", mode: "agent" });
+    const end = await ended("run-start-1");
+    expect(end).toEqual({ kind: "end", ok: true, exitCode: 0, text: "Finished." });
+    const kinds = events("run-start-1").map((event) => event.kind);
+    expect(kinds[0]).toBe("started");
+    expect(kinds).toContain("session");
+    expect(events("run-start-1").filter((event) => event.kind === "step").map((event) => event.tool)).toEqual(["read_timeline", "read_timeline", "edit_split"]);
+    expect(events("run-start-1").filter((event) => event.kind === "step-end").every((event) => event.ok === true)).toBe(true);
+    // The calls reached the editor through the real connector, as one request.
+    expect(editor.calls.map((call) => call.tool)).toEqual(["read_timeline", "read_timeline", "edit_split"]);
+    expect(new Set(editor.calls.map((call) => call.turn))).toEqual(new Set(["run-start-1"]));
+    expect(editor.calls[2].args).toEqual({ clipId: "clip-a", time: 1 });
+    const [{ argv, prompt }] = logged();
+    expect(argv).toEqual(expect.arrayContaining(["-p", "--output-format", "stream-json", "--verbose", "--strict-mcp-config", "--permission-mode", "dontAsk"]));
+    expect(argv[argv.indexOf("--tools") + 1]).toBe("");
+    expect(argv.find((arg) => arg.startsWith("--allowedTools="))).toMatch(/^--allowedTools=mcp__cobble__read_project,.*mcp__cobble__propose_plan/);
+    expect(argv[argv.indexOf("--append-system-prompt") + 1]).toMatch(/Mode: Agent\.[\s\S]*PLAYBOOK TEXT/);
+    expect(argv).not.toContain("--resume");
+    expect(prompt).toMatch(/^\(Mode: Agent\./);
+    // The run's MCP config is gone once it ends.
+    const config = argv[argv.indexOf("--mcp-config") + 1];
+    expect(existsSync(config)).toBe(false);
+  });
+
+  it("enforces the editor's mode on a panel run, and says so in the step", async () => {
+    await setup();
+    editor.send({ type: "mode", mode: "ask" });
+    await until(() => editor.relay.getMode(), "ask");
+    editor.send({ type: "run-start", runId: "run-ask-1", prompt: "call edit_cut {\"ranges\":[{\"start\":1,\"end\":2}]}", mode: "ask" });
+    expect((await ended("run-ask-1")).ok).toBe(true);
+    expect(events("run-ask-1").find((event) => event.kind === "step-end")).toEqual({ kind: "step-end", id: "toolu_fake_1", ok: false, refused: "ask", text: "Ask mode: this would change the edit, so it was not done. Switch to Agent or Plan." });
+    expect(editor.calls).toEqual([]);
+    expect(logged()[0].argv[logged()[0].argv.indexOf("--append-system-prompt") + 1]).toMatch(/Mode: Ask\./);
+  });
+
+  it("applies a plan in Plan mode as one request, in its own version", async () => {
+    await setup();
+    editor.send({ type: "mode", mode: "plan" });
+    await until(() => editor.relay.getMode(), "plan");
+    editor.send({ type: "run-start", runId: "run-apply-1", prompt: "Tighten it", mode: "plan", apply: { steps: ["call edit_cut {\"ranges\":[{\"start\":1,\"end\":2}]}", "call edit_pace {\"factor\":1.1}"], versionId: "v-plan" } });
+    expect((await ended("run-apply-1")).ok).toBe(true);
+    expect(editor.calls).toEqual([
+      { tool: "edit_cut", args: { ranges: [{ start: 1, end: 2 }], versionId: "v-plan" }, turn: "run-apply-1" },
+      { tool: "edit_pace", args: { factor: 1.1, versionId: "v-plan" }, turn: "run-apply-1" },
+    ]);
+    expect(logged()[0].prompt).toMatch(/^The person approved this plan[\s\S]*1\. call edit_cut[\s\S]*The request was: Tighten it/);
+  });
+
+  it("stops the whole process tree, and runs one request at a time", async () => {
+    await setup();
+    editor.send({ type: "run-start", runId: "run-long-1", prompt: "say Working\nsleep 60000", mode: "agent" });
+    await editor.waitFor((message) => message.type === "run" && message.runId === "run-long-1" && (message.event as { kind: string }).kind === "say");
+    editor.send({ type: "run-start", runId: "run-second-1", prompt: "say hi", mode: "agent" });
+    expect((await ended("run-second-1")).text).toBe("Another request is still running. Stop it first, or wait for it to finish.");
+    const started = Date.now();
+    editor.send({ type: "run-stop", runId: "run-long-1" });
+    expect(await ended("run-long-1", 10_000)).toMatchObject({ kind: "end", ok: false, stopped: true, text: "Stopped." });
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(runs.busy()).toBeNull();
+  });
+
+  it("retries the same request, and continues a session with --resume", async () => {
+    await setup();
+    const request = { type: "run-start", prompt: "say first", mode: "agent" };
+    editor.send({ ...request, runId: "run-first-1" });
+    await ended("run-first-1");
+    const sessionId = events("run-first-1").find((event) => event.kind === "session")!.sessionId as string;
+    editor.send({ ...request, runId: "run-retry-1" });
+    expect((await ended("run-retry-1")).ok).toBe(true);
+    editor.send({ type: "run-start", runId: "run-continue-1", prompt: "say again", mode: "agent", resume: sessionId });
+    expect((await ended("run-continue-1")).ok).toBe(true);
+    const [first, retry, resumed] = logged();
+    expect(retry.prompt).toBe(first.prompt);
+    expect(first.argv).not.toContain("--resume");
+    expect(resumed.argv[resumed.argv.indexOf("--resume") + 1]).toBe(sessionId);
+    expect(events("run-continue-1").find((event) => event.kind === "session")!.sessionId).toBe(sessionId);
+  });
+
+  it("says when the run found the agent signed out", async () => {
+    await setup();
+    editor.send({ type: "run-start", runId: "run-signed-out-1", prompt: "signedout", mode: "agent" });
+    expect(await ended("run-signed-out-1")).toEqual({ kind: "end", ok: false, exitCode: 1, text: "Not logged in · Please run /login", signedOut: true });
+    expect(editor.received.filter((message) => message.type === "agent-cli").at(-1)).toMatchObject({ state: "signed-out" });
+  });
+
+  it("builds Codex's command with the connector, read-only sandbox and resume", () => {
+    const { args, stdin } = cliArgs("codex", { mcpConfig: "/x/mcp.json", connector: "/c/cobble-mcp.mjs", sessionFile: "/s.json", key: "k", system: "SYS", prompt: "Do it", resume: "thread-1" });
+    expect(stdin).toBeUndefined();
+    expect(args.slice(0, 5)).toEqual(["exec", "--json", "--skip-git-repo-check", "--sandbox", "read-only"]);
+    expect(args).toContain('mcp_servers.cobble.args=["/c/cobble-mcp.mjs"]');
+    expect(args.slice(-3)).toEqual(["resume", "thread-1", "SYS\n\n---\n\nDo it"]);
+  });
+});

@@ -32,7 +32,9 @@ function parseReply(body: string): BridgeResult {
 }
 
 export function createConnector(sessionFile: string): ToolCaller & { hello(name: string): Promise<void>; goodbye(): Promise<void> } {
-  const client = randomUUID();
+  // A run started from the editor's panel gives its connector a secret key, so the companion knows the calls are that run's.
+  const key = process.env.COBBLE_RUN_KEY;
+  const client = key && /^[0-9a-f]{32,64}$/.test(key) ? key : randomUUID();
   let agent = "Agent";
   let id = 0;
 

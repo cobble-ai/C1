@@ -114,6 +114,7 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   diff_versions: ["Comparing versions", "Compared versions", "versions"],
   export_versions: ["Exporting", "Exported", "versions"],
   what_can_you_do: ["Getting started", "Got started", "library"],
+  propose_plan: ["Writing the plan", "Wrote the plan", "timeline"],
 };
 
 export function wordsFor(tool: string): { doing: string; did: string; area: WorkArea } {
