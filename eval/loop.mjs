@@ -200,7 +200,7 @@ try {
   if (!chip.includes("Paired")) throw new Error(`editor did not pair. chip: ${chip.replace(token, "[token]")}\n${companionLog.replaceAll(token, "[token]")}`);
   log(`paired on ${bridgePort}`);
 
-  await page.getByRole("button", { name: "Takes", exact: true }).click({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Footage", exact: true }).click({ timeout: 60_000 });
   const panel = page.getByTestId("takes-panel");
   const transcribe = panel.getByRole("listitem").filter({ hasText: "talking-head.wav" }).getByTestId("takes-transcribe");
   await transcribe.waitFor({ timeout: 60_000 });

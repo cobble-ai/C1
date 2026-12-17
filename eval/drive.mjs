@@ -98,7 +98,7 @@ try {
   await page.getByRole("button", { name: "Match Video" }).click({ timeout: 8_000 }).catch(() => undefined);
   log("clip on the timeline");
 
-  await page.getByRole("button", { name: "Takes", exact: true }).click({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Footage", exact: true }).click({ timeout: 60_000 });
   const panel = page.getByTestId("takes-panel");
   const transcribe = panel.getByRole("listitem").filter({ hasText: "talking-head.wav" }).getByTestId("takes-transcribe");
   await transcribe.waitFor({ timeout: 60_000 });
