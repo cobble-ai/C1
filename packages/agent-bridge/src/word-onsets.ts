@@ -128,3 +128,40 @@ export function snapEnds(
     return { ...word, end };
   });
 }
+
+/**
+ * Stretches of speech between pauses of at least `minPause`, with `pad` of the pause kept on each side. Whisper reads
+ * up to 30 s at a time and, inside one window, folds a repeated attempt into one clean sentence: on the retakes shoot
+ * three attempts of "The camera has a very bright screen…" came back as one, and the cut could not choose between
+ * them (prompt 8). Each stretch is transcribed on its own, as the browser path does. Under music there is no pause,
+ * so the clip is one stretch. A clip with no sound at all is one stretch too: the caller drops invented words.
+ */
+export function speechSpans(levels: Float32Array, { minPause = 0.4, pad = 0.15 } = {}): { start: number; end: number }[] {
+  const total = levels.length * FRAME;
+  if (!levels.length) return [];
+  const { floor, threshold } = loudness(levels);
+  const quietBelow = Math.max(floor + (threshold - floor) / 2, SILENCE_DB);
+  const spans: { start: number; end: number }[] = [];
+  let begin = -1;
+  let quietRun = 0;
+  for (let f = 0; f < levels.length; f += 1) {
+    if (levels[f] > quietBelow) {
+      if (begin < 0) begin = f;
+      quietRun = 0;
+    } else if (begin >= 0) {
+      quietRun += 1;
+      if (quietRun * FRAME >= minPause) {
+        spans.push({ start: begin * FRAME, end: (f - quietRun + 1) * FRAME });
+        begin = -1;
+        quietRun = 0;
+      }
+    }
+  }
+  if (begin >= 0) spans.push({ start: begin * FRAME, end: (levels.length - quietRun) * FRAME });
+  if (!spans.length) return [{ start: 0, end: total }];
+  // Padded, but never into the next stretch.
+  return spans.map((span, i) => ({
+    start: +Math.max(0, span.start - pad, i ? (spans[i - 1].end + span.start) / 2 : 0).toFixed(3),
+    end: +Math.min(total, span.end + pad, i < spans.length - 1 ? (span.end + spans[i + 1].start) / 2 : total).toFixed(3),
+  }));
+}

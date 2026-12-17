@@ -22,4 +22,9 @@ if (mode === "crash") {
   process.exit(3);
 }
 process.stderr.write("whisper_print_progress_callback: progress = 100%\n");
-if (mode !== "nojson") copyFileSync(join(dirname(fileURLToPath(import.meta.url)), "whisper-ten-seconds.json"), `${after("-of")}.json`);
+// One transcript per -of, as whisper-cli writes one per input file.
+if (mode !== "nojson") {
+  args.forEach((arg, i) => {
+    if (arg === "-of") copyFileSync(join(dirname(fileURLToPath(import.meta.url)), "whisper-ten-seconds.json"), `${args[i + 1]}.json`);
+  });
+}

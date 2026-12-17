@@ -17,6 +17,7 @@ import {
   SpeechError,
   wavFile,
   whisperArgs,
+  longestBare,
   wordsFromWhisperJson,
   type ModelSpec,
 } from "./speech-engine";
@@ -93,6 +94,9 @@ describe("the whisper-cli command", () => {
     const args = whisperArgs("/m.bin", "/a.wav", "/out", "en");
     expect(args.join(" ")).toBe("-m /m.bin -f /a.wav -l en -ojf -of /out -np -pp -mc 0 -nfa -dtw large.v3.turbo");
     expect(args).not.toContain("--vad");
+    expect(whisperArgs("/m.bin", ["/a.wav", "/b.wav"], ["/a", "/b"], "en").join(" ")).toBe(
+      "-m /m.bin -f /a.wav -f /b.wav -l en -ojf -of /a -of /b -np -pp -mc 0 -nfa -dtw large.v3.turbo",
+    );
   });
 
   it("writes a 16 kHz mono 16-bit WAV header", () => {
@@ -284,7 +288,9 @@ describe("transcription", () => {
     expect(result.engine).toBe(ENGINE_NAME);
     expect(result.words[0]).toMatchObject({ text: "I", start: 0.5 });
     expect(result.segments).toHaveLength(2);
-    expect(progress).toEqual([0.05, 0.4, 0.8, 0.99, 1]);
+    expect(progress.slice(0, 3)).toEqual([0.045, 0.36, 0.72]);
+    expect(progress.at(-1)).toBe(1);
+    for (let i = 1; i < progress.length; i += 1) expect(progress[i]).toBeGreaterThanOrEqual(progress[i - 1]);
     const [run] = runs(log);
     expect(run.wav).toBe(true);
     const wav: string = run.args[run.args.indexOf("-f") + 1];
@@ -292,6 +298,31 @@ describe("transcription", () => {
     expect(existsSync(wav)).toBe(false);
     expect(existsSync(join(wav, ".."))).toBe(false);
     expect(run.args).toContain("-nfa");
+  });
+
+  it("reads again, each on its own and in one run, the stretches of speech the first pass left without words", async () => {
+    const log = logFile();
+    process.env.FAKE_WHISPER_LOG = log;
+    // Speech, 2 s of silence, speech. The stand-in engine's words cover only the first seconds, as whisper does
+    // when it folds a repeated attempt into the one before.
+    const speech = new Int16Array(pcm(10).buffer.slice(0));
+    speech.fill(0, 4 * 16000, 6 * 16000);
+    const result = await engineWith().engine.transcribe(Buffer.from(speech.buffer));
+    const [whole, again] = runs(log);
+    expect(runs(log)).toHaveLength(2);
+    expect(whole.args.filter((arg: string) => arg === "-f")).toHaveLength(1);
+    const files = again.args.filter((arg: string) => arg === "-f").length;
+    expect(files).toBeGreaterThanOrEqual(1);
+    expect(again.args.filter((arg: string) => arg === "-of")).toHaveLength(files);
+    expect(result.words.some((word) => word.start >= 5.8)).toBe(true);
+    for (let i = 1; i < result.words.length; i += 1) expect(result.words[i].start).toBeGreaterThanOrEqual(result.words[i - 1].start);
+  });
+
+  it("does not read again speech the first pass covered", () => {
+    const words = [{ text: "a", start: 0, end: 0.9 }, { text: "b", start: 1.0, end: 2.0 }];
+    expect(longestBare(words, { start: 0, end: 2 })).toBeCloseTo(0.1, 5);
+    expect(longestBare(words, { start: 0, end: 3 })).toBeCloseTo(1, 5);
+    expect(longestBare([], { start: 1, end: 2.5 })).toBeCloseTo(1.5, 5);
   });
 
   it("refuses with a next step: no engine, no model, no audio", async () => {

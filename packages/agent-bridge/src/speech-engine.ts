@@ -1,4 +1,4 @@
-import { dropSilentWords, frameLevels, snapEnds, snapStarts } from "./word-onsets";
+import { dropSilentWords, frameLevels, snapEnds, snapStarts, speechSpans } from "./word-onsets";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { accessSync, constants, createReadStream, createWriteStream, mkdirSync, renameSync, rmSync, statSync } from "node:fs";
@@ -356,11 +356,26 @@ export function wavFile(pcm: Buffer): Buffer {
 }
 
 /** The flags that measured best: word times from DTW (needs -nfa), no carried-over context, no VAD. */
-export function whisperArgs(model: string, wav: string, outBase: string, language: string): string[] {
-  return ["-m", model, "-f", wav, "-l", language, "-ojf", "-of", outBase, "-np", "-pp", "-mc", "0", "-nfa", "-dtw", "large.v3.turbo"];
+export function whisperArgs(model: string, wav: string | string[], outBase: string | string[], language: string): string[] {
+  // One run for many files: the model loads once, and each file gets its own -of, by position.
+  const wavs = Array.isArray(wav) ? wav : [wav];
+  const outs = Array.isArray(outBase) ? outBase : [outBase];
+  return ["-m", model, ...wavs.flatMap((file) => ["-f", file]), "-l", language, "-ojf", ...outs.flatMap((file) => ["-of", file]), "-np", "-pp", "-mc", "0", "-nfa", "-dtw", "large.v3.turbo"];
 }
 
 const LANGUAGE = /^(auto|[a-z]{2,3})$/;
+
+/** The longest part of a stretch of speech, in seconds, with no word over it. */
+export function longestBare(words: readonly Word[], span: { start: number; end: number }): number {
+  let at = span.start;
+  let longest = 0;
+  for (const word of [...words].sort((x, y) => x.start - y.start)) {
+    if (word.end <= at || word.start >= span.end) continue;
+    longest = Math.max(longest, Math.min(word.start, span.end) - at);
+    at = Math.max(at, word.end);
+  }
+  return Math.max(longest, span.end - at, 0);
+}
 
 export class SpeechEngine {
   readonly download: ModelDownload;
@@ -424,26 +439,35 @@ export class SpeechEngine {
     const language = options.language && LANGUAGE.test(options.language) ? options.language : "en";
     const even = pcm.length % 2 === 0 ? pcm : pcm.subarray(0, pcm.length - 1);
 
+    const samples = even.byteOffset % 2 === 0
+      ? new Int16Array(even.buffer, even.byteOffset, even.length / 2)
+      : new Int16Array(new Uint8Array(even).buffer);
+    const levels = frameLevels(samples, SAMPLE_RATE);
     const dir = await mkdtemp(join(tmpdir(), "cobble-speech-"));
     const started = Date.now();
     try {
-      const wav = join(dir, "audio.wav");
-      const outBase = join(dir, "out");
-      await writeFile(wav, wavFile(even), { mode: 0o600 });
-      await this.runChild(cli, whisperArgs(this.download.file, wav, outBase, language), options);
-      let json: unknown;
-      try {
-        json = JSON.parse(await readFile(`${outBase}.json`, "utf8"));
-      } catch {
-        throw new SpeechError("The speech engine stopped without a transcript. Press Retry. If it happens again, run node scripts/cobble-engine.mjs in Terminal.", "crashed");
+      // Pass 1: the whole clip in one go (fast: the model reads 30 s at a time).
+      const whole = { start: 0, end: seconds };
+      const first = await this.pass(cli, dir, "all", even, [whole], language, options, 0, 0.9);
+      // Pass 2: whisper folds a repeated attempt into the one before it, so stretches of speech that pass 1 left
+      // without words (a second take, a false start) are read again, each on its own (word-onsets.ts speechSpans).
+      // Clean speech has none, and costs nothing more.
+      // A folded attempt leaves sound with no words over it: 0.85 s or more on the retakes shoot. Ordinary speech
+      // leaves only short gaps between estimated word ends, so it is not read again.
+      const inner = (span: { start: number; end: number }) => ({ start: span.start + 0.15, end: span.end - 0.15 });
+      const missed = speechSpans(levels).filter((span) => longestBare(first.words, inner(span)) >= 0.5);
+      if (process.env.COBBLE_SPEECH_DEBUG) console.error(`speech: pass 1 ${((Date.now() - started) / 1000).toFixed(1)} s, ${missed.length} stretches read again`);
+      let transcript = first;
+      if (missed.length) {
+        const again = await this.pass(cli, dir, "again", even, missed, language, options, 0.9, 0.99);
+        const inside = (t: number) => missed.some((span) => t >= span.start && t < span.end);
+        transcript = {
+          words: [...first.words.filter((word) => !inside(word.start)), ...again.words].sort((x, y) => x.start - y.start),
+          segments: [...first.segments.filter((segment) => !inside(segment.start)), ...again.segments].sort((x, y) => x.start - y.start),
+        };
       }
       options.onProgress?.(1);
-      const transcript = wordsFromWhisperJson(json, seconds);
-      // DTW starts come late; move each back to where its sound begins (word-onsets.ts).
-      const samples = even.byteOffset % 2 === 0
-        ? new Int16Array(even.buffer, even.byteOffset, even.length / 2)
-        : new Int16Array(new Uint8Array(even).buffer);
-      const levels = frameLevels(samples, SAMPLE_RATE);
+      // DTW starts come late and ends run on; move each to where its sound begins and ends (word-onsets.ts).
       const words = snapEnds(snapStarts(dropSilentWords(transcript.words, levels), levels), levels);
       return { ...transcript, words, seconds: (Date.now() - started) / 1000, engine: ENGINE_NAME };
     } finally {
@@ -451,7 +475,50 @@ export class SpeechEngine {
     }
   }
 
-  private runChild(cli: string, args: string[], options: TranscribeOptions): Promise<void> {
+  /** One whisper-cli run over `spans` of the audio, one file each, with the words put back at clip time. */
+  private async pass(
+    cli: string,
+    dir: string,
+    name: string,
+    pcm: Buffer,
+    spans: { start: number; end: number }[],
+    language: string,
+    options: TranscribeOptions,
+    from: number,
+    to: number,
+  ): Promise<Transcript> {
+    const wavs: string[] = [];
+    const outs: string[] = [];
+    const total = pcm.length / 2 / SAMPLE_RATE;
+    for (const [i, span] of spans.entries()) {
+      const whole = span.start <= 0 && span.end >= total;
+      const part = whole ? pcm : pcm.subarray(Math.floor(span.start * SAMPLE_RATE) * 2, Math.min(pcm.length, Math.ceil(span.end * SAMPLE_RATE) * 2));
+      wavs.push(join(dir, `${name}-${String(i).padStart(4, "0")}.wav`));
+      outs.push(join(dir, `${name}-${String(i).padStart(4, "0")}`));
+      await writeFile(wavs[i], wavFile(part), { mode: 0o600 });
+    }
+    const progress = options.onProgress;
+    await this.runChild(cli, whisperArgs(this.download.file, wavs, outs, language), {
+      ...options,
+      onProgress: progress && ((fraction) => progress(+(from + (to - from) * fraction).toFixed(4))),
+    }, spans.map((span) => span.end - span.start));
+    const transcript: Transcript = { words: [], segments: [] };
+    for (const [i, span] of spans.entries()) {
+      let json: unknown;
+      try {
+        json = JSON.parse(await readFile(`${outs[i]}.json`, "utf8"));
+      } catch {
+        throw new SpeechError("The speech engine stopped without a transcript. Press Retry. If it happens again, run node scripts/cobble-engine.mjs in Terminal.", "crashed");
+      }
+      const part = wordsFromWhisperJson(json, span.end - span.start);
+      for (const word of part.words) transcript.words.push({ ...word, start: round(word.start + span.start), end: round(word.end + span.start) });
+      for (const segment of part.segments) transcript.segments.push({ ...segment, start: round(segment.start + span.start), end: round(segment.end + span.start) });
+    }
+    return transcript;
+  }
+
+  /** `lengths`: seconds of each input file, in order, so progress runs once from 0 to 1 across them all. */
+  private runChild(cli: string, args: string[], options: TranscribeOptions, lengths: number[] = [1]): Promise<void> {
     return new Promise((resolve, reject) => {
       if (options.signal?.aborted) {
         reject(new SpeechError("Cancelled.", "cancelled"));
@@ -474,12 +541,23 @@ export class SpeechEngine {
       if (options.signal?.aborted) cancel();
       let tail = "";
       let lastFraction = -1;
+      // whisper-cli reports each file from 0 to 100%; a drop means the next file began.
+      const total = lengths.reduce((sum, length) => sum + length, 0) || 1;
+      let file = 0;
+      let done = 0;
+      let lastPercent = -1;
       child.stderr?.setEncoding("utf8");
       child.stderr?.on("data", (chunk: string) => {
         tail = (tail + chunk).slice(-4000);
         for (const match of chunk.matchAll(/progress\s*=\s*(\d+)%/g)) {
+          const percent = Number(match[1]);
+          if (percent < lastPercent && file < lengths.length - 1) {
+            done += lengths[file];
+            file += 1;
+          }
+          lastPercent = percent;
           // 1 is sent once the transcript is read.
-          const fraction = Math.min(0.99, Number(match[1]) / 100);
+          const fraction = Math.min(0.99, +((done + (lengths[file] ?? 0) * (percent / 100)) / total).toFixed(4));
           if (fraction > lastFraction) {
             lastFraction = fraction;
             options.onProgress?.(fraction);

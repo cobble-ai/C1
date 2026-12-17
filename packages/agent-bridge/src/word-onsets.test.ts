@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dropSilentWords, frameLevels, snapEnds, snapStarts } from "./word-onsets";
+import { dropSilentWords, frameLevels, snapEnds, snapStarts, speechSpans } from "./word-onsets";
 
 const RATE = 16_000;
 /** Quiet noise with tone bursts where words are. */
@@ -91,5 +91,22 @@ describe("snapEnds", () => {
     const [word] = snapEnds([{ text: "late", start: 1.0, end: 2.0 }], levels);
     expect(word.end).toBeGreaterThan(word.start);
     expect(word.end).toBeLessThanOrEqual(2.0);
+  });
+});
+
+describe("speechSpans", () => {
+  it("splits at pauses, keeps a little of each pause, and never overlaps", () => {
+    const levels = frameLevels(audio(8, [[0.5, 2.0], [3.0, 4.5], [4.7, 6.0]]));
+    const spans = speechSpans(levels);
+    expect(spans).toHaveLength(2);
+    expect(spans[0].start).toBeCloseTo(0.35, 1);
+    expect(spans[0].end).toBeCloseTo(2.15, 1);
+    expect(spans[1].start).toBeCloseTo(2.85, 1);
+    expect(spans[1].end).toBeCloseTo(6.15, 1);
+    expect(spans[0].end).toBeLessThanOrEqual(spans[1].start);
+  });
+
+  it("is the whole clip when there is no sound at all", () => {
+    expect(speechSpans(frameLevels(new Int16Array(16000 * 2)))).toEqual([{ start: 0, end: 2 }]);
   });
 });

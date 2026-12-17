@@ -123,7 +123,11 @@ describe("speech routes", () => {
     expect(reply.headers["access-control-allow-origin"]).toBe(EDITOR);
     const out = lines(reply.body);
     expect(out.slice(0, -1).every((line) => line.type === "progress")).toBe(true);
-    expect(out.slice(0, -1).map((line) => line.fraction)).toEqual([0, 0.05, 0.4, 0.8, 0.99, 1]);
+    // The engine's own progress, then a second pass over stretches the first left bare (speech-engine.ts).
+    const fractions = out.slice(0, -1).map((line) => line.fraction);
+    expect(fractions.slice(0, 4)).toEqual([0, 0.045, 0.36, 0.72]);
+    expect(fractions.at(-1)).toBe(1);
+    for (let i = 1; i < fractions.length; i += 1) expect(fractions[i]).toBeGreaterThanOrEqual(fractions[i - 1]);
     const result = out.at(-1);
     expect(result).toMatchObject({ type: "result", engine: "whisper.cpp 1.9.6" });
     expect(result.words[0]).toEqual({ text: "I", start: 0.5, end: expect.any(Number) });
@@ -156,7 +160,7 @@ describe("speech routes", () => {
       const sent = request({ host: "127.0.0.1", port, path: "/speech/transcribe", method: "POST", headers: octet }, (res) => {
         res.on("data", (chunk: Buffer) => {
           // The engine is running (its first progress line): hang up.
-          if (!String(chunk).includes("0.05")) return;
+          if (!String(chunk).includes("0.045")) return;
           sent.destroy();
           resolve();
         });
