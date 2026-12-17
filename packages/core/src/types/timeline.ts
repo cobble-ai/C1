@@ -738,6 +738,8 @@ export interface CueSettings {
 
 export interface SubtitleStyle {
   readonly fontFamily: string;
+  /** Captions are drawn bold unless this says "normal". */
+  readonly fontWeight?: "normal" | "bold";
   readonly fontSize: number;
   readonly color: string;
   readonly backgroundColor: string;

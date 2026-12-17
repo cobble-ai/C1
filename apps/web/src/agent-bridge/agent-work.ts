@@ -113,6 +113,10 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   switch_version: ["Switching version", "Switched version", "versions"],
   diff_versions: ["Comparing versions", "Compared versions", "versions"],
   export_versions: ["Exporting", "Exported", "versions"],
+  read_style: ["Reading your style", "Read your style", "library"],
+  apply_style: ["Applying your style", "Applied your style", "timeline"],
+  update_style: ["Updating your style", "Updated your style", "library"],
+  mark_first_cut: ["Remembering the first cut", "Remembered the first cut", "timeline"],
   what_can_you_do: ["Getting started", "Got started", "library"],
   propose_plan: ["Writing the plan", "Wrote the plan", "timeline"],
 };

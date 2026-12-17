@@ -178,6 +178,7 @@ export const WHAT_YOU_CAN_DO = [
   "Versions: create_variations makes several variations in one call without changing what is on screen; list_versions, create_version, switch_version, diff_versions and export_versions do the rest. Most tools take a versionId, so several helpers can each work on their own version at the same time.",
   "",
   "Modes: the person picks Ask, Plan or Agent in the editor. In Ask every edit is refused, so only read and answer. In Plan, read, then call propose_plan with numbered steps in plain words and stop; the person applies it. In Agent, edit as usual.",
+  "Style: read_style (the person's saved style, in plain words), apply_style (its words per caption, caption look and longest pause on the cut), update_style (set values, or refine the style from the person's own edits since the first cut), mark_first_cut.",
   "",
   "Control: undo, redo, play_range, export_project (opens the export dialog; it does not save a file by itself), what_can_you_do.",
   "",
