@@ -6,6 +6,8 @@ import type { PairingGate } from "./pairing";
 import { AGENT_HEADER, AGENT_PATH, BRIDGE_HOST, CLIENT_HEADER, EDITOR_SOCKET_PATH, MCP_PATH } from "./protocol";
 import { UNPAIRED_MAX_BYTES, type EditorRelay } from "./relay";
 import { createBridgeServer } from "./mcp";
+import type { SpeechEngine } from "./speech-engine";
+import { handleSpeech } from "./speech-http";
 
 export interface BridgeHttp {
   port: number;
@@ -86,6 +88,8 @@ export function startBridgeHttp(options: {
   relay: EditorRelay;
   /** Origins the editor page may connect from. Defaults to DEFAULT_EDITOR_ORIGINS. */
   editorOrigins?: string[];
+  /** The on-device speech engine. Its routes (/speech…) are served only when given. */
+  speech?: SpeechEngine;
 }): Promise<BridgeHttp> {
   assertLoopbackHost(BRIDGE_HOST);
   const editors = new Set(options.editorOrigins?.length ? options.editorOrigins : DEFAULT_EDITOR_ORIGINS);
@@ -105,6 +109,9 @@ export function startBridgeHttp(options: {
       refuse(res, 403, "This origin may not use the agent bridge.");
       return;
     }
+
+    // Speech: no pairing token (the editor page has none for HTTP); the loopback, Host and Origin checks above still hold.
+    if (options.speech && (await handleSpeech(req, res, options.speech))) return;
 
     const path = (req.url ?? "/").split("?")[0];
     if (path !== MCP_PATH && path !== AGENT_PATH) {

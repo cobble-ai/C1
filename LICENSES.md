@@ -26,6 +26,16 @@ No package was added for this milestone. These are the parts it uses that arrive
 | `fake-indexeddb` 6.2.5 | Apache-2.0 | Tests only. |
 | `lucide-react` | ISC | Icons in the Takes panel. |
 
+### On-device speech engine (companion)
+
+Runs on this computer, in the companion, with Metal. Audio is written to a private temp folder, read by the engine and deleted; it is never uploaded. Nothing below is committed: the engine is built from source into `.cobble/engine/` by `scripts/cobble-engine.mjs`, and the model is downloaded once into `.cobble/models/`.
+
+| Name | Licence | Purpose |
+| --- | --- | --- |
+| whisper.cpp 1.9.6 (`ggml-org/whisper.cpp`, includes ggml) | MIT (the `LICENSE` file in the source tarball) | `whisper-cli`, built from the pinned tarball (SHA-256 checked) and run as a separate process by the companion. |
+| `ggml-large-v3-turbo-q5_0.bin` from `ggerganov/whisper.cpp` on huggingface.co | MIT (model card); a quantized conversion of the OpenAI Whisper Large V3 Turbo weights above, MIT | The model the engine runs. 574 MB, SHA-1 checked, downloaded on first use. |
+| `cmake` 4.5.1 from PyPI (`scikit-build/cmake-python-distributions`) | Apache-2.0 AND BSD-3-Clause (package metadata: the wrapper is Apache-2.0, CMake itself is BSD-3-Clause) | Build time only, when there is no `cmake` on PATH: run once through `uvx`. Not shipped. |
+
 The speech test makes its audio with the `say` command that ships with macOS. It is run by the test only and nothing from it is committed or distributed.
 
 ## The sample shoot

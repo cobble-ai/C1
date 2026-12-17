@@ -138,6 +138,15 @@ if (!existsSync(join(root, "packages/core/src/wasm/beat-detection/build/beat.was
   if (built.status !== 0) fail(`The video engine did not build.\n${built.stdout.slice(-1500)}\n${built.stderr.slice(-1500)}`);
 }
 
+// The on-device speech engine (whisper.cpp with Metal). Built once. If it cannot be
+// built, Cobble still starts and the editor transcribes in the browser instead.
+if (!existsSync(join(dir, "engine", "whisper.cpp-1.9.6", "build", "bin", "whisper-cli"))) {
+  console.log("Building the speech engine (first run only, about half a minute)…");
+  const built = spawnSync(process.execPath, [join(root, "scripts/cobble-engine.mjs")], { cwd: root, encoding: "utf8", env: { ...process.env, COBBLE_ROOT: root } });
+  if (built.status === 0) console.log(built.stdout.trim().split("\n").at(-1));
+  else console.log("The speech engine did not build, so the editor will transcribe in the browser instead. To see why: node scripts/cobble-engine.mjs");
+}
+
 const env = { ...process.env, COBBLE_SESSION_FILE: sessionFile, COBBLE_EDITOR_URL: editorUrl, COBBLE_ROOT: root, VITE_COBBLE: "1" };
 rmSync(sessionFile, { force: true });
 let stopping = false;
