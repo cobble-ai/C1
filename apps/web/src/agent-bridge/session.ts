@@ -64,6 +64,7 @@ import { handleInterchangeTool, INTERCHANGE_TOOLS } from "./interchange-tools";
 import { COLOR_AUDIO_EDITS, COLOR_AUDIO_TOOLS, exportWithSettings, handleColorAudioTool, hasExportParams, type ColorAudioHost } from "./color-audio-tools";
 import { applyCaptionLook, captionExtrasFrom, captionExtrasMissing, handlePictureTool, hasCaptionExtras, hideCaptionsUnderText, PICTURE_TOOLS, textSpans } from "./picture-tools";
 import { CANVAS_TOOLS, handleCanvasTool } from "./canvas-tools";
+import { handlePlanTool, PLAN_TOOLS } from "./plan-tools";
 
 export interface AgentResult {
   text: string;
@@ -961,6 +962,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (COLOR_AUDIO_TOOLS.has(tool)) return handleColorAudioTool(tool, input, colorAudioHost);
   if (TRIAL_TOOLS.has(tool)) return handleTrialTool(tool, input);
   if (PICTURE_TOOLS.has(tool)) return handlePictureTool(tool, input);
+  if (PLAN_TOOLS.has(tool)) return handlePlanTool(tool, input);
   if (INSPIRATION_TOOLS.has(tool)) return handleInspirationTool(tool, input);
   if (CANVAS_TOOLS.has(tool)) {
     if (offScreen()) return fail("Not done. That version is not on screen. Bring it to the front with switch_version first.");

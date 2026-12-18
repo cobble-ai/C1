@@ -1,0 +1,156 @@
+import * as z from "zod/v4";
+import type { BridgeTool } from "./tools";
+
+/**
+ * Tools for the video plan and for scripting before filming. The plan is the person's script, line by line, with a
+ * shot for each line. Everything here goes through the editor's plan actions, so each call is one undo step, shared
+ * with the person's own undo. A test in the web app keeps LAYOUTS in step with the editor's list.
+ */
+
+export const PLAN_LAYOUTS = ["face-close", "face-full", "face-top-screen-bottom", "screen-only", "broll-over-voice", "custom"] as const;
+
+const layout = z.enum(PLAN_LAYOUTS).describe(
+  "face-close: the speaker, close-up. face-full: the speaker, full frame. face-top-screen-bottom: the speaker on top, a screen recording or B-roll below. screen-only: a screen recording full frame, the speaker's voice under it. broll-over-voice: B-roll full frame, the voice under it. custom: described in shotNote, not built automatically.",
+);
+const role = z.enum(["hook", "line", "end"]).describe("hook: the first line. end: the last line. line: any line between.");
+
+const confirmOverwrite = z.boolean().optional().describe(
+  "Pass true only after the person said yes, in the chat, to replacing or removing a line they wrote. Without it, a line the person wrote (editedByPerson true in plan_read) is never changed: ask them first, naming the line and the words you would put there (for example: Line 2 is yours. Replace it with ...?).",
+);
+
+const lineFields = {
+  role: role.optional().describe("Default line."),
+  text: z.string().describe("What is said, in the person's own words wherever they gave any: keep their phrasing and only tighten it. May be empty for a silent shot."),
+  layout: layout.optional().describe("Default face-close."),
+  shotNote: z.string().optional().describe("What the shot shows, such as laptop, typing or the Stripe dashboard."),
+};
+
+const checkNote = "The reply starts with Done or Not done after the editor compares the plan with what was asked. Treat only Done as success. One call is one undo step.";
+
+export const planTools: BridgeTool[] = [
+  {
+    name: "plan_read",
+    title: "Read the video plan",
+    description:
+      "The open project's video plan: every line in order (id, label Hook, 1, 2 … End, role, words, layout, shot note, and editedByPerson), which clips were matched to each line, and the open decisions. Lines with editedByPerson true were written or changed by the person: never overwrite them without asking. Call this before any plan edit, and again after, to see the plan as the person sees it. Says so when there is no plan yet. It does not change anything.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({}),
+  },
+  {
+    name: "plan_set",
+    title: "Replace the whole plan",
+    description:
+      "Replace the whole plan with these lines, in this order. Use it for a first draft, or after the person pasted or described a whole script. The lines are checked first (a role, words and a layout for each); a plan that does not check is refused with what is wrong. " +
+      "To keep a line that is already there, pass its id from plan_read with its words unchanged; a line without an id is new. If the new plan would remove or reword a line the person wrote (editedByPerson true), nothing is changed and the reply names those lines: ask the person, then call again with confirmOverwrite true. " +
+      `Matches to clips are kept for lines that stay. ${checkNote}`,
+    readOnly: false,
+    destructive: true,
+    inputSchema: z.object({
+      lines: z.array(z.object({ id: z.string().optional().describe("The id of a line already in the plan, to keep it."), ...lineFields })).min(1).max(60),
+      source: z.enum(["written", "agent"]).optional().describe("Default agent."),
+      confirmOverwrite,
+    }),
+  },
+  {
+    name: "plan_edit_line",
+    title: "Change one line",
+    description:
+      "Change one line's words, role, layout or shot note. Pass only what changes. A line the person wrote (editedByPerson true) is not changed unless confirmOverwrite is true, after the person agreed in the chat. Keep the person's phrasing; tighten, do not reinvent. " + checkNote,
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({
+      lineId: z.string().describe("The line's id from plan_read."),
+      text: z.string().optional(),
+      role: role.optional(),
+      layout: layout.optional(),
+      shotNote: z.string().optional().describe("An empty string removes the note."),
+      confirmOverwrite,
+    }),
+  },
+  {
+    name: "plan_insert_line",
+    title: "Add a line",
+    description:
+      "Add one line to the plan: after the line afterLineId, or at the start with atStart true, or at the end when neither is given. Lines appear in the person's script as soon as this returns. " + checkNote,
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({
+      afterLineId: z.string().optional().describe("Put the new line right after this line (id from plan_read)."),
+      atStart: z.boolean().optional().describe("Put the new line first."),
+      ...lineFields,
+    }),
+  },
+  {
+    name: "plan_remove_line",
+    title: "Remove a line",
+    description:
+      "Remove one line from the plan; its clip match goes with it. A line the person wrote (editedByPerson true) is not removed unless confirmOverwrite is true, after the person agreed. " + checkNote,
+    readOnly: false,
+    destructive: true,
+    inputSchema: z.object({ lineId: z.string(), confirmOverwrite }),
+  },
+  {
+    name: "plan_reorder",
+    title: "Reorder the lines",
+    description:
+      "Put the lines in a new order. lineIds must name every line once, in the new order. The video follows this order, so only reorder when the person asked or the story needs it, and say so. " + checkNote,
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({ lineIds: z.array(z.string()).min(1) }),
+  },
+  {
+    name: "plan_set_layout",
+    title: "Set a line's shot",
+    description:
+      "Set the layout of one line's shot, and optionally its shot note. This never changes the words, so it is allowed on a line the person wrote. " + checkNote,
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({ lineId: z.string(), layout, shotNote: z.string().optional().describe("An empty string removes the note.") }),
+  },
+  {
+    name: "script_offer_choices",
+    title: "Ask a question with buttons",
+    description:
+      "Show the person one short question in the script chat with 2 to 4 buttons, plus a box for their own words. The tap comes back as their next message, so after calling this, stop and wait: end your turn with at most one short sentence. " +
+      "Ask only what you cannot work out: the hook (offer 3 options), the main points, or the ending. At most 3 questions before you start writing lines into the plan with plan_set or plan_insert_line. The question is at most 14 words; each option is a few words, or a whole hook line.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({
+      question: z.string().min(1).max(160).describe("At most 14 words."),
+      options: z.array(z.string().min(1).max(160)).min(2).max(4).describe("2 to 4 answers, each shown as a button."),
+    }),
+  },
+  {
+    name: "script_suggest_line",
+    title: "Suggest a rewrite of one line",
+    description:
+      "Show one inline suggestion under a line in the person's script: Tab accepts it, Esc skips it. Only one suggestion is on screen at a time; a new one replaces the old. " +
+      "It tightens the line or fixes a script rule (see script_check); it never changes what the line means. Does not change the plan until the person accepts.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({
+      lineId: z.string().describe("The line's id from plan_read."),
+      text: z.string().min(1).describe("The whole line as it would read."),
+      reason: z.string().max(120).optional().describe("A few words on what it fixes."),
+    }),
+  },
+  {
+    name: "script_check",
+    title: "Check the script against the rules",
+    description:
+      "Run the person's script rules on the plan and return the warnings, with the line each is on: a line that starts with and then, and, also or plus; a hook over 12 words; more than 2 spoken numbers; an estimated length over 60 seconds; a line over 25 words. The person may have changed the limits; the reply says which apply. Also says the estimated length and where the speaking rate came from. It does not change anything.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({}),
+  },
+  {
+    name: "read_past_videos",
+    title: "Read the person's past videos",
+    description:
+      "The person's earlier projects: each one's name, its hook line, its length, whether it has a plan, and the trial results for it if any (which hook or length won). Use it when scripting, to open the way their videos open when that worked, and say why in one line. The open project is marked. It does not change anything.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({ limit: z.number().int().min(1).max(30).optional().describe("Most projects to list. Default 10.") }),
+  },
+];

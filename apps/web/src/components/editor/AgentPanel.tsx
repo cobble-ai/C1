@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   ArrowUp, Ban, Captions, Check, ChevronDown, CircleAlert, Copy, CornerDownRight, History, LayoutGrid, ListChecks, MessageSquare,
   Paperclip, Plus, RotateCcw, Scissors, Smartphone, Square, Star, Undo2, X,
@@ -334,7 +334,16 @@ function ContextRing() {
 
 const plainName = (file: File) => file.name.replace(/[\r\n]+/g, " ").slice(0, 120);
 
-export function AgentPanel() {
+export interface AgentPanelProps {
+  /** Shown in place of the usual suggestions when the chat is empty (the Script screen asks what the video is about). */
+  emptyState?: ReactNode;
+  /** Put after the conversation, inside its scroll: questions with buttons, for example. */
+  after?: ReactNode;
+  /** Replaces the input's placeholder. */
+  placeholder?: string;
+}
+
+export function AgentPanel({ emptyState, after, placeholder }: AgentPanelProps = {}) {
   const t = useT();
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
   const panel = usePanel();
@@ -391,7 +400,9 @@ export function AgentPanel() {
       <div className="cb-chat-scroll">
         {paired && <FixSteps />}
         {paired && panel.cli?.state === "checking" && <p className="cb-said">{t("Looking for Claude Code or Codex on this computer…")}</p>}
-        {panel.cards.length === 0 ? (
+        {panel.cards.length === 0 && emptyState ? (
+          <div data-testid="agent-panel-empty" className="cb-empty">{emptyState}</div>
+        ) : panel.cards.length === 0 ? (
           <div data-testid="agent-panel-empty" className="cb-empty">
             <p>{t("Ask anything, or start with:")}</p>
             {SUGGESTIONS.map(({ text: words, Icon }) => (
@@ -405,6 +416,7 @@ export function AgentPanel() {
             {panel.cards.map((card) => <Reply key={card.id} card={card} onContinue={(item) => { setContinuing(item); input.current?.focus(); }} />)}
           </ol>
         )}
+        {after}
       </div>
       <AgentStatus />
       <div
@@ -431,7 +443,7 @@ export function AgentPanel() {
           data-testid="agent-panel-input"
           rows={2}
           value={text}
-          placeholder={ready ? t("Ask, or type what to change") : t("Your agent is not ready yet.")}
+          placeholder={ready ? placeholder ?? t("Ask, or type what to change") : t("Your agent is not ready yet.")}
           title={hint}
           aria-label={t("What should the agent do?")}
           className="select-text"
