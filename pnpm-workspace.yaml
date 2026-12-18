@@ -18,3 +18,5 @@ allowBuilds:
   protobufjs: false
   sharp: false
   workerd: false
+overrides:
+  kysely: 0.29.9

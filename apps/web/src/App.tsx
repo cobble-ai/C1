@@ -25,6 +25,7 @@ import { createEditorProject } from "./services/project-creation";
 import { toast } from "./stores/notification-store";
 import { useSceneDetectionDialogStore } from "./stores/scene-detection-dialog-store";
 import { translateNow } from "@openreel/i18n/translate";
+import { SyncMount } from "./components/sync/SyncControl";
 
 // Polls accepted KieAI generations; loads after first paint so the poller and the KieAI client are not in the startup chunk.
 const KieAIPollerHost = lazy(() => import("./hooks/KieAIPollerHost"));
@@ -312,6 +313,7 @@ function App() {
         </Suspense>
       )}
       <ToastContainer />
+      <SyncMount />
       <Suspense fallback={null}>
         {(hasOpenedScriptView || activeModal === "scriptView") && (
           <ScriptViewDialog
