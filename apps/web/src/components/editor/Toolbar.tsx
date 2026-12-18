@@ -13,6 +13,7 @@ import { VersionPicker } from "./shell/VersionPicker";
 import { useNavOpen } from "./shell/nav-state";
 import { EditorHeaderIcon } from "./EditorHeaderIcon";
 import { EditorExportControl } from "./EditorExportControl";
+import { PlanCheckButton } from "../video-plan/check/PlanCheckButton";
 import { getQuickExportPresets, type QuickExportPresetId } from "../../services/quick-export-presets";
 import { EditorMenuBar } from "./EditorMenuBar";
 import React, { lazy, Suspense, useCallback, useState, useEffect, useMemo } from "react";
@@ -311,6 +312,7 @@ export const Toolbar: React.FC = () => {
         </div>}
         <VersionPicker />
         <SyncControl />
+        <PlanCheckButton />
         <button type="button" className="cb-tb-btn" data-testid="open-style" title={t("How you cut: captions, pauses and how you open")} onClick={() => window.dispatchEvent(new Event("cobble:style"))}><Palette aria-hidden /> {t("Style")}</button>
         <button type="button" className="cb-tb-icon" aria-label={t("Undo")} title={t("Undo")} onClick={() => void useProjectStore.getState().undo()}><Undo2 aria-hidden /></button>
         <button type="button" className="cb-tb-icon" aria-label={t("Redo")} title={t("Redo")} onClick={() => void useProjectStore.getState().redo()}><Redo2 aria-hidden /></button>

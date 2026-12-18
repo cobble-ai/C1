@@ -28,6 +28,7 @@ export type AssetSection =
   | "comments"
   | "versions"
   | "takes"
+  | "plan"
   | "templates"
   | "settings";
 

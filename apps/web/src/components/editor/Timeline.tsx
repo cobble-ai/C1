@@ -3,6 +3,7 @@ import { translateNow } from "@openreel/i18n/translate";
 import { useT } from "@openreel/i18n/react";
 import { getPrimarySelectedTrackId } from "./timeline/primary-track";
 import { COBBLE_LANE_HEIGHT, CobbleLaneHeaders, CobbleLanes, useCobbleLanes } from "./timeline/CobbleLanes";
+import { PlanHoverStyle, PlanRowHeader, PlanTimelineRow, useHasPlan } from "../video-plan/check/PlanTimelineRow";
 import { count } from "./cobble/ui";
 import { keyboardShortcuts } from "../../services/keyboard-shortcuts";
 import { Button as ShadcnButton, Input, Slider, Popover as ShadcnPopover, PopoverContent, PopoverTrigger } from "@openreel/ui";
@@ -566,6 +567,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
   }, [tracks, allTextClips, allShapeClips]);
 
   const cobbleLanes = useCobbleLanes();
+  const hasPlan = useHasPlan();
   const laneRows = (cobbleLanes.captions > 0 ? 1 : 0) + (cobbleLanes.motion > 0 ? 1 : 0);
   const totalTracksHeight = useMemo(() => {
     let height = laneRows * COBBLE_LANE_HEIGHT;
@@ -1685,6 +1687,14 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
             </div>
           </div>
         </div>
+
+        {hasPlan && !phone && (
+          <div className="flex shrink-0" data-testid="plan-row-line">
+            <PlanRowHeader width={headerWidth} />
+            <PlanTimelineRow pixelsPerSecond={pixelsPerSecond} width={timelineDuration * pixelsPerSecond} scrollX={scrollX} />
+            <PlanHoverStyle />
+          </div>
+        )}
 
         <div className="flex-1 flex overflow-hidden">
           <div
