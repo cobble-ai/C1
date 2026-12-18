@@ -88,3 +88,16 @@ No other installed package had a GPL or AGPL licence file.
 | --- | --- | --- |
 | gitleaks 8.30.1 | MIT | Used once to scan the git history for secrets. A tool, not a dependency; nothing of it is in the repo. |
 | git-filter-repo | see its COPYING file (not verified here) | Named in `reference/history-cleanup.md` for the person to run once. Not installed or bundled. |
+
+## Optional login and sync (prompt 9, part 5)
+
+Only in `packages/sync-server`, which runs only if someone deploys it. The editor adds no package for sync. Versions are pinned; licences read from each package's own manifest.
+
+| Name | Licence | Purpose |
+| --- | --- | --- |
+| `better-auth` 1.7.30 (and its `@better-auth/*` parts) | MIT | Sign-in: email codes, Google, GitHub; sessions and cookies. Self-hosted; its telemetry is off. |
+| `kysely` 0.29.9 | MIT | SQL builder Better Auth uses for its tables. Pinned with a pnpm override: 0.29.10 was a day old and the workspace release-age policy refuses it. |
+| `pg` 8.23.1 | MIT | Postgres, when `DATABASE_URL` is a postgres:// address. SQLite is `node:sqlite`, built into Node. |
+| `nodemailer` 10.6.7 | MIT-0 | Sends the sign-in code over SMTP. |
+| `smtp-server` 3.22.0 | MIT-0 | Tests only: an in-process mail catcher. |
+| `@types/nodemailer`, `@types/smtp-server`, `@types/pg` | MIT | Tests and type checking only. |

@@ -1,0 +1,41 @@
+{
+  "name": "@cobble/sync-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Optional sign-in and sync for Cobble: styles, trial sets and inspiration cards. Off unless you run it.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts",
+      "types": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "migrate": "tsx src/main.ts --migrate-only",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "better-auth": "1.7.30",
+    "kysely": "0.29.10",
+    "nodemailer": "10.6.7",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/nodemailer": "8.0.2",
+    "@types/pg": "^8.23.1",
+    "@types/smtp-server": "3.5.13",
+    "smtp-server": "3.22.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

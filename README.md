@@ -42,7 +42,7 @@ Ask: **Make the first cut.**
 With no configuration, Cobble's editor and companion make no requests to anything other than your own computer. `apps/web/e2e/cobble-local-only.spec.ts` checks this. A few things reach the network, each only when you start it or configure it:
 
 - **Speech model.** It is downloaded once from Hugging Face, by the companion or the browser, only after you say yes: either with **Get it now** on the first screen, or by transcribing a clip or reading a reel on the inspiration board. Your audio is never sent anywhere.
-- **Sync.** This is off unless `VITE_COBBLE_SYNC_URL` points at a sync server you run.
+- **Sync.** This is off unless `VITE_COBBLE_SYNC_URL` points at a sync server you run (`packages/sync-server`, see `DEPLOY.md`). It carries styles, trial sets and inspiration cards only, never footage.
 - **Your agent.** It talks to its own provider under its own login, as it always does. That traffic is between you and your agent, not Cobble.
 
 Links on the inspiration board are kept as text. Cobble never opens or downloads them.
