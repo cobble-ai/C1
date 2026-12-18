@@ -151,6 +151,8 @@ export interface ProjectVideoPlan {
     readonly at: number;
     readonly lines: Readonly<Record<string, string>>;
   };
+  /** Plan check items the person kept as cut (Part 8): item id → what the cut was then; a new difference shows again. */
+  readonly checkKept?: Readonly<Record<string, string>>;
 }
 
 /** The metadata key a placed clip carries its plan line id under. */

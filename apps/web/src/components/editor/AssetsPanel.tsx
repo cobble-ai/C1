@@ -84,7 +84,8 @@ const CommentsPanel = React.lazy(() => import("./CommentsPanel").then((m) => ({ 
 const FootagePanel = React.lazy(() => import("./FootagePanel"));
 import { onImportRequest } from "../../services/import-request";
 import { useCompactEditor } from "../../hooks/useCompactEditor";
-import { FolderClosed, Images, Search as SearchIcon, TextQuote } from "lucide-react";
+import { FolderClosed, Images, ListChecks, Search as SearchIcon, TextQuote } from "lucide-react";
+import { PlanTab } from "../video-plan/check/PlanTab";
 
 const formatDuration = (seconds: number): string => {
   const mins = Math.floor(seconds / 60);
@@ -759,6 +760,7 @@ export const AssetsPanel: React.FC = () => {
   const t = useT();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const activeTab = useEditorWorkspaceStore((s) => s.section);
+  const hasPlan = useProjectStore((s) => !!s.project.videoPlan);
   const mobileCaptionsOpen = useEditorWorkspaceStore(s => s.mobileCaptionsOpen);
   const [textMounted, setTextMounted] = useState(activeTab === "text" || mobileCaptionsOpen);
   useEffect(() => { if (activeTab === "text" || mobileCaptionsOpen) setTextMounted(true); }, [activeTab, mobileCaptionsOpen]);
@@ -1543,6 +1545,12 @@ export const AssetsPanel: React.FC = () => {
             <React.Suspense fallback={panelFallback}><CommentsPanel /></React.Suspense>
           </div>
         );
+      case "plan":
+        return (
+          <div className="flex min-h-0 flex-1 flex-col bg-background-secondary content-area-fix">
+            <PlanTab />
+          </div>
+        );
       case "takes":
         return (
           <div className="flex min-h-0 flex-1 flex-col bg-background-secondary content-area-fix">
@@ -1593,9 +1601,10 @@ export const AssetsPanel: React.FC = () => {
 
         {cards && (
           <header className="cb-card-head" data-testid="media-head">
-            <h3>{activeTab === "takes" ? <TextQuote aria-hidden /> : <Images aria-hidden />}{activeTab === "takes" ? t("Lines") : activeTab === "media" ? t("Media") : t(SECTION_TITLES[activeTab] ?? "Media")}</h3>
+            <h3>{activeTab === "plan" ? <ListChecks aria-hidden /> : activeTab === "takes" ? <TextQuote aria-hidden /> : <Images aria-hidden />}{activeTab === "plan" ? t("Plan") : activeTab === "takes" ? t("Lines") : activeTab === "media" ? t("Media") : t(SECTION_TITLES[activeTab] ?? "Media")}</h3>
             <button type="button" className="cb-icon" data-testid="media-all" aria-pressed={activeTab === "media"} aria-label={t("All media")} title={t("All media")} onClick={() => setActiveTab("media")}><FolderClosed aria-hidden /></button>
             <button type="button" className="cb-icon" data-testid="media-lines" aria-pressed={activeTab === "takes"} aria-label={t("Lines")} title={t("Lines: the clips of each spoken line")} onClick={() => setActiveTab("takes")}><TextQuote aria-hidden /></button>
+            {(hasPlan || activeTab === "plan") && <button type="button" className="cb-icon" data-testid="media-plan" aria-pressed={activeTab === "plan"} aria-label={t("Plan")} title={t("Plan: each line and whether the cut matches it")} onClick={() => setActiveTab("plan")}><ListChecks aria-hidden /></button>}
             <span className="cb-sp" />
             {activeTab === "media" && (
               <button type="button" className="cb-icon" data-testid="media-search" aria-pressed={searchShown} aria-label={t("Search media")} title={t("Search media")}
