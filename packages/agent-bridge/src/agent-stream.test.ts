@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { createStreamParser, looksSignedOut } from "./agent-stream";
+import { contextTokens, createStreamParser, looksSignedOut } from "./agent-stream";
 import { MODE_REFUSALS } from "./protocol";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8").trim().split("\n");
@@ -14,12 +14,48 @@ describe("Claude Code stream-json", () => {
   it("reads a real recorded run with no tools: session, the reply, and the result", () => {
     // Recorded with: claude -p "Reply with exactly: hello" --output-format stream-json --verbose --tools "" --strict-mcp-config --no-session-persistence
     const { events, outcome } = parseAll("claude", fixture("claude-stream-hello.jsonl"));
-    expect(events).toEqual([
+    expect(events.filter((event) => event.kind !== "usage")).toEqual([
       { kind: "session", sessionId: "b4c3dc87-6cb3-4fe4-b8e3-3628c7555a09" },
       { kind: "say", text: "hello" },
       { kind: "session", sessionId: "b4c3dc87-6cb3-4fe4-b8e3-3628c7555a09" },
     ]);
     expect(outcome).toEqual({ ok: true, text: "hello" });
+  });
+
+  it("reports context in use from the recorded run's own usage, and the window from its per-model report", () => {
+    const lines = fixture("claude-stream-hello.jsonl");
+    const parsed = lines.map((line) => JSON.parse(line) as Record<string, any>);
+    const assistant = parsed.find((message) => message.type === "assistant")!;
+    const result = parsed.find((message) => message.type === "result")!;
+    const usage = assistant.message.usage;
+    const expected = usage.input_tokens + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0);
+    const model = parsed.find((message) => message.type === "system")!.model as string;
+    const window = result.modelUsage[model].contextWindow as number;
+    const { events } = parseAll("claude", lines);
+    const reports = events.filter((event) => event.kind === "usage");
+    // While it runs, the window is not known yet; the result names it.
+    expect(reports[0]).toEqual({ kind: "usage", used: expected, window: null, model });
+    expect(reports.at(-1)).toEqual({ kind: "usage", used: expected, window, model });
+  });
+
+  it("counts input, cache-read and cache-creation tokens, not output", () => {
+    expect(contextTokens({ input_tokens: 2, cache_creation_input_tokens: 108304, cache_read_input_tokens: 10, output_tokens: 999 })).toBe(108316);
+    expect(contextTokens({ output_tokens: 5 })).toBeNull();
+    expect(contextTokens(undefined)).toBeNull();
+  });
+
+  it("follows the latest request, not a helper's, and says nothing for Codex", () => {
+    const parser = createStreamParser("claude");
+    parser.line(JSON.stringify({ type: "system", subtype: "init", session_id: "s-12345678", model: "claude-opus-5-5" }));
+    const first = parser.line(JSON.stringify({ type: "assistant", message: { content: [], usage: { input_tokens: 10, cache_read_input_tokens: 1000, cache_creation_input_tokens: 0 } } }));
+    expect(first).toEqual([{ kind: "usage", used: 1010, window: null, model: "claude-opus-5-5" }]);
+    expect(parser.line(JSON.stringify({ type: "assistant", parent_tool_use_id: "t1", message: { content: [], usage: { input_tokens: 5 } } }))).toEqual([]);
+    const later = parser.line(JSON.stringify({ type: "assistant", message: { content: [], usage: { input_tokens: 3, cache_read_input_tokens: 5000, cache_creation_input_tokens: 200 } } }));
+    expect(later).toEqual([{ kind: "usage", used: 5203, window: null, model: "claude-opus-5-5" }]);
+    const end = parser.line(JSON.stringify({ type: "result", subtype: "success", result: "ok", session_id: "s-12345678", modelUsage: { "claude-opus-5-5": { contextWindow: 200000 } } }));
+    expect(end).toContainEqual({ kind: "usage", used: 5203, window: 200000, model: "claude-opus-5-5" });
+    const codex = createStreamParser("codex");
+    expect(codex.line(JSON.stringify({ type: "turn.completed", usage: { input_tokens: 24763, cached_input_tokens: 24448, output_tokens: 122 } }))).toEqual([]);
   });
 
   it("reads a real recorded run with one Cobble tool call: the step starts and ends, without the mcp prefix", () => {

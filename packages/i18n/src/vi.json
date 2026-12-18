@@ -7642,5 +7642,11 @@
   "Sign in": "Sign in",
   "Use another email": "Use another email",
   "Continue with Google": "Continue with Google",
-  "Continue with GitHub": "Continue with GitHub"
+  "Continue with GitHub": "Continue with GitHub",
+  "{used} / {window} tokens": "{used} / {window} token",
+  "{used} tokens used; context size unknown": "Đã dùng {used} token; không rõ kích thước ngữ cảnh",
+  "Context use unknown": "Không rõ mức dùng ngữ cảnh",
+  "No context used yet": "Chưa dùng ngữ cảnh",
+  "Start a new chat with a summary": "Bắt đầu cuộc trò chuyện mới kèm tóm tắt",
+  "Add audio only to timeline": "Chỉ thêm âm thanh vào dòng thời gian"
 }

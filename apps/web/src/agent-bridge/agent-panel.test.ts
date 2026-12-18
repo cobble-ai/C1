@@ -15,7 +15,7 @@ vi.mock("./version-timeline", () => ({
   switchToVersion: vi.fn(),
 }));
 
-const { changeInWords, installAgentPanel, plainWords, usePanel } = await import("./agent-panel");
+const { changeInWords, chatContext, installAgentPanel, plainWords, usePanel } = await import("./agent-panel");
 
 // The panel appears after the editor paired, so the "paired" message has already gone by.
 installAgentPanel();
@@ -137,5 +137,88 @@ describe("agent panel", () => {
     expect(usePanel.getState().cards.map((item) => item.id)).toEqual([first]);
     expect(usePanel.getState().history.map((item) => item.title)).toEqual(["Add captions"]);
     expect(usePanel.getState().openChat("nope")).toBe(false);
+  });
+});
+
+describe("one chat, one session", () => {
+  beforeEach(() => {
+    sent.length = 0;
+    usePanel.setState({ mode: "agent", cards: [], history: [], carry: undefined, cli: { type: "agent-cli", state: "ready", kind: "claude", name: "Claude Code" } });
+  });
+  const finish = (id: string, sessionId: string, text = "Done.") => {
+    run(id, { kind: "started", agent: "Claude Code" });
+    run(id, { kind: "session", sessionId });
+    run(id, { kind: "end", ok: true, exitCode: 0, text });
+  };
+
+  it("continues the chat's session on every follow-up, and New chat starts a fresh one", () => {
+    expect(usePanel.getState().send("Here is the brief")).toBe(true);
+    const first = usePanel.getState().cards[0].id;
+    expect(sent.at(-1)).not.toHaveProperty("resume");
+    finish(first, "session-aaaa");
+    for (const words of ["Ignore the music", "Now the colour", "Export it"]) {
+      expect(usePanel.getState().send(words)).toBe(true);
+      expect(sent.at(-1)).toMatchObject({ prompt: words, resume: "session-aaaa" });
+      finish(usePanel.getState().cards.at(-1)!.id, "session-aaaa");
+    }
+    usePanel.getState().newChat();
+    usePanel.getState().send("Something new");
+    expect(sent.at(-1)).not.toHaveProperty("resume");
+  });
+
+  it("keeps the chat through a reload, per project, without the timeline snapshot", async () => {
+    usePanel.getState().send("The brief");
+    const id = usePanel.getState().cards[0].id;
+    finish(id, "session-bbbb");
+    const projectId = usePanel.getState().projectId;
+    expect(projectId).toBeTruthy();
+    const kept = JSON.parse(localStorage.getItem(`cobble-chat:${projectId}`)!);
+    expect(kept.cards).toHaveLength(1);
+    expect(kept.cards[0]).toMatchObject({ id, sessionId: "session-bbbb", prompt: "The brief" });
+    expect(kept.cards[0]).not.toHaveProperty("before");
+    // A fresh page: the chat and its session come back, and a follow-up resumes it.
+    usePanel.setState({ cards: [], history: [], projectId: "" });
+    const { useProjectStore } = await import("../stores/project-store");
+    usePanel.setState({ projectId: "" });
+    useProjectStore.setState({ project: { ...useProjectStore.getState().project } });
+    expect(usePanel.getState().cards.map((item) => item.id)).toEqual([id]);
+    usePanel.getState().send("And now the captions");
+    expect(sent.at(-1)).toMatchObject({ resume: "session-bbbb" });
+  });
+
+  it("starts again with the conversation so far when the agent no longer has the session", () => {
+    usePanel.getState().send("The brief");
+    finish(usePanel.getState().cards[0].id, "session-cccc", "Read it all.");
+    usePanel.getState().send("Ignore the music");
+    const lost = usePanel.getState().cards.at(-1)!.id;
+    run(lost, { kind: "end", ok: false, exitCode: 1, text: "No conversation found with session ID: session-cccc" });
+    const retry = sent.at(-1)!;
+    expect(retry).not.toHaveProperty("resume");
+    expect(String(retry.prompt)).toMatch(/The person asked:\nThe brief[\s\S]*You answered: Read it all\.[\s\S]*Now:\nIgnore the music$/);
+    expect(usePanel.getState().cards.at(-1)!.prompt).toBe("Ignore the music");
+  });
+
+  it("keeps the latest context report, and the window the agent named for that model", () => {
+    usePanel.getState().send("The brief");
+    const id = usePanel.getState().cards[0].id;
+    run(id, { kind: "usage", used: 48_000, window: null, model: "claude-opus-5-5" });
+    expect(chatContext(usePanel.getState().cards, {})).toEqual({ used: 48_000, window: null, model: "claude-opus-5-5" });
+    run(id, { kind: "usage", used: 52_000, window: 200_000, model: "claude-opus-5-5" });
+    expect(usePanel.getState().windows["claude-opus-5-5"]).toBe(200_000);
+    // A later run that has not reached its result yet uses the window known for its model.
+    expect(chatContext([{ ...card(id), usage: { used: 60_000, window: null, model: "claude-opus-5-5" } }], usePanel.getState().windows)).toEqual({ used: 60_000, window: 200_000, model: "claude-opus-5-5" });
+  });
+
+  it("a summary run opens a new chat that starts from that summary", () => {
+    usePanel.getState().send("The brief");
+    finish(usePanel.getState().cards[0].id, "session-dddd");
+    expect(usePanel.getState().newChatWithSummary()).toBe(true);
+    const summary = usePanel.getState().cards.at(-1)!;
+    expect(sent.at(-1)).toMatchObject({ mode: "ask", resume: "session-dddd" });
+    run(summary.id, { kind: "end", ok: true, exitCode: 0, text: "We cut the hook; colour is left." });
+    expect(usePanel.getState().cards).toEqual([]);
+    usePanel.getState().send("Do the colour");
+    expect(sent.at(-1)).not.toHaveProperty("resume");
+    expect(String(sent.at(-1)!.prompt)).toMatch(/A summary of the conversation before this one:\n\nWe cut the hook; colour is left\.[\s\S]*Now:\nDo the colour$/);
   });
 });

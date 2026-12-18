@@ -59,12 +59,14 @@ export const bridgeTools: BridgeTool[] = [
     name: "read_transcript",
     title: "Read the transcript",
     description:
-      "Words with start and end in timeline seconds, from the timeline captions, and from a source transcript when one is already loaded. Use these times with edit_keep and edit_cut. This does not start a transcription.",
+      "Words with start and end times, from the timeline captions and from each clip's own transcript (source seconds, plus timeline seconds where a clip on the timeline covers them). It starts with where transcription stands for every clip with sound: done (with its word count), transcribing (with how far), waiting, no speech, or failed (with why). Every clip with sound in the project is transcribed on its own, timeline clips first. If clips you need are not done, pass wait (seconds, up to 600) to wait for them, or tell the person they are not ready. Use the times with edit_keep and edit_cut.",
     readOnly: true,
     destructive: false,
     inputSchema: z.object({
       versionId,
-      mediaId: z.string().optional().describe("Limit the source-transcript section to one media id from read_media."),
+      mediaId: z.string().optional().describe("Only this media id from read_media: its status and its words."),
+      wait: z.number().min(0).max(600).optional().describe("Wait up to this many seconds for transcription to finish (for mediaId only, if given) before answering. Default 0: answer now."),
+      statusOnly: z.boolean().optional().describe("Only the per-clip status, without the words."),
     }),
   },
   {
@@ -176,7 +178,7 @@ export const bridgeTools: BridgeTool[] = [
   {
     name: "edit_add_clip",
     title: "Add a library clip",
-    description: `Place media that is already in the library onto a track at a timeline time. This cannot import a file from disk. ${checkNote}`,
+    description: `Place media that is already in the library onto a track at a timeline time. On an audio track (an audio track id, Dialogue or Music), any file with a sound track goes on as audio only, video files included (a screen recording with music, a camera clip); a file with no sound track is refused with that reason. This cannot import a file from disk. ${checkNote}`,
     readOnly: false,
     destructive: false,
     inputSchema: z.object({
@@ -185,6 +187,18 @@ export const bridgeTools: BridgeTool[] = [
       trackId: z.string().describe("Track id from read_timeline, or B-roll, Main, Dialogue or Music: that track, made if the project does not have it yet (a new project has only Main)."),
       startTime: z.number(),
       duration: z.number().optional().describe("Timeline length in seconds. Omit to use the media's own length."),
+    }),
+  },
+  {
+    name: "edit_detach_audio",
+    title: "Detach a clip's audio",
+    description: `Put a video clip's own sound on an audio track as a separate clip, at the same place with the same in and out points and speed, and mute the picture's sound. Afterwards the sound and the picture are separate clips: the picture can be deleted, moved or sped up and the sound stays. ${checkNote}`,
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({
+      versionId,
+      clipId: z.string().describe("A video clip on the timeline, from read_timeline."),
+      trackId: z.string().optional().describe("An audio track id, or Dialogue or Music. Default: Dialogue, or a free audio track if Dialogue has sound there."),
     }),
   },
   {

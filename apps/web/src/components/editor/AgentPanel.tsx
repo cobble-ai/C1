@@ -6,7 +6,7 @@ import {
 import type { AgentMode, AgentModelId } from "@openreel/agent-bridge/protocol";
 import { AGENT_MODELS } from "@openreel/agent-bridge";
 import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
-import { installAgentPanel, openVersion, usePanel, type PanelStep, type RunCard } from "../../agent-bridge/agent-panel";
+import { chatContext, installAgentPanel, openVersion, usePanel, type PanelStep, type RunCard } from "../../agent-bridge/agent-panel";
 import { AgentBridgeChip } from "../../agent-bridge/AgentBridgeChip";
 import { requestMediaImport } from "../../services/import-request";
 import { useProjectStore } from "../../stores/project-store";
@@ -198,7 +198,7 @@ function Reply({ card, onContinue }: { card: RunCard; onContinue: (card: RunCard
   const canUndo = panel.canUndo(card.id);
   const showChange = !live && !card.fromTerminal && Boolean(card.changeWords);
   return (
-    <li data-testid="agent-card" data-state={card.state} data-run-id={card.id} className="cb-turn">
+    <li data-testid="agent-card" data-state={card.state} data-run-id={card.id} data-session={card.sessionId} className="cb-turn">
       <p className="cb-msg-user">
         {card.apply ? <span className="text-fg-2">{card.apply.versionName ? t("Apply the plan in “{name}”:", { name: card.apply.versionName }) : t("Apply the plan:")} </span> : null}
         {card.fromTerminal ? card.prompt : card.apply ? card.plan?.summary ?? card.prompt : card.prompt}
@@ -295,6 +295,40 @@ function HistoryButton() {
         </div>
       )}
     </div>
+  );
+}
+
+const tokens = (count: number) => (count >= 1_000_000 ? `${+(count / 1_000_000).toFixed(count % 1_000_000 ? 1 : 0)}M` : `${Math.round(count / 1000)}k`);
+
+/**
+ * How full the agent's context is, from the agent's own usage reports against the window of the model in use.
+ * "Unknown" when the agent does not report it (Codex). Warns at 80%; at 90% offers a new chat that starts from a summary.
+ */
+function ContextRing() {
+  const t = useT();
+  const panel = usePanel();
+  const codex = panel.cli?.kind === "codex";
+  const usage = codex ? null : chatContext(panel.cards, panel.windows);
+  const known = usage && usage.window ? usage : null;
+  const share = known ? Math.min(1, known.used / known.window!) : 0;
+  const level = !known ? "unknown" : share >= 0.9 ? "full" : share >= 0.8 ? "warn" : "ok";
+  const label = known
+    ? t("{used} / {window} tokens", { used: tokens(known.used), window: tokens(known.window!) })
+    : usage ? t("{used} tokens used; context size unknown", { used: tokens(usage.used) }) : panel.cards.length || codex ? t("Context use unknown") : t("No context used yet");
+  const r = 6;
+  const around = 2 * Math.PI * r;
+  return (
+    <span className="cb-ring-box">
+      <span className="cb-ring" data-testid="context-ring" data-level={level} data-used={usage?.used ?? ""} data-window={known?.window ?? ""} title={label} aria-label={label} role="img">
+        <svg viewBox="0 0 16 16" aria-hidden>
+          <circle cx="8" cy="8" r={r} className="cb-ring-track" strokeDasharray={level === "unknown" && (usage || codex) ? "2 2" : undefined} />
+          {known && <circle cx="8" cy="8" r={r} className="cb-ring-fill" strokeDasharray={`${share * around} ${around}`} transform="rotate(-90 8 8)" />}
+        </svg>
+      </span>
+      {level === "full" && !panel.running() && (
+        <button type="button" className="cb-ring-new" data-testid="context-new-chat" onClick={() => panel.newChatWithSummary()}>{t("Start a new chat with a summary")}</button>
+      )}
+    </span>
   );
 }
 
@@ -423,6 +457,7 @@ export function AgentPanel() {
           <Picker testId="agent-panel-mode" label={t("Mode")} value={panel.mode} title={hint}
             items={MODES.map((item) => ({ value: item.mode, label: t(item.label), note: t(item.note), testId: `agent-panel-mode-${item.mode}` }))}
             onPick={panel.setMode} />
+          <ContextRing />
           <span className="cb-sp" />
           {running ? (
             <button type="button" data-testid="agent-panel-stop" className="cb-send" aria-label={t("Stop")} title={t("Stop")} onClick={() => panel.stop(running.id)}><Square aria-hidden /></button>

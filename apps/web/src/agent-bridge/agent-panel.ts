@@ -59,6 +59,15 @@ export interface RunCard {
   edits?: number;
   undone?: boolean;
   signedOut?: boolean;
+  /** How full the agent's context was after this run, as the agent reported it. */
+  usage?: ContextUsage;
+}
+
+/** Tokens in the agent's context, and its window when the agent said (null: it did not). */
+export interface ContextUsage {
+  used: number;
+  window: number | null;
+  model?: string;
 }
 
 /** An earlier conversation, put away by New chat. Its cards come back as they were. */
@@ -77,6 +86,14 @@ interface PanelState {
   cards: RunCard[];
   /** Earlier chats, newest first. */
   history: PastChat[];
+  /** Context windows the agent has reported, by model id. */
+  windows: Record<string, number>;
+  /** The project these chats belong to. */
+  projectId: string;
+  /** A summary of the chat before, sent ahead of the first request of this one. */
+  carry?: string;
+  /** Ask the agent to sum the chat up, then open a new chat that starts from that summary. */
+  newChatWithSummary: () => boolean;
   setMode: (mode: AgentMode) => void;
   setModel: (model: AgentModelId) => void;
   /** Put the conversation away and start an empty one. False while a request runs. */
@@ -95,6 +112,11 @@ interface PanelState {
 }
 
 const MODEL_KEY = "cobble-agent-model";
+const WINDOWS_KEY = "cobble-agent-windows";
+const CHAT_KEY = (projectId: string) => `cobble-chat:${projectId}`;
+const SUMMARY_REQUEST = "Sum up this conversation so a new one can carry on from it: what was asked, what was decided, what was done to the edit, and what is still to do. Plain words, at most 300 words.";
+/** Runs that write the summary a new chat starts from. */
+const summaryRuns = new Set<string>();
 const HISTORY_LIMIT = 20;
 
 function rememberedModel(): AgentModelId {
@@ -112,6 +134,56 @@ function pastChat(cards: RunCard[]): PastChat {
 }
 
 const newId = () => `run-${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
+
+/** The session the chat on screen continues: its latest run that started one. One chat is one session. */
+export function chatSession(cards: readonly RunCard[]): string | undefined {
+  for (let index = cards.length - 1; index >= 0; index--) {
+    const card = cards[index];
+    if (!card.fromTerminal && card.sessionId) return card.sessionId;
+  }
+  return undefined;
+}
+
+/** How full the context is now: the latest report in this chat, against the window known for that model. */
+export function chatContext(cards: readonly RunCard[], windows: Record<string, number>): ContextUsage | null {
+  for (let index = cards.length - 1; index >= 0; index--) {
+    const usage = cards[index].usage;
+    if (usage) return { ...usage, window: usage.window ?? (usage.model ? windows[usage.model] ?? null : null) };
+  }
+  return null;
+}
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** A card as it is kept: without the timeline snapshot, and a run the page lost marked as stopped. */
+function keepable(card: RunCard): RunCard {
+  const { before: _before, ...rest } = card;
+  if (rest.state === "starting" || rest.state === "running") {
+    return { ...rest, state: "stopped", result: "The page was reloaded while this ran, so it stopped.", endedAt: rest.endedAt ?? Date.now() };
+  }
+  return rest;
+}
+
+function saveChats(projectId: string, cards: RunCard[], history: PastChat[]): void {
+  if (!projectId) return;
+  try {
+    localStorage.setItem(CHAT_KEY(projectId), JSON.stringify({ cards: cards.map(keepable), history: history.map((chat) => ({ ...chat, cards: chat.cards.map(keepable) })) }));
+  } catch {
+    // Storage is full or off: the chat holds until the page closes.
+  }
+}
+
+function loadChats(projectId: string): { cards: RunCard[]; history: PastChat[] } {
+  const saved = readJson<{ cards?: RunCard[]; history?: PastChat[] }>(CHAT_KEY(projectId), {});
+  return { cards: (saved.cards ?? []).map(keepable), history: saved.history ?? [] };
+}
 
 function workOn(versionId: string): Work | undefined {
   try {
@@ -200,6 +272,8 @@ function onRunEvent(id: string, event: RunEvent): void {
       }
       case "say":
         return { ...card, said: plainWords(event.text) };
+      case "usage":
+        return { ...card, usage: { used: event.used, window: event.window, ...(event.model ? { model: event.model } : {}) } };
       case "end": {
         const after = workOn(card.versionId);
         const state = event.stopped ? "stopped" : event.ok ? "done" : "failed";
@@ -212,7 +286,32 @@ function onRunEvent(id: string, event: RunEvent): void {
       }
     }
   });
+  if (event.kind === "usage" && event.window && event.model) {
+    const windows = { ...usePanel.getState().windows, [event.model]: event.window };
+    usePanel.setState({ windows });
+    try { localStorage.setItem(WINDOWS_KEY, JSON.stringify(windows)); } catch { /* Known again after the next run. */ }
+  }
+  if (event.kind === "end" && !event.ok && !event.stopped) recoverLostSession(id, event.text);
+  if (event.kind === "end" && summaryRuns.delete(id) && event.ok && event.text.trim()) {
+    usePanel.getState().newChat();
+    usePanel.setState({ carry: event.text.trim() });
+  }
   if (event.kind === "end" && event.signedOut) usePanel.setState((state) => ({ cli: state.cli ? { ...state.cli, state: "signed-out" } : state.cli }));
+}
+
+/**
+ * The agent no longer has the session this chat continued (it was cleared, or made on another computer): start a new
+ * one that carries the conversation so far, so a follow-up never loses what came before.
+ */
+function recoverLostSession(id: string, text: string): void {
+  const state = usePanel.getState();
+  const card = state.cards.find((item) => item.id === id);
+  if (!card?.resume || !/no conversation found|session.*not found|could not resume/i.test(text)) return;
+  const earlier = state.cards.filter((item) => item.id !== id && !item.fromTerminal);
+  const recap = earlier.map((item) => `The person asked:\n${item.prompt}\n\nYou answered: ${item.result ?? "(no answer)"}`).join("\n\n---\n\n");
+  usePanel.setState((now) => ({ cards: now.cards.filter((item) => item.id !== id) }));
+  begin({ id: newId(), prompt: card.prompt, mode: card.mode, apply: card.apply, versionId: card.apply?.versionId,
+    ...(recap ? { context: `This continues an earlier conversation whose session could not be reopened. Here it is:\n\n${recap}` } : {}) });
 }
 
 function onPlan(message: { runId?: unknown; agent?: unknown; summary?: unknown; steps?: unknown }): void {
@@ -233,12 +332,13 @@ function onPlan(message: { runId?: unknown; agent?: unknown; summary?: unknown; 
   usePanel.setState((state) => ({ cards: [...state.cards, card] }));
 }
 
-function begin(card: Omit<RunCard, "state" | "startedAt" | "steps" | "versionId" | "agent"> & { versionId?: string }): boolean {
+function begin(card: Omit<RunCard, "state" | "startedAt" | "steps" | "versionId" | "agent"> & { versionId?: string; context?: string }): boolean {
   if (usePanel.getState().running()) return false;
   const versionId = card.versionId ?? useVersions.getState().set.currentId;
-  const full: RunCard = { ...card, versionId, state: "starting", startedAt: Date.now(), steps: [], agent: usePanel.getState().cli?.name ?? "Agent", before: workOn(versionId) };
+  const { context, ...shown } = card;
+  const full: RunCard = { ...shown, versionId, state: "starting", startedAt: Date.now(), steps: [], agent: usePanel.getState().cli?.name ?? "Agent", before: workOn(versionId) };
   const sent = sendToCompanion({
-    type: "run-start", runId: full.id, prompt: full.prompt, mode: full.mode, model: usePanel.getState().model,
+    type: "run-start", runId: full.id, prompt: context ? `${context}\n\n---\n\nNow:\n${full.prompt}` : full.prompt, mode: full.mode, model: usePanel.getState().model,
     ...(full.resume ? { resume: full.resume } : {}),
     ...(full.apply ? { apply: { steps: full.apply.steps, ...(full.apply.versionId ? { versionId: full.apply.versionId } : {}) } } : {}),
   });
@@ -253,6 +353,8 @@ export const usePanel = create<PanelState>((set, get) => ({
   cli: null,
   cards: [],
   history: [],
+  windows: readJson<Record<string, number>>(WINDOWS_KEY, {}),
+  projectId: "",
   setMode: (mode) => {
     set({ mode });
     sendToCompanion({ type: "mode", mode });
@@ -265,8 +367,15 @@ export const usePanel = create<PanelState>((set, get) => ({
   newChat: () => {
     if (get().running()) return false;
     const { cards, history } = get();
-    if (cards.length) set({ cards: [], history: [pastChat(cards), ...history].slice(0, HISTORY_LIMIT) });
+    if (cards.length) set({ cards: [], carry: undefined, history: [pastChat(cards), ...history].slice(0, HISTORY_LIMIT) });
     return true;
+  },
+  newChatWithSummary: () => {
+    const resume = chatSession(get().cards);
+    if (get().running() || !resume) return false;
+    const id = newId();
+    summaryRuns.add(id);
+    return begin({ id, prompt: SUMMARY_REQUEST, mode: "ask", resume });
   },
   openChat: (id) => {
     if (get().running()) return false;
@@ -284,7 +393,12 @@ export const usePanel = create<PanelState>((set, get) => ({
   send: (prompt, options) => {
     const text = prompt.trim();
     if (!text) return false;
-    return begin({ id: newId(), prompt: text, mode: get().mode, ...(options?.resume ? { resume: options.resume } : {}) });
+    // Every request in a chat continues that chat's session; New chat starts a fresh one.
+    const resume = options?.resume ?? chatSession(get().cards);
+    const carry = !resume ? get().carry : undefined;
+    const started = begin({ id: newId(), prompt: text, mode: get().mode, ...(resume ? { resume } : {}), ...(carry ? { context: `A summary of the conversation before this one:\n\n${carry}` } : {}) });
+    if (started && carry) set({ carry: undefined });
+    return started;
   },
   stop: (id) => {
     sendToCompanion({ type: "run-stop", runId: id });
@@ -307,6 +421,7 @@ export const usePanel = create<PanelState>((set, get) => ({
     const runId = newId();
     const started = begin({
       id: runId, prompt: card.fromTerminal ? card.plan.summary : card.prompt, mode: get().mode,
+      ...(chatSession(get().cards) ? { resume: chatSession(get().cards) } : {}),
       apply: { steps: card.plan.steps, versionId, versionName, fromCard: card.id }, versionId,
     });
     if (started) update(id, (item) => ({ ...item, appliedBy: runId }));
@@ -349,6 +464,18 @@ let installed = false;
 export function installAgentPanel(): void {
   if (installed) return;
   installed = true;
+  // Each project keeps its own chats, through a page reload: the chat on screen and its session come back.
+  const follow = (projectId: string) => {
+    if (!projectId || projectId === usePanel.getState().projectId || usePanel.getState().running()) return;
+    usePanel.setState({ projectId, ...loadChats(projectId) });
+  };
+  follow(useProjectStore.getState().project.id);
+  useProjectStore.subscribe((state) => follow(state.project.id));
+  usePanel.subscribe((state, previous) => {
+    if (state.projectId && state.projectId === previous.projectId && (state.cards !== previous.cards || state.history !== previous.history)) {
+      saveChats(state.projectId, state.cards, state.history);
+    }
+  });
   // The companion forgets the mode when the editor goes away; say it again, and ask which agent is there.
   const greet = () => {
     sendToCompanion({ type: "mode", mode: usePanel.getState().mode });

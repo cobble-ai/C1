@@ -7642,5 +7642,11 @@
   "Sign in": "Sign in",
   "Use another email": "Use another email",
   "Continue with Google": "Continue with Google",
-  "Continue with GitHub": "Continue with GitHub"
+  "Continue with GitHub": "Continue with GitHub",
+  "{used} / {window} tokens": "{used} / {window} jetons",
+  "{used} tokens used; context size unknown": "{used} jetons utilisés ; taille du contexte inconnue",
+  "Context use unknown": "Utilisation du contexte inconnue",
+  "No context used yet": "Aucun contexte utilisé pour l’instant",
+  "Start a new chat with a summary": "Nouvelle discussion avec un résumé",
+  "Add audio only to timeline": "Ajouter seulement le son à la timeline"
 }

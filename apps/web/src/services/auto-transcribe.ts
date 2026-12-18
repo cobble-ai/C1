@@ -1,20 +1,34 @@
+import type { MediaItem } from "@openreel/core";
 import { useProjectStore } from "../stores/project-store";
 import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 
 /**
- * Footage on the timeline is transcribed without being asked, so an agent has
- * words to cut by. Only what is on the timeline: B-roll in the library waits.
+ * Every clip with sound is transcribed without being asked, so an agent has words to cut by: clips on the timeline
+ * first, then the rest of the library in the order it was added. One at a time; a clip that fails is skipped and the
+ * queue goes on (the Footage panel can try it again).
  */
 const tried = new Set<string>();
 let busy = false;
+
+/** Clips with a sound track, which is all that can be transcribed. */
+export function hasSound(item: MediaItem): boolean {
+  if (item.isPlaceholder) return false;
+  if (item.type === "audio") return true;
+  return item.type === "video" && ((item.metadata.channels ?? 0) > 0 || item.metadata.hasAudio === true);
+}
+
+/** Which clip to transcribe next: on the timeline first, then the library in order. */
+export function nextToTranscribe(items: readonly MediaItem[], onTimeline: ReadonlySet<string>, done: (id: string) => boolean): MediaItem | undefined {
+  const waiting = items.filter((item) => hasSound(item) && !done(item.id) && (item.metadata.duration ?? 0) >= 0.5);
+  return waiting.find((item) => onTimeline.has(item.id)) ?? waiting[0];
+}
 
 async function next(): Promise<void> {
   if (busy) return;
   const { project, hasOpenProject } = useProjectStore.getState();
   if (!hasOpenProject) return;
   const used = new Set(project.timeline.tracks.flatMap((track) => track.clips.map((clip) => clip.mediaId)));
-  const media = project.mediaLibrary.items.find((item) => used.has(item.id) && !tried.has(item.id) && !item.isPlaceholder
-    && (item.type === "audio" || (item.type === "video" && item.metadata.channels > 0)) && item.metadata.duration >= 2);
+  const media = nextToTranscribe(project.mediaLibrary.items, used, (id) => tried.has(id));
   if (!media) return;
   busy = true;
   tried.add(media.id);
@@ -23,7 +37,7 @@ async function next(): Promise<void> {
     const entry = await store.refresh(media);
     if (entry.status === "none") await store.transcribe(media);
   } catch {
-    // The Takes panel shows the failure and can try again.
+    // The Footage panel shows the failure and can try again.
   } finally {
     busy = false;
     void next();

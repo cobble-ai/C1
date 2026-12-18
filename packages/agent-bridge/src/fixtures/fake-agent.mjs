@@ -89,7 +89,12 @@ const commands = prompt.split("\n").map((line) => line.trim().replace(/^\d+\.\s*
 let client = null;
 const names = { clips: [], textTrack: "" };
 let n = 0;
-const assistant = (content) => out({ type: "assistant", message: { role: "assistant", content }, parent_tool_use_id: null, session_id: sessionId });
+// Usage like the real CLI's: "context N" in the prompt sets the tokens in context; otherwise 1,000 per 4,000 characters
+// plus 20,000 of instructions. The result names a 200,000-token window for the fake model.
+const contextLine = /^context (\d+)$/m.exec(prompt);
+const inContext = contextLine ? Number(contextLine[1]) : 20_000 + Math.ceil(prompt.length / 4);
+const usage = () => ({ input_tokens: 3, cache_read_input_tokens: inContext - 503, cache_creation_input_tokens: 500, output_tokens: 1 });
+const assistant = (content) => out({ type: "assistant", message: { role: "assistant", content, usage: usage() }, parent_tool_use_id: null, session_id: sessionId });
 
 async function call(tool, args) {
   client ??= mcpClient();
@@ -127,5 +132,5 @@ for (const line of commands) {
 client?.close();
 const said = failure || "Finished.";
 if (!failure) assistant([{ type: "text", text: said }]);
-out({ type: "result", subtype: failure ? "error_during_execution" : "success", is_error: Boolean(failure), result: said, session_id: sessionId, num_turns: n + 1, duration_ms: 1 });
+out({ type: "result", subtype: failure ? "error_during_execution" : "success", is_error: Boolean(failure), result: said, session_id: sessionId, num_turns: n + 1, duration_ms: 1, usage: usage(), modelUsage: { fake: { contextWindow: 200_000 } } });
 process.exit(failure ? 1 : 0);

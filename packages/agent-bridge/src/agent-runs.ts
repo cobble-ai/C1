@@ -1,6 +1,6 @@
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -119,7 +119,9 @@ function promptFor(request: RunStart): string {
     return [MODE_INSTRUCTIONS.apply, "", ...request.apply.steps.map((step, index) => `${index + 1}. ${step}`), request.prompt ? `\nThe request was: ${request.prompt}` : ""].join("\n");
   }
   // On a resumed session the first instructions stay as they were, so the mode is said again here.
-  return `(${MODE_INSTRUCTIONS[request.mode]})\n\n${request.prompt}`;
+  // A long brief: the reply opens by naming its parts, so the person sees all of it arrived, even if it then stops to ask.
+  const long = request.prompt.length > LONG_BRIEF ? `\n\n${LONG_BRIEF_NOTE}` : "";
+  return `(${MODE_INSTRUCTIONS[request.mode]})\n\n${request.prompt}${long}`;
 }
 
 const toml = (value: string) => JSON.stringify(value);
@@ -160,6 +162,11 @@ export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connec
   };
 }
 
+/** Past this many characters a request is a brief, and the first reply names its parts. */
+export const LONG_BRIEF = 3_000;
+export const LONG_BRIEF_NOTE = "(This is a long brief. Start your reply with \"I read:\" and its parts, one short line each, in its order, so the person can see all of it arrived. Then carry on, or stop to ask, as the brief says.)";
+/** The longest request, in characters (about 50,000 tokens). */
+export const MAX_PROMPT = 200_000;
 const RUN_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const SESSION_ID = /^[A-Za-z0-9_-]{8,80}$/;
 const STOP_GRACE_MS = 3_000;
@@ -222,7 +229,9 @@ export class AgentRuns {
     const { runId } = request;
     const end = (text: string, extra: Partial<Extract<RunEvent, { kind: "end" }>> = {}) => this.emit(runId, { kind: "end", ok: false, exitCode: null, text, ...extra });
     if (this.current) return end("Another request is still running. Stop it first, or wait for it to finish.");
-    const prompt = typeof request.prompt === "string" ? request.prompt.slice(0, 20_000) : "";
+    const prompt = typeof request.prompt === "string" ? request.prompt : "";
+    // A long brief goes through whole, on stdin; one past the limit is refused, never cut short without a word.
+    if (prompt.length > MAX_PROMPT) return end(`That request is ${prompt.length.toLocaleString("en")} characters long; the most is ${MAX_PROMPT.toLocaleString("en")}. Split it into parts.`);
     const mode: AgentMode = (AGENT_MODES as readonly string[]).includes(request.mode) ? request.mode : "agent";
     const resume = typeof request.resume === "string" && SESSION_ID.test(request.resume) ? request.resume : undefined;
     const model = isAgentModel(request.model) ? request.model : undefined;
@@ -270,7 +279,10 @@ export class AgentRuns {
     this.emit(runId, { kind: "started", agent: cli.name });
 
     const parser = createStreamParser(cli.kind);
+    // COBBLE_RUN_LOG: a file to copy the agent's raw output to, to check what the panel shows against it. Off unless set.
+    const rawLog = this.env.COBBLE_RUN_LOG;
     createInterface({ input: child.stdout! }).on("line", (line) => {
+      if (rawLog) { try { appendFileSync(rawLog, `${JSON.stringify({ runId, line })}\n`); } catch { /* Only a check. */ } }
       for (const event of parser.line(line)) this.emit(runId, event);
     });
     let stderr = "";

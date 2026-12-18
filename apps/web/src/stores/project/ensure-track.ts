@@ -95,12 +95,23 @@ export function trackForClip(
   tracks: readonly TrackLike[],
   requested: string,
   mediaType: "video" | "audio" | "image" | undefined,
-): { trackId: string; add?: TrackAddParams } | { error: string } {
-  if (tracks.some((track) => track.id === requested)) return { trackId: requested };
-  const kind = editingTrackKindOf(requested);
-  if (!kind) return { error: `There is no track ${requested}. Pass a track id from read_timeline, or B-roll, Main, Dialogue or Music to put it on that track, which is made if it is missing.` };
-  const wants = EDITING_TRACKS[kind].type;
+  /** A video file with a sound track: its sound alone can go on an audio track. */
+  withSound = false,
+): { trackId: string; add?: TrackAddParams; audioOnly?: boolean } | { error: string } {
+  const existing = tracks.find((track) => track.id === requested) as (TrackLike & { type?: string; name?: string }) | undefined;
+  const kind = existing ? undefined : editingTrackKindOf(requested);
+  if (!existing && !kind) return { error: `There is no track ${requested}. Pass a track id from read_timeline, or B-roll, Main, Dialogue or Music to put it on that track, which is made if it is missing.` };
+  const wants = existing ? existing.type : EDITING_TRACKS[kind!].type;
+  const name = existing ? existing.name ?? "That track" : EDITING_TRACKS[kind!].name;
+  if (wants === "audio" && mediaType === "video") {
+    if (!withSound) return { error: `${name} is an audio track, and this video file has no sound track, so there is nothing to put there. Check the file: a screen recording often has no sound.` };
+    return existing ? { trackId: existing.id, audioOnly: true } : { ...ensureTrack(tracks, kind!), audioOnly: true };
+  }
+  if (existing) {
+    if (wants === "audio" && mediaType !== "audio") return { error: `${name} is an audio track and cannot hold ${mediaType ?? "that"} media.` };
+    return { trackId: existing.id };
+  }
   const fits = mediaType === "audio" ? wants === "audio" : wants === "video";
-  if (!fits) return { error: `${EDITING_TRACKS[kind].name} cannot hold ${mediaType ?? "that"} media. Use ${mediaType === "audio" ? "Dialogue or Music" : "B-roll or Main"}.` };
-  return ensureTrack(tracks, kind);
+  if (!fits) return { error: `${name} cannot hold ${mediaType ?? "that"} media. Use ${mediaType === "audio" ? "Dialogue or Music" : "B-roll or Main"}.` };
+  return ensureTrack(tracks, kind!);
 }

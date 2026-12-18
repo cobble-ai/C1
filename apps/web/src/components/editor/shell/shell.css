@@ -639,3 +639,17 @@
 .cb-add-track:hover, .cb-add-track[aria-expanded="true"] { color: var(--cb-text); }
 .cb-add-track svg { width: 14px; height: 14px; }
 .editor-shell[data-layout="cards"] .workspace-track-header .cb-track-extra:not([data-on="true"]) { display: none; }
+
+/* Context ring: how full the agent's context is. */
+.cb-ring-box { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.cb-ring { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 6px; cursor: default; }
+.cb-ring:hover { background: var(--cb-hover); }
+.cb-ring svg { width: 15px; height: 15px; }
+.cb-ring circle { fill: none; stroke-width: 2; }
+.cb-ring-track { stroke: var(--cb-line); }
+.cb-ring-fill { stroke: var(--cb-muted); stroke-linecap: round; }
+.cb-ring[data-level="warn"] .cb-ring-fill { stroke: #e3a33b; }
+.cb-ring[data-level="full"] .cb-ring-fill { stroke: var(--cb-bad); }
+.cb-ring[data-level="unknown"] .cb-ring-track { stroke: var(--cb-faint); }
+.cb-ring-new { font-size: 11px; color: var(--cb-text); border: 1px solid var(--cb-line); border-radius: 6px; padding: 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cb-ring-new:hover { background: var(--cb-hover); }

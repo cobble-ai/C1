@@ -7642,5 +7642,11 @@
   "Sign in": "Sign in",
   "Use another email": "Use another email",
   "Continue with Google": "Continue with Google",
-  "Continue with GitHub": "Continue with GitHub"
+  "Continue with GitHub": "Continue with GitHub",
+  "{used} / {window} tokens": "{used} / {window} token",
+  "{used} tokens used; context size unknown": "{used} token kullanıldı; bağlam boyutu bilinmiyor",
+  "Context use unknown": "Bağlam kullanımı bilinmiyor",
+  "No context used yet": "Henüz bağlam kullanılmadı",
+  "Start a new chat with a summary": "Özetle yeni sohbet başlat",
+  "Add audio only to timeline": "Yalnızca sesi zaman çizelgesine ekle"
 }

@@ -86,6 +86,7 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   edit_reorder: ["Moving a clip", "Moved a clip", "timeline"],
   edit_delete: ["Removing a clip", "Removed a clip", "timeline"],
   edit_add_clip: ["Adding a clip", "Added a clip", "timeline"],
+  edit_detach_audio: ["Detaching the sound", "Detached the sound", "timeline"],
   edit_add_overlay: ["Adding something over the picture", "Added something over the picture", "timeline"],
   edit_captions: ["Working on the captions", "Changed the captions", "preview"],
   edit_text: ["Changing a title", "Changed a title", "timeline"],

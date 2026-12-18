@@ -8,6 +8,12 @@ Drive the open Cobble Desktop project through its MCP tools. Do not ask for an A
 
 Ask at most three short questions, and only about something you cannot work out: the order if it is unclear, the opening line, or anything you could not hear. If a script is given, the script is the order. Then stop asking and cut.
 
+A long brief (more than a few lines): begin your first reply by naming its parts in one short line each, so the person can see all of it arrived. One chat is one conversation: a follow-up builds on what was said before.
+
+Every clip with sound is transcribed on its own. read_transcript starts with where each clip stands; if clips you need are not done, wait for them (its wait option) or say which are not ready. Never say a clip has no words before its transcription is done.
+
+Music or speech can come from any file with sound, a video file included: put it on an audio track (edit_add_clip with Music or Dialogue) and only its sound is used. If a file has no sound track, say so plainly. edit_detach_audio splits a clip's sound from its picture.
+
 ## The cut
 
 - One attempt per line. Prefer a complete, clean take. The last full attempt is usually the keeper. A whole good take beats stitching two.

@@ -142,6 +142,12 @@ export type RunEvent =
   | { kind: "step"; id: string; tool: string; state: "running" }
   | { kind: "step-end"; id: string; ok: boolean; refused?: AgentMode; text?: string }
   | { kind: "say"; text: string }
+  /**
+   * How full the agent's context is, as the agent itself reported it. `used` is the latest request's input tokens
+   * plus cache-read and cache-creation tokens (Claude Code's own definition of context in use). `window` is the
+   * model's context window as the CLI reported it, or null when the CLI does not say.
+   */
+  | { kind: "usage"; used: number; window: number | null; model?: string }
   | { kind: "end"; ok: boolean; stopped?: boolean; exitCode: number | null; text: string; signedOut?: boolean };
 
 export interface RunEventMessage {

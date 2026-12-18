@@ -7642,5 +7642,11 @@
   "Sign in": "Sign in",
   "Use another email": "Use another email",
   "Continue with Google": "Continue with Google",
-  "Continue with GitHub": "Continue with GitHub"
+  "Continue with GitHub": "Continue with GitHub",
+  "{used} / {window} tokens": "{used} / {window} tokens",
+  "{used} tokens used; context size unknown": "{used} tokens used; context size unknown",
+  "Context use unknown": "Context use unknown",
+  "No context used yet": "No context used yet",
+  "Start a new chat with a summary": "Start a new chat with a summary",
+  "Add audio only to timeline": "Add audio only to timeline"
 }

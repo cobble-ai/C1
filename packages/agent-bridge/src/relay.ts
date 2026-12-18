@@ -28,7 +28,7 @@ export interface ControlHandler {
 const HELLO_MS = 5_000;
 const CALL_MS = 20_000;
 /** Rendering real video files takes longer than any other call. */
-const LONG_CALLS: Record<string, number> = { export_versions: 20 * 60_000, read_export_frames: 20 * 60_000 };
+const LONG_CALLS: Record<string, number> = { export_versions: 20 * 60_000, read_export_frames: 20 * 60_000, read_transcript: 11 * 60_000 };
 
 function parse(data: unknown): unknown {
   const text = typeof data === "string" ? data : Buffer.isBuffer(data) ? data.toString("utf8") : String(data);

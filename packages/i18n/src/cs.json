@@ -7642,5 +7642,11 @@
   "Sign in": "Sign in",
   "Use another email": "Use another email",
   "Continue with Google": "Continue with Google",
-  "Continue with GitHub": "Continue with GitHub"
+  "Continue with GitHub": "Continue with GitHub",
+  "{used} / {window} tokens": "{used} / {window} tokenů",
+  "{used} tokens used; context size unknown": "Použito {used} tokenů; velikost kontextu neznámá",
+  "Context use unknown": "Využití kontextu neznámé",
+  "No context used yet": "Zatím žádný kontext",
+  "Start a new chat with a summary": "Začít nový chat se shrnutím",
+  "Add audio only to timeline": "Přidat jen zvuk na časovou osu"
 }

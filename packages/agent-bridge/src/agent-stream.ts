@@ -54,8 +54,20 @@ function stepEnd(id: string, ok: boolean, text: string): RunEvent {
   return { kind: "step-end", id, ok: ok && !refused, ...(refused ? { refused } : {}), ...(text ? { text: firstLine(text) } : {}) };
 }
 
+const count = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0);
+
+/** input + cache read + cache creation: what Claude Code counts as context in use (its status line's total_input_tokens). */
+export function contextTokens(usage: unknown): number | null {
+  if (!isRecord(usage)) return null;
+  if (typeof usage.input_tokens !== "number") return null;
+  return count(usage.input_tokens) + count(usage.cache_read_input_tokens) + count(usage.cache_creation_input_tokens);
+}
+
 function claudeParser(): StreamParser {
   let outcome: RunOutcome | null = null;
+  let model: string | undefined;
+  let used: number | null = null;
+  let window: number | null = null;
   return {
     outcome: () => outcome,
     line(raw) {
@@ -69,6 +81,15 @@ function claudeParser(): StreamParser {
       const events: RunEvent[] = [];
       if (message.type === "system" && message.subtype === "init" && typeof message.session_id === "string") {
         events.push({ kind: "session", sessionId: message.session_id });
+        if (typeof message.model === "string") model = message.model;
+      }
+      // Each request of the main conversation reports its usage; the latest one is what the context holds now.
+      if (message.type === "assistant" && !message.parent_tool_use_id && isRecord(message.message)) {
+        const tokens = contextTokens(message.message.usage);
+        if (tokens !== null && tokens !== used) {
+          used = tokens;
+          events.push({ kind: "usage", used, window, ...(model ? { model } : {}) });
+        }
       }
       // Steps of the main conversation only; a helper's own steps are not the person's request.
       const inner = isRecord(message.message) ? message.message.content : undefined;
@@ -93,6 +114,11 @@ function claudeParser(): StreamParser {
         const ok = message.is_error !== true && message.subtype === "success";
         outcome = { ok, text: text.slice(0, 4000), ...(!ok && looksSignedOut(text) ? { signedOut: true } : {}) };
         if (typeof message.session_id === "string") events.push({ kind: "session", sessionId: message.session_id });
+        // The window of the model in use, from the CLI's own per-model report.
+        const models = isRecord(message.modelUsage) ? message.modelUsage : {};
+        const mine = (model && isRecord(models[model]) ? models[model] : Object.values(models).find(isRecord)) as Record<string, unknown> | undefined;
+        if (mine && count(mine.contextWindow)) window = count(mine.contextWindow);
+        if (used !== null) events.push({ kind: "usage", used, window, ...(model ? { model } : {}) });
       }
       return events;
     },
@@ -127,6 +153,8 @@ function codexParser(): StreamParser {
         said = item.text.trim();
         events.push({ kind: "say", text: said.slice(0, 4000) });
       }
+      // Codex's turn.completed usage adds up every request in the turn and names no context window, so it says
+      // nothing reliable about how full the context is: no usage event, and the panel shows "unknown".
       if (message.type === "turn.completed") outcome = { ok: true, text: said };
       if (message.type === "turn.failed" || message.type === "error") {
         const error = isRecord(message.error) && typeof message.error.message === "string" ? message.error.message : typeof message.message === "string" ? message.message : "The agent stopped with an error.";

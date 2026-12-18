@@ -50,7 +50,9 @@ export function AgentBridgeChip() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => startAgentBridge(), []);
-  useEffect(() => { if (MANAGED) void import("../services/auto-transcribe").then((module) => module.startAutoTranscribe()); }, []);
+  // Clips are transcribed on their own when Cobble runs as the app, or once an agent is connected and needs the words.
+  const paired = snapshot.status === "paired";
+  useEffect(() => { if (MANAGED || paired) void import("../services/auto-transcribe").then((module) => module.startAutoTranscribe()); }, [paired]);
 
   const copy = async () => {
     const ok = MANAGED

@@ -1,3 +1,5 @@
+import { addAudioOnlyToTimeline } from "../../services/audio-only";
+import { hasSound } from "../../services/auto-transcribe";
 import { showOpenReelExtras } from "../../cobble-extras";
 import { ensureTrack } from "../../stores/project/ensure-track";
 import type { ActionExecutorLike } from "../../services/lazy-action-executor";
@@ -658,6 +660,11 @@ const MediaThumbnail: React.FC<{
             <>
               <DropdownMenuItem onSelect={onOpenInSource}><Plus size={14} />{t("Open in Source monitor")}</DropdownMenuItem>
               <DropdownMenuItem onSelect={onAddToTimeline}><Plus size={14} />{t("Add to timeline")}</DropdownMenuItem>
+              {item.type === "video" && hasSound(item) && (
+                <DropdownMenuItem data-testid="media-add-audio-only" onSelect={() => void addAudioOnlyToTimeline(item.id, useTimelineStore.getState().playheadPosition).then((error) => { if (error) toast.error(error); })}>
+                  <Music size={14} />{t("Add audio only to timeline")}
+                </DropdownMenuItem>
+              )}
               {item.type === "image" && onKieAI && (
                 <DropdownMenuItem onSelect={onKieAI}><Sparkles size={14} />{t("Create with KieAI")}</DropdownMenuItem>
               )}

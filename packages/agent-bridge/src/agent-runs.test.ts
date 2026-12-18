@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { AgentRuns, cliArgs, detectCli } from "./agent-runs";
+import { AgentRuns, cliArgs, detectCli, LONG_BRIEF_NOTE, MAX_PROMPT } from "./agent-runs";
 import { AGENT_MODELS, isAgentModel } from "./protocol";
 import { writeSession } from "./session-file";
 import { pairedEditor, TEST_TOKEN, until, type TestEditor } from "./test-editor";
@@ -80,6 +80,27 @@ describe("agent runs", () => {
     // The run's MCP config is gone once it ends.
     const config = argv[argv.indexOf("--mcp-config") + 1];
     expect(existsSync(config)).toBe(false);
+  });
+
+  it("passes a long brief to the agent whole, on stdin, and refuses one past the limit instead of cutting it", async () => {
+    await setup();
+    // About 2,400 words, like a real brief, plus the call the fake agent acts on.
+    const brief = Array.from({ length: 400 }, (_, index) => `Line ${index}: cut on the drum hit, keep the F of Four.`).join("\n");
+    const prompt = `say Got it\n${brief}\nEND OF BRIEF`;
+    expect(prompt.length).toBeGreaterThan(20_000);
+    editor.send({ type: "run-start", runId: "run-long-1", prompt, mode: "agent" });
+    expect((await ended("run-long-1")).ok).toBe(true);
+    const sent = logged()[0].prompt;
+    expect(sent).toContain(brief);
+    expect(logged()[0].argv.join(" ")).not.toContain("Line 399");
+    // A brief: the agent is asked to open by naming its parts.
+    expect(sent).toContain(`END OF BRIEF\n\n${LONG_BRIEF_NOTE}`);
+
+    editor.send({ type: "run-start", runId: "run-long-2", prompt: "x".repeat(MAX_PROMPT + 1), mode: "agent" });
+    const refused = await ended("run-long-2");
+    expect(refused.ok).toBe(false);
+    expect(refused.text).toMatch(/200,001 characters long; the most is 200,000/);
+    expect(logged()).toHaveLength(1);
   });
 
   it("enforces the editor's mode on a panel run, and says so in the step", async () => {

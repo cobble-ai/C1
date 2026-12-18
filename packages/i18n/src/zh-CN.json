@@ -7642,5 +7642,11 @@
   "Sign in": "Sign in",
   "Use another email": "Use another email",
   "Continue with Google": "Continue with Google",
-  "Continue with GitHub": "Continue with GitHub"
+  "Continue with GitHub": "Continue with GitHub",
+  "{used} / {window} tokens": "{used} / {window} 个令牌",
+  "{used} tokens used; context size unknown": "已用 {used} 个令牌；上下文大小未知",
+  "Context use unknown": "上下文用量未知",
+  "No context used yet": "尚未使用上下文",
+  "Start a new chat with a summary": "带摘要开始新对话",
+  "Add audio only to timeline": "仅将音频添加到时间线"
 }

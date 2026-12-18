@@ -1,3 +1,5 @@
+import { hasSound } from "../services/auto-transcribe";
+import { detachAudioActions } from "../services/audio-only";
 import {
   applyTimelineToolEdits,
   buildTakeLines,
@@ -384,6 +386,38 @@ function readMedia(project: Project): string {
       return `${item.id} “${item.name}” ${item.type}${size} ${secs(item.metadata.duration)}`;
     })
     .join("\n");
+}
+
+/** Where transcription stands for each clip with sound, in plain words: what the agent can rely on now. */
+export function transcriptionStatus(project: Project, mediaId?: string): string {
+  const entries = getSourceTranscriptStore().getState().entries;
+  const items = project.mediaLibrary.items.filter((item) => (!mediaId || item.id === mediaId) && (item.type === "audio" || item.type === "video"));
+  if (!items.length) return mediaId ? `There is no clip ${mediaId} with sound.` : "Transcription: there are no clips with sound in the project.";
+  const lines = items.map((item) => {
+    const entry = entries[item.id];
+    const words = entry?.transcript?.words.length ?? 0;
+    let state: string;
+    if (!hasSound(item)) state = "no sound track, nothing to transcribe";
+    else if (!entry || entry.status === "idle" || entry.status === "none") state = "waiting to be transcribed";
+    else if (entry.status === "ready") state = words ? `done, ${words} words` : "done, no speech found";
+    else if (entry.status === "transcribing") state = `transcribing${typeof entry.progress === "number" ? `, ${Math.round(entry.progress * 100)}%` : ""}`;
+    else if (entry.status === "queued") state = "waiting to be transcribed";
+    else if (entry.status === "offline") state = "the file is offline, so it cannot be transcribed";
+    else state = `not transcribed: ${entry.error ?? "it failed"}`;
+    return `- ${item.id} “${item.name}”: ${state}`;
+  });
+  const pending = items.filter((item) => hasSound(item) && !["ready", "error", "offline"].includes(entries[item.id]?.status ?? "")).length;
+  return [`Transcription${pending ? ` (${pending} not done yet; pass wait to wait for them)` : " (all done)"}:`, ...lines].join("\n");
+}
+
+/** Until every clip with sound (or the one asked for) is done or failed, or the time runs out. */
+async function waitForTranscripts(projectNow: () => Project, mediaId: string | undefined, ms: number): Promise<void> {
+  const until = Date.now() + ms;
+  const pending = () => {
+    const entries = getSourceTranscriptStore().getState().entries;
+    return projectNow().mediaLibrary.items.some((item) => (!mediaId || item.id === mediaId) && hasSound(item) && !["ready", "error", "offline"].includes(entries[item.id]?.status ?? ""));
+  };
+  while (pending() && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 1000));
 }
 
 function readTranscript(project: Project, mediaId?: string): string {
@@ -984,7 +1018,14 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (tool === "read_project") return { text: readProject(projectNow()) };
   if (tool === "read_timeline") return { text: readTimeline(projectNow()) };
   if (tool === "read_media") return { text: readMedia(project) };
-  if (tool === "read_transcript") return { text: readTranscript(projectNow(), str(input.mediaId)) };
+  if (tool === "read_transcript") {
+    const mediaId = str(input.mediaId);
+    const wait = Math.min(600, Math.max(0, num(input.wait) ?? 0));
+    if (wait > 0) await waitForTranscripts(projectNow, mediaId, wait * 1000);
+    const project = projectNow();
+    const status = transcriptionStatus(project, mediaId);
+    return { text: input.statusOnly === true ? status : `${status}\n\n${readTranscript(project, mediaId)}` };
+  }
   if (tool === "read_takes") return { text: await readSpeechTakes(projectNow()) };
   if (tool === "read_frames") {
     const times = Array.isArray(input.times) ? input.times.filter((time): time is number => typeof time === "number") : [];
@@ -1078,8 +1119,9 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     }
     // A new project has only "Main": a named editing track ("B-roll", "Music"…) is made in the same undo step.
     const media = project.mediaLibrary.items.find((item) => item.id === mediaId);
-    const target = trackForClip(project.timeline.tracks, trackId, media?.type === "audio" || media?.type === "video" || media?.type === "image" ? media.type : undefined);
+    const target = trackForClip(project.timeline.tracks, trackId, media?.type === "audio" || media?.type === "video" || media?.type === "image" ? media.type : undefined, media ? hasSound(media) : false);
     if ("error" in target) return fail(`Not done. ${target.error}`);
+    // A video file's sound alone, on an audio track: the clip plays the file's audio and shows no picture.
     const before = viewFrom(project);
     return editChecked(
       "Add clip",
@@ -1090,6 +1132,16 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
       [{ kind: "added-clip", mediaId, trackId: target.trackId, startTime }],
       before,
     );
+  }
+
+  if (tool === "edit_detach_audio") {
+    const clipId = str(input.clipId);
+    if (!clipId) return fail("Not done. Pass clipId, a video clip from read_timeline.");
+    const plan = detachAudioActions(project, clipId, str(input.trackId));
+    if ("error" in plan) return fail(`Not done. ${plan.error}`);
+    const before = viewFrom(project);
+    const clip = project.timeline.tracks.flatMap((track) => track.clips).find((item) => item.id === clipId)!;
+    return editChecked("Detach audio", plan.actions, [{ kind: "added-clip", mediaId: clip.mediaId, trackId: plan.trackId, startTime: clip.startTime }], before);
   }
 
   if (tool === "edit_add_overlay") {
