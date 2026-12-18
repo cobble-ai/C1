@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test, type Page } from "@playwright/test";
+import { chromium, expect, test, type Page } from "@playwright/test";
 import { AgentRuns } from "../../../packages/agent-bridge/src/agent-runs";
 import { writeSession } from "../../../packages/agent-bridge/src/session-file";
 import { SpeechEngine } from "../../../packages/agent-bridge/src/speech-engine";
@@ -74,10 +74,15 @@ async function request(page: Page, words: string, minutes: number, log: (name: s
   log(name, await snapshot(page));
 }
 
-test("the real brief on the real footage", async ({ page }) => {
+test("the real brief on the real footage", async ({ page: throwaway, baseURL }) => {
   const minutes = Number(process.env.COBBLE_REAL_MINUTES ?? 10);
   test.setTimeout((minutes * 6 + 20) * 60_000);
   mkdirSync(OUT, { recursive: true });
+  // COBBLE_REAL_PERSISTENT: a browser profile on disk, which gets the normal storage quota. A throwaway context gets
+  // a small one, and a shoot of several GB does not fit.
+  const profile = process.env.COBBLE_REAL_PERSISTENT ? mkdtempSync(join(tmpdir(), "cobble-real-profile-")) : "";
+  const persistent = profile ? await chromium.launchPersistentContext(profile, { baseURL, acceptDownloads: true }) : null;
+  const page = persistent ? await persistent.newPage() : throwaway;
   const log = (name: string, data: unknown) => writeFileSync(join(OUT, `${name}.json`), JSON.stringify(data, null, 2));
   const files = readFileSync(FILES, "utf8").split("\n").map((line) => line.trim()).filter(Boolean);
   const dir = mkdtempSync(join(tmpdir(), "cobble-real-"));
@@ -173,6 +178,9 @@ test("the real brief on the real footage", async ({ page }) => {
     }
     log("10-exports", { saved });
   } finally {
+    await persistent?.close().catch(() => undefined);
+    // The profile holds copies of the footage: delete it.
+    if (profile) rmSync(profile, { recursive: true, force: true });
     runs.stopAll();
     speech.download.stop();
     await Promise.race([http.close(), new Promise((resolve) => setTimeout(resolve, 1_000))]);

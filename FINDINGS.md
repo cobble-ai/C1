@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 10
+
+See [reference/p10-report.md](reference/p10-report.md): the four failures of the real edit, the context ring, 30 new agent tools against the brief and Palmier, the brief rerun on real footage, and the new start of the app.
+
 ## Prompt 9
 
 See [reference/p9-report.md](reference/p9-report.md): import and export with other editors, trial reels, the inspiration board, open-source readiness, and optional login and sync.
