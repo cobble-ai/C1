@@ -512,3 +512,4 @@ export {
   ungroupClips,
   type ClipGroupResult,
 } from "./editing/clip-groups";
+export * from "./video-plan";

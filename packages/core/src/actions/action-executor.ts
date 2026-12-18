@@ -249,7 +249,7 @@ export class ActionExecutor {
     // Transform inverses capture only the affected transform synchronously.
     // A held slider must not serialize every clip, waveform or media item.
     // clip/move (one per frame during a drag) reads only the clip's old start/track: no project copy.
-    const projectSnapshot = action.type === "clip/move" || action.type === "clip/moveBatch" || action.type === "clip/removeBatch" || action.type === "clip/addBatch" || READ_ONLY_INVERSE_ACTIONS.has(action.type) ? project : action.type === "project/updateSettings" ? {
+    const projectSnapshot = action.type === "clip/move" || action.type === "clip/moveBatch" || action.type === "clip/removeBatch" || action.type === "clip/addBatch" || READ_ONLY_INVERSE_ACTIONS.has(action.type) || action.type.startsWith("plan/") ? project : action.type === "project/updateSettings" ? {
       ...project,
       // Settings history owns only the five scalar settings. Large waveforms,
       // media handles and unrelated editing data never need JSON traversal.
@@ -1067,6 +1067,7 @@ export class ActionExecutor {
           audioTrackIndex?: number;
           sourceClip?: Clip;
           clipId?: string;
+          metadata?: Clip["metadata"];
         };
         const track = timeline.tracks.find(
           (t: MutableTrack) => t.id === params.trackId,
@@ -1130,6 +1131,7 @@ export class ActionExecutor {
                 ...(params.audioTrackIndex !== undefined
                   ? { audioTrackIndex: params.audioTrackIndex }
                   : {}),
+                ...(params.metadata ? { metadata: structuredClone(params.metadata) } : {}),
               };
           params.clipId = newClip.id;
           track.clips = [...track.clips, newClip];

@@ -75,6 +75,7 @@ import { createTimelineItemSlice } from "./project/timeline-item-slice";
 import { followFirstClip } from "./project/first-clip-canvas";
 import { v4 as uuidv4 } from "uuid";
 import { editSnapshot } from "@openreel/core/actions/handlers/edit-snapshot";
+import { migrateVideoPlanState } from "@openreel/core/video-plan/plan-state";
 import type {
   VideoEffect,
   VideoEffectType,
@@ -1949,8 +1950,11 @@ export const useProjectStore = create<ProjectState>()(
         // a plain single-timeline project stays untouched until its first sequence edit.
         const sequenced = incomingProject.sequences || incomingProject.compoundClips?.length ? ensureSequences(incomingProject) : incomingProject;
         const motionNormalized = normalizeProjectAudioRacks(normalizeProjectIrisAnimations(normalizeProjectMotionFields(sequenced)));
+        const videoPlan = migrateVideoPlanState(motionNormalized.videoPlan);
+        const { videoPlan: _rawPlan, ...withoutPlan } = motionNormalized;
         const project: Project = {
-          ...motionNormalized,
+          ...withoutPlan,
+          ...(videoPlan ? { videoPlan } : {}),
           generatedShaders: normalizeGeneratedShaders(
             motionNormalized.generatedShaders,
           ),
@@ -2634,6 +2638,8 @@ export const useProjectStore = create<ProjectState>()(
             ...(clip.audioTrackIndex !== undefined
               ? { audioTrackIndex: clip.audioTrackIndex }
               : {}),
+            // Keeps tags such as the plan line a clip was placed for.
+            ...(clip.metadata ? { metadata: structuredClone(clip.metadata) } : {}),
           },
         };
 

@@ -1,0 +1,13 @@
+# Prompt 11 decisions
+
+One line each, in the order they were made.
+
+- Started 10:07 NZDT, 19 Dec 2026. Budget: stop starting new work at 18:07.
+- Step 0: `packages/i18n` translate test used "Create {name} project", a key the prompt 10 home page removed; it now uses "Added to {name}". No product change.
+- Naming: the object is `VideoPlan` (core `packages/core/src/video-plan/plan-*.ts`), stored as `Project.videoPlan` (`ProjectVideoPlan`), edited by `plan/*` actions; agent tools are `plan_*`, `script_*`, `read_past_videos`, `build_cut_*`, `apply_layout`. The agent panel's mode stays "Plan" with `propose_plan`; the screens say "Plan" and "Script".
+- Plan state on the project, not a side store: plan, matches, decisions, auto-changes, clip kinds, clip descriptions, checklist ticks and the build record all live in `Project.videoPlan`, so they autosave, undo and travel with versions.
+- Every `plan/*` action's inverse is one `plan/restore` of the state before (plans are small, so a snapshot is cheaper to get right than per-field inverses). Extra actions beyond the prompt's eight: `plan/setState`, `plan/clear`, `plan/restore`.
+- `updatedAt` on a plan edit is the action's own timestamp, so redo gives exactly the same state.
+- Schema: `ProjectVideoPlan.schemaVersion = 1`; `migrateVideoPlanState` runs on every load path (`normalizeProjectStoredFields` and the store's `loadProject`). A missing, unreadable or newer plan opens as no plan instead of failing the project.
+- Line tag: `clip.metadata.planLineId`. Split, paste and the agent's duplicate already copied metadata; the editor's Duplicate rebuilt the clip without it, so `clip/add` now takes `metadata` and Duplicate passes it.
+- Clip kinds (Talking, B-roll, Screen) and agent descriptions of clips are kept in `videoPlan.mediaKinds` / `mediaDescriptions` keyed by media id, not on `MediaItem`, so a re-tag is undoable and a project without a plan carries nothing.

@@ -21,3 +21,4 @@ import "./track-automation";
 import "./audio-surround";
 import "./clip-markers";
 import "./audio-channels";
+import "../../video-plan/plan-actions";

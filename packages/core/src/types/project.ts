@@ -190,6 +190,11 @@ export interface Project {
   readonly capabilities?: readonly string[];
   /** Oldest project reader version that can safely open this project. */
   readonly minimumReaderVersion?: string;
+  /**
+   * The video plan (script, shots, matches to clips) and what the cut builder decided. Absent on
+   * projects without a plan and on every project saved before plans existed. Changed only by plan/* actions.
+   */
+  readonly videoPlan?: import("../video-plan/plan-types").ProjectVideoPlan;
 }
 
 export interface MediaLibrary {

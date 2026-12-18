@@ -1,4 +1,5 @@
 import { normalizeBins } from "../media/bins";
+import { migrateVideoPlanState } from "../video-plan/plan-state";
 import { normalizeSmartBins } from "../media/smart-bins";
 import type { Project, MediaItem } from "../types";
 import type { IStorageEngine, MediaRecord } from "./types";
@@ -300,10 +301,18 @@ export function normalizeProjectTextStyles(project: Project): Project {
 // Type-keyed effect keyframes (effect.brightness, effect.<proType>.<param>,
 // effect.hsl-secondary.*) are rewritten onto effect instances (fx:<id>:<param>)
 // on load; every writer now emits instance ids. Idempotent.
+/** A saved video plan in the current shape, or none (projects from before plans existed open with no plan). */
+function normalizeProjectVideoPlan(project: Project): Project {
+  if (!("videoPlan" in project)) return project;
+  const videoPlan = migrateVideoPlanState(project.videoPlan);
+  const { videoPlan: _raw, ...rest } = project;
+  return videoPlan ? { ...rest, videoPlan } : rest;
+}
+
 export function normalizeProjectStoredFields(project: Project): Project {
-  return ensureSequences(normalizeProjectSmartBins(normalizeProjectBins(normalizeProjectAudioRouting(normalizeProjectAudioRacks(normalizeProjectKeyframeEasings(normalizeProjectEffectKeyframes(normalizeProjectIrisAnimations(normalizeProjectGeneratedShaderFields(
+  return normalizeProjectVideoPlan(ensureSequences(normalizeProjectSmartBins(normalizeProjectBins(normalizeProjectAudioRouting(normalizeProjectAudioRacks(normalizeProjectKeyframeEasings(normalizeProjectEffectKeyframes(normalizeProjectIrisAnimations(normalizeProjectGeneratedShaderFields(
     normalizeProjectCreationFields(normalizeProjectMotionFields(normalizeProjectTextStyles(project))),
-  )))))))));
+  ))))))))));
 }
 
 export class ProjectSerializer {

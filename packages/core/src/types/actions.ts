@@ -175,6 +175,8 @@ export type ClipAction =
         /** Pre-assigned ID keeps grouped placement deterministic on redo. */
         clipId?: string;
         duration?: number;
+        /** Kept on the new clip (e.g. `planLineId`, the plan line it was placed for). */
+        metadata?: import("./timeline").ClipMetadata;
       };
     }
   | { type: "clip/remove"; params: { clipId: string } }
