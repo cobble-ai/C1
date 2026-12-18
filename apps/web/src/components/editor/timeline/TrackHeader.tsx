@@ -410,7 +410,7 @@ export const TrackHeader: React.FC<TrackHeaderProps> = React.memo(function Track
                   aria-label={track.solo ? t("Clear solo {name}", { name: String(track.name) }) : t("Solo {name}", { name: String(track.name) })}
                   aria-pressed={track.solo}
                   title={track.solo ? t("Clear solo") : t("Solo track")}
-                  className="cb-track-btn" data-on={track.solo ? "true" : undefined}
+                  className="cb-track-btn cb-track-extra" data-on={track.solo ? "true" : undefined}
                   onClick={(e) => {
                     e.stopPropagation();
                     soloTrack(track.id, !track.solo);

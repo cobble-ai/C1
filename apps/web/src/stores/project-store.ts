@@ -279,6 +279,8 @@ export interface ProjectState {
     mediaId: string,
     targetTrackId: string | undefined,
     startTime: number,
+    /** With no target: the track to make for it (an editing track from ensureTrack). Default: a video track at the bottom. */
+    newTrack?: { trackType: Track["type"]; name?: string; role?: Track["role"]; position?: number },
   ) => Promise<ActionResult>;
   moveTimelineItem: (
     itemId: string,

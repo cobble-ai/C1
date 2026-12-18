@@ -13,7 +13,7 @@ const CONNECTOR = fileURLToPath(new URL("../../../packages/agent-bridge/bin/cobb
 
 /**
  * Screenshots for the UI review (prompt 8, part 3), at 1440×900. Not a pass/fail test: it records what a person sees.
- *   SHOTS=before|after pnpm exec playwright test -c playwright.audit.config.ts e2e/cobble-ui-shots.spec.ts
+ *   SHOTS=before|after|after2 pnpm exec playwright test -c playwright.audit.config.ts e2e/cobble-ui-shots.spec.ts
  */
 const phase = process.env.SHOTS;
 // Without SHOTS (an ordinary test run) the pictures go to a temporary folder, so the reviewed ones stay as they are.
@@ -21,8 +21,8 @@ const dir = phase ? fileURLToPath(new URL(`../../../docs/ui/p8/${phase}/`, impor
 mkdirSync(dir, { recursive: true });
 const shot = (page: Page, name: string) => page.screenshot({ path: `${dir}${name}.png` });
 type Hook = { __openreelE2E: Record<string, { getState(): any }> };
-const rail = (page: Page, name: string) =>
-  page.getByRole("navigation", { name: "Editor tools" }).getByRole("button", { name, exact: true }).click();
+// The Media card's header switches between the media and the lines (the clips of each spoken line).
+const mediaView = (page: Page, view: "lines" | "all") => page.getByTestId(`media-${view}`).click();
 const select = (page: Page, item: { type: string; id: string; trackId?: string }) =>
   page.evaluate((value) => (window as unknown as Hook).__openreelE2E.ui.getState().select(value), item);
 
@@ -97,13 +97,13 @@ test("screenshots of each state", async ({ page }) => {
       store.setState({ refreshAll: async () => undefined, entries: { ...before, [id]: { ...before[id], transcript: { words } } } });
       return id;
     });
-    await rail(page, "Footage");
+    await mediaView(page, "lines");
     await expect(page.getByTestId("take-line").first()).toBeVisible();
     await page.getByTestId("take").nth(1).hover();
     await page.waitForTimeout(800);
     await shot(page, "02b-footage-panel");
     await page.mouse.move(700, 300);
-    await rail(page, "Media");
+    await mediaView(page, "all");
     await page.evaluate(async (id) => {
       const { getSourceTranscriptStore } = await import("/src/stores/source-transcript-store.ts" as string);
       const before = (window as unknown as { __shotsEntries: Record<string, unknown> }).__shotsEntries;
@@ -153,9 +153,9 @@ test("screenshots of each state", async ({ page }) => {
     try {
       await runs.check();
       const panel = page.getByTestId("agent-panel");
-      const toggle = panel.locator("header button[aria-expanded]");
-      if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+      await panel.getByTestId("agent-panel-mode").click();
       await panel.getByTestId("agent-panel-mode-agent").click();
+      await expect(panel.getByTestId("agent-panel-mode")).toHaveAttribute("data-value", "agent");
       await panel.getByTestId("agent-panel-input").fill("call read_timeline {}\nsleep 60000");
       await panel.getByTestId("agent-panel-send").click();
       await expect(panel.getByTestId("agent-card").last().getByTestId("agent-card-status")).toContainText("Looking at the timeline", { timeout: 30_000 });

@@ -14,17 +14,17 @@ import { persist } from "zustand/middleware";
 import { useEditorWorkspaceStore, type AssetSection } from "./editor-workspace-store";
 import { useUIStore } from "./ui-store";
 
-export const DEFAULT_TIMELINE_VH = (321 / 900) * 100;
+export const DEFAULT_TIMELINE_VH = (340 / 900) * 100;
 export const MIN_TIMELINE_VH = 22;
 export const MAX_TIMELINE_VH = 70;
-export const DEFAULT_MEDIA_W = 300;
-export const MIN_MEDIA_W = 240;
+export const DEFAULT_MEDIA_W = 260;
+export const MIN_MEDIA_W = 220;
 export const MAX_MEDIA_W = 640;
-export const DEFAULT_INSPECTOR_W = 320;
-export const MIN_INSPECTOR_W = 280;
+export const DEFAULT_INSPECTOR_W = 280;
+export const MIN_INSPECTOR_W = 260;
 export const MAX_INSPECTOR_W = 560;
-export const DEFAULT_CHAT_W = 400;
-export const MIN_CHAT_W = 320;
+export const DEFAULT_CHAT_W = 340;
+export const MIN_CHAT_W = 280;
 export const MAX_CHAT_W = 560;
 
 export interface DockLayout {

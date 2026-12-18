@@ -1,4 +1,5 @@
 import "../../../../test/install-local-storage-mock";
+import { addEditingTracks } from "../../../../test/editing-tracks";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { TitleEngine, type TextClip } from "@openreel/core";
@@ -22,6 +23,7 @@ function TransformHarness() {
 beforeEach(() => {
   useEngineStore.setState({ titleEngine: new TitleEngine() });
   useProjectStore.getState().createNewProject("Shared inspector controls");
+  addEditingTracks();
   const track = useProjectStore.getState().project.timeline.tracks.find(item => item.type === "text")!;
   original = useProjectStore.getState().createTextClip(track.id, 0, "Golden Hour", 5, {
     shader: { shaderId: "watercolor", progress: 0.5, params: { scale: 5, bleed: 0.5 } },

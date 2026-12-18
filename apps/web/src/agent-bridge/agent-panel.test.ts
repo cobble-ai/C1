@@ -29,7 +29,7 @@ describe("agent panel", () => {
   beforeEach(() => {
     installAgentPanel();
     sent.length = 0;
-    usePanel.setState({ mode: "agent", cards: [], cli: { type: "agent-cli", state: "ready", kind: "claude", name: "Claude Code" } });
+    usePanel.setState({ mode: "agent", cards: [], history: [], cli: { type: "agent-cli", state: "ready", kind: "claude", name: "Claude Code" } });
   });
 
   it("says the mode and asks which agent is there each time it pairs, and ends a run the companion lost", () => {
@@ -49,7 +49,7 @@ describe("agent panel", () => {
   it("turns a run's stream into plain words, with no tool names", () => {
     expect(usePanel.getState().send("Cut the pauses")).toBe(true);
     const { id } = usePanel.getState().cards[0];
-    expect(sent.at(-1)).toEqual({ type: "run-start", runId: id, prompt: "Cut the pauses", mode: "agent" });
+    expect(sent.at(-1)).toEqual({ type: "run-start", runId: id, prompt: "Cut the pauses", mode: "agent", model: usePanel.getState().model });
     // One at a time.
     expect(usePanel.getState().send("Something else")).toBe(false);
     run(id, { kind: "started", agent: "Claude Code" });
@@ -106,5 +106,36 @@ describe("agent panel", () => {
     expect(changeInWords(before, before)).toBe("Nothing on the timeline changed.");
     expect(changeInWords(before, before, true)).toBe("Changed settings that move nothing on the timeline, such as volume.");
     expect(plainWords("Use `some_unknown_thing`.")).toBe("Use `some_unknown_thing`.");
+  });
+
+  it("sends the chosen model with each run, and remembers it", () => {
+    expect(usePanel.getState().model).toBe("claude-opus-5-5");
+    usePanel.getState().setModel("claude-haiku-5-5");
+    expect(localStorage.getItem("cobble-agent-model")).toBe("claude-haiku-5-5");
+    usePanel.getState().setModel("gpt-4" as never);
+    expect(usePanel.getState().model).toBe("claude-haiku-5-5");
+    usePanel.getState().send("Add captions");
+    expect(sent.at(-1)).toMatchObject({ type: "run-start", model: "claude-haiku-5-5" });
+    usePanel.getState().setModel("claude-opus-5-5");
+  });
+
+  it("starts a new chat, keeps the old one in the history, and brings it back", () => {
+    usePanel.getState().send("Cut the pauses");
+    const first = usePanel.getState().cards[0].id;
+    // Not while a request runs.
+    expect(usePanel.getState().newChat()).toBe(false);
+    run(first, { kind: "end", ok: true, exitCode: 0, text: "Cut two pauses." });
+    expect(usePanel.getState().newChat()).toBe(true);
+    expect(usePanel.getState().cards).toEqual([]);
+    const [past] = usePanel.getState().history;
+    expect(past.title).toBe("Cut the pauses");
+    expect(past.cards.map((item) => item.id)).toEqual([first]);
+    usePanel.getState().send("Add captions");
+    const second = usePanel.getState().cards[0].id;
+    run(second, { kind: "end", ok: true, exitCode: 0, text: "Added captions." });
+    expect(usePanel.getState().openChat(past.id)).toBe(true);
+    expect(usePanel.getState().cards.map((item) => item.id)).toEqual([first]);
+    expect(usePanel.getState().history.map((item) => item.title)).toEqual(["Add captions"]);
+    expect(usePanel.getState().openChat("nope")).toBe(false);
   });
 });

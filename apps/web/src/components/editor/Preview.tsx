@@ -5,6 +5,10 @@ import { clipNeedsFrameProcessing, preparePreviewFrame, renderOverlayLayerWithEf
 import { inputTransformForClip } from "./preview/clip-input-transform";
 import { masksForStabilizedFrame } from "./preview/stabilized-masks";
 import { usePhoneEditor } from "../../hooks/usePhoneEditor";
+import { useCompactEditor } from "../../hooks/useCompactEditor";
+import { showOpenReelExtras } from "../../cobble-extras";
+import { Camera, Grid2x2, Maximize2, MonitorPlay, MoreHorizontal } from "lucide-react";
+import { nextPreviewZoom, previewZoomLabel } from "./preview/preview-zoom";
 import { MobilePreviewTransport } from "./mobile/MobilePreviewTransport";
 import { Button as ShadcnButton, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuSeparator, DropdownMenuLabel, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from "@openreel/ui";
 import { EmptyProjectStart } from "./EmptyProjectStart";
@@ -28,6 +32,7 @@ import React, {
 import type { InputVideoTrack } from "mediabunny";
 import { PreviewTimecode } from "./PreviewTimecode";
 import { MonitorTabs } from "./MonitorTabs";
+import { useSourceMonitorStore } from "../../stores/source-monitor-store";
 import { PreviewScrubber } from "./PreviewScrubber";
 import { PreviewTransportControls, PreviewTransportIcon } from "./PreviewTransportControls";
 import { PreviewFrameStatus } from "./PreviewFrameStatus";
@@ -114,6 +119,7 @@ import {
   isDevelopedRaw,
   mediaImageVersion,
   frameSampleTime,
+  downloadBlob,
 } from "@openreel/core";
 import { useEngineStore } from "../../stores/engine-store";
 import { getPluginRackPreview } from "../../services/plugin-rack-preview";
@@ -854,6 +860,9 @@ interface ClipWithPlaceholder {
 export const Preview: React.FC = () => {
   const t = useT();
   const phone = usePhoneEditor();
+  // The desktop layout's viewer card: a plain head, the frame, a thin scrubber and the transport.
+  const cards = !useCompactEditor();
+  const sequenceName = useProjectStore((state) => state.project.sequences?.find((sequence) => sequence.id === state.project.activeSequenceId)?.name ?? "");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const videoAreaRef = useRef<HTMLDivElement>(null);
@@ -1622,6 +1631,42 @@ export const Preview: React.FC = () => {
     () => fitPreviewFrame(videoAreaSize, { width: programWidth, height: settings.height }, zoomLevel, phone),
     [settings.height, programWidth, videoAreaSize, zoomLevel, phone],
   );
+
+  // The mouse wheel, or a pinch on a trackpad, zooms the program view around the pointer. The point of the
+  // picture under the pointer stays under it: the scroll is set again once the frame has its new size.
+  const zoomAnchor = useRef<{ u: number; v: number; x: number; y: number } | null>(null);
+  useEffect(() => {
+    const area = videoAreaRef.current;
+    if (!area || phone) return;
+    const onWheel = (event: WheelEvent) => {
+      const frame = overlayRef.current;
+      if (!frame || event.deltaY === 0) return;
+      event.preventDefault();
+      const box = area.getBoundingClientRect();
+      const picture = frame.getBoundingClientRect();
+      zoomAnchor.current = {
+        u: picture.width ? (event.clientX - picture.left) / picture.width : 0.5,
+        v: picture.height ? (event.clientY - picture.top) / picture.height : 0.5,
+        x: event.clientX - box.left,
+        y: event.clientY - box.top,
+      };
+      // A pinch arrives as a wheel with ctrl held and small steps; a mouse wheel has big ones.
+      setZoomLevel((zoom) => nextPreviewZoom(zoom, event.deltaY, event.ctrlKey));
+    };
+    area.addEventListener("wheel", onWheel, { passive: false });
+    return () => area.removeEventListener("wheel", onWheel);
+  }, [phone]);
+  React.useLayoutEffect(() => {
+    const anchor = zoomAnchor.current;
+    zoomAnchor.current = null;
+    const area = videoAreaRef.current;
+    const frame = overlayRef.current;
+    if (!anchor || !area || !frame) return;
+    const box = area.getBoundingClientRect();
+    const picture = frame.getBoundingClientRect();
+    area.scrollLeft += picture.left - box.left + anchor.u * picture.width - anchor.x;
+    area.scrollTop += picture.top - box.top + anchor.v * picture.height - anchor.y;
+  }, [previewFrameSize]);
 
   // Keep a ref to timelineTracks for use in playback effect without causing re-runs
   const timelineTracksRef = useRef(timelineTracks);
@@ -8768,12 +8813,17 @@ export const Preview: React.FC = () => {
   const previewHeader = (<>
       {/* ── Panel bar header (mockup: 'Player') ───────────────── */}
       {!isMaximized && !isFullscreen && (
-        <div className="workspace-preview-header">
-          <MonitorTabs active="program" /><span>{t("Timeline 1")}</span>
+        <div className="workspace-preview-header" data-cards={cards || undefined}>
+          {cards ? <>
+            <h3 className="cb-title"><MonitorPlay aria-hidden />{t("Viewer")}</h3>
+            <span data-testid="viewer-sequence">{sequenceName || t("Sequence 1")}</span>
+          </> : <><MonitorTabs active="program" /><span>{t("Timeline 1")}</span></>}
           <div className="workspace-preview-options">
+            {(!cards || showOpenReelExtras()) && <>
             <MaskPenButton />
             <ObjectMaskButton />
             <ProxyToggleButton />
+            </>}
             {settings.colorManagement === "aces" && (
               <span
                 data-testid="aces-badge"
@@ -8804,10 +8854,25 @@ export const Preview: React.FC = () => {
                 {memoryPolicy.pressure === "critical" ? t("Low memory: reduced preview") : t("Memory high: preview ×0.75")}
               </span>
             )}
+            {cards ? <>
+              <button type="button" className="cb-icon" data-wide data-testid="viewer-zoom" aria-label={t("Preview Zoom")} title={t("Scroll or pinch over the picture to zoom. Click to fit.")} onClick={() => setZoomLevel(1)}>{previewZoomLabel(zoomLevel) === "Fit" ? t("Fit") : previewZoomLabel(zoomLevel)}</button>
+              <button type="button" className="cb-icon" data-testid="viewer-safe-areas" aria-pressed={showSafeMargins} aria-label={t("Safe areas")} title={t("Safe areas")} onClick={() => setShowSafeMargins(!showSafeMargins)}><Grid2x2 aria-hidden /></button>
+              <button type="button" className="cb-icon" aria-pressed={isFullscreen} aria-label={t("Full Screen")} title={t("Full Screen")} onClick={handleFullscreen}><Maximize2 aria-hidden /></button>
+            </> : <>
             <DropdownMenu><DropdownMenuTrigger asChild><ShadcnButton variant="secondary" aria-label={t("Preview Zoom")} className="workspace-preview-choice"><span>{zoomLevel === 1 ? t("Fit") : `${Math.round(zoomLevel*100)}%`} <span aria-hidden="true">▾</span></span></ShadcnButton></DropdownMenuTrigger><DropdownMenuContent>{ZOOM_OPTIONS.map((opt) => <DropdownMenuItem key={opt.value} onSelect={() => setZoomLevel(opt.value)}>{opt.value === 1 ? t("Fit") : t(opt.label)}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
             <DropdownMenu><DropdownMenuTrigger asChild><ShadcnButton variant="secondary" aria-label={t("Playback quality")} className="workspace-preview-choice"><span>{playbackQuality === "full" ? t("Full res") : PREVIEW_QUALITY_OPTIONS.find((o) => o.value === playbackQuality)?.label ?? t("Auto")} <span aria-hidden="true">▾</span></span></ShadcnButton></DropdownMenuTrigger><DropdownMenuContent>{PREVIEW_QUALITY_OPTIONS.map((opt) => <DropdownMenuItem key={opt.value} onSelect={() => setPlaybackQuality(opt.value)}>{t(opt.label)}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
-            <DropdownMenu><DropdownMenuTrigger asChild><ShadcnButton variant="ghost" aria-label={t("Preview options")} className="workspace-preview-guides text-accent bg-accent-soft"><PreviewTransportIcon name="guides" size={16} strokeWidth={1.8} /></ShadcnButton></DropdownMenuTrigger><DropdownMenuContent align="end">
+            </>}
+            <DropdownMenu><DropdownMenuTrigger asChild>{cards
+              ? <button type="button" className="cb-icon" aria-label={t("Preview options")} title={t("More")}><MoreHorizontal aria-hidden /></button>
+              : <ShadcnButton variant="ghost" aria-label={t("Preview options")} className="workspace-preview-guides text-accent bg-accent-soft"><PreviewTransportIcon name="guides" size={16} strokeWidth={1.8} /></ShadcnButton>}</DropdownMenuTrigger><DropdownMenuContent align="end">
               <DropdownMenuLabel>{t("Preview")}</DropdownMenuLabel>
+              {cards && <>
+                <DropdownMenuSub><DropdownMenuSubTrigger>{t("Zoom")}</DropdownMenuSubTrigger><DropdownMenuSubContent>{ZOOM_OPTIONS.map((opt) => <DropdownMenuCheckboxItem key={opt.value} checked={zoomLevel === opt.value} onCheckedChange={() => setZoomLevel(opt.value)}>{opt.value === 1 ? t("Fit") : t(opt.label)}</DropdownMenuCheckboxItem>)}</DropdownMenuSubContent></DropdownMenuSub>
+                <DropdownMenuSub><DropdownMenuSubTrigger>{t("Playback quality")}</DropdownMenuSubTrigger><DropdownMenuSubContent>{PREVIEW_QUALITY_OPTIONS.map((opt) => <DropdownMenuCheckboxItem key={opt.value} checked={playbackQuality === opt.value} onCheckedChange={() => setPlaybackQuality(opt.value)}>{t(opt.label)}</DropdownMenuCheckboxItem>)}</DropdownMenuSubContent></DropdownMenuSub>
+                <DropdownMenuItem onSelect={() => useSourceMonitorStore.getState().setTab("source")}>{t("Source monitor")}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={handleToggleLoop}>{t(loopEnabled ? "Disable preview loop" : "Enable preview loop")}</DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>}
               <DropdownMenuItem disabled={Boolean(playbackLockedReason) || exportState.isExporting || actualEndTime <= 0} onSelect={handleSkipBack}>{t("Skip back 5s")}</DropdownMenuItem>
               <DropdownMenuItem disabled={Boolean(playbackLockedReason) || exportState.isExporting || actualEndTime <= 0} onSelect={handleSkipForward}>{t("Skip forward 5s")}</DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -8866,6 +8931,13 @@ export const Preview: React.FC = () => {
       )}
 
   </>);
+  // The frame on screen, as a PNG named after the project and the timecode.
+  const saveSnapshot = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const name = `${(project.name || "frame").replace(/[^a-z0-9._-]+/gi, "_").slice(0, 60)}-${formatFrameTimecode(playheadPosition, settings.frameRate).replace(/[:;]/g, "-")}.png`;
+    canvas.toBlob((blob) => { if (blob) downloadBlob(blob, name); }, "image/png");
+  };
   const transportControls = (<>
       {/* Shared transport controls, backed by the existing playback engine. */}
       <div className="workspace-preview-controls">
@@ -8880,6 +8952,13 @@ export const Preview: React.FC = () => {
 
         <PreviewTransportControls duration={actualEndTime} frameRate={settings.frameRate} playing={isPlaying}
           lockedReason={playbackLockedReason} exporting={exportState.isExporting} onTogglePlayback={togglePlayback} />
+        {cards ? <div data-preview-tools className="flex gap-1 items-center">
+          {showOpenReelExtras() && <button type="button" className="cb-icon" aria-pressed={loopEnabled} onClick={handleToggleLoop} disabled={actualEndTime <= 0 || exportState.isExporting} aria-label={loopEnabled ? t("Disable preview loop") : t("Enable preview loop")} title={t("Loop {frameTimecode} to {frameTimecode2} • I: mark start • O: mark end • Shift+L: toggle", { frameTimecode: formatFrameTimecode(previewLoopRange?.start ?? 0, settings.frameRate), frameTimecode2: formatFrameTimecode(previewLoopRange?.end ?? 0, settings.frameRate) })}><PreviewTransportIcon name="loop" size={15} strokeWidth={1.7} /></button>}
+          <button type="button" className="cb-icon" aria-label={isMuted ? t("Unmute") : t("Mute")} title={isMuted ? t("Unmute") : t("Mute")} aria-pressed={isMuted} onClick={() => setIsMuted(!userMuted)}>
+            {isMuted ? <VolumeX aria-hidden /> : <PreviewTransportIcon name="volume" size={15} strokeWidth={1.7} />}
+          </button>
+          <button type="button" className="cb-icon" data-testid="viewer-snapshot" aria-label={t("Snapshot")} title={t("Save this frame as a picture")} onClick={saveSnapshot}><Camera aria-hidden /></button>
+        </div> :
         <div data-preview-tools className="flex gap-1.5 items-center">
           <ShadcnButton variant="ghost" size="icon-sm" title={t("Loop {frameTimecode} to {frameTimecode2} • I: mark start • O: mark end • Shift+L: toggle", { frameTimecode: formatFrameTimecode(previewLoopRange?.start ?? 0, settings.frameRate), frameTimecode2: formatFrameTimecode(previewLoopRange?.end ?? 0, settings.frameRate) })} aria-pressed={loopEnabled} onClick={handleToggleLoop} type="button" aria-label={loopEnabled ? t("Disable preview loop") : t("Enable preview loop")} disabled={(actualEndTime <= 0 || exportState.isExporting)} className={cn("inline-flex shrink-0 items-center justify-center rounded-[7px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 w-7", "bg-transparent text-fg-muted hover:bg-bg-2 hover:text-fg", `w-[34px] h-[34px] grid place-items-center rounded-[7px] transition-colors ${loopEnabled ? "bg-accent/15 text-accent" : "bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"}`)}>
             {<PreviewTransportIcon name="loop" size={16} strokeWidth={1.8} />}
@@ -8900,7 +8979,7 @@ export const Preview: React.FC = () => {
             {<PreviewTransportIcon name="fullscreen" size={16} strokeWidth={1.8} />}
           </ShadcnButton>
 
-        </div>
+        </div>}
         </div>
       </div>
   </>);
@@ -8952,7 +9031,7 @@ export const Preview: React.FC = () => {
         onMouseMove={interactionMode !== "none" ? handleMouseMove : undefined}
         onMouseUp={handleMouseUp}
       >
-        <div className="workspace-preview-meta"><span>{settings.width}×{settings.height} · {Math.round(previewFrameSize.width / programWidth * 100)}%</span><span>{previewLabelAt(previewLabelIndex, playheadPosition)}</span></div>
+        {!cards && <div className="workspace-preview-meta"><span>{settings.width}×{settings.height} · {Math.round(previewFrameSize.width / programWidth * 100)}%</span><span>{previewLabelAt(previewLabelIndex, playheadPosition)}</span></div>}
         <EmptyProjectStart />
         {scopesVisible && (
           <React.Suspense fallback={null}>

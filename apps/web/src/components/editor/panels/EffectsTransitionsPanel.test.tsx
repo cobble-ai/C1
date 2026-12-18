@@ -6,6 +6,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { addEditingTracks } from "../../../test/editing-tracks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EffectsPanel, TransitionsPanel } from "./EffectsTransitionsPanel";
 import { type Clip } from "@openreel/core";
@@ -17,6 +18,7 @@ import { getTransitionBridge } from "../../../bridges/transition-bridge";
 
 beforeEach(() => {
   useProjectStore.getState().createNewProject("Transition catalog QA");
+  addEditingTracks();
   useEditorWorkspaceStore.getState().setTransitionDuration(0.5);
   useUIStore.getState().clearSelection();
 });

@@ -1,4 +1,5 @@
 import "../../test/install-local-storage-mock";
+import { addEditingTracks } from "../../test/editing-tracks";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GraphicsEngine, TitleEngine, type TextClip } from "@openreel/core";
@@ -17,6 +18,7 @@ beforeEach(async () => {
   vi.mocked(ensureFontFamily).mockReset().mockResolvedValue(undefined);
   useEngineStore.setState({ titleEngine: new TitleEngine(), graphicsEngine: new GraphicsEngine() });
   state().createNewProject("Brand application ownership");
+  addEditingTracks();
   const tracks = state().project.timeline.tracks;
   titles = [
     state().createTextClip(tracks[0].id, 0, "First", 4, { color: "#123456", fontWeight: 800, letterSpacing: 4 })!,

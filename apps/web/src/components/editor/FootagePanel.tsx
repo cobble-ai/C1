@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buildTakeLines, resolveTakeBoard, type BoardLine, type MediaItem, type Take } from "@openreel/core";
-import { Button } from "@openreel/ui";
-import { ArrowDown, ArrowUp, Check, Film, GripVertical, Lock, Play } from "lucide-react";
+import { ArrowDown, ArrowUp, Lock, Play } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
 import { useProjectStore } from "../../stores/project-store";
@@ -22,31 +21,30 @@ const DRAG_TYPE = "application/x-cobble-take-line";
 /** How long the pointer rests on a clip before it plays. */
 export const HOVER_DELAY_MS = 250;
 
-const CHIP = "rounded border border-border px-1 text-[10px] leading-4";
+/** What the clip's words show: a cut-off ending, a restart, fillers, long pauses. Read out as the chip's title. */
+function signalWords(take: Take): string[] {
+  const { cutOff, restart, fillers, longPauseBefore, longPauseAfter, pauseBefore, pauseAfter } = take.signals;
+  return [
+    cutOff ? translateNow("Cut off") : "",
+    restart ? translateNow("Restart") : "",
+    fillers.length ? translateNow("Fillers: {count}", { count: fillers.length }) : "",
+    longPauseBefore ? translateNow("Long pause before ({seconds} s)", { seconds: pauseBefore.toFixed(1) }) : "",
+    longPauseAfter && pauseAfter !== null ? translateNow("Long pause after ({seconds} s)", { seconds: pauseAfter.toFixed(1) }) : "",
+  ].filter(Boolean);
+}
 
 function Signals({ take }: { take: Take }) {
   const t = useT();
   const { cutOff, restart, fillers, longPauseBefore, longPauseAfter, pauseBefore, pauseAfter } = take.signals;
   if (!cutOff && !restart && !fillers.length && !longPauseBefore && !longPauseAfter) return null;
+  // Kept for screen readers; on screen the chip carries a mark and the words are its title.
   return (
-    <span className="mt-0.5 flex flex-wrap gap-1" data-testid="take-signals">
-      {cutOff && <span className={`${CHIP} text-accent`} data-signal="cut-off">{t("Cut off")}</span>}
-      {restart && <span className={`${CHIP} text-accent`} data-signal="restart">{t("Restart")}</span>}
-      {fillers.length > 0 && (
-        <span className={`${CHIP} text-fg-2`} data-signal="filler" title={fillers.join(", ")}>
-          {t("Fillers: {count}", { count: fillers.length })}
-        </span>
-      )}
-      {longPauseBefore && (
-        <span className={`${CHIP} text-fg-3`} data-signal="pause-before">
-          {t("Long pause before ({seconds} s)", { seconds: pauseBefore.toFixed(1) })}
-        </span>
-      )}
-      {longPauseAfter && pauseAfter !== null && (
-        <span className={`${CHIP} text-fg-3`} data-signal="pause-after">
-          {t("Long pause after ({seconds} s)", { seconds: pauseAfter.toFixed(1) })}
-        </span>
-      )}
+    <span className="sr-only" data-testid="take-signals">
+      {cutOff && <span data-signal="cut-off">{t("Cut off")}</span>}
+      {restart && <span data-signal="restart">{t("Restart")}</span>}
+      {fillers.length > 0 && <span data-signal="filler">{t("Fillers: {count}", { count: fillers.length })}</span>}
+      {longPauseBefore && <span data-signal="pause-before">{t("Long pause before ({seconds} s)", { seconds: pauseBefore.toFixed(1) })}</span>}
+      {longPauseAfter && pauseAfter !== null && <span data-signal="pause-after">{t("Long pause after ({seconds} s)", { seconds: pauseAfter.toFixed(1) })}</span>}
     </span>
   );
 }
@@ -61,37 +59,36 @@ function TranscribeRow({ media }: { media: MediaItem }) {
   const again = status === "ready";
   const estimated = again && entry?.record?.engine === "whisper";
   return (
-    <li className="flex items-center gap-2 py-0.5" data-testid="takes-media" data-media-id={media.id} data-status={status}>
+    <li className="cb-lines-media" data-testid="takes-media" data-media-id={media.id} data-status={status}>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-fg-2">{media.name}</span>
+        <span className="block truncate text-fg">{media.name}</span>
         {busy ? (
-          <span className="block truncate text-fg-3" role="status" data-testid="takes-progress">
+          <span className="block truncate" role="status" data-testid="takes-progress">
             {entry?.message ?? t("Transcribing…")}
           </span>
         ) : queued ? (
-          <span className="block text-fg-3" data-testid="takes-progress">{t("Waiting")}</span>
+          <span className="block" data-testid="takes-progress">{t("Waiting")}</span>
         ) : status === "offline" ? (
-          <span className="block text-fg-3">{t("This media is offline. Relink it to work with its transcript.")}</span>
+          <span className="block">{t("Offline. Relink it to use its words.")}</span>
         ) : failed ? (
-          <span className="block text-accent" role="alert" data-testid="takes-error">{entry?.error ?? t("Transcription stopped before it finished. Try again.")}</span>
+          <span className="block text-fg" role="alert" data-testid="takes-error">{entry?.error ?? t("Transcription stopped before it finished. Try again.")}</span>
         ) : again ? (
           <>
-            {entry?.done && <span className="block text-fg-3" data-testid="takes-done">{entry.done}</span>}
-            {estimated && <span className="block text-fg-3">{t("Word times are estimated.")}</span>}
+            {entry?.done && <span className="block" data-testid="takes-done">{entry.done}</span>}
+            {estimated && <span className="block">{t("Word times are estimated.")}</span>}
           </>
         ) : null}
       </span>
-      <Button
+      <button
         type="button"
-        size="sm"
-        variant="secondary"
-        className="h-7 px-2 text-[11px]"
+        className="cb-chip"
         disabled={busy || queued || status === "offline" || status === "checking" || status === "idle"}
         data-testid="takes-transcribe"
+        title={t("Transcribed on this computer; the words are remembered for the file.")}
         onClick={() => void getSourceTranscriptStore().getState().transcribe(media)}
       >
         {failed ? t("Retry") : again ? t("Transcribe again") : t("Transcribe")}
-      </Button>
+      </button>
     </li>
   );
 }
@@ -189,7 +186,9 @@ export function FootagePanel() {
         endDrag();
         move(lineId, index);
       }}
-      className={`border-b border-border px-2 py-1.5 ${over === line.id && dragged !== line.id ? "bg-accent/15" : ""} ${dragged === line.id ? "opacity-60" : ""}`}
+      className="cb-line"
+      data-over={over === line.id && dragged !== line.id ? "true" : undefined}
+      data-dragged={dragged === line.id ? "true" : undefined}
     >
       <div
         draggable
@@ -201,24 +200,25 @@ export function FootagePanel() {
           setDragged(line.id);
         }}
         onDragEnd={endDrag}
-        className="flex cursor-grab items-center gap-1 text-fg-3"
+        className="cb-line-head"
       >
-        <GripVertical size={12} aria-hidden />
-        <span className="font-semibold text-fg-2">{t("Line {number}", { number: index + 1 })}</span>
-        <span>{line.takes.length === 1 ? t("1 clip") : t("{count} clips", { count: line.takes.length })}</span>
-        <span className="ml-auto flex">
-          <Button type="button" variant="ghost" size="icon" className="h-5 w-5" aria-label={t("Move line {number} up", { number: index + 1 })} disabled={index === 0} onClick={() => move(line.id, index - 1)}>
-            <ArrowUp size={11} aria-hidden />
-          </Button>
-          <Button type="button" variant="ghost" size="icon" className="h-5 w-5" aria-label={t("Move line {number} down", { number: index + 1 })} disabled={index === shown.length - 1} onClick={() => move(line.id, index + 1)}>
-            <ArrowDown size={11} aria-hidden />
-          </Button>
+        <span className="cb-line-text" title={line.chosen.text}>{line.chosen.text}</span>
+        <span className="cb-line-count">{line.takes.length === 1 ? t("1 clip") : t("{count} clips", { count: line.takes.length })}</span>
+        <span className="cb-line-move">
+          <button type="button" className="cb-icon" data-small aria-label={t("Move line {number} up", { number: index + 1 })} disabled={index === 0} onClick={() => move(line.id, index - 1)}>
+            <ArrowUp aria-hidden />
+          </button>
+          <button type="button" className="cb-icon" data-small aria-label={t("Move line {number} down", { number: index + 1 })} disabled={index === shown.length - 1} onClick={() => move(line.id, index + 1)}>
+            <ArrowDown aria-hidden />
+          </button>
         </span>
       </div>
-      <ul role="radiogroup" aria-label={t("Clips for line {number}", { number: index + 1 })} className="mt-1 flex flex-col gap-1">
+      <ul role="radiogroup" aria-label={t("Clips for line {number}", { number: index + 1 })} className="cb-line-clips">
         {line.takes.map((take, attempt) => {
           const chosen = take.id === line.chosen.id;
           const previewing = hovered === take.id;
+          const signals = signalWords(take);
+          const words = [`${tc(take.start)} – ${tc(take.end)}`, manyFiles ? take.mediaName : "", take.text, ...signals].filter(Boolean).join("\n");
           return (
             <li
               key={take.id}
@@ -228,7 +228,7 @@ export function FootagePanel() {
               data-previewing={previewing ? "true" : undefined}
               onMouseEnter={() => startPreview(take)}
               onMouseLeave={() => endPreview(take)}
-              className={`group flex items-start gap-1.5 rounded border px-1.5 py-1 transition-colors ${chosen ? "border-accent bg-accent/10" : "border-transparent hover:border-border hover:bg-bg-2"}`}
+              className="cb-take"
             >
               {/* A click, not a change: choosing the clip already picked by default still locks it. */}
               <input
@@ -240,46 +240,30 @@ export function FootagePanel() {
                 onKeyDown={(event) => event.stopPropagation()}
                 aria-label={t("Use clip {number} for line {line}", { number: attempt + 1, line: index + 1 })}
                 data-testid="take-choose"
-                className="mt-0.5 shrink-0 accent-[var(--accent)]"
+                className="sr-only"
               />
-              <button
-                type="button"
-                data-testid="take-pick"
-                title={chosen ? undefined : t("Use this clip")}
-                onClick={() => choose(take)}
-                className="min-w-0 flex-1 text-left"
-              >
-                <span className="flex flex-wrap items-center gap-x-1.5 text-fg-3">
-                  <span className={`whitespace-nowrap font-semibold ${chosen ? "text-accent" : "text-fg-2"}`}>{t("Clip {number}", { number: attempt + 1 })}</span>
-                  <span className="whitespace-nowrap font-mono tabular-nums">{tc(take.start)} – {tc(take.end)}</span>
-                  {manyFiles && <span className="min-w-0 truncate">{take.mediaName}</span>}
-                  {previewing && <span className="whitespace-nowrap text-accent" data-testid="take-previewing">{t("Playing")}</span>}
-                </span>
-                <span className={`block break-words ${chosen ? "text-fg" : "text-fg-2"}`}>{take.text}</span>
+              <button type="button" data-testid="take-pick" title={words} onClick={() => choose(take)} className="cb-take-chip">
+                {t("Clip {number}", { number: attempt + 1 })}
+                {signals.length > 0 && <span className="cb-take-mark" aria-hidden />}
                 {chosen && (
-                  <span className="flex items-center gap-1 font-semibold text-accent" data-testid="take-chosen" data-chosen-by={line.chosenBy}>
-                    {line.chosenBy === "manual" ? <Lock size={9} aria-hidden /> : <Check size={10} aria-hidden />}
-                    {line.chosenBy === "manual"
-                      ? t("Chosen by you (locked)")
-                      : line.chosenBy === "agent"
-                        ? t("Chosen by the agent")
-                        : t("Chosen automatically")}
+                  <span className="cb-take-chosen" data-testid="take-chosen" data-chosen-by={line.chosenBy}
+                    aria-label={line.chosenBy === "manual" ? t("Chosen by you (locked)") : line.chosenBy === "agent" ? t("Chosen by the agent") : t("Chosen automatically")}>
+                    {line.chosenBy === "manual" ? <Lock aria-hidden /> : null}
                   </span>
                 )}
-                <Signals take={take} />
+                {previewing && <span className="sr-only" data-testid="take-previewing">{t("Playing")}</span>}
               </button>
-              <Button
+              <Signals take={take} />
+              <button
                 type="button"
-                variant="ghost"
-                size="icon"
-                className="h-5 w-5 shrink-0 text-fg-3"
+                className="cb-take-play"
                 data-testid="take-play"
                 aria-label={t("Play clip {number} of line {line}", { number: attempt + 1, line: index + 1 })}
                 title={t("Play clip {number} of line {line}", { number: attempt + 1, line: index + 1 })}
                 onClick={() => play(take)}
               >
-                <Play size={10} aria-hidden />
-              </Button>
+                <Play aria-hidden />
+              </button>
             </li>
           );
         })}
@@ -288,36 +272,23 @@ export function FootagePanel() {
   );
 
   return (
-    <section className="cobble-takes flex min-h-0 flex-1 flex-col text-[11px] text-fg" aria-label={t("Footage")} data-testid="takes-panel">
-      <header className="border-b border-border px-3 py-3">
-        <h2 className="flex items-center gap-1.5 text-[13px] font-semibold">
-          <Film size={14} aria-hidden />
-          {t("Footage")}
-          <span className="rounded-full bg-bg-2 px-1.5 text-[11px] font-normal text-fg-muted" data-testid="takes-count">
-            {shown.length}
-          </span>
-        </h2>
-        <p className="mt-1 text-fg-3">{t("Each line shows its clips. Rest the pointer on a clip to play it, click it to use it. Your choices stay put when you undo.")}</p>
-        {loadFailed && <p role="alert" className="mt-1 text-accent">{t("Saved clip choices could not be read.")}</p>}
-        {unsaved && <p role="alert" className="mt-1 text-accent">{t("Clip choices could not be saved. They last until this tab closes.")}</p>}
-      </header>
+    <section className="cobble-takes cb-lines" aria-label={t("Footage")} data-testid="takes-panel">
+      {loadFailed && <p role="alert" className="cb-lines-alert">{t("Saved clip choices could not be read.")}</p>}
+      {unsaved && <p role="alert" className="cb-lines-alert">{t("Clip choices could not be saved. They last until this tab closes.")}</p>}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {waiting.length > 0 && (
-          <div className="border-b border-border px-3 py-2">
-            <ul>
-              {waiting.map((media) => (
-                <TranscribeRow key={media.id} media={media} />
-              ))}
-            </ul>
-            <p className="mt-1 text-fg-3">{t("Clips are transcribed on this computer, one at a time, and the result is remembered for each file.")}</p>
-          </div>
+          <ul className="cb-lines-waiting">
+            {waiting.map((media) => (
+              <TranscribeRow key={media.id} media={media} />
+            ))}
+          </ul>
         )}
         {spoken.length === 0 ? (
-          <p className="px-4 py-8 text-center text-fg-3">{t("Import a video or audio clip to see its footage line by line.")}</p>
+          <p className="cb-lines-empty">{t("Import a video or audio clip to see its lines.")}</p>
         ) : shown.length === 0 ? (
-          <p className="px-4 py-8 text-center text-fg-3" data-testid="takes-empty">{t("No spoken lines yet. Transcribe a clip with speech in it.")}</p>
+          <p className="cb-lines-empty" data-testid="takes-empty">{t("No spoken lines yet. Transcribe a clip with speech in it.")}</p>
         ) : (
-          <ol aria-label={t("Lines")}>{shown.map(lineRow)}</ol>
+          <ol aria-label={t("Lines")} className="cb-lines-list">{shown.map(lineRow)}</ol>
         )}
       </div>
     </section>

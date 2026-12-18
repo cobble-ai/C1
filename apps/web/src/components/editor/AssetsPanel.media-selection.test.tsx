@@ -60,7 +60,8 @@ describe("asset selection and insertion", () => {
     // The actions menu places it at the current time.
     fireEvent.keyDown(view.getByRole("button", { name: "Media actions for Asset 0" }), { key: "ArrowDown" });
     fireEvent.click(await view.findByRole("menuitem", { name: "Add to timeline" }));
-    expect(insert).toHaveBeenCalledWith("asset-0", undefined, 9.25);
+    // This project has no tracks yet: the picture goes on a new "Main", made in the same step.
+    expect(insert).toHaveBeenCalledWith("asset-0", undefined, 9.25, expect.objectContaining({ trackType: "video", name: "Main" }));
     fireEvent.click(view.getByRole("button", { name: "Select media Asset 1" }));
     expect(commits).toHaveBeenCalled();
   });

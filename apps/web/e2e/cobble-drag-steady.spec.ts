@@ -11,11 +11,24 @@ test.use({ viewport: { width: 1440, height: 640 } });
 const headerTops = (page: Page) =>
   page.evaluate(() => [...document.querySelectorAll('button[aria-label="Lock"], button[aria-label="Unlock"]')].map((b) => Math.round(b.getBoundingClientRect().top)));
 
+/** A new project has only Main. These drags need the five tracks a project saved before has: Titles and B-roll above Main, Dialogue and Music below. */
+const savedProjectTracks = (page: Page) => page.evaluate(async () => {
+  const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+  const store = () => useProjectStore.getState();
+  await store().addTrack("text", 0, { mode: "standard", name: "Titles" });
+  await store().addTrack("video", 1, { mode: "standard", name: "B-roll" });
+  await store().addTrack("audio", undefined, { mode: "standard", name: "Dialogue", role: "dialogue" });
+  await store().addTrack("audio", undefined, { mode: "standard", name: "Music", role: "music" });
+  return (store().project.timeline.tracks as Array<{ name: string }>).map((track) => track.name);
+});
+
 test("tracks stay still while a clip is dragged across the border between two tracks", async ({ page }) => {
   test.setTimeout(180_000);
   await openEditor(page);
   const clip = page.locator('[data-clip-kind="video"]').first();
   await clip.waitFor();
+  expect(await savedProjectTracks(page)).toEqual(["Titles", "B-roll", "Main", "Dialogue", "Music"]);
+  await page.waitForTimeout(300);
   const box = (await clip.boundingBox())!;
   const before = await headerTops(page);
   expect(before.length).toBeGreaterThan(1);
@@ -51,6 +64,8 @@ test("pushing a clip to the bottom edge still scrolls the tracks", async ({ page
   await openEditor(page);
   const clip = page.locator('[data-clip-kind="video"]').first();
   await clip.waitFor();
+  expect(await savedProjectTracks(page)).toHaveLength(5);
+  await page.waitForTimeout(300);
   const box = (await clip.boundingBox())!;
   const area = (await page.getByTestId("timeline-tracks-scroll").boundingBox())!;
   const before = await headerTops(page);

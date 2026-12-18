@@ -1,4 +1,5 @@
 import "../../../test/install-local-storage-mock";
+import { addEditingTracks } from "../../../test/editing-tracks";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GraphicsEngine, TitleEngine, type TextClip } from "@openreel/core";
@@ -18,6 +19,7 @@ const undo = () => act(async () => { expect((await state().undo()).success).toBe
 beforeEach(() => {
   useEngineStore.setState({ titleEngine: new TitleEngine(), graphicsEngine: new GraphicsEngine() });
   state().createNewProject("3D inspector");
+  addEditingTracks();
   const track = state().project.timeline.tracks.find(t => t.type === "text")!;
   original = state().createTextClip(track.id, 0, "Golden Hour", 5, {
     fontSize: 96, shader: { shaderId: "paper-mesh-gradient", params: { color1: "#ee55aa", speed: 0.4 } },

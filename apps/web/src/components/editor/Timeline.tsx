@@ -6,7 +6,8 @@ import { COBBLE_LANE_HEIGHT, CobbleLaneHeaders, CobbleLanes, useCobbleLanes } fr
 import { count } from "./cobble/ui";
 import { keyboardShortcuts } from "../../services/keyboard-shortcuts";
 import { Button as ShadcnButton, Input, Slider, Popover as ShadcnPopover, PopoverContent, PopoverTrigger } from "@openreel/ui";
-import { MousePointer2, Bookmark, MoreHorizontal, Columns2, Link2, Hand } from "lucide-react";
+import { MousePointer2, Bookmark, MoreHorizontal, Columns2, Link2, Hand, Mic, Music2, Rows3 as TimelineIcon, Type as TextIcon } from "lucide-react";
+import { showOpenReelExtras } from "../../cobble-extras";
 import React, {
   Fragment,
   useLayoutEffect,
@@ -640,12 +641,20 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
   }, [phone, viewportWidth, contentEnd, projectId]);
 
   // Zoom with the slider or the buttons keeps the playhead where it is on screen, or brings it to the middle if it was off screen.
+  // Ctrl/Cmd + wheel or a pinch keeps the moment under the pointer where it is instead.
   const previousZoomRef = useRef(pixelsPerSecond);
+  const wheelAnchorRef = useRef<{ time: number; x: number } | null>(null);
   useLayoutEffect(() => {
     const previous = previousZoomRef.current;
     previousZoomRef.current = pixelsPerSecond;
     const el = tracksRef.current;
+    const anchor = wheelAnchorRef.current;
+    wheelAnchorRef.current = null;
     if (phone || !el || previous === pixelsPerSecond) return;
+    if (anchor) {
+      el.scrollLeft = Math.max(0, anchor.time * pixelsPerSecond - anchor.x);
+      return;
+    }
     const head = useTimelineStore.getState().playheadPosition;
     const before = head * previous - el.scrollLeft;
     const keep = before >= 0 && before <= el.clientWidth ? before : el.clientWidth / 2;
@@ -663,23 +672,20 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
         const { pixelsPerSecond: pps, setZoom: applyZoom } =
           useTimelineStore.getState();
         const inset = phone ? el.clientWidth / 2 : 0;
-        // Zoom around the playhead when it is on screen, so it stays where the person is looking; otherwise around the pointer.
-        const head = useTimelineStore.getState().playheadPosition;
-        const headX = head * pps + inset - el.scrollLeft;
-        const headVisible = !phone && headX >= 0 && headX <= el.clientWidth;
-        const anchorX = headVisible ? headX : pointerX;
-        const timeAtCursor = headVisible ? head : (pointerX + el.scrollLeft - inset) / pps;
-        const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+        // Zoom around the pointer: the moment under it stays under it. (The phone keeps the playhead centred.)
+        const anchorX = pointerX;
+        const timeAtCursor = (pointerX + el.scrollLeft - inset) / pps;
+        // A wheel notch (about 100) is one 12% step; a pinch sends many small deltas and follows the fingers.
+        const factor = Math.abs(e.deltaY) >= 50 ? (e.deltaY < 0 ? 1.12 : 1 / 1.12) : Math.exp(-e.deltaY * 0.01);
         const next = Math.max(
           ZOOM_PRESETS.MIN,
           Math.min(ZOOM_PRESETS.MAX, pps * factor),
         );
         if (next === pps) return;
+        if (!phone) wheelAnchorRef.current = { time: timeAtCursor, x: anchorX };
         applyZoom(next);
-        requestAnimationFrame(() => {
-          el.scrollLeft = phone
-            ? useTimelineStore.getState().playheadPosition * next
-            : Math.max(0, timeAtCursor * next - anchorX);
+        if (phone) requestAnimationFrame(() => {
+          el.scrollLeft = useTimelineStore.getState().playheadPosition * next;
         });
       } else if (e.shiftKey && e.deltaY !== 0) {
         e.preventDefault();
@@ -1578,13 +1584,48 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
       </div>
   );
 
+  // The desktop card's header: the few tools a person cutting a talking head uses, and the zoom. The rest of the
+  // OpenReel tools stay in the menus (and in this toolbar with the OpenReel extras switched on).
+  const cards = !compact && !phone;
+  const openAssets = (section: "text" | "audio", audio?: "music" | "voiceover") => {
+    const workspace = useEditorWorkspaceStore.getState();
+    if (audio) workspace.setAudioSource(audio);
+    workspace.setSection(section);
+  };
+  const addPlainTrack = (kind: "video" | "audio") => {
+    const n = tracks.filter((track) => (kind === "audio" ? track.type === "audio" : track.type !== "audio")).length + 1;
+    void addTrack(kind, undefined, { mode: "standard", name: kind === "audio" ? t("Audio {n}", { n: String(n) }) : t("Video {n}", { n: String(n) }) });
+  };
+  const cardsHeader = (
+    <div className="cb-card-head cb-tl-head" data-testid="timeline-head">
+      <h3 className="cb-title"><TimelineIcon aria-hidden />{t("Timeline")}</h3>
+      <div className="cb-tl-tools">
+        <TLTool title={t("Selection tool (V)")} active={tool === "select"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("select")}><MousePointer2 aria-hidden /></TLTool>
+        <TLTool title={t("Blade tool (B)")} active={tool === "blade"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("blade")}><Scissors aria-hidden /></TLTool>
+        <span className="cb-tl-sep" aria-hidden />
+        <TLTool title={snapSettings.enabled ? t("Snap on (N)") : t("Snap off (N)")} active={snapSettings.enabled} onClick={toggleSnap}><Magnet aria-hidden /></TLTool>
+        <span className="cb-tl-sep" aria-hidden />
+        <TLTool title={t("Text")} onClick={() => openAssets("text")}><TextIcon aria-hidden /></TLTool>
+        <TLTool title={t("Music")} onClick={() => openAssets("audio", "music")}><Music2 aria-hidden /></TLTool>
+        <TLTool title={t("Voice over")} onClick={() => openAssets("audio", "voiceover")}><Mic aria-hidden /></TLTool>
+      </div>
+      <span className="cb-sp" />
+      <div className="cb-tl-zoom">
+        <TLTool onClick={zoomOut} title={t("Zoom out")}><ZoomOut aria-hidden /></TLTool>
+        <Slider aria-label={t("Timeline zoom")} className="workspace-timeline-zoom" min={ZOOM_PRESETS.MIN} max={ZOOM_PRESETS.MAX} value={[pixelsPerSecond]} onValueChange={([value]) => setZoom(value)} />
+        <TLTool onClick={zoomIn} title={t("Zoom in")}><ZoomIn aria-hidden /></TLTool>
+      </div>
+    </div>
+  );
+
   return (
     <div
       data-tour="timeline"
       data-phone-timeline={phone || undefined}
       className="h-full bg-tl-bg flex flex-col min-h-0 relative overflow-hidden"
     >
-      {!phone && <SequenceTabs />}
+      {!phone && (!cards || showOpenReelExtras()) && <SequenceTabs />}
+      {cards && cardsHeader}
       {/* ── Timeline toolbar (mock: 48px line-icon tools + emerald zoom slider) ── */}
       {phone ? <ShadcnPopover open={phoneOptionsOpen} onOpenChange={setPhoneOptionsOpen}>
         <PopoverTrigger asChild><ShadcnButton type="button" variant="ghost" size="icon" className="mobile-timeline-add" aria-label={t("Add media or open timeline tools")}><Plus size={20} aria-hidden /></ShadcnButton></PopoverTrigger>
@@ -1593,7 +1634,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
           <TimelineRangeActions duration={project.timeline.duration} frameRate={project.settings.frameRate} />
           {timelineToolbar}
         </PopoverContent>
-      </ShadcnPopover> : timelineToolbar}
+      </ShadcnPopover> : !cards || showOpenReelExtras() ? timelineToolbar : null}
 
       <div
         ref={containerRef}
@@ -1602,16 +1643,16 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
       >
         <div className="workspace-timeline-ruler-row flex shrink-0">
           <div hidden={phone} style={{ width: headerWidth, height: (compact ? 44 : 26) + RENDER_STATUS_BAR_HEIGHT, paddingTop: RENDER_STATUS_BAR_HEIGHT }} className="bg-bg-1 border-b border-r border-border shrink-0">
-            <TimelineRangeActions duration={project.timeline.duration} frameRate={project.settings.frameRate} />
+            {!cards && <TimelineRangeActions duration={project.timeline.duration} frameRate={project.settings.frameRate} />}
           </div>
-          <div className="flex-1 overflow-hidden relative bg-bg-1">
+          <div className={cn("flex-1 overflow-hidden relative", !cards && "bg-bg-1")}>
             <div
               style={{
                 width: `${timelineDuration * pixelsPerSecond}px`,
                 transform: `translateX(${-scrollX}px)`,
               }}
             >
-              <RenderStatusBar pixelsPerSecond={pixelsPerSecond} width={timelineDuration * pixelsPerSecond} />
+              {(!cards || showOpenReelExtras()) && <RenderStatusBar pixelsPerSecond={pixelsPerSecond} width={timelineDuration * pixelsPerSecond} />}
               <TimeRuler
                 duration={timelineDuration}
                 phone={phone}
@@ -1689,6 +1730,19 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
                   </div>
                 );
               })}
+              {cards ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" className="cb-add-track" data-testid="timeline-add-track" aria-label={t("Add track")}>
+                      <Plus aria-hidden />{t("Track")}
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent side="bottom" align="start" className="w-40">
+                    <DropdownMenuItem data-testid="timeline-add-video-track" onSelect={() => addPlainTrack("video")}>{t("Video track")}</DropdownMenuItem>
+                    <DropdownMenuItem data-testid="timeline-add-audio-track" onSelect={() => addPlainTrack("audio")}>{t("Audio track")}</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
               <ShadcnButton variant="ghost" size="sm"
                 type="button"
                 onClick={() =>
@@ -1699,6 +1753,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
               >
                 <Plus size={16} aria-hidden />
               </ShadcnButton>
+              )}
               <div
                 aria-hidden="true"
                 style={{ height: TIMELINE_SCROLLBAR_SIZE }}

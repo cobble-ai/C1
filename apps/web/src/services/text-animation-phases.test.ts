@@ -1,4 +1,5 @@
 import "../test/install-local-storage-mock";
+import { addEditingTracks } from "../test/editing-tracks";
 import { beforeEach, describe, expect, it } from "vitest";
 import { TitleEngine, type TextAnimation } from "@openreel/core";
 import { useEngineStore } from "../stores/engine-store";
@@ -15,6 +16,7 @@ const legacy: TextAnimation = { preset: "rise", inDuration: 0.6, outDuration: 0.
 beforeEach(() => {
   useEngineStore.setState({ titleEngine: new TitleEngine() });
   state().createNewProject("Animation phases");
+  addEditingTracks();
   const track = state().project.timeline.tracks.find(track => track.type === "text")!;
   id = state().createTextClip(track.id, 0, "Golden Hour", 4, {
     shader: { shaderId: "paper-mesh-gradient", params: { color1: "#ffeeaa" } }, shadowBlur: 12,

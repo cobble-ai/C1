@@ -5,7 +5,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import type { AgentCliKind, AgentCliStatus, AgentMode, RunEvent, RunStart } from "./protocol";
-import { AGENT_MODES } from "./protocol";
+import { AGENT_MODES, isAgentModel } from "./protocol";
 import { createStreamParser, looksSignedOut } from "./agent-stream";
 import type { EditorRelay } from "./relay";
 import { bridgeTools } from "./tools";
@@ -125,7 +125,7 @@ function promptFor(request: RunStart): string {
 const toml = (value: string) => JSON.stringify(value);
 
 /** The arguments for one run. The prompt goes on stdin for Claude Code, so it is never read as a flag. */
-export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connector: string; sessionFile: string; key: string; system: string; prompt: string; resume?: string }): { args: string[]; stdin?: string } {
+export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connector: string; sessionFile: string; key: string; system: string; prompt: string; resume?: string; model?: string }): { args: string[]; stdin?: string } {
   if (kind === "codex") {
     return {
       args: [
@@ -153,6 +153,8 @@ export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connec
       "--permission-mode", "dontAsk",
       "--append-system-prompt", options.system,
       ...(options.resume ? ["--resume", options.resume] : []),
+      // Only an id from the fixed list reaches the command line. Codex never gets one.
+      ...(isAgentModel(options.model) ? ["--model", options.model] : []),
     ],
     stdin: options.prompt,
   };
@@ -223,6 +225,7 @@ export class AgentRuns {
     const prompt = typeof request.prompt === "string" ? request.prompt.slice(0, 20_000) : "";
     const mode: AgentMode = (AGENT_MODES as readonly string[]).includes(request.mode) ? request.mode : "agent";
     const resume = typeof request.resume === "string" && SESSION_ID.test(request.resume) ? request.resume : undefined;
+    const model = isAgentModel(request.model) ? request.model : undefined;
     const steps = Array.isArray(request.apply?.steps) ? request.apply.steps.filter((step): step is string => typeof step === "string" && step.trim() !== "").map((step) => step.slice(0, 240)).slice(0, 20) : [];
     const apply = request.apply ? { steps, versionId: typeof request.apply.versionId === "string" && request.apply.versionId ? request.apply.versionId.slice(0, 80) : undefined } : undefined;
     if (!prompt.trim() && !apply?.steps.length) return end("Type what you would like done first.");
@@ -241,9 +244,9 @@ export class AgentRuns {
       mcpServers: { cobble: { command: process.execPath, args: [this.options.connector], env: { COBBLE_SESSION_FILE: this.options.sessionFile, COBBLE_RUN_KEY: key } } },
     }), { mode: 0o600 });
     mkdirSync(this.options.workDir, { recursive: true });
-    const normalized: RunStart = { ...request, prompt, mode, resume, apply };
+    const normalized: RunStart = { ...request, prompt, mode, resume, model, apply };
     const { args, stdin } = cliArgs(cli.kind, {
-      mcpConfig, connector: this.options.connector, sessionFile: this.options.sessionFile, key, resume,
+      mcpConfig, connector: this.options.connector, sessionFile: this.options.sessionFile, key, resume, model,
       system: instructions(apply ? "apply" : mode, this.playbook, Boolean(apply?.versionId)),
       prompt: promptFor(normalized),
     });

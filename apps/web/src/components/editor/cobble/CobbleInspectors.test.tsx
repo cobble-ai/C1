@@ -1,11 +1,10 @@
 import "../../../test/install-local-storage-mock";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Clip, CodeOverlay, Project, Subtitle } from "@openreel/core";
 import { createEmptyProject } from "../../../stores/project/project-helpers";
 import { useProjectStore } from "../../../stores/project-store";
 import { useUIStore } from "../../../stores/ui-store";
-import { useVersions } from "../../../stores/versions-store";
 
 const runControl = vi.hoisted(() => vi.fn(async () => ({ ok: true, text: "Done." })));
 vi.mock("./edit", async (original) => ({ ...(await original<typeof import("./edit")>()), runControl }));
@@ -150,19 +149,40 @@ describe("motion graphic inspector", () => {
 });
 
 describe("inspector panel", () => {
-  it("shows the version, and what to do, when nothing is selected", () => {
+  it("shows the project and its captions, and what to do, when nothing is selected", () => {
     render(<InspectorPanel />);
-    expect(screen.getByTestId("cobble-version-inspector")).toBeInTheDocument();
+    expect(screen.getByTestId("cobble-project-inspector")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Project" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Captions" })).toBeInTheDocument();
+    const settings = useProjectStore.getState().project.settings;
+    expect(screen.getByLabelText("Resolution")).toHaveValue(`${settings.width}×${settings.height}`);
+    expect(screen.getByLabelText("Frame rate")).toHaveValue(String(settings.frameRate));
     expect(screen.getByTestId("panel-empty")).toHaveTextContent("Click a clip, a caption or a motion graphic");
+    expect(screen.queryByText("Nothing selected")).toBeNull();
+    expect(screen.queryByRole("region", { name: "What differs" })).toBeNull();
   });
 
-  it("says what differs when a version other than main is in front", async () => {
-    const versions = useVersions.getState();
-    act(() => versions.fork("Faster"));
-    const { container } = render(<InspectorPanel />);
-    expect(screen.getByRole("heading", { name: "Faster" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "What differs" })).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/version-[0-9a-f]{6}/);
+  it("changes the frame from the Project section, and the captions through the agent's tool", async () => {
+    const updateSettings = vi.spyOn(useProjectStore.getState(), "updateSettings").mockResolvedValue({ success: true } as never);
+    render(<InspectorPanel />);
+    fireEvent.change(screen.getByLabelText("Frame rate"), { target: { value: "24" } });
+    expect(updateSettings).toHaveBeenLastCalledWith({ frameRate: 24 });
+    fireEvent.change(screen.getByLabelText("Aspect ratio"), { target: { value: "9:16" } });
+    const [{ width, height }] = updateSettings.mock.calls.at(-1)! as [{ width: number; height: number }];
+    expect(height).toBeGreaterThan(width);
+    fireEvent.change(screen.getByLabelText("Words at a time"), { target: { value: "2" } });
+    expect(runControl).toHaveBeenLastCalledWith("edit_captions", { wordsPerCaption: 2 }, expect.any(String));
+    updateSettings.mockRestore();
+  });
+
+  it("folds a section away from its heading and opens it again", () => {
+    render(<InspectorPanel />);
+    const toggle = within(screen.getByRole("region", { name: "Project" })).getByRole("button", { name: "Project" });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText("Resolution")).toBeNull();
+    fireEvent.click(toggle);
+    expect(screen.getByLabelText("Resolution")).toBeInTheDocument();
   });
 
   it.each([

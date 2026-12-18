@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { addEditingTracks } from "../test/editing-tracks";
 import { useProjectStore, registerSmoothKeyframeRefresh } from "./project-store";
 import { useEngineStore } from "./engine-store";
 import { useTimelineStore } from "./timeline-store";
@@ -456,6 +457,9 @@ describe("ProjectStore", () => {
 
     it("places media on the exact newly created track when default empty tracks already exist", async () => {
       await useProjectStore.getState().createNewProject("Placement regression");
+      // A new project has only Main; a project saved before has all five editing tracks.
+      expect(useProjectStore.getState().project.timeline.tracks.map(track => track.name)).toEqual(["Main"]);
+      addEditingTracks();
       const before = useProjectStore.getState().project;
       expect(before.timeline.tracks.map(track => track.name)).toEqual(["Titles","B-roll","Main","Dialogue","Music"]);
       const media: MediaItem = {id:"placement-video",name:"Placement.mp4",type:"video",fileHandle:null,blob:null,metadata:{duration:5,width:1920,height:1080,frameRate:30,codec:"h264",sampleRate:48000,channels:2,fileSize:1},thumbnailUrl:null,waveformData:null};

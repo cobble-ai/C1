@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { addEditingTracks } from "../../test/editing-tracks";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { Button } from "@openreel/ui";
@@ -44,6 +45,7 @@ describe("SearchModal inspector routing", () => {
   it.each(["svg", "sticker"] as const)("uses the real %s capability when searching and navigating", async kind => {
     useEngineStore.setState({ titleEngine: new TitleEngine(), graphicsEngine: new GraphicsEngine() });
     useProjectStore.getState().createNewProject("Search graphics");
+    addEditingTracks();
     const state = useProjectStore.getState(), track = state.project.timeline.tracks[0];
     const clip = kind === "svg" ? state.importSVG('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24"/></svg>', track.id, 0, 5)!
       : state.createStickerClip({ id: "search-sticker", trackId: track.id, startTime: 0, duration: 5, type: "emoji", imageUrl: "data:image/png;base64,AA==", keyframes: [], effects: [],
@@ -67,6 +69,7 @@ describe("SearchModal inspector routing", () => {
   it("finds retained particle effects for an SVG and opens its actual form", async () => {
     useEngineStore.setState({ titleEngine: new TitleEngine(), graphicsEngine: new GraphicsEngine() });
     useProjectStore.getState().createNewProject("Particle search");
+    addEditingTracks();
     const state=useProjectStore.getState(),track=state.project.timeline.tracks[0];
     const clip=state.importSVG('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24"/></svg>',track.id,0,5)!;
     useUIStore.getState().select({type:"shape-clip",id:clip.id,trackId:track.id});
@@ -91,6 +94,7 @@ describe("SearchModal inspector routing", () => {
     async (tool) => {
       useEngineStore.setState({ titleEngine: new TitleEngine() });
       useProjectStore.getState().createNewProject("Search navigation");
+      addEditingTracks();
       const track = useProjectStore.getState().project.timeline.tracks.find((item) => item.type === "text")!;
       const title = useProjectStore.getState().createTextClip(track.id, 0, "Golden Hour", 5)!;
       useUIStore.getState().select({ type: "text-clip", id: title.id, trackId: track.id });

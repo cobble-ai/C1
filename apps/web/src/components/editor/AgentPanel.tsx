@@ -1,36 +1,50 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  Ban, Check, ChevronDown, ChevronRight, CircleAlert, Copy, CornerDownRight, ListChecks, RotateCcw, SendHorizontal, Square, Undo2, X,
+  ArrowUp, Ban, Captions, Check, ChevronDown, CircleAlert, Copy, CornerDownRight, History, LayoutGrid, ListChecks, MessageSquare,
+  Paperclip, Plus, RotateCcw, Scissors, Smartphone, Square, Star, Undo2, X,
 } from "lucide-react";
-import type { AgentMode } from "@openreel/agent-bridge/protocol";
+import type { AgentMode, AgentModelId } from "@openreel/agent-bridge/protocol";
+import { AGENT_MODELS } from "@openreel/agent-bridge";
 import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
 import { installAgentPanel, openVersion, usePanel, type PanelStep, type RunCard } from "../../agent-bridge/agent-panel";
+import { AgentBridgeChip } from "../../agent-bridge/AgentBridgeChip";
+import { requestMediaImport } from "../../services/import-request";
 import { useProjectStore } from "../../stores/project-store";
 import { useVersions } from "../../stores/versions-store";
+import { AgentStatus } from "./AgentStatus";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
 
 /**
- * The agent panel, docked under the inspector. The person types a request; the
- * companion starts their own agent (Claude Code or Codex) to do it. Each request
- * is a card with live progress in plain words, what changed, and one undo.
+ * The chat column at the left of the editor. The person types a request; the
+ * companion starts their own agent (Claude Code or Codex) to do it. The
+ * conversation is the person's requests and the agent's replies: steps in grey,
+ * what it said, what changed, and one undo for each request.
  */
 
-const MODES: Array<{ mode: AgentMode; label: string; hint: string }> = [
-  { mode: "ask", label: "Ask", hint: "Answers questions. Changes nothing." },
-  { mode: "plan", label: "Plan", hint: "Shows the steps first. Nothing changes until you apply them." },
-  { mode: "agent", label: "Agent", hint: "Makes the edits directly." },
+const MODES: Array<{ mode: AgentMode; label: string; note: string; hint: string }> = [
+  { mode: "agent", label: "Agent", note: "edits", hint: "Makes the edits directly." },
+  { mode: "plan", label: "Plan", note: "asks first", hint: "Shows the steps first. Nothing changes until you apply them." },
+  { mode: "ask", label: "Ask", note: "changes nothing", hint: "Answers questions. Changes nothing." },
 ];
 
-const OPEN_KEY = "cobble-agent-panel";
+const MODEL_NOTES: Partial<Record<AgentModelId, string>> = {
+  "claude-opus-5-5": "best",
+  "claude-sonnet-5-5": "fast",
+  "claude-haiku-5-5": "fastest",
+};
 
-function remembered(): boolean {
-  try {
-    return localStorage.getItem(OPEN_KEY) !== "closed";
-  } catch {
-    return true;
-  }
-}
+/** What to start with, sent as it reads. */
+export const SUGGESTIONS = [
+  { text: "Keep the best clips", Icon: Star },
+  { text: "Cut the pauses", Icon: Scissors },
+  { text: "Add captions", Icon: Captions },
+  { text: "Make a vertical short", Icon: Smartphone },
+  { text: "Show me three hooks", Icon: LayoutGrid },
+] as const;
+
+/** The most steps a reply shows before folding the rest. */
+const SHOWN_STEPS = 4;
 
 function clock(ms: number): string {
   const seconds = Math.max(0, Math.floor(ms / 1000));
@@ -48,19 +62,56 @@ function useNow(active: boolean): number {
   return now;
 }
 
-const base = "inline-flex h-6 items-center gap-1 rounded-[6px] px-2 text-[12px] disabled:opacity-40";
-const button = `${base} text-fg-2 hover:bg-bg-2 hover:text-fg disabled:hover:bg-transparent`;
-const primary = `${base} bg-accent font-medium text-accent-fg hover:bg-accent-strong`;
+/** A small menu that opens upward from its button and stays inside the column. */
+function Picker<T extends string>({ testId, label, value, items, onPick, disabled, title }: {
+  testId: string;
+  label: string;
+  value: T;
+  items: Array<{ value: T; label: string; note?: string; testId?: string }>;
+  onPick: (value: T) => void;
+  disabled?: boolean;
+  title?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: Event) => { if (!box.current?.contains(event.target as Node)) setOpen(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    window.addEventListener("pointerdown", close, true);
+    window.addEventListener("keydown", escape, true);
+    return () => { window.removeEventListener("pointerdown", close, true); window.removeEventListener("keydown", escape, true); };
+  }, [open]);
+  const current = items.find((item) => item.value === value);
+  return (
+    <div ref={box} className="cb-pick">
+      <button type="button" className="cb-pick-btn" data-testid={testId} data-value={value} aria-haspopup="menu" aria-expanded={open}
+        aria-label={`${label}: ${current?.label ?? value}`} title={title ?? label} disabled={disabled} onClick={() => setOpen((was) => !was)}>
+        {current?.label ?? value}<ChevronDown aria-hidden />
+      </button>
+      {open && (
+        <div role="menu" aria-label={label} className="cb-menu">
+          {items.map((item) => (
+            <button key={item.value} type="button" role="menuitemradio" aria-checked={item.value === value} data-testid={item.testId}
+              className="cb-menu-item" onClick={() => { onPick(item.value); setOpen(false); }}>
+              <span>{item.label}</span>{item.note && <small>{item.note}</small>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Command({ text }: { text: string }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   return (
-    <span className="mt-1 flex items-center gap-1 rounded-[6px] bg-bg-2 px-2 py-1">
+    <span className="mt-1 flex items-center gap-1 rounded-[6px] border border-border px-2 py-1">
       <code className="min-w-0 flex-1 select-text truncate font-mono text-[12px] text-fg">{text}</code>
       <button
         type="button"
-        className={button}
+        className="cb-chip"
         aria-label={t("Copy")}
         onClick={() => void navigator.clipboard?.writeText(text).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1200); }, () => undefined)}
       >
@@ -78,8 +129,8 @@ function FixSteps() {
   if (!cli || cli.state === "ready" || cli.state === "checking") return null;
   const codex = cli.kind === "codex";
   return (
-    <div data-testid="agent-panel-fix" className="rounded-[10px] border border-border bg-bg p-3 text-[12px] text-fg">
-      <p className="mb-2 flex items-center gap-1 text-[13px] font-medium"><CircleAlert size={14} />
+    <div data-testid="agent-panel-fix" className="cb-fix">
+      <p className="mb-2 flex items-center gap-1 font-medium text-fg"><CircleAlert size={14} />
         {cli.state === "missing" ? t("Your agent is not installed yet") : cli.name ? t("{name} is not signed in", { name: cli.name }) : t("Your agent is not signed in")}
       </p>
       <ol className="list-decimal space-y-2 pl-4">
@@ -93,20 +144,20 @@ function FixSteps() {
           : <li>{t("Run {command} once in Terminal and sign in.", { command: "claude" })}<Command text="claude" /></li>)}
         <li>{t("Then check again.")}</li>
       </ol>
-      <button type="button" data-testid="agent-panel-check" className={`${button} mt-2 border border-border`} onClick={check}>{t("Check again")}</button>
+      <button type="button" data-testid="agent-panel-check" className="cb-chip mt-2" onClick={check}>{t("Check again")}</button>
     </div>
   );
 }
 
 function StepLine({ step }: { step: PanelStep }) {
-  const icon = step.state === "done" ? <Check size={12} className="text-fg-2" />
-    : step.state === "refused" ? <Ban size={12} className="text-fg-2" />
-      : step.state === "not-done" ? <X size={12} className="text-fg-2" />
-        : <span className="mx-[3px] inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />;
+  const icon = step.state === "done" ? <Check size={12} />
+    : step.state === "refused" ? <Ban size={12} />
+      : step.state === "not-done" ? <X size={12} />
+        : <span className="cb-pulse" />;
   return (
-    <li data-testid="agent-card-step" data-state={step.state} className="flex items-start gap-2 text-[12px] text-fg-2">
-      <span className="mt-0.5 shrink-0">{icon}</span>
-      <span className="min-w-0">{step.words}{step.state === "running" ? "…" : ""}{step.reason && <span className="block text-fg-3">{step.reason}</span>}</span>
+    <li data-testid="agent-card-step" data-state={step.state} className="cb-step">
+      <span className="cb-step-icon">{icon}</span>
+      <span className="min-w-0">{step.words}{step.state === "running" ? "…" : ""}{step.reason && <span className="block">{step.reason}</span>}</span>
     </li>
   );
 }
@@ -130,7 +181,7 @@ function statusOf(card: RunCard, now: number): string {
   return `${done} · ${notMade}`;
 }
 
-function Card({ card, onContinue }: { card: RunCard; onContinue: (card: RunCard) => void }) {
+function Reply({ card, onContinue }: { card: RunCard; onContinue: (card: RunCard) => void }) {
   const t = useT();
   const panel = usePanel();
   const versions = useVersions((state) => state.set);
@@ -138,84 +189,128 @@ function Card({ card, onContinue }: { card: RunCard; onContinue: (card: RunCard)
   useProjectStore((state) => state.project);
   const live = card.state === "starting" || card.state === "running";
   const now = useNow(live);
-  const [details, setDetails] = useState(false);
+  const [allSteps, setAllSteps] = useState(false);
   const busy = Boolean(panel.running());
   const applyVersion = card.apply?.versionId ? versions.versions.find((version) => version.id === card.apply?.versionId) : undefined;
-  const resultLine = (card.result ?? "").split("\n").find((line) => line.trim()) ?? "";
+  const result = card.result ?? "";
+  const folded = !allSteps && card.steps.length > SHOWN_STEPS ? card.steps.length - SHOWN_STEPS : 0;
+  const steps = folded ? card.steps.slice(-SHOWN_STEPS) : card.steps;
+  const canUndo = panel.canUndo(card.id);
+  const showChange = !live && !card.fromTerminal && Boolean(card.changeWords);
   return (
-    <li data-testid="agent-card" data-state={card.state} data-run-id={card.id} className="rounded-[10px] border border-border bg-bg p-3">
-      <p className="whitespace-pre-wrap break-words text-[13px] text-fg">
+    <li data-testid="agent-card" data-state={card.state} data-run-id={card.id} className="cb-turn">
+      <p className="cb-msg-user">
         {card.apply ? <span className="text-fg-2">{card.apply.versionName ? t("Apply the plan in “{name}”:", { name: card.apply.versionName }) : t("Apply the plan:")} </span> : null}
         {card.fromTerminal ? card.prompt : card.apply ? card.plan?.summary ?? card.prompt : card.prompt}
       </p>
-      <p data-testid="agent-card-status" role="status" className="mt-1 flex items-center gap-1 text-[12px] text-fg-2">
-        {live && <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />}
-        {card.state === "done" && !card.fromTerminal && <Check size={12} />}
-        {(card.state === "failed" || card.state === "stopped") && <CircleAlert size={12} />}
-        <span className="min-w-0 truncate">{statusOf(card, now)}</span>
-      </p>
-      {live && card.said && <p className="mt-1 line-clamp-2 text-[12px] text-fg-2">{card.said}</p>}
+      <div className="cb-msg-agent">
+        <p data-testid="agent-card-status" role="status" className="cb-reply-status">
+          {live && <span className="cb-pulse" />}
+          {(card.state === "failed" || card.state === "stopped") && <CircleAlert size={12} aria-hidden />}
+          <span className="min-w-0 truncate">{statusOf(card, now)}</span>
+        </p>
+        {steps.length > 0 && (
+          <ul className="cb-steps">
+            {folded > 0 && (
+              <li><button type="button" data-testid="agent-card-details" className="cb-link-quiet" aria-expanded={false} onClick={() => setAllSteps(true)}>
+                {folded === 1 ? t("1 earlier step") : t("{count} earlier steps", { count: folded })}
+              </button></li>
+            )}
+            {steps.map((step) => <StepLine key={step.id} step={step} />)}
+          </ul>
+        )}
+        {live && card.said && <p className="cb-said">{card.said}</p>}
 
-      {card.plan && (
-        <div data-testid="agent-card-plan" className="mt-2 rounded-[6px] bg-bg-1 p-2">
-          <p className="flex items-center gap-1 text-[12px] font-medium text-fg"><ListChecks size={12} /> {card.plan.summary}</p>
-          <ol className="mt-1 list-decimal space-y-1 pl-5 text-[12px] text-fg">
-            {card.plan.steps.map((step, index) => <li key={index}>{step}</li>)}
-          </ol>
-          {!card.appliedBy ? (
-            <div className="mt-2 flex flex-wrap gap-1">
-              <button type="button" data-testid="agent-card-apply" disabled={busy} className={primary} onClick={() => panel.apply(card.id, false)}>{t("Apply plan")}</button>
-              <button type="button" data-testid="agent-card-apply-version" disabled={busy} className={`${button} border border-border`} onClick={() => panel.apply(card.id, true)}>{t("Apply in a new version")}</button>
-            </div>
-          ) : <p className="mt-2 text-[12px] text-fg-2">{t("Applied below.")}</p>}
+        {card.plan && (
+          <div data-testid="agent-card-plan" className="cb-plan">
+            <p className="flex items-center gap-1 font-medium text-fg"><ListChecks size={13} aria-hidden /> {card.plan.summary}</p>
+            <ol className="mt-1 list-decimal space-y-1 pl-5">
+              {card.plan.steps.map((step, index) => <li key={index}>{step}</li>)}
+            </ol>
+            {!card.appliedBy ? (
+              <div className="cb-row-actions">
+                <button type="button" data-testid="agent-card-apply" disabled={busy} className="cb-chip" data-solid onClick={() => panel.apply(card.id, false)}>{t("Apply plan")}</button>
+                <button type="button" data-testid="agent-card-apply-version" disabled={busy} className="cb-chip" onClick={() => panel.apply(card.id, true)}>{t("Apply in a new version")}</button>
+              </div>
+            ) : <p className="mt-2 text-fg-2">{t("Applied below.")}</p>}
+          </div>
+        )}
+
+        {!live && !card.fromTerminal && result && <p data-testid="agent-card-result" className="cb-result">{result}</p>}
+        {!live && card.signedOut && <p className="cb-said">{t("{name} is not signed in. See the steps above.", { name: card.agent })}</p>}
+
+        {showChange && (
+          <div className="cb-differs">
+            <h4>{t("What changed")}</h4>
+            <p data-testid="agent-card-change">{card.undone ? t("Undone.") : card.plan && !card.appliedBy && !card.edits ? t("Nothing has changed yet. Apply the plan to make these edits.") : card.changeWords}</p>
+          </div>
+        )}
+
+        <div className="cb-row-actions">
+          {live && <button type="button" data-testid="agent-card-stop" className="cb-chip" onClick={() => panel.stop(card.id)}><Square size={12} aria-hidden /> {t("Stop")}</button>}
+          {canUndo && (
+            <button type="button" data-testid="agent-card-undo" className="cb-chip" onClick={() => panel.undo(card.id)}>
+              <Undo2 size={12} aria-hidden /> {card.apply?.versionId ? t("Undo (remove the new version)") : t("Undo this request")}
+            </button>
+          )}
+          {applyVersion && !card.undone && !live && versions.currentId !== applyVersion.id && (
+            <button type="button" className="cb-chip" onClick={() => openVersion(applyVersion.id)}>{t("Open the new version")}</button>
+          )}
+          {!live && !card.fromTerminal && <button type="button" data-testid="agent-card-retry" disabled={busy} className="cb-chip" onClick={() => panel.retry(card.id)}><RotateCcw size={12} aria-hidden /> {t("Retry")}</button>}
+          {!live && card.sessionId && !card.apply && <button type="button" data-testid="agent-card-continue" disabled={busy} className="cb-chip" onClick={() => onContinue(card)}><CornerDownRight size={12} aria-hidden /> {t("Continue")}</button>}
         </div>
-      )}
-
-      {!live && !card.fromTerminal && (
-        <div className="mt-2">
-          {resultLine && <p data-testid="agent-card-result" className="line-clamp-2 text-[12px] text-fg">{resultLine}</p>}
-          {card.changeWords && <p data-testid="agent-card-change" className="mt-1 text-[12px] text-fg-2">{card.undone ? t("Undone.") : card.plan && !card.appliedBy && !card.edits ? t("Nothing has changed yet. Apply the plan to make these edits.") : card.changeWords}</p>}
-          {card.signedOut && <p className="mt-1 text-[12px] text-fg-2">{t("{name} is not signed in. See the steps above.", { name: card.agent })}</p>}
-        </div>
-      )}
-
-      <div className="mt-2 flex flex-wrap items-center gap-1">
-        {live && <button type="button" data-testid="agent-card-stop" className={`${button} border border-border`} onClick={() => panel.stop(card.id)}><Square size={12} /> {t("Stop")}</button>}
-        {panel.canUndo(card.id) && (
-          <button type="button" data-testid="agent-card-undo" className={button} onClick={() => panel.undo(card.id)}>
-            <Undo2 size={12} /> {card.apply?.versionId ? t("Undo (remove the new version)") : t("Undo")}
-          </button>
-        )}
-        {applyVersion && !card.undone && !live && versions.currentId !== applyVersion.id && (
-          <button type="button" className={button} onClick={() => openVersion(applyVersion.id)}>{t("Open the new version")}</button>
-        )}
-        {!live && !card.fromTerminal && <button type="button" data-testid="agent-card-retry" disabled={busy} className={button} onClick={() => panel.retry(card.id)}><RotateCcw size={12} /> {t("Retry")}</button>}
-        {!live && card.sessionId && !card.apply && <button type="button" data-testid="agent-card-continue" disabled={busy} className={button} onClick={() => onContinue(card)}><CornerDownRight size={12} /> {t("Continue")}</button>}
-        {(card.steps.length > 0 || (card.result && card.result !== resultLine)) && (
-          <button type="button" data-testid="agent-card-details" className={`${button} ml-auto`} aria-expanded={details} onClick={() => setDetails((value) => !value)}>
-            {details ? <ChevronDown size={12} /> : <ChevronRight size={12} />} {t("Details")}
-          </button>
-        )}
       </div>
-      {details && (
-        <div className="mt-2 border-t border-border pt-2">
-          <ul className="space-y-1">{card.steps.map((step) => <StepLine key={step.id} step={step} />)}</ul>
-          {card.result && card.result !== resultLine && <p className="mt-2 whitespace-pre-wrap text-[12px] text-fg-2">{card.result}</p>}
-        </div>
-      )}
     </li>
   );
 }
+
+function HistoryButton() {
+  const t = useT();
+  const history = usePanel((state) => state.history);
+  const openChat = usePanel((state) => state.openChat);
+  const running = usePanel((state) => Boolean(state.running()));
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: Event) => { if (!box.current?.contains(event.target as Node)) setOpen(false); };
+    window.addEventListener("pointerdown", close, true);
+    return () => window.removeEventListener("pointerdown", close, true);
+  }, [open]);
+  return (
+    <div ref={box} className="cb-pick">
+      <button type="button" className="cb-icon" data-testid="chat-history" aria-label={t("History")} title={t("History")} aria-expanded={open} onClick={() => setOpen((was) => !was)}>
+        <History aria-hidden />
+      </button>
+      {open && (
+        <div role="menu" aria-label={t("Earlier chats")} className="cb-menu" data-below>
+          {history.length === 0 && <p className="cb-menu-empty">{t("No earlier chats yet.")}</p>}
+          {history.map((chat) => (
+            <button key={chat.id} type="button" role="menuitem" data-testid="chat-history-item" className="cb-menu-item" disabled={running}
+              onClick={() => { openChat(chat.id); setOpen(false); }}>
+              <span className="truncate">{chat.title || t("Chat")}</span>
+              <small>{new Date(chat.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const plainName = (file: File) => file.name.replace(/[\r\n]+/g, " ").slice(0, 120);
 
 export function AgentPanel() {
   const t = useT();
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
   const panel = usePanel();
-  const [open, setOpen] = useState(remembered);
   const [text, setText] = useState("");
+  const [attached, setAttached] = useState<string[]>([]);
+  const [dragging, setDragging] = useState(false);
   const [continuing, setContinuing] = useState<RunCard | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const filePicker = useRef<HTMLInputElement>(null);
   const running = panel.running();
 
   useEffect(() => installAgentPanel(), []);
@@ -223,101 +318,120 @@ export function AgentPanel() {
     list.current?.lastElementChild?.scrollIntoView?.({ block: "end" });
   }, [panel.cards.length, running?.steps.length]);
 
-  const toggle = () => setOpen((value) => {
-    try { localStorage.setItem(OPEN_KEY, value ? "closed" : "open"); } catch { /* It holds until the page closes. */ }
-    return !value;
-  });
   const paired = bridge.status === "paired";
   const ready = paired && panel.cli?.state === "ready";
-  const submit = () => {
-    if (!ready || running) return;
-    if (panel.send(text, continuing?.sessionId ? { resume: continuing.sessionId } : undefined)) {
-      setText("");
-      setContinuing(null);
-    }
+  const codex = panel.cli?.kind === "codex";
+  const send = (words: string) => {
+    if (!ready || running) return false;
+    const prompt = attached.length ? `${words.trim()}\n\n${translateNow("Attached media, now in the project's media: {names}", { names: attached.join(", ") })}` : words;
+    if (!panel.send(prompt, continuing?.sessionId ? { resume: continuing.sessionId } : undefined)) return false;
+    setText("");
+    setAttached([]);
+    setContinuing(null);
+    return true;
+  };
+  const submit = () => { if (text.trim()) send(text); };
+  const suggest = (words: string) => {
+    if (send(words)) return;
+    setText(words);
+    input.current?.focus();
+  };
+  const attach = (files: FileList | readonly File[] | null) => {
+    const picked = Array.from(files ?? []);
+    if (!picked.length) return;
+    void requestMediaImport(picked);
+    setAttached((was) => [...was, ...picked.map(plainName).filter((name) => !was.includes(name))]);
   };
   const hint = t(MODES.find((item) => item.mode === panel.mode)?.hint ?? "");
 
   return (
-    <section data-testid="agent-panel" aria-label={t("Agent")} className={`flex min-h-0 flex-col border-t border-border bg-bg-1 ${open ? "max-h-[50%] flex-[0_1_auto]" : "shrink-0"}`}>
-      <header className="flex h-9 shrink-0 items-center gap-2 px-2">
-        <button type="button" className="flex items-center gap-1 text-[13px] font-medium text-fg" aria-expanded={open} onClick={toggle}>
-          {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />} {t("Agent")}
+    <section data-testid="agent-panel" aria-label={t("Chat")} className="cb-chat">
+      <header className="cb-card-head">
+        <h3><MessageSquare aria-hidden />{t("Chat")}</h3>
+        <span className="cb-sp" />
+        <HistoryButton />
+        <button type="button" className="cb-icon" data-testid="chat-new" aria-label={t("New chat")} title={t("New chat")} disabled={Boolean(running)} onClick={() => { panel.newChat(); setContinuing(null); }}>
+          <Plus aria-hidden />
         </button>
-        {running && !open && <span className="truncate text-[12px] text-fg-2">{running.steps.at(-1)?.words ?? t("Working")}…</span>}
-        <div role="radiogroup" aria-label={t("Mode")} className="ml-auto flex rounded-[6px] bg-bg-2 p-0.5">
-          {MODES.map((item) => (
-            <button
-              key={item.mode}
-              type="button"
-              role="radio"
-              aria-checked={panel.mode === item.mode}
-              title={t(item.hint)}
-              data-testid={`agent-panel-mode-${item.mode}`}
-              className={`h-6 rounded-[6px] px-2 text-[12px] ${panel.mode === item.mode ? "bg-bg text-fg shadow-sm" : "text-fg-2 hover:text-fg"}`}
-              onClick={() => panel.setMode(item.mode)}
-            >
-              {t(item.label)}
-            </button>
-          ))}
-        </div>
       </header>
-      {open && <>
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-          {!paired ? (
-            <p data-testid="agent-panel-empty" className="rounded-[10px] border border-dashed border-border p-3 text-[12px] text-fg-2">
-              {bridge.managed ? t("Connecting to Cobble…") : t("To use your agent here, start Cobble with pnpm cobble in Terminal and open the address it prints.")}
-            </p>
-          ) : <>
-            <FixSteps />
-            {panel.cli?.state === "checking" && <p className="p-1 text-[12px] text-fg-2">{t("Looking for Claude Code or Codex on this computer…")}</p>}
-            {panel.cards.length === 0 && ready && (
-              <div data-testid="agent-panel-empty" className="rounded-[10px] border border-dashed border-border p-3 text-[12px] text-fg-2">
-                <p className="text-[13px] text-fg">{panel.cli?.name ? t("Tell {name} what to do with this edit.", { name: panel.cli.name }) : t("Tell your agent what to do with this edit.")}</p>
-                <p className="mt-1">{t("For example: “Cut the pauses and add captions”, or “What is the strongest opening line?”")}</p>
-                <p className="mt-2">{t("Ask answers questions and changes nothing. Plan shows the steps first. Agent makes the edits. Every request is one undo.")}</p>
-              </div>
-            )}
-            <ol ref={list} className="space-y-2">
-              {panel.cards.map((card) => <Card key={card.id} card={card} onContinue={(item) => { setContinuing(item); input.current?.focus(); }} />)}
-            </ol>
-          </>}
-        </div>
-        <div className="shrink-0 border-t border-border p-2">
-          {continuing && (
-            <p className="mb-1 flex items-center gap-1 text-[12px] text-fg-2">
-              <CornerDownRight size={12} /> <span className="min-w-0 flex-1 truncate">{t("Continuing “{prompt}”", { prompt: continuing.prompt })}</span>
-              <button type="button" className={button} aria-label={t("Start fresh instead")} onClick={() => setContinuing(null)}><X size={12} /></button>
-            </p>
-          )}
-          <div className="flex items-end gap-1 rounded-[6px] border border-border bg-bg px-2 py-1 focus-within:border-accent">
-            <textarea
-              ref={input}
-              data-testid="agent-panel-input"
-              rows={2}
-              value={text}
-              disabled={!ready}
-              placeholder={ready ? `${hint} ${t("Enter to send.")}` : t("Your agent is not ready yet.")}
-              aria-label={t("What should the agent do?")}
-              className="min-h-[36px] flex-1 resize-none bg-transparent text-[13px] text-fg outline-none placeholder:text-fg-3 select-text"
-              onChange={(event) => setText(event.target.value)}
-              onKeyDown={(event) => {
-                event.stopPropagation();
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  submit();
-                }
-              }}
-            />
-            {running ? (
-              <button type="button" data-testid="agent-panel-stop" className={`${button} border border-border`} onClick={() => panel.stop(running.id)}><Square size={12} /> {t("Stop")}</button>
-            ) : (
-              <button type="button" data-testid="agent-panel-send" aria-label={t("Send")} disabled={!ready || !text.trim()} className={primary} onClick={submit}><SendHorizontal size={12} /></button>
-            )}
+      <div className="cb-chat-scroll">
+        {paired && <FixSteps />}
+        {paired && panel.cli?.state === "checking" && <p className="cb-said">{t("Looking for Claude Code or Codex on this computer…")}</p>}
+        {panel.cards.length === 0 ? (
+          <div data-testid="agent-panel-empty" className="cb-empty">
+            <p>{t("Ask anything, or start with:")}</p>
+            {SUGGESTIONS.map(({ text: words, Icon }) => (
+              <button key={words} type="button" className="cb-suggest" data-testid="chat-suggestion" onClick={() => suggest(t(words))}>
+                <Icon aria-hidden />{t(words)}
+              </button>
+            ))}
           </div>
-          {ready && <p className="mt-1 text-[12px] text-fg-3">{t("Runs with your {name}", { name: panel.cli?.name ?? "" })}{panel.mode === "ask" ? ` · ${t("Ask mode: nothing is changed")}` : panel.mode === "plan" ? ` · ${t("Plan mode: nothing changes until you apply")}` : ""}</p>}
+        ) : (
+          <ol ref={list} className="cb-thread">
+            {panel.cards.map((card) => <Reply key={card.id} card={card} onContinue={(item) => { setContinuing(item); input.current?.focus(); }} />)}
+          </ol>
+        )}
+      </div>
+      <AgentStatus />
+      <div
+        className="cb-composer"
+        data-drop={dragging || undefined}
+        onDragOver={(event) => { if (event.dataTransfer.types.includes("Files")) { event.preventDefault(); setDragging(true); } }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => { if (!event.dataTransfer.files.length) return; event.preventDefault(); setDragging(false); attach(event.dataTransfer.files); }}
+      >
+        {continuing && (
+          <p className="cb-composer-note">
+            <CornerDownRight size={12} aria-hidden /> <span className="min-w-0 flex-1 truncate">{t("Continuing “{prompt}”", { prompt: continuing.prompt })}</span>
+            <button type="button" className="cb-icon" data-small aria-label={t("Start fresh instead")} onClick={() => setContinuing(null)}><X aria-hidden /></button>
+          </p>
+        )}
+        {attached.length > 0 && (
+          <p className="cb-composer-note" data-testid="chat-attached">
+            <Paperclip size={12} aria-hidden /><span className="min-w-0 flex-1 truncate">{attached.join(", ")}</span>
+            <button type="button" className="cb-icon" data-small aria-label={t("Remove the attached media")} onClick={() => setAttached([])}><X aria-hidden /></button>
+          </p>
+        )}
+        <textarea
+          ref={input}
+          data-testid="agent-panel-input"
+          rows={2}
+          value={text}
+          placeholder={ready ? t("Ask, or type what to change") : t("Your agent is not ready yet.")}
+          title={hint}
+          aria-label={t("What should the agent do?")}
+          className="select-text"
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            event.stopPropagation();
+            if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              submit();
+            }
+          }}
+        />
+        <div className="cb-composer-bar">
+          <input ref={filePicker} type="file" multiple hidden accept="video/*,audio/*,image/*" data-testid="chat-attach-input"
+            onChange={(event) => { attach(event.target.files); event.target.value = ""; }} />
+          <button type="button" className="cb-icon" data-testid="chat-attach" aria-label={t("Add media")} title={t("Add media (goes into the project too)")} onClick={() => filePicker.current?.click()}>
+            <Paperclip aria-hidden />
+          </button>
+          <Picker testId="agent-panel-model" label={t("Model")} value={panel.model} disabled={codex}
+            title={codex ? t("Codex picks its own model") : t("Model")}
+            items={AGENT_MODELS.map((model) => ({ value: model.id, label: model.label, note: MODEL_NOTES[model.id] ? t(MODEL_NOTES[model.id]!) : undefined, testId: `agent-panel-model-${model.id}` }))}
+            onPick={panel.setModel} />
+          <Picker testId="agent-panel-mode" label={t("Mode")} value={panel.mode} title={hint}
+            items={MODES.map((item) => ({ value: item.mode, label: t(item.label), note: t(item.note), testId: `agent-panel-mode-${item.mode}` }))}
+            onPick={panel.setMode} />
+          <span className="cb-sp" />
+          {running ? (
+            <button type="button" data-testid="agent-panel-stop" className="cb-send" aria-label={t("Stop")} title={t("Stop")} onClick={() => panel.stop(running.id)}><Square aria-hidden /></button>
+          ) : (
+            <button type="button" data-testid="agent-panel-send" aria-label={t("Send")} title={t("Send")} disabled={!ready || !text.trim()} className="cb-send" onClick={submit}><ArrowUp aria-hidden /></button>
+          )}
         </div>
-      </>}
+      </div>
+      <AgentBridgeChip />
     </section>
   );
 }

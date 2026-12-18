@@ -1,4 +1,5 @@
 import "../../test/install-local-storage-mock";
+import { withEditingTracks } from "../../test/editing-tracks";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CaptionWorkspace } from "./CaptionWorkspace";
@@ -28,7 +29,7 @@ function workspace() { return <CaptionWorkspace active language="en" onLanguageC
 describe("caption workspace presentations", () => {
   it("opens all dialogue clips by default and keeps explicit selected-clip captioning without starting a worker", async () => {
     phone = false;
-    const empty = createEmptyProject("Dialogue routing", undefined, true);
+    const empty = withEditingTracks(createEmptyProject("Dialogue routing", undefined, true));
     const dialogue = empty.timeline.tracks.find(track => track.role === "dialogue")!;
     const media: MediaItem = { id: "voice", name: "Dialogue.wav", type: "audio", fileHandle: null, blob: new Blob(["audio"]),
       thumbnailUrl: null, waveformData: null, metadata: { duration: 20, width: 0, height: 0, frameRate: 0,

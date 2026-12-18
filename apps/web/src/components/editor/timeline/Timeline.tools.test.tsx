@@ -18,6 +18,8 @@ function Harness() {
   );
 }
 beforeEach(() => {
+  // The full OpenReel toolbar; the desktop card's own header is tested below, with the extras off.
+  localStorage.setItem("cobble-show-openreel-extras", "1");
   useProjectStore.setState({
     project: createEmptyProject("Toolbar tools"),
     hasOpenProject: true,
@@ -35,6 +37,7 @@ beforeEach(() => {
   keyboardShortcuts.resetAllShortcuts();
 });
 afterEach(() => {
+  localStorage.removeItem("cobble-show-openreel-extras");
   cleanup();
   keyboardShortcuts.stopListening();
   keyboardShortcuts.resetAllShortcuts();
@@ -78,5 +81,34 @@ describe("authored timeline toolbar tools", () => {
     expect(useEditorWorkspaceStore.getState().timelineTool).toBe("slip");
     fireEvent.keyDown(window, { key: "r", altKey: true });
     expect(useEditorWorkspaceStore.getState().timelineTool).toBe("ripple");
+  });
+});
+
+describe("the desktop timeline header", () => {
+  beforeEach(() => localStorage.removeItem("cobble-show-openreel-extras"));
+
+  it("has select, blade, snap, text, music, voice over and the zoom, and opens the media panel's text and audio", () => {
+    const view = render(<Harness />);
+    const head = view.getByTestId("timeline-head");
+    expect(head).toHaveTextContent("Timeline");
+    expect(view.queryByRole("button", { name: "Rolling edit (Shift+N)" })).toBeNull();
+    expect(view.queryByTestId("timeline-summary")).toBeNull();
+    fireEvent.click(view.getByRole("button", { name: "Blade tool (B)" }));
+    expect(useEditorWorkspaceStore.getState().timelineTool).toBe("blade");
+    fireEvent.click(view.getByRole("button", { name: "Selection tool (V)" }));
+    expect(useEditorWorkspaceStore.getState().timelineTool).toBe("select");
+    const snap = useUIStore.getState().snapSettings.enabled;
+    fireEvent.click(view.getByRole("button", { name: snap ? "Snap on (N)" : "Snap off (N)" }));
+    expect(useUIStore.getState().snapSettings.enabled).toBe(!snap);
+    fireEvent.click(view.getByRole("button", { name: "Music" }));
+    expect(useEditorWorkspaceStore.getState()).toMatchObject({ section: "audio", audioSource: "music" });
+    fireEvent.click(view.getByRole("button", { name: "Voice over" }));
+    expect(useEditorWorkspaceStore.getState()).toMatchObject({ section: "audio", audioSource: "voiceover" });
+    fireEvent.click(view.getByRole("button", { name: "Text" }));
+    expect(useEditorWorkspaceStore.getState().section).toBe("text");
+    const zoom = useTimelineStore.getState().pixelsPerSecond;
+    fireEvent.click(view.getByRole("button", { name: "Zoom in" }));
+    expect(useTimelineStore.getState().pixelsPerSecond).toBeGreaterThan(zoom);
+    expect(view.getByRole("slider", { name: "Timeline zoom" })).toBeInTheDocument();
   });
 });

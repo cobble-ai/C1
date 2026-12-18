@@ -1,4 +1,5 @@
 import { showOpenReelExtras } from "../../cobble-extras";
+import { ensureTrack } from "../../stores/project/ensure-track";
 import type { ActionExecutorLike } from "../../services/lazy-action-executor";
 import { WorkspaceStockPanel } from "./WorkspaceStockPanel";
 import { RecordingsPanel } from "./RecordingsPanel";
@@ -80,6 +81,9 @@ const MetadataPanel = React.lazy(() => import("./MetadataPanel").then((m) => ({ 
 const MarkersPanel = React.lazy(() => import("./MarkersPanel").then((m) => ({ default: m.MarkersPanel })));
 const CommentsPanel = React.lazy(() => import("./CommentsPanel").then((m) => ({ default: m.CommentsPanel })));
 const FootagePanel = React.lazy(() => import("./FootagePanel"));
+import { onImportRequest } from "../../services/import-request";
+import { useCompactEditor } from "../../hooks/useCompactEditor";
+import { FolderClosed, Images, Search as SearchIcon, TextQuote } from "lucide-react";
 
 const formatDuration = (seconds: number): string => {
   const mins = Math.floor(seconds / 60);
@@ -497,7 +501,7 @@ const MediaThumbnail: React.FC<{
   const thumbnailIconSize = viewMode === "small" ? 16 : 24;
 
   return (
-    <div className="workspace-media-tile group relative flex flex-col">
+    <div className="workspace-media-tile group relative flex flex-col" data-kind={item.type}>
       {/* Thumbnail container */}
       <div
         role="button"
@@ -738,6 +742,13 @@ const MediaThumbnailRow = React.memo(function MediaThumbnailRow({
   );
 });
 
+/** The panel's title when a menu opened another section in it. */
+const SECTION_TITLES: Partial<Record<AssetsTab, string>> = {
+  settings: "Project settings", versions: "Version history", effects: "Video effects", transitions: "Transitions", recipes: "Recipes",
+  markers: "Markers", browser: "Media Browser", metadata: "Metadata", comments: "Review comments", templates: "Project templates",
+  audio: "Audio", text: "Text & captions", graphics: "Graphics", ai: "AI Generate",
+};
+
 export const AssetsPanel: React.FC = () => {
   const t = useT();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -765,6 +776,10 @@ export const AssetsPanel: React.FC = () => {
   const revealMediaId = useProjectPanelStore((s) => s.revealMediaId);
   const mediaSelectionCount = useMediaSelectionCount();
   const [mediaFilter, setMediaFilter] = useState("all");
+  // The desktop layout gives the panel a card head (Media, Lines, search, Import); compact keeps its own rows.
+  const cards = !useCompactEditor();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchShown = !cards || searchOpen || searchQuery !== "";
   const ttsHasUnsaved = useTtsAudioStore((s) => s.generatedAudio !== null && !s.isAudioSaved);
 
   const setActiveTab = useCallback((tab: AssetsTab) => {
@@ -972,6 +987,8 @@ export const AssetsPanel: React.FC = () => {
     },
     [importMedia],
   );
+  // Files attached in the chat come into the media through this panel's import.
+  useEffect(() => onImportRequest((files) => { void handleFileImport(files); }), [handleFileImport]);
 
   // Handle drag and drop import — capture FileSystemFileHandle for each dropped file
   const handleDrop = useCallback(
@@ -1186,8 +1203,11 @@ export const AssetsPanel: React.FC = () => {
 
   const addMediaToTimeline = useCallback(async (item: MediaItem) => {
     const store = useProjectStore.getState();
-    const target = store.project.timeline.tracks.find((track) => !track.locked && (item.type === "audio" ? track.role === "dialogue" : track.name === "Main"));
-    const result = await store.placeMediaClip(item.id, target?.id, useTimelineStore.getState().playheadPosition);
+    // Audio goes on Dialogue and pictures on Main. A new project has only Main, so Dialogue is made here when it is missing.
+    const tracks = store.project.timeline.tracks;
+    const wanted = ensureTrack(tracks, item.type === "audio" ? "dialogue" : "main");
+    const target = wanted.add ? undefined : tracks.find((track) => track.id === wanted.trackId && !track.locked);
+    const result = await store.placeMediaClip(item.id, target?.id, useTimelineStore.getState().playheadPosition, wanted.add);
     if (!result.success) toast.error(translateNow("Could not add media"), result.error?.message ?? translateNow("Try dropping it on a different track."));
   }, []);
 
@@ -1346,14 +1366,16 @@ export const AssetsPanel: React.FC = () => {
               }
             }}
           >
-            <WorkspaceTabs label="Media sources" value={mediaSource} onChange={(value) => {
+            {(!cards || showOpenReelExtras()) && <WorkspaceTabs label="Media sources" value={mediaSource} onChange={(value) => {
               setMediaSource(value);
-            }} options={[{value:"project",label:<>{t("Project")} {mediaItems.length > 0 && <span className="workspace-count">{mediaItems.length}</span>}</>}, ...(typeof window !== "undefined" && window.localStorage.getItem("cobble-show-openreel-extras") === "1" ? [{value:"stock",label:t("Stock")},{value:"recordings",label:t("Recordings")}] : [])]} />
+            }} options={[{value:"project",label:<>{t("Project")} {mediaItems.length > 0 && <span className="workspace-count">{mediaItems.length}</span>}</>}, ...(typeof window !== "undefined" && window.localStorage.getItem("cobble-show-openreel-extras") === "1" ? [{value:"stock",label:t("Stock")},{value:"recordings",label:t("Recordings")}] : [])]} />}
             <div className="flex flex-col flex-1 min-h-0" {...workspaceTabPanel("Media sources",mediaSource)}>{mediaSource === "stock" ? <WorkspaceStockPanel backgrounds={BACKGROUND_PRESETS} onImportBackground={handleImportBackground} generatingBackground={generatingBackground} /> : mediaSource === "recordings" ? <RecordingsPanel items={mediaItems} onVoiceOver={openVoiceOver} onRecord={() => openModal("recorder")} onAddToTimeline={(item) => handleAddToTimeline(item)} onOpenInSource={(item) => openInSourceMonitor(item.id)} /> : <>
             <div className="workspace-media-browser flex flex-col shrink-0">
-              <div className="workspace-media-toolbar flex gap-1.5">
-                <label className="workspace-search"><MediaLibraryIcon name="search" /><Input ref={searchInputRef} aria-label={t("Search media")} placeholder={t("Search media")} value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} /></label>
-                <ShadcnButton variant="secondary" className="h-[30px] shrink-0 px-2.5 text-[13px] gap-1.5" aria-label={t("Import media")} onClick={triggerFileInput}><MediaLibraryIcon name="import" />{t("Import")}</ShadcnButton>
+              {searchShown && <div className="workspace-media-toolbar flex gap-1.5">
+                <label className="workspace-search"><MediaLibraryIcon name="search" /><Input ref={searchInputRef} aria-label={t("Search media")} placeholder={t("Search media")} value={searchQuery} autoFocus={cards}
+                  onKeyDown={(event) => { if (cards && event.key === "Escape") { setSearchQuery(""); setSearchOpen(false); } }}
+                  onChange={(event) => setSearchQuery(event.target.value)} /></label>
+                {!cards && <ShadcnButton variant="secondary" className="h-[30px] shrink-0 px-2.5 text-[13px] gap-1.5" aria-label={t("Import media")} onClick={triggerFileInput}><MediaLibraryIcon name="import" />{t("Import")}</ShadcnButton>}
                 {typeof window !== "undefined" && window.localStorage.getItem("cobble-show-openreel-extras") === "1" && <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <ShadcnButton variant="secondary" className="h-[30px] shrink-0 gap-1 px-2 text-xs"><MediaLibraryIcon name="record" />{t("Record")}</ShadcnButton>
@@ -1363,7 +1385,7 @@ export const AssetsPanel: React.FC = () => {
                     <DropdownMenuItem onSelect={() => openModal("recorder")}><MediaLibraryIcon name="record-start" />{t("Record screen or camera")}</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>}
-              </div>
+              </div>}
               <div className="workspace-chips">{[["all","All"],["video","Video"],["audio","Audio"],["image","Images"]].map(([value,label]) => <ShadcnButton key={value} variant="ghost" aria-pressed={mediaFilter===value} onClick={() => setMediaFilter(value)}>{t(label)}</ShadcnButton>)}</div>
             </div>
             {/* Folders, proxies and sequences are OpenReel extras: off in the Cobble first cut, so the panel is a title, a search and the media. */}
@@ -1443,7 +1465,7 @@ export const AssetsPanel: React.FC = () => {
                     />
                   </MediaItemContextMenu>
                 )}
-                trailing={
+                trailing={cards ? undefined :
                   <div className="flex flex-col">
                     <PanelButton
                       label={t("Add media")}
@@ -1620,6 +1642,20 @@ export const AssetsPanel: React.FC = () => {
             event.target.value = "";
           }}
         />
+
+        {cards && (
+          <header className="cb-card-head" data-testid="media-head">
+            <h3>{activeTab === "takes" ? <TextQuote aria-hidden /> : <Images aria-hidden />}{activeTab === "takes" ? t("Lines") : activeTab === "media" ? t("Media") : t(SECTION_TITLES[activeTab] ?? "Media")}</h3>
+            <button type="button" className="cb-icon" data-testid="media-all" aria-pressed={activeTab === "media"} aria-label={t("All media")} title={t("All media")} onClick={() => setActiveTab("media")}><FolderClosed aria-hidden /></button>
+            <button type="button" className="cb-icon" data-testid="media-lines" aria-pressed={activeTab === "takes"} aria-label={t("Lines")} title={t("Lines: the clips of each spoken line")} onClick={() => setActiveTab("takes")}><TextQuote aria-hidden /></button>
+            <span className="cb-sp" />
+            {activeTab === "media" && (
+              <button type="button" className="cb-icon" data-testid="media-search" aria-pressed={searchShown} aria-label={t("Search media")} title={t("Search media")}
+                onClick={() => { if (searchShown) { setSearchQuery(""); setSearchOpen(false); } else setSearchOpen(true); }}><SearchIcon aria-hidden /></button>
+            )}
+            <button type="button" className="cb-chip" aria-label={t("Import media")} onClick={triggerFileInput}>{t("Import")}</button>
+          </header>
+        )}
 
         {/* Dynamic Section Content */}
         <div className="flex-1 min-h-0 relative flex flex-col overflow-hidden">

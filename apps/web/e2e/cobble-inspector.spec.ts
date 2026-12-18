@@ -86,9 +86,12 @@ test("every inspector control and its agent tool change the same thing", async (
     await expect.poll(() => agent.call("list_code_overlays"), { timeout: 10_000 }).toMatch(/"to":40/);
     await expect(page.getByTestId("lane-motion")).toBeVisible();
 
-    // Nothing selected: the version in front, and what to do.
+    // Nothing selected: the project and its captions, and what to do.
     await page.evaluate(() => (window as unknown as Hook).__openreelE2E.ui.getState().clearSelection());
-    await expect(page.getByTestId("cobble-version-inspector")).toBeVisible();
+    const project = page.getByTestId("cobble-project-inspector");
+    await expect(project).toBeVisible();
+    await expect(project.getByRole("button", { name: "Project" })).toHaveAttribute("aria-expanded", "true");
+    await expect(project.getByRole("button", { name: "Captions" })).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByTestId("panel-empty")).toContainText("Click a clip");
   } finally {
     await companion.close();

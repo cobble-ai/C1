@@ -59,5 +59,8 @@ export async function startCompanion(page: Page, port: number): Promise<Companio
 }
 
 export async function expectPaired(page: Page): Promise<void> {
-  await expect(page.getByTestId("agent-bridge-chip")).toContainText("Paired", { timeout: 15_000 });
+  // The line says "Connected · Claude Code" once the agent can run, and "Paired · …" until then.
+  const line = page.getByTestId("agent-bridge-chip");
+  await expect(line).toHaveAttribute("data-bridge", "paired", { timeout: 15_000 });
+  await expect(line).toContainText(/Paired|Connected · /);
 }

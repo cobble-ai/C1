@@ -35,8 +35,14 @@ const panel = (page: Page) => page.getByTestId("agent-panel");
 const lastCard = (page: Page) => panel(page).getByTestId("agent-card").last();
 
 async function ask(page: Page, mode: "ask" | "plan" | "agent", request: string): Promise<void> {
+  // The mode is a menu under the composer.
+  await panel(page).getByTestId("agent-panel-mode").click();
   await panel(page).getByTestId(`agent-panel-mode-${mode}`).click();
+  await expect(panel(page).getByTestId("agent-panel-mode")).toHaveAttribute("data-value", mode);
+  await panel(page).getByTestId("agent-panel-mode").click();
   await expect(panel(page).getByTestId(`agent-panel-mode-${mode}`)).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
+  await expect(panel(page).getByTestId(`agent-panel-mode-${mode}`)).toBeHidden();
   const cards = await panel(page).getByTestId("agent-card").count();
   await panel(page).getByTestId("agent-panel-input").fill(request);
   await panel(page).getByTestId("agent-panel-send").click();
@@ -56,7 +62,10 @@ test("Ask refuses an edit, Plan changes nothing until Apply, Apply is one undo s
   try {
     await expectPaired(page);
     await runs.check();
-    await expect(panel(page).getByTestId("agent-panel-empty")).toContainText("Tell Claude Code what to do with this edit.");
+    await expect(page.getByTestId("agent-bridge-chip")).toContainText("Connected · Claude Code");
+    await expect(page.getByTestId("agent-bridge-chip")).toHaveAttribute("data-connected", "true");
+    await expect(page.getByTestId("agent-connect")).toHaveCount(0);
+    await expect(panel(page).getByTestId("agent-panel-empty")).toContainText("Ask anything, or start with:");
 
     const [whole] = await clips(page);
     const steps0 = await undoSteps(page);
@@ -64,7 +73,7 @@ test("Ask refuses an edit, Plan changes nothing until Apply, Apply is one undo s
     // Ask: the edit is refused by the companion, with the plain reason, and nothing changes.
     await ask(page, "ask", `call edit_split {"clipId":"${whole.id}","time":2}`);
     await expect(lastCard(page).getByTestId("agent-card-status")).toContainText("1 edit was not made in Ask mode");
-    await lastCard(page).getByTestId("agent-card-details").click();
+    // The steps show in the reply, in small grey text.
     await expect(lastCard(page).locator('[data-testid="agent-card-step"][data-state="refused"]')).toContainText("Splitting a clip");
     await expect(lastCard(page).locator('[data-testid="agent-card-step"][data-state="refused"]')).toContainText("Not done in Ask mode: this would change the edit.");
     expect(await clips(page)).toEqual([whole]);
