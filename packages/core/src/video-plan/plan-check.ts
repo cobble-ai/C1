@@ -72,7 +72,7 @@ export type LineMark = "match" | "differs" | "none";
 export interface LineCheck {
   readonly lineId: string;
   readonly label: string;
-  /** ✓ matches the plan, ! differs, – no clip. */
+  /** ✓ matches the plan, ≠ differs, – no clip. */
   readonly mark: LineMark;
   readonly severity?: "warning" | "error";
   /** Timeline seconds its tagged clips cover; absent when none. */

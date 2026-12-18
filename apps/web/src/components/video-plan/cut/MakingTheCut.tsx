@@ -12,7 +12,7 @@ import { useRouter } from "../../../hooks/use-router";
 import { usePanel } from "../../../agent-bridge/agent-panel";
 import { useVideoPlan } from "../../../video-plan/plan-commands";
 import { answerDecision, estimateSeconds, isBuilding, runCutBuild, useCutBuild, type BuildProgress } from "../../../video-plan/plan-build-apply";
-import { lineName, optionText, questionText, stageRows } from "./cut-words";
+import { errorText, lineName, optionText, questionText, stageRows } from "./cut-words";
 import "./cut.css";
 
 function useNow(active: boolean): number {
@@ -54,7 +54,7 @@ const Question: React.FC<{ decision: PlanDecision; index: number; count: number;
     setError("");
     const outcome = await answerDecision(decision.id, optionId);
     setBusy(false);
-    if (!outcome.ok) setError(outcome.error);
+    if (!outcome.ok) setError(errorText(t, outcome.error));
     else onDone();
   };
   const send = () => {
@@ -68,13 +68,24 @@ const Question: React.FC<{ decision: PlanDecision; index: number; count: number;
     else onDone(true);
   };
   return (
-    <section className="cb-cut-question" aria-labelledby="cut-question" data-testid="cut-question">
+    <section
+      className="cb-cut-question"
+      aria-labelledby="cut-question"
+      data-testid="cut-question"
+      onKeyDown={(event) => {
+        // Esc skips the question and keeps the recommended answer, unless the person is typing in the box.
+        if (event.key === "Escape" && !busy && !(event.target instanceof HTMLInputElement)) {
+          event.stopPropagation();
+          onDone();
+        }
+      }}
+    >
       <p className="cb-cut-count">{t("Question {k} of {n}", { k: String(index + 1), n: String(count) })}</p>
       <h2 id="cut-question">{question}</h2>
       {!!decision.about?.length && <div className="cb-cut-thumbs">{decision.about.map((span, i) => <Thumb key={i} span={span} />)}</div>}
       <div className="cb-cut-options">
         {options.map((option) => (
-          <button key={option.id} type="button" className="cb-btn" data-primary={option.recommended ? "" : undefined} data-testid={`cut-option-${option.id}`} disabled={busy} onClick={() => void answer(option.id)}>
+          <button key={option.id} type="button" className="cb-btn" data-primary={option.recommended ? "" : undefined} data-testid={`cut-option-${option.id}`} disabled={busy} autoFocus={option.id === options[0]?.id} onClick={() => void answer(option.id)}>
             {optionText(t, option.label)}
             {option.recommended && <span className="cb-cut-rec">{t("Recommended")}</span>}
           </button>
@@ -190,7 +201,7 @@ export const MakingTheCut: React.FC = () => {
 
       {failed && (
         <section className="cb-cut-failed" role="alert">
-          <p>{t("The cut was not built.")} {progress?.error}</p>
+          <p>{t("The cut was not built.")} {progress?.error ? errorText(t, progress.error) : ""} {t("Try again, or go back to the plan.")}</p>
           <div className="cb-cut-options">
             <button type="button" className="cb-btn" onClick={start}>{t("Try again")}</button>
             <button type="button" className="cb-btn" data-quiet="" onClick={() => navigate("plan", { projectId })}>{t("Back to the plan")}</button>

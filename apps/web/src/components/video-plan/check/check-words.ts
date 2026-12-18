@@ -43,7 +43,7 @@ export function markText(t: T, mark: LineMark): string {
   return t("No clip");
 }
 
-export const MARK_GLYPH: Record<LineMark, string> = { match: "✓", differs: "!", none: "–" };
+export const MARK_GLYPH: Record<LineMark, string> = { match: "✓", differs: "≠", none: "–" };
 
 /** The card's heading: whose item it is and what kind. */
 export function itemHeading(t: T, item: CheckItem): string {

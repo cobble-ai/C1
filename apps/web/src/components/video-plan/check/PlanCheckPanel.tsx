@@ -18,7 +18,7 @@ import { answerDecision } from "../../../video-plan/plan-build-apply";
 import { chooseSpeech, assignClip } from "../../../video-plan/plan-choices";
 import { clipStates } from "../../../video-plan/plan-matching";
 import { ClipPicker, type PickerTarget } from "../plan/ClipPicker";
-import { optionText } from "../cut/cut-words";
+import { errorText, optionText } from "../cut/cut-words";
 import { itemHeading, itemPlanCut, lineTitle, shortLabel, summaryText } from "./check-words";
 import "./check.css";
 
@@ -91,26 +91,35 @@ export const PlanCheckPanel: React.FC<{ onClose: () => void }> = ({ onClose }) =
   const [picker, setPicker] = useState<PickerTarget | null>(null);
   const panel = useRef<HTMLElement>(null);
   useEffect(() => startPlanCheck(), []);
+  // Set up once: focus the panel, close on Esc (the clip picker takes its own Esc first), give the focus back on close.
+  const pickerOpen = useRef(false);
+  pickerOpen.current = !!picker;
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     panel.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !picker) {
+      if (event.key === "Escape" && !pickerOpen.current) {
         event.stopPropagation();
-        onClose();
+        closeRef.current();
       }
     };
     window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose, picker]);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
 
   const run: Run = useCallback((work) => {
     setBusy(true);
     setError("");
     void work().then((outcome) => {
       setBusy(false);
-      if (!outcome.ok) setError(outcome.error);
+      if (!outcome.ok) setError(errorText(t, outcome.error));
     });
-  }, []);
+  }, [t]);
 
   const mine = check.projectId === projectId ? check : null;
   const items = mine?.items ?? [];
@@ -133,7 +142,7 @@ export const PlanCheckPanel: React.FC<{ onClose: () => void }> = ({ onClose }) =
     setPicker(null);
     run(async () => {
       const chosen = await choose();
-      if (!chosen.success) return { ok: false, error: chosen.error?.message ?? t("That clip could not be used.") };
+      if (!chosen.success) return { ok: false, error: chosen.error?.message ?? t("That clip could not be used. Pick another clip.") };
       return useThePlan(lineId);
     });
   };

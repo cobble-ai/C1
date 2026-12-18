@@ -136,7 +136,7 @@ export const PlanRow: React.FC<{
               />
             ))}
           </div>
-          <button type="button" className="self-start text-[12px] text-fg-2 underline hover:text-fg" onClick={() => actions.openPicker({ lineId: line.id, label, slot: "speech", candidates: match.candidates })}>
+          <button type="button" className="min-h-[44px] self-start px-1 text-[12px] text-fg-2 underline hover:text-fg" onClick={() => actions.openPicker({ lineId: line.id, label, slot: "speech", candidates: match.candidates })}>
             {t("Another clip")}
           </button>
         </div>

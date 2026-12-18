@@ -5,6 +5,7 @@
  */
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import { useProjectStore } from "../../stores/project-store";
+import { useT } from "@openreel/i18n/react";
 import { listProjects } from "../../services/projects";
 
 const ScriptScreen = lazy(() => import("./ScriptScreen").then((m) => ({ default: m.ScriptScreen })));
@@ -24,10 +25,11 @@ export async function ensureProjectOpen(projectId: string): Promise<boolean> {
 }
 
 const Centered: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="flex h-full w-full items-center justify-center text-sm text-text-secondary">{children}</div>
+  <div className="flex h-full w-full items-center justify-center text-sm text-text-secondary" role="status">{children}</div>
 );
 
 export const VideoPlanRoute: React.FC<{ route: VideoPlanScreen; projectId?: string }> = ({ route, projectId }) => {
+  const t = useT();
   const openId = useProjectStore((s) => (s.hasOpenProject ? s.project.id : null));
   const [missing, setMissing] = useState(false);
   const needsProject = route !== "new-video" || Boolean(projectId);
@@ -49,17 +51,18 @@ export const VideoPlanRoute: React.FC<{ route: VideoPlanScreen; projectId?: stri
       <Centered>
         {missing ? (
           <span>
-            That project is not saved in this browser. <a className="underline" href="#/home">Go to Home</a>
+            {t("That project is not saved in this browser.")}{" "}
+            <a className="inline-flex min-h-[44px] items-center underline" href="#/home">{t("Go to Home")}</a>
           </span>
         ) : (
-          "Opening project..."
+          t("Opening project…")
         )}
       </Centered>
     );
   }
 
   return (
-    <Suspense fallback={<Centered>Loading...</Centered>}>
+    <Suspense fallback={<Centered>{t("Loading…")}</Centered>}>
       {route === "script" && <ScriptScreen />}
       {route === "new-video" && <NewVideoScreen projectId={projectId} />}
       {route === "plan" && <PlanScreen />}

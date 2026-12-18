@@ -1,0 +1,11 @@
+/* The Plan screen. It uses Tailwind utilities with the app's tokens; this file only adds the keyboard focus ring, so
+   every button, select and row handle shows where the keyboard is (2 px, the accent, 2 px away from the control). */
+[data-testid="plan-screen"] button:focus-visible,
+[data-testid="plan-screen"] select:focus-visible,
+[data-testid="plan-screen"] a:focus-visible,
+[data-testid="clip-picker"] button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+[data-testid="plan-screen"] textarea:focus-visible { border-color: var(--accent); }
+[data-testid="clip-picker"] button:focus-visible { background: var(--hover); }

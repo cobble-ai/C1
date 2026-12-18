@@ -1,5 +1,5 @@
 /**
- * The Plan tab in the editor's left panel: the plan's lines in order, each with its mark (✓ matches the plan, ! differs,
+ * The Plan tab in the editor's left panel: the plan's lines in order, each with its mark (✓ matches the plan, ≠ differs,
  * – no clip). Clicking a line moves the playhead to its start and selects its clips; hovering highlights them on the
  * timeline. Marks come from the plan check, which re-runs after every edit and never changes the timeline.
  */
@@ -12,6 +12,7 @@ import { useVideoPlan } from "../../../video-plan/plan-commands";
 import { startPlanCheck, usePlanCheck, usePlanLineUi } from "../../../video-plan/plan-check-store";
 import { goToLine, openPlanCheck, recutChangedLines } from "../../../video-plan/plan-check-actions";
 import { LayoutIcon } from "../script/LayoutIcon";
+import { errorText } from "../cut/cut-words";
 import { MARK_GLYPH, markText, shortLabel, summaryText } from "./check-words";
 import "./check.css";
 
@@ -43,7 +44,7 @@ export const PlanTab: React.FC = () => {
     setMessage("");
     const outcome = await recutChangedLines();
     setBusy(false);
-    setMessage(!outcome.ok ? outcome.error : outcome.lines === 1 ? t("Re-cut 1 line.") : t("Re-cut {count} lines.", { count: String(outcome.lines ?? 0) }));
+    setMessage(!outcome.ok ? errorText(t, outcome.error) : outcome.lines === 1 ? t("Re-cut 1 line.") : t("Re-cut {count} lines.", { count: String(outcome.lines ?? 0) }));
   };
 
   return (

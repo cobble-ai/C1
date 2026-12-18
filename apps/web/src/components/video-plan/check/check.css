@@ -32,6 +32,14 @@
 .cb-plan-seg[data-mark="differs"][data-severity="error"] { border-color: #ef4444; background: #ef4444; color: #111; }
 .cb-plan-seg[aria-current="true"] { box-shadow: 0 0 0 2px var(--accent); z-index: 1; }
 
+/* ---- Top bar button ----
+   The editor's top bar is 40 px tall and every control in it is 26 px, so the button keeps that look and its target is
+   the bar's whole height (an invisible layer 7 px above and below). The bar cannot hold 44 px, so this is a recorded
+   exemption; the same action is reachable from the Plan tab's 44 px "Review" button when anything is open. */
+.cb-tb-btn[data-testid="plan-check-button"] { position: relative; }
+.cb-tb-btn[data-testid="plan-check-button"]::after { content: ""; position: absolute; inset: -7px -4px; }
+.cb-tb-btn[data-testid="plan-check-button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
 /* ---- Top bar count ---- */
 .cb-plan-count { display: inline-grid; min-width: 18px; height: 18px; place-items: center; border-radius: 999px; background: #eab308; padding: 0 5px; font-size: 11px; font-weight: 700; color: #111; }
 
@@ -77,5 +85,5 @@ button.cb-check-title:focus-visible { outline: 2px solid var(--accent); outline-
 
 /* ---- Export dialog line ---- */
 .cb-check-export { display: flex; min-height: 44px; align-items: center; gap: 8px; font-size: 12px; color: var(--fg-2); }
-.cb-check-export > button { min-height: 44px; padding: 0 8px; color: var(--fg); text-decoration: underline; }
+.cb-check-export > button[data-testid] { box-sizing: border-box; height: 44px; min-height: 44px; min-width: 44px; padding: 0 8px; color: var(--fg); text-decoration: underline; }
 .cb-check-export > button:focus-visible { outline: 2px solid var(--accent); }

@@ -54,13 +54,13 @@ export function spanForClip(lineId: string, mediaId: string): ClipSpan | null {
 export function assignClip(lineId: string, mediaId: string, slot: "speech" | "picture") {
   if (slot === "picture") return assignPicture(lineId, mediaId);
   const span = spanForClip(lineId, mediaId);
-  return span ? chooseSpeech(lineId, span) : notDone("That clip is no longer in the project.");
+  return span ? chooseSpeech(lineId, span) : notDone("That clip is no longer in the project. Pick another clip.");
 }
 
 export function assignPicture(lineId: string, mediaId: string) {
   const { project } = useProjectStore.getState();
   const media = project.mediaLibrary.items.find((m) => m.id === mediaId);
-  if (!media) return notDone("That clip is no longer in the project.");
+  if (!media) return notDone("That clip is no longer in the project. Pick another clip.");
   const m = currentMatch(lineId);
   const seconds = m.speech ? m.speech.sourceOut - m.speech.sourceIn : DEFAULT_PICTURE_SECONDS;
   const duration = media.metadata.duration ?? seconds;

@@ -70,10 +70,10 @@ export function previewLine(lineId: string): boolean {
 /** Keep the cut: this difference is the person's, so it stops counting until the cut changes again. One undo step. */
 export async function keepCut(item: CheckItem): Promise<Done> {
   const state = planState();
-  if (!state) return { ok: false, error: "This project has no plan." };
+  if (!state) return { ok: false, error: "This project has no plan. Make one on the Plan screen first." };
   const result = await runPlanActions("Keep the cut as it is", [planAction("plan/setState", { patch: { checkKept: { ...(state.checkKept ?? {}), [item.id]: item.signature } } })]);
   recheckPlan();
-  return result.success ? { ok: true } : { ok: false, error: result.error?.message ?? "The plan did not change." };
+  return result.success ? { ok: true } : { ok: false, error: result.error?.message ?? "The plan did not change. Try again." };
 }
 
 /** Use the plan: re-cut this line only from its plan, one undo step. Every other line keeps its hand edits. */
@@ -87,12 +87,12 @@ export async function useThePlan(lineId: string): Promise<Done> {
 export async function markFine(changeId: string): Promise<Done> {
   const state = planState();
   const change = state?.autoChanges.find((item) => item.id === changeId);
-  if (!state || !change) return { ok: false, error: "That change is not in the list any more." };
+  if (!state || !change) return { ok: false, error: "That change is not in the list any more. Reopen the check to see the current list." };
   const result = await runPlanActions("Fine with a change Cobble made", [
     planAction("plan/setState", { patch: { autoChanges: state.autoChanges.map((item) => (item.id === changeId ? { ...item, status: "fine" } : item)) } }),
   ]);
   recheckPlan();
-  return result.success ? { ok: true } : { ok: false, error: result.error?.message ?? "The plan did not change." };
+  return result.success ? { ok: true } : { ok: false, error: result.error?.message ?? "The plan did not change. Try again." };
 }
 
 /** Undo one change Cobble made: that line is re-cut without it, one undo step. */
@@ -106,7 +106,7 @@ export async function undoChange(changeId: string): Promise<Done> {
 export async function removeFromPlan(lineId: string): Promise<Done> {
   const result = await runPlanActions("Remove a line from the plan", [planAction("plan/removeLine", { lineId })]);
   recheckPlan();
-  return result.success ? { ok: true } : { ok: false, error: result.error?.message ?? "The line was not removed." };
+  return result.success ? { ok: true } : { ok: false, error: result.error?.message ?? "The line was not removed. Try again." };
 }
 
 /**
@@ -115,7 +115,7 @@ export async function removeFromPlan(lineId: string): Promise<Done> {
  */
 export async function recutChangedLines(): Promise<Done & { lines?: number }> {
   const state = planState();
-  if (!state) return { ok: false, error: "This project has no plan." };
+  if (!state) return { ok: false, error: "This project has no plan. Make one on the Plan screen first." };
   const changed = [...recheckPlan().changed];
   if (!changed.length) return { ok: true, lines: 0 };
   rematchPlan(changed);
