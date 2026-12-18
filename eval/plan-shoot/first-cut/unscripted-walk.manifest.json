@@ -1,0 +1,71 @@
+{
+  "id": "unscripted-walk",
+  "duration": 23.924689,
+  "pieces": [
+    {
+      "kind": "silence",
+      "start": 0,
+      "end": 0.3
+    },
+    {
+      "kind": "speech",
+      "line": "street",
+      "attempt": "street-1",
+      "text": "So this street is where I walk every morning, it's about two",
+      "start": 0.3,
+      "end": 4.300375
+    },
+    {
+      "kind": "silence",
+      "start": 4.300375,
+      "end": 6.000375
+    },
+    {
+      "kind": "speech",
+      "line": "street",
+      "attempt": "street-last",
+      "text": "This street is where I walk every morning. It takes about twenty minutes.",
+      "start": 6.000375,
+      "end": 11.010812999999999
+    },
+    {
+      "kind": "silence",
+      "start": 11.010812999999999,
+      "end": 12.910813
+    },
+    {
+      "kind": "speech",
+      "line": "coffee",
+      "attempt": "coffee-1",
+      "text": "I stop for coffee at the same place, um, the same",
+      "start": 12.910813,
+      "end": 16.882938
+    },
+    {
+      "kind": "silence",
+      "start": 16.882938,
+      "end": 18.382938
+    },
+    {
+      "kind": "speech",
+      "line": "coffee",
+      "attempt": "coffee-last",
+      "text": "I stop for coffee at the same place every day.",
+      "start": 18.382938,
+      "end": 21.542376
+    },
+    {
+      "kind": "silence",
+      "start": 21.542376,
+      "end": 22.042376
+    },
+    {
+      "kind": "speech",
+      "line": "door",
+      "attempt": "door-only",
+      "text": "And this is the door to the office.",
+      "start": 22.042376,
+      "end": 23.924689
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "id": "kettle",
+  "duration": 19.158689000000003,
+  "pieces": [
+    {
+      "kind": "speech",
+      "line": "kettle",
+      "attempt": "kettle-1",
+      "text": "The kettle takes about four minutes to boil.",
+      "start": 0,
+      "end": 2.874188
+    },
+    {
+      "kind": "silence",
+      "start": 2.874188,
+      "end": 4.674188
+    },
+    {
+      "kind": "speech",
+      "line": "kettle",
+      "attempt": "kettle-2",
+      "text": "Um, the kettle takes about four minutes to boil.",
+      "start": 4.674188,
+      "end": 8.239938
+    },
+    {
+      "kind": "silence",
+      "start": 8.239938,
+      "end": 9.839938
+    },
+    {
+      "kind": "speech",
+      "line": "kettle",
+      "attempt": "kettle-3",
+      "text": "The kettle takes",
+      "start": 9.839938,
+      "end": 11.042313
+    },
+    {
+      "kind": "speech",
+      "line": "mug",
+      "attempt": "mug-false-start",
+      "text": "I warm the",
+      "start": 11.042313,
+      "end": 11.902938
+    },
+    {
+      "kind": "silence",
+      "start": 11.902938,
+      "end": 13.902938
+    },
+    {
+      "kind": "speech",
+      "line": "mug",
+      "attempt": "mug-2",
+      "text": "I warm the mug so the tea stays hot.",
+      "start": 13.902938,
+      "end": 16.458626000000002
+    },
+    {
+      "kind": "speech",
+      "line": "window",
+      "attempt": "window-only",
+      "text": "The window fogs up while the kettle boils.",
+      "start": 16.458626000000002,
+      "end": 19.158689000000003
+    }
+  ]
+}
