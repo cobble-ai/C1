@@ -67,6 +67,8 @@ export function clipSpeechShare(words: readonly ClipWord[], duration: number): n
 }
 
 export const SCREEN_NAME_PATTERN = /screen\s*[-_ ]?\s*recording/i;
+/** "broll", "b-roll", "B_roll 2": the person named it B-roll, so the screen-like-frame guess does not apply. */
+export const BROLL_NAME_PATTERN = /(^|[^a-z])b[-_ ]?roll([^a-z]|$)/i;
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 
@@ -79,6 +81,9 @@ export function classifyClip(input: ClassifyClipInput): MediaKindTag | null {
   }
   if (input.recordedAsScreen) return { kind: "screen", chosenBy: "cobble", reason: "Recorded with Cobble's screen recorder." };
   if (SCREEN_NAME_PATTERN.test(input.name)) return { kind: "screen", chosenBy: "cobble", reason: "The file name says screen recording." };
+  if (BROLL_NAME_PATTERN.test(input.name) && !(input.hasSound && !words)) {
+    return { kind: "broll", chosenBy: "cobble", reason: "The file name says B-roll." };
+  }
   if (input.hasCameraInfo === false && input.frameLooksLikeUi === true) {
     return { kind: "screen", chosenBy: "cobble", reason: "No camera make or model, and a frame that looks like a screen." };
   }

@@ -58,6 +58,15 @@ describe("classifyClip", () => {
     expect(classifyClip({ ...base, words: [], hasCameraInfo: false, frameLooksLikeUi: false })?.kind).toBe("broll");
     expect(classifyClip({ ...base, words: [], frameLooksLikeUi: true })?.kind).toBe("broll");
   });
+  it("a file named B-roll is B-roll, even with a flat, screen-like frame; a name that only contains the letters is not", () => {
+    for (const name of ["broll-1.mp4", "B-roll coffee.mov", "shot_b_roll.mp4", "BROLL.MOV"]) {
+      expect(classifyClip({ ...base, name, words: [], hasCameraInfo: false, frameLooksLikeUi: true })).toMatchObject({ kind: "broll", reason: "The file name says B-roll." });
+    }
+    expect(classifyClip({ ...base, name: "drumbroll.mp4", words: [], hasCameraInfo: false, frameLooksLikeUi: true })?.kind).toBe("screen");
+    // Speech still comes first, and a clip with sound still waits for its words.
+    expect(classifyClip({ ...base, name: "broll.mp4", words: [{ text: "hi", start: 0, end: 8 }] })?.kind).toBe("talking");
+    expect(classifyClip({ ...base, name: "broll.mp4" })).toBeNull();
+  });
 });
 
 /** A frame filled by `paint(x, y) → [r, g, b]`. */
