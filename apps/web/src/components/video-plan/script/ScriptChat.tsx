@@ -3,7 +3,7 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { AgentBridgeChip } from "../../../agent-bridge/AgentBridgeChip";
 import { usePanel } from "../../../agent-bridge/agent-panel";
-import { getBridgeSnapshot, subscribeBridge } from "../../../agent-bridge/client";
+import { getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../../agent-bridge/client";
 import { useProjectStore } from "../../../stores/project-store";
 import { SCRIPT_OPENING_QUESTION } from "../../../video-plan/script-context";
 import { useScriptUi, type ScriptChoice } from "../../../video-plan/script-store";
@@ -56,6 +56,9 @@ export function ScriptChat({ open, onToggle }: { open: boolean; onToggle: () => 
   const choices = useScriptUi((s) => s.choices);
   const mine = choices.filter((c) => c.projectId === projectId);
   const paired = bridge.status === "paired";
+  // One user of the connection for as long as the screen is open. The panel and the connect chip each hold one too,
+  // and swapping one for the other (when the agent pairs) must never let the count reach zero and drop the socket.
+  useEffect(() => startAgentBridge(), []);
 
   // Answering by typing closes the open question.
   useEffect(() => usePanel.subscribe((state, previous) => {
