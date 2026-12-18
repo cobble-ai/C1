@@ -77,6 +77,34 @@ test("search, remove silence, insert, swap and tracks, each one undo step", asyn
     expect(await mcp.call("manage_tracks", { action: "remove", trackId: vo })).toMatch(/^Done/);
     expect((await clips(page)).some((track) => track.id === vo)).toBe(false);
     expect(await mcp.call("manage_tracks", { action: "rename", trackId: "nope", name: "x" })).toMatch(/^Not done\. Pass trackId, one of/);
+
+    // Transition: split the clip at 2 s, a crossfade at the join, then a hard cut again.
+    const first = (await clips(page))[0].clips[0];
+    expect(await mcp.call("edit_split", { clipId: first.id, time: 2 })).toMatch(/^Done/);
+    const halves = (await clips(page))[0].clips.sort((a, b) => a.start - b.start);
+    expect(await mcp.call("edit_transition", { clipAId: halves[0].id, duration: 0.4 })).toMatch(new RegExp(`^Done\\. A crossfade of 0\\.4s at 2s, between clips ${halves[0].id} and ${halves[1].id}`));
+    const transitions = () => page.evaluate(() => ((window as unknown as Hook).__openreelE2E.project.getState().project.timeline.tracks[0].transitions ?? []).length as number);
+    expect(await transitions()).toBe(1);
+    expect(await mcp.call("edit_transition", { clipAId: halves[0].id, remove: true })).toMatch(/hard cut/);
+    expect(await transitions()).toBe(0);
+
+    // Markers: add two, list, remove one.
+    expect(await mcp.call("edit_markers", { action: "add", time: 1.5, label: "music drop" })).toMatch(/^Done\. Marker \S+ at 1\.5s: music drop/);
+    const second = await mcp.call("edit_markers", { action: "add", time: 3, label: "check face" });
+    const markerId = /Marker (\S+) at 3s/.exec(second)![1];
+    expect(await mcp.call("edit_markers", { action: "list" })).toMatch(/at 1\.5s: music drop\n- \S+ at 3s: check face/);
+    expect(await mcp.call("edit_markers", { action: "remove", markerId })).toMatch(/^Done/);
+    expect(await mcp.call("edit_markers", { action: "list" })).not.toMatch(/check face/);
+
+    // Ducking: the file's sound on Music dips under speech, then stops.
+    const music = await mcp.call("edit_add_clip", { mediaId: main.mediaId, trackId: "Music", startTime: 0 });
+    expect(music).toMatch(/^Done/);
+    const musicClip = (await clips(page)).find((track) => track.name === "Music")!.clips[0];
+    expect(await mcp.call("edit_ducking", { clipId: musicClip.id, amountDb: 10 })).toMatch(/^Done\. Clip \S+ dips 10 dB while someone speaks/);
+    const duck = () => page.evaluate((id) => ((window as unknown as Hook).__openreelE2E.project.getState().project.timeline.tracks as Array<{ clips: Array<{ id: string; metadata?: { liveDucking?: { enabled: boolean; amountDb: number } } }> }>).flatMap((track) => track.clips).find((clip) => clip.id === id)?.metadata?.liveDucking ?? null, musicClip.id);
+    expect(await duck()).toMatchObject({ enabled: true, amountDb: 10 });
+    expect(await mcp.call("edit_ducking", { clipId: musicClip.id, off: true })).toMatch(/no longer ducks/);
+    expect(await duck()).toBeNull();
   } finally {
     await companion.close();
   }

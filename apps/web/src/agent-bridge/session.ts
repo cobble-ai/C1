@@ -1285,6 +1285,86 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     return { text: `Done. ${verb === "add" ? `Added track ${newId}.` : `Track ${trackId}: ${verb}.`} The tracks, top first:\n${list}` };
   }
 
+  if (tool === "edit_transition") {
+    const clipAId = str(input.clipAId);
+    const track = project.timeline.tracks.find((item) => item.clips.some((clip) => clip.id === clipAId));
+    const clipA = track?.clips.find((clip) => clip.id === clipAId);
+    if (!track || !clipA) return fail("Not done. Pass clipAId, a clip from read_timeline.");
+    const existing = (track.transitions ?? []).filter((item) => item.clipAId === clipA.id);
+    if (input.remove === true) {
+      if (!existing.length) return { text: `Nothing to remove: there is no transition after clip ${clipA.id}.` };
+      const error = await runGrouped("Remove transition", existing.map((item) => action("transition/remove", { transitionId: item.id })));
+      const left = (projectNow().timeline.tracks.find((item) => item.id === track.id)?.transitions ?? []).filter((item) => item.clipAId === clipA.id);
+      if (error || left.length) return fail(`Not done. ${error ?? "The transition is still there."}`);
+      rememberVersion();
+      return { text: `Done. Removed the transition after clip ${clipA.id}; it is a hard cut now.` };
+    }
+    const end = clipA.startTime + clipA.duration;
+    const clipB = str(input.clipBId)
+      ? track.clips.find((clip) => clip.id === input.clipBId)
+      : [...track.clips].filter((clip) => clip.id !== clipA.id && clip.startTime >= end - 0.05).sort((a, b) => a.startTime - b.startTime)[0];
+    if (!clipB) return fail(`Not done. No clip follows ${clipA.id} on its track, so there is no join to put a transition on.`);
+    if (Math.abs(clipB.startTime - end) > 0.05) return fail(`Not done. Clip ${clipB.id} starts at ${secs(clipB.startTime)}, not where ${clipA.id} ends (${secs(end)}): a transition needs the two to touch. Close the gap first.`);
+    const type = str(input.type) ?? "crossfade";
+    const duration = Math.min(num(input.duration) ?? 0.5, clipA.duration, clipB.duration);
+    const error = await runGrouped("Add transition", [
+      ...existing.map((item) => action("transition/remove", { transitionId: item.id })),
+      action("transition/add", { clipAId: clipA.id, clipBId: clipB.id, transitionType: type, duration }),
+    ]);
+    const made = (projectNow().timeline.tracks.find((item) => item.id === track.id)?.transitions ?? []).find((item) => item.clipAId === clipA.id && item.clipBId === clipB.id);
+    if (error || !made || made.type !== type) {
+      if (!error) await theCut().undo();
+      return fail(`Not done. ${error ?? "The transition was not made."}`);
+    }
+    rememberVersion();
+    return { text: `Done. A ${type} of ${secs(made.duration)} at ${secs(end)}, between clips ${clipA.id} and ${clipB.id} (transition ${made.id}).` };
+  }
+
+  if (tool === "edit_markers") {
+    const verb = str(input.action);
+    const markers = () => projectNow().timeline.markers ?? [];
+    const listed = () => markers().map((item) => `- ${item.id} at ${secs(item.time)}${item.duration ? `–${secs(item.time + item.duration)}` : ""}: ${item.label || "(no label)"}`).join("\n") || "(none)";
+    if (verb === "list") return { text: `Markers:\n${listed()}` };
+    if (verb === "add") {
+      const time = num(input.time);
+      if (time === undefined) return fail("Not done. Pass time, in timeline seconds.");
+      const label = typeof input.label === "string" ? input.label : "";
+      const before = new Set(markers().map((item) => item.id));
+      const error = await runGrouped("Add marker", [action("marker/add", { time, label, color: str(input.color) ?? "#e3a33b", ...(num(input.duration) ? { duration: num(input.duration) } : {}) })]);
+      const made = markers().find((item) => !before.has(item.id));
+      if (error || !made || Math.abs(made.time - time) > 0.01) return fail(`Not done. ${error ?? "The marker was not added."}`);
+      rememberVersion();
+      return { text: `Done. Marker ${made.id} at ${secs(made.time)}: ${made.label || "(no label)"}.\nMarkers:\n${listed()}` };
+    }
+    if (verb === "remove") {
+      const markerId = str(input.markerId);
+      if (!markerId || !markers().some((item) => item.id === markerId)) return fail(`Not done. Pass markerId, one of:\n${listed()}`);
+      const error = await runGrouped("Remove marker", [action("marker/remove", { markerId })]);
+      if (error || markers().some((item) => item.id === markerId)) return fail(`Not done. ${error ?? "The marker is still there."}`);
+      rememberVersion();
+      return { text: `Done. Removed marker ${markerId}.\nMarkers:\n${listed()}` };
+    }
+    return fail("Not done. action must be add, remove or list.");
+  }
+
+  if (tool === "edit_ducking") {
+    const clipId = str(input.clipId);
+    const clip = project.timeline.tracks.flatMap((track) => track.clips).find((item) => item.id === clipId);
+    if (!clip) return fail("Not done. Pass clipId, the music clip from read_timeline.");
+    const amountDb = num(input.amountDb) ?? 12;
+    const config = input.off === true ? null : { enabled: true, amountDb, attackMs: 250, releaseMs: 400, holdMs: 600 };
+    const error = await runGrouped(config ? "Duck under speech" : "Stop ducking", [action("audio/setLiveDucking", { clipId: clip.id, config })]);
+    const now = projectNow().timeline.tracks.flatMap((track) => track.clips).find((item) => item.id === clip.id);
+    const live = now?.metadata?.liveDucking;
+    const ok = config ? live?.enabled === true && Math.abs(live.amountDb - amountDb) < 0.01 : !live?.enabled;
+    if (error || !ok) {
+      if (!error) await theCut().undo();
+      return fail(`Not done. ${error ?? "The clip did not take the ducking."}`);
+    }
+    rememberVersion();
+    return { text: config ? `Done. Clip ${clip.id} dips ${amountDb} dB while someone speaks (down over 0.25 s, back up over 0.4 s, held through pauses under 0.6 s). It follows later edits.` : `Done. Clip ${clip.id} no longer ducks.` };
+  }
+
   if (tool === "search_media") {
     const query = typeof input.query === "string" ? input.query.trim() : "";
     if (!query) return fail("Not done. Pass the words to look for.");
