@@ -17,6 +17,22 @@ timeline, trim, crop, transform, color-grade, mix audio, add
 text/shapes/subtitles, keyframe, manage transitions, build Motion Creator
 compositions and editable 3D scenes, and export the result.
 
+## Plans and scripts (Cobble)
+
+Cobble's own agent path is the person's agent connected through the Cobble companion (`packages/agent-bridge`, see `ARCHITECTURE.md`). Cobble pays for no model calls and never takes a login or token. Everything below also works by hand with no agent.
+
+A **video plan** is the video's script, line by line, with a shot (a layout) for each line. It is stored on the project (`Project.videoPlan`), changed only by `plan/*` actions (so every change is undoable with the timeline), and is not the agent panel's Plan mode (`propose_plan`).
+
+The flow: **script → plan → clips matched to it → a cut built from it → the cut checked against it.**
+
+- **Getting a plan in.** Write it on the Script screen (`#/project/<id>/script`), or paste it on New video. Pasted text is read by a fixed parser, no model: see [plan-format.md](./plan-format.md) for the Cobble plan format that reads back exactly, and for what else it reads. "Use with Claude or ChatGPT" copies an instruction that makes a chat assistant end its scripts with a Cobble plan block.
+- **Scripting with the agent.** The Script screen's chat is the in-editor agent panel in a script context. It asks at most three tappable questions, writes lines straight into the doc with `plan_insert_line` / `plan_edit_line`, never overwrites a line the person wrote without asking, and uses what a plain chat does not have: `read_style`, `read_past_videos` (with trial results), `list_inspiration` and the person's script rules (`script_check`).
+- **Matching.** Each line is found in the clips' word-timed transcripts (local alignment; numbers, contractions and fillers normalised). The last complete attempt wins; two close complete attempts become "Pick one"; nothing above the threshold is "Missing". Screen and B-roll pictures come from the clip the person dropped on the line, then agent descriptions (`plan_describe_clips`), then file names. `plan_read_matches` and `plan_choose_clip` read and change it.
+- **The cut.** `build_cut_from_plan` builds it by code, deterministically, in the plan's order, as one undo step: speech trimmed to word boundaries, long pauses cut, each line's layout (`apply_layout`), captions in the style. Its questions come back as decisions (answer with `build_cut_for_line`); what it changed on its own comes back as auto-changes, each with its own undo.
+- **The check.** `plan_check` compares the cut with the plan (missing lines, layouts that differ, other clips, text no longer heard, order) and lists open decisions and auto-changes. It never changes the cut: hand edits win.
+
+The playbook the agent follows is the Scripting and Plans sections of `skill/SKILL.md` (Claude Code) and `AGENTS.md` (Codex, Cursor).
+
 ## Bring Your Own Key (web & desktop chat)
 
 1. Open **Settings → AI** and pick a provider (**OpenAI**, **Anthropic** or an
