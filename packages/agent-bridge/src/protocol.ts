@@ -196,6 +196,8 @@ export const WHAT_YOU_CAN_DO = [
   "",
   "Edit, each call is one undo step shared with the person's own undo: edit_keep and edit_cut (by word times from read_transcript, or by {start, end} seconds), edit_trim (source in and out), edit_split, edit_reorder, edit_delete, edit_add_clip (media already in the library), edit_add_overlay (a text line or a shape), edit_captions (a named style, a size and/or a maximum words per caption), edit_pace (the whole cut faster or slower), edit_text, edit_volume (0 is silent, 1 is full), edit_speed (1 is normal).",
   "",
+  "Picture, text and tracks (same rules: each call is one undo step and ends Done or Not done): edit_transform (crop, fit, zoom and centre, size and place, rotation, opacity), set_keyframes (zoom, centre, position, scale, rotation, opacity or volume over a clip), edit_freeze_frame, edit_duplicate_clip, apply_effect (blur, drop shadow and the editor's other effects), add_texts and update_text (text on exact frames, with a font and its fallbacks), manage_tracks (add, remove, rename, reorder, mute, lock, hide) and manage_masks. edit_captions also takes a font, bold, colour, shadow, a height (y) and hideUnderText.",
+  "",
   "Versions: create_variations makes several variations in one call without changing what is on screen; list_versions, create_version, switch_version, diff_versions and export_versions do the rest. Most tools take a versionId, so several helpers can each work on their own version at the same time.",
   "",
   "Modes: the person picks Ask, Plan or Agent in the editor. In Ask every edit is refused, so only read and answer. In Plan, read, then call propose_plan with numbered steps in plain words and stop; the person applies it. In Agent, edit as usual.",
@@ -203,5 +205,5 @@ export const WHAT_YOU_CAN_DO = [
   "",
   "Control: undo, redo, play_range, export_project (opens the export dialog; it does not save a file by itself), what_can_you_do.",
   "",
-  "Not available from these tools, so do not invent a way: importing a file from disk, recording a take, color grading, effects, transitions, keyframes, masks, mixing, markers, multicam, motion graphics, bins, or changing export codecs. Ask the person to do those in the editor.",
+  "Not available from these tools, so do not invent a way: importing a file from disk, recording a take, color grading, transitions, mixing, markers, multicam, motion graphics, bins, or changing export codecs. Ask the person to do those in the editor.",
 ].join("\n");

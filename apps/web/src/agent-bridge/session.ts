@@ -58,6 +58,7 @@ import { useVersions } from "../stores/versions-store";
 import { handleTrialTool, TRIAL_TOOLS } from "./trial-tools";
 import { handleInspirationTool, INSPIRATION_TOOLS } from "./inspiration-tools";
 import { handleInterchangeTool, INTERCHANGE_TOOLS } from "./interchange-tools";
+import { applyCaptionLook, captionExtrasFrom, captionExtrasMissing, handlePictureTool, hasCaptionExtras, hideCaptionsUnderText, PICTURE_TOOLS, textSpans } from "./picture-tools";
 
 export interface AgentResult {
   text: string;
@@ -68,23 +69,23 @@ export interface AgentResult {
 const SHAPES = new Set(["rectangle", "circle", "ellipse", "triangle", "arrow", "line", "star"]);
 const TAKE_NAME = /^(Screen|Webcam)_\d{8}T\d{6}\.webm$/;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function num(value: unknown): number | undefined {
+export function num(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
-function str(value: unknown): string | undefined {
+export function str(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
-function action(type: string, params: object): Action {
+export function action(type: string, params: object): Action {
   return { type, id: crypto.randomUUID(), timestamp: Date.now(), params: params as Action["params"] };
 }
 
-function secs(n: number): string {
+export function secs(n: number): string {
   return `${Math.round(n * 1000) / 1000}s`;
 }
 
@@ -157,7 +158,7 @@ function viewFrom(project: Project): EditorView {
   };
 }
 
-function projectNow(): Project {
+export function projectNow(): Project {
   const store = theCut();
   const project = store.project;
   const full = store.getFullProject();
@@ -174,7 +175,7 @@ function readView(): EditorView | null {
   return viewFrom(projectNow());
 }
 
-function fail(text: string): AgentResult {
+export function fail(text: string): AgentResult {
   return { text, isError: true };
 }
 
@@ -824,9 +825,14 @@ async function overlayFrames(overlay: CodeOverlay, times: number[]): Promise<Age
   return { text: notes.join("\n"), images, isError: images.length === 0 };
 }
 
+/** Everything an edit can change that the timeline view does not show: clips' looks, text, masks, captions. */
+function fullPrint(project: Project): string {
+  return JSON.stringify([project.timeline.tracks, project.timeline.subtitles ?? [], project.textClips ?? [], project.masks ?? []]);
+}
+
 /** Tools that change the cut itself. */
 export function changesTheCut(tool: string): boolean {
-  return tool.startsWith("edit_") || tool === "apply_style" || tool === "undo" || tool === "redo" || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
+  return tool.startsWith("edit_") || PICTURE_TOOLS.has(tool) || tool === "apply_style" || tool === "undo" || tool === "redo" || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
 }
 
 /** Frames of a version that is not on screen, drawn by the same engine as the preview. */
@@ -866,6 +872,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     return fail("Not done. That version is not on screen. Bring it to the front with switch_version first.");
   }
   if (TRIAL_TOOLS.has(tool)) return handleTrialTool(tool, input);
+  if (PICTURE_TOOLS.has(tool)) return handlePictureTool(tool, input);
   if (INSPIRATION_TOOLS.has(tool)) return handleInspirationTool(tool, input);
   if (INTERCHANGE_TOOLS.has(tool)) {
     if (!store.hasOpenProject) return fail("Not done. Open a project in Cobble first.");
@@ -1195,8 +1202,10 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     const position = str(input.position);
     if (size !== undefined && (size < 12 || size > 200)) return fail("Not done. The caption size must be from 12 to 200.");
     if (position !== undefined && position !== "top" && position !== "center" && position !== "bottom") return fail("Not done. The caption position is top, center or bottom.");
-    if (!styleName && wordsPerCaption === undefined && size === undefined && position === undefined) {
-      return fail("Not done. Pass a style, a size, a position, a wordsPerCaption, or any of them together.");
+    const extras = captionExtrasFrom(input);
+    if (typeof extras === "string") return fail(`Not done. ${extras}`);
+    if (!styleName && wordsPerCaption === undefined && size === undefined && position === undefined && !hasCaptionExtras(extras)) {
+      return fail("Not done. Pass a style, a size, a position, a wordsPerCaption, a font, bold, color, shadow, y or hideUnderText, or any of them together.");
     }
     const before = viewFrom(project);
     const expectations: Expectation[] = [];
@@ -1259,10 +1268,39 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
         if (last >= 0) expectations[last] = expected; else expectations.push(expected);
       }
     }
-    if (created || wordsPerCaption !== undefined || size !== undefined || position !== undefined || styleName === "pop-words") {
+    let extraFamily: string | undefined;
+    const extraNotes: string[] = [];
+    if (hasCaptionExtras(extras)) {
+      if (!cues.length) return fail("Not done. There are no captions to change. Make some first with edit_captions and a style.");
+      const { cues: looked, notes, family } = await applyCaptionLook(cues, extras, SUBTITLE_STYLE_PRESETS.default);
+      extraFamily = family;
+      extraNotes.push(...notes);
+      cues = looked;
+      if (extras.hideUnderText !== undefined) {
+        const hidden = hideCaptionsUnderText(cues, textSpans(project), extras.hideUnderText);
+        cues = hidden.cues;
+        extraNotes.push(extras.hideUnderText ? `${hidden.changed} caption${hidden.changed === 1 ? "" : "s"} hidden under text (a caption is cut at the edges of the text; run this again if the text moves).` : `${hidden.changed} caption${hidden.changed === 1 ? "" : "s"} shown again.`);
+      }
+      for (let index = actions.length - 1; index >= 0; index -= 1) if (actions[index].type === "subtitle/setStyle") actions.splice(index, 1);
+      // The look now carries the extras: expect the cue style as it is.
+      const style = cues.find((cue) => cue.style)?.style;
+      const last = expectations.findIndex((item) => item.kind === "caption-style");
+      if (style) {
+        const expected = { kind: "caption-style" as const, fontFamily: style.fontFamily, fontSize: style.fontSize, color: style.color, position: style.position, ...(styleName === "pop-words" ? { animationStyle: "word-highlight" } : {}) };
+        if (last >= 0) expectations[last] = expected; else expectations.push(expected);
+      }
+    }
+    if (created || wordsPerCaption !== undefined || size !== undefined || position !== undefined || styleName === "pop-words" || hasCaptionExtras(extras)) {
       actions.unshift(action("subtitle/setAll", { subtitles: cues }));
     }
-    return editChecked("Edit captions", actions, expectations, before);
+    const done = await editChecked("Edit captions", actions, expectations, before);
+    if (done.isError || !hasCaptionExtras(extras)) return done;
+    const missing = captionExtrasMissing(extras, projectNow(), extraFamily);
+    if (missing) {
+      await theCut().undo();
+      return fail(`Not done. ${missing} It was rolled back.`);
+    }
+    return { ...done, text: `${done.text}${extraNotes.length ? ` ${extraNotes.join(" ")}` : ""}` };
   }
 
   if (tool === "edit_text") {
@@ -1326,13 +1364,18 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
       }
     }
     const before = viewFrom(projectNow());
+    const beforePrint = fullPrint(projectNow());
     const result = tool === "undo" ? await store.undo() : await store.redo();
     if (result.success) rememberVersion();
     const kept = tool === "undo" && !offScreen() && (await getTakesStore().getState().load(store.project.id)).history.at(-1)?.by === "manual"
       ? " The newest take choice was made by hand and was left in place."
       : "";
     if (!result.success) return fail(`Not done. ${result.error?.message ?? (tool === "undo" ? "Nothing to undo." : "Nothing to redo.")}${kept}`);
-    return fromCheck(checkEdit([{ kind: "state-changed", label: tool === "undo" ? `Undid the last timeline step.${kept}` : "Redid the last step." }], before, readView()));
+    const label = tool === "undo" ? `Undid the last timeline step.${kept}` : "Redid the last step.";
+    const checked = fromCheck(checkEdit([{ kind: "state-changed", label }], before, readView()));
+    // The view is the timeline's shape. A picture, effect, text style or mask change shows only in the project itself.
+    if (checked.isError && fullPrint(projectNow()) !== beforePrint) return { text: `Done. ${label}` };
+    return checked;
   }
 
   if (tool === "play_range") {
