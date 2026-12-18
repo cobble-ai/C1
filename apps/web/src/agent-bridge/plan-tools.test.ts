@@ -1,4 +1,5 @@
 import { PLAN_MATCH_TOOLS } from "./plan-match-tools";
+import { CHECK_TOOLS } from "./check-tools";
 import { describe, expect, it } from "vitest";
 import { bridgeTools } from "../../../../packages/agent-bridge/src/tools";
 import { PLAN_LAYOUTS } from "../../../../packages/agent-bridge/src/tools-plan";
@@ -11,8 +12,14 @@ describe("the plan tools agree with the editor", () => {
   });
 
   it("are all handled by the page, and every tool the page handles here is offered", () => {
-    const offered = bridgeTools.map((t) => t.name).filter((name) => (/^(plan_|script_)/.test(name) || name === "read_past_videos") && !PLAN_MATCH_TOOLS.has(name));
+    const offered = bridgeTools.map((t) => t.name).filter((name) => (/^(plan_|script_)/.test(name) || name === "read_past_videos") && !PLAN_MATCH_TOOLS.has(name) && !CHECK_TOOLS.has(name));
     expect([...PLAN_TOOLS].sort()).toEqual([...offered].sort());
+  });
+
+  it("plan_check is offered read-only and handled by the check module", () => {
+    const tool = bridgeTools.find((t) => t.name === "plan_check");
+    expect(tool?.readOnly).toBe(true);
+    expect(CHECK_TOOLS.has("plan_check")).toBe(true);
   });
 
   it("agree about which tools change the plan", () => {

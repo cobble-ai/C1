@@ -181,6 +181,7 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   plan_read_matches: ["Reading which clip says each line", "Read which clip says each line", "library"],
   plan_describe_clips: ["Describing the clips", "Described the clips", "library"],
   plan_choose_clip: ["Choosing a clip for a line", "Chose a clip for a line", "library"],
+  plan_check: ["Checking the cut against the plan", "Checked the cut against the plan", "timeline"],
 };
 
 export function wordsFor(tool: string): { doing: string; did: string; area: WorkArea } {

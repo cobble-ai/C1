@@ -11,6 +11,7 @@ import { hasExportSdrChoice, rememberExportSdrChoice } from "./export-hdr-choice
 import { useProjectStore } from "../../stores/project-store";
 import { useUIStore } from "../../stores/ui-store";
 import { ExportStemsSection } from "./ExportStemsSection";
+import { PlanCheckExportLine } from "../video-plan/check/PlanCheckExportLine";
 import { ExportPresetManager } from "./ExportPresetManager";
 import { estimatePresetBytes, formatEstimatedSize } from "./export-preset-estimate";
 import { sampleProgramFrame } from "../../services/color-sampling";
@@ -3107,6 +3108,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
           )}
         </Tabs>
         <DialogFooter className="export-dialog-footer flex-col items-stretch gap-2 border-t border-border px-5 py-3 sm:flex-col sm:items-stretch sm:space-x-0">
+          <PlanCheckExportLine onReview={onClose} />
           {!isDesktop && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <div className="flex items-center gap-2">
