@@ -2,7 +2,7 @@
  * The Plan screen (#/project/<id>/plan): each line of the video plan with the clip that says it, the picture its
  * layout needs, and what is left over. Step 2 of 3: Clips and plan → Check the plan → The cut.
  */
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Sparkles } from "lucide-react";
 import { lineLabels, matchCounts, needsPicture, unusedMedia, type ClipSpan, type LineMatch } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
@@ -111,6 +111,16 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
   const talkingReady = clips.some((c) => c.kind === "talking" && (c.words?.length ?? 0) > 0);
   const agentConnected = bridge.agents.length > 0;
 
+  // No plan (or an empty one, as New video leaves with "No plan"): Cobble drafts one from the clips by itself,
+  // once, when transcription is done. The button stays for a draft that failed or is wanted again.
+  const noLines = !state || state.plan.lines.length === 0;
+  const drafted = useRef(false);
+  useEffect(() => {
+    if (!noLines || !talkingReady || waiting > 0 || drafted.current) return;
+    drafted.current = true;
+    void draftFromClips().then(report);
+  }, [noLines, talkingReady, waiting]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const improveDraft = async () => {
     const { usePanel } = await import("../../agent-bridge/agent-panel");
     const sent = usePanel.getState().send(
@@ -140,7 +150,7 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
         </p>
       )}
 
-      {!state ? (
+      {noLines ? (
         <main className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
           <h2 className="text-[18px] font-semibold">{t("This project has no plan yet")}</h2>
           <p className="max-w-[440px] text-[13px] text-fg-2">

@@ -1,4 +1,221 @@
-/** Placeholder; built in its own part of prompt 11. */
-import React from "react";
+/**
+ * New video: clips and plan together. Two sections side by side (stacked when narrow): the clips (required), each with
+ * a thumbnail, its length, a kind tag and its transcription progress; and the plan (optional): paste one, use the
+ * script already written, or none, in which case the next screen drafts one from the clips.
+ *
+ * The project is made when the first clip arrives (or when the agent is asked to tidy a paste), the same project a
+ * drop on Home has always made. "Skip to editor" does what that drop did and nothing else. "Continue" saves the plan
+ * and the kinds as one undo step and opens the plan view.
+ */
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FolderOpen } from "lucide-react";
+import { useT } from "@openreel/i18n/react";
+import { startAgentBridge } from "../../agent-bridge/client";
+import { startAutoTranscribe } from "../../services/auto-transcribe";
+import { takeClipsForNewVideo } from "../../services/new-video-handoff";
+import { useRouter } from "../../hooks/use-router";
+import { useProjectStore } from "../../stores/project-store";
+import { useSourceTranscripts } from "../../stores/source-transcript-store";
+import { useClipKinds } from "../../video-plan/new-video-kinds";
+import { createVideoProject, importClips, savePlanAndKinds, skipToEditor, videoNameFrom, type BrokenClip, type PlanChoice } from "../../video-plan/new-video-actions";
+import { useVideoPlan } from "../../video-plan/plan-commands";
+import { askAgentToTidy } from "../../video-plan/script-context";
+import "../editor/shell/shell.css";
+import "./new-video/new-video.css";
+import { BrokenRow, ClipRow, PendingRow } from "./new-video/ClipRow";
+import { PlanPanel, usePastedPlan, type PlanTab } from "./new-video/PlanPanel";
 
-export const NewVideoScreen: React.FC<{ projectId?: string }> = () => <div data-testid="new-video-screen" />;
+const NEW_VIDEO_PATH = "#/new-video";
+
+export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) => {
+  const t = useT();
+  const { navigate } = useRouter();
+  const [ownId, setOwnId] = useState<string | undefined>(projectId);
+  const ownRef = useRef<string | undefined>(projectId);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const taken = useRef(false);
+  const [over, setOver] = useState(false);
+  const [adding, setAdding] = useState<string[]>([]);
+  const [broken, setBroken] = useState<BrokenClip[]>([]);
+  const [error, setError] = useState("");
+  const [leaving, setLeaving] = useState<"" | "skip" | "continue">("");
+  const [pasted, setPasted] = useState("");
+  const [tidied, setTidied] = useState(false);
+  const [chosenTab, setChosenTab] = useState<PlanTab | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+
+  const openId = useProjectStore((s) => (s.hasOpenProject ? s.project.id : undefined));
+  const mine = ownId !== undefined && openId === ownId;
+  const library = useProjectStore((s) => s.project.mediaLibrary.items);
+  const items = useMemo(() => (mine ? library.filter((item) => !item.isPlaceholder) : []), [mine, library]);
+  const planState = useVideoPlan();
+  const existing = mine && planState && planState.plan.lines.length > 0 ? planState : undefined;
+  const entries = useSourceTranscripts((s) => s.entries);
+  const { kinds, retag } = useClipKinds(items, mine ? planState?.mediaKinds : undefined);
+  const parsed = usePastedPlan(pasted);
+
+  const tab: PlanTab = chosenTab ?? (existing ? "script" : "paste");
+  // A plan that appears (the agent tidied the paste) is what to look at.
+  useEffect(() => {
+    if (tidied && existing?.plan.source === "agent") setChosenTab("script");
+  }, [tidied, existing]);
+  // Without a script the My script tab is gone.
+  useEffect(() => {
+    if (chosenTab === "script" && !existing) setChosenTab(null);
+  }, [chosenTab, existing]);
+
+  useEffect(() => startAgentBridge(), []);
+  useEffect(() => { startAutoTranscribe(); }, []);
+
+  /** The project this video lives in: the one named in the address, or a new one made now. */
+  const ensureProject = useCallback(async (name: string): Promise<string> => {
+    if (ownRef.current) return ownRef.current;
+    const id = await createVideoProject(name);
+    ownRef.current = id;
+    setOwnId(id);
+    // The address now names the project, so a reload comes back to it. No hashchange: this screen stays mounted.
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${NEW_VIDEO_PATH}?projectId=${encodeURIComponent(id)}`);
+    return id;
+  }, []);
+
+  const addFiles = useCallback((files: readonly File[]) => {
+    if (!files.length) return;
+    setError("");
+    setAdding((names) => [...names, ...files.map((file) => file.name)]);
+    queue.current = queue.current.then(async () => {
+      try {
+        const id = await ensureProject(videoNameFrom(files));
+        const problems = await importClips(files, id, undefined);
+        if (problems.length) setBroken((known) => [...known, ...problems]);
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : t("That did not work. Try again."));
+      } finally {
+        setAdding((names) => names.filter((name) => !files.some((file) => file.name === name)));
+      }
+    });
+  }, [ensureProject, t]);
+
+  // Clips dropped on Home arrive already added.
+  useEffect(() => {
+    if (taken.current) return;
+    taken.current = true;
+    addFiles(takeClipsForNewVideo());
+  }, [addFiles]);
+
+  const tidy = useCallback(async (text: string): Promise<boolean> => {
+    setError("");
+    try {
+      await ensureProject(t("New video"));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("That did not work. Try again."));
+      return false;
+    }
+    const sent = askAgentToTidy(text);
+    setTidied(sent);
+    if (!sent) setError(t("Your agent is busy or not connected. Your pasted text is kept; try again in a moment."));
+    return sent;
+  }, [ensureProject, t]);
+
+  const busy = adding.length > 0 || leaving !== "";
+  const pastedLines = parsed?.counts.lines ?? 0;
+  const why = busy && adding.length > 0 ? t("Wait for your clips to finish adding.")
+    : !items.length ? t("Add at least one clip to continue.")
+    : tab === "paste" && parsed && pastedLines === 0 ? t("Cobble found no lines in the pasted text. Change it, or choose No plan.")
+    : "";
+
+  const choice = (): PlanChoice => {
+    if (tab === "paste" && parsed && pastedLines > 0) return { use: "pasted", plan: parsed.plan };
+    if (tab === "script" && existing) return { use: "existing" };
+    return existing ? { use: "existing" } : { use: "none" };
+  };
+
+  const goOn = async () => {
+    if (why || !ownRef.current) return;
+    setLeaving("continue");
+    setError("");
+    try {
+      await savePlanAndKinds(choice(), kinds);
+      navigate("plan", { projectId: ownRef.current });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("That did not work. Try again."));
+      setLeaving("");
+    }
+  };
+
+  const skip = async () => {
+    setLeaving("skip");
+    setError("");
+    try {
+      await queue.current;
+      if (!ownRef.current) await ensureProject(t("New video"));
+      await skipToEditor();
+      navigate("editor");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("That did not work. Try again."));
+      setLeaving("");
+    }
+  };
+
+  const clipCount = items.length;
+  return (
+    <div className="editor-shell cb-nv" data-testid="new-video-screen" data-project-id={ownId}>
+      <header className="cb-nv-bar">
+        <a href="#/home">{t("Home")}</a>
+        <h1>{t("New video")}</h1>
+      </header>
+      <div className="cb-nv-body">
+        <section
+          className="cb-nv-card"
+          aria-labelledby="nv-clips-heading"
+          data-testid="nv-clips-section"
+          onDragOver={(event) => { event.preventDefault(); setOver(true); }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setOver(false);
+            addFiles([...event.dataTransfer.files]);
+          }}
+        >
+          <h2 id="nv-clips-heading">{t("Your clips")} <small>{t("Required")}</small></h2>
+          <div className="cb-nv-drop" data-testid="nv-drop" data-over={over || undefined}>
+            <p>{t("Drop your clips here")}</p>
+            <button type="button" className="cb-nv-btn" data-testid="nv-choose" onClick={() => picker.current?.click()}><FolderOpen aria-hidden /> {t("Choose from your computer")}</button>
+            <input ref={picker} data-testid="nv-files" type="file" multiple accept="video/*,audio/*,image/*" hidden onChange={(event) => { addFiles([...(event.target.files ?? [])]); event.target.value = ""; }} />
+          </div>
+          {(clipCount > 0 || adding.length > 0 || broken.length > 0) && (
+            <ul className="cb-nv-clips" data-testid="nv-clips" aria-label={t("Clips added")}>
+              {items.map((item) => (
+                <ClipRow
+                  key={item.id}
+                  item={item}
+                  entry={entries[item.id]}
+                  tag={kinds[item.id] ?? null}
+                  onRetag={(kind) => retag(item.id, kind)}
+                  onRemove={() => void useProjectStore.getState().deleteMedia(item.id)}
+                />
+              ))}
+              {adding.map((name, index) => <PendingRow key={`${name}-${index}`} name={name} />)}
+              {broken.map((clip, index) => <BrokenRow key={`${clip.name}-${index}`} clip={clip} onDismiss={() => setBroken((known) => known.filter((_, at) => at !== index))} />)}
+            </ul>
+          )}
+        </section>
+        <PlanPanel
+          tab={tab}
+          onTab={setChosenTab}
+          text={pasted}
+          onText={(text) => { setPasted(text); setTidied(false); }}
+          parsed={parsed}
+          existing={existing}
+          projectId={ownId}
+          onTidy={tidy}
+          tidied={tidied}
+        />
+      </div>
+      <footer className="cb-nv-foot">
+        {error ? <p className="cb-nv-error" role="alert" data-testid="nv-error">{error}</p> : <p className="cb-nv-why" data-testid="nv-why" role="status">{why}</p>}
+        <button type="button" className="cb-nv-btn" data-testid="nv-skip" disabled={busy} onClick={() => void skip()}>{t("Skip to editor")}</button>
+        <button type="button" className="cb-nv-btn" data-solid data-testid="nv-continue" disabled={busy || Boolean(why)} onClick={() => void goOn()}>{t("Continue")}</button>
+      </footer>
+    </div>
+  );
+};

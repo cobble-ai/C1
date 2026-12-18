@@ -16,7 +16,8 @@ import { useRouter, VIDEO_PLAN_ROUTES } from "./hooks/use-router";
 import { useCollabInvite } from "./hooks/useCollabInvite";
 import { useProjectRecovery } from "./hooks/useProjectRecovery";
 import { SHOW_SETUP, setupWanted } from "./services/first-run";
-import { openSampleShoot, startFromFootage } from "./services/footage";
+import { openSampleShoot } from "./services/footage";
+import { leaveClipsForNewVideo } from "./services/new-video-handoff";
 import { SOCIAL_MEDIA_PRESETS, type SocialMediaCategory } from "@openreel/core";
 
 import { getLoadedEditor, loadEditorModule } from "./editor-loader";
@@ -327,10 +328,13 @@ function App() {
                 }
               }}
               onNew={() => navigate("new")}
+              onNewVideo={() => navigate("new-video")}
+              onAddClips={(project) => navigate("new-video", { projectId: project.id })}
               onClose={hasOpenProject ? () => navigate("editor") : undefined}
               onFootage={async (files) => {
-                await startFromFootage(files);
-                navigate("editor");
+                // New video takes them and starts the project; they arrive already added.
+                leaveClipsForNewVideo(files);
+                navigate("new-video");
               }}
               onSample={async () => {
                 await openSampleShoot();

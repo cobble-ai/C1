@@ -24,12 +24,23 @@ export async function startFromFootage(files: readonly File[], options: {
     if (store().project.id !== created.id) throw new Error("Another project was opened meanwhile.");
     if (!result.success) problems.push(`${file.name}: ${result.error?.message ?? "not a file Cobble can read"}`);
   }
+  if (!store().project.mediaLibrary.items.length) throw new Error(problems.join(" ") || "None of those files could be read.");
+  await placeMainFootage(options.transcripts);
+}
+
+/**
+ * Put the main footage (the longest clip with sound) on the project's Main track, as dropping footage on Home always
+ * has. Nothing else is done. If a clip is already on the timeline, nothing is added. `transcripts` are word times
+ * that are already known, by file name, so that file is not transcribed.
+ */
+export async function placeMainFootage(transcripts?: Record<string, readonly Subtitle[]>): Promise<void> {
+  const store = useProjectStore.getState;
   const items = store().project.mediaLibrary.items;
-  if (!items.length) throw new Error(problems.join(" ") || "None of those files could be read.");
   const speech = mainFootage(items);
   if (!speech) return;
-  const words = options.transcripts?.[speech.name];
+  const words = transcripts?.[speech.name];
   if (words) await getSourceTranscriptStore().getState().adopt(speech, words, "whisper-words");
+  if (store().project.timeline.tracks.some((track) => track.clips.length)) return;
   // The new project's own empty "Main" track, so the cut is where the person looks. A new track would be the sixth, out of sight.
   const main = store().project.timeline.tracks.find((track) => track.type === "video" && track.name === "Main" && !track.clips.length);
   const placed = main && speech.type === "video" ? await store().addClip(main.id, speech.id, 0) : await store().addClipToNewTrack(speech.id, 0);

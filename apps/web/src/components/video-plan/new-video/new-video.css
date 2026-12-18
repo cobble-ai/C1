@@ -1,0 +1,68 @@
+/*
+ * The New video screen. The editor's palette (shell.css variables, set by .editor-shell), one shade, thin lines,
+ * white and grey text. Every control is at least 44 px tall; text is at least 4.5:1 against its background.
+ */
+.cb-nv { display: flex; flex-direction: column; height: 100%; width: 100%; background: var(--cb-gutter); color: var(--cb-text); font-size: 14px; }
+.cb-nv-bar { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border-bottom: 1px solid var(--cb-line); flex: none; }
+.cb-nv-bar h1 { font-size: 16px; font-weight: 600; margin: 0; }
+.cb-nv-bar a { color: var(--cb-muted); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; }
+.cb-nv-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 8px; overflow: auto; }
+@media (max-width: 900px) { .cb-nv-body { grid-template-columns: minmax(0, 1fr); } }
+.cb-nv-card { background: var(--cb-panel); border: 1px solid var(--cb-line); border-radius: 10px; min-width: 0; display: flex; flex-direction: column; padding: 14px; gap: 12px; }
+.cb-nv-card > h2 { font-size: 14px; font-weight: 600; margin: 0; display: flex; align-items: baseline; gap: 8px; }
+.cb-nv-card > h2 small { font-weight: 400; color: var(--cb-muted); font-size: 12px; }
+
+.cb-nv-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 14px;
+  border: 1px solid var(--cb-line); border-radius: 8px; background: transparent; color: var(--cb-text); font-size: 13px;
+}
+.cb-nv-btn:hover:not(:disabled) { background: var(--cb-hover); }
+.cb-nv-btn:disabled { opacity: 0.45; cursor: default; }
+.cb-nv-btn[data-solid] { background: var(--cb-text); border-color: var(--cb-text); color: #111; font-weight: 600; }
+.cb-nv-btn[data-solid]:hover:not(:disabled) { background: color-mix(in srgb, var(--cb-text) 85%, #111); }
+.cb-nv-btn svg { width: 16px; height: 16px; stroke-width: 1.7; }
+
+.cb-nv-drop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 168px; padding: 16px;
+  border: 1px dashed var(--cb-muted); border-radius: 10px; color: var(--cb-muted); text-align: center;
+  transition: border-color 120ms, background-color 120ms;
+}
+.cb-nv-drop[data-over] { border-color: var(--cb-text); background: var(--cb-hover); color: var(--cb-text); }
+.cb-nv-drop p { margin: 0; font-size: 15px; color: var(--cb-text); }
+
+.cb-nv-clips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cb-nv-clip { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px; border: 1px solid var(--cb-line); border-radius: 8px; }
+.cb-nv-clip[data-broken] { border-color: var(--cb-bad); }
+.cb-nv-thumb { position: relative; width: 112px; height: 63px; border-radius: 6px; overflow: hidden; background: #000; display: grid; place-items: center; color: var(--cb-muted); font-size: 12px; }
+.cb-nv-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cb-nv-thumb .len { position: absolute; right: 4px; bottom: 4px; padding: 1px 5px; border-radius: 4px; background: rgba(0, 0, 0, 0.78); color: #fff; font-size: 11px; font-variant-numeric: tabular-nums; }
+.cb-nv-thumb .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, 0.22); }
+.cb-nv-thumb .progress > span { display: block; height: 100%; background: #fff; }
+.cb-nv-name { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.cb-nv-name strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-nv-name span { color: var(--cb-muted); font-size: 12px; }
+.cb-nv-name .bad { color: #ff8a84; font-size: 13px; line-height: 1.4; }
+.cb-nv-side { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.cb-nv-kind { min-height: 44px; padding: 0 10px; border: 1px solid var(--cb-line); border-radius: 999px; background: transparent; color: var(--cb-text); font: inherit; font-size: 13px; }
+.cb-nv-kind:hover { background: var(--cb-hover); }
+.cb-nv-kind option { background: var(--cb-panel); color: var(--cb-text); }
+.cb-nv-kind[data-person] { border-color: var(--cb-muted); }
+
+.cb-nv-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--cb-line); }
+.cb-nv-tab { min-height: 44px; padding: 0 14px; background: transparent; color: var(--cb-muted); border: 0; border-bottom: 2px solid transparent; font-size: 13px; }
+.cb-nv-tab[aria-selected="true"] { color: var(--cb-text); border-bottom-color: var(--cb-text); font-weight: 600; }
+.cb-nv-tab:hover { color: var(--cb-text); }
+.cb-nv-paste { width: 100%; min-height: 168px; resize: vertical; padding: 10px; border: 1px solid var(--cb-line); border-radius: 8px; background: transparent; color: var(--cb-text); font: inherit; line-height: 1.45; }
+.cb-nv-paste:focus { outline: none; border-color: var(--cb-muted); }
+.cb-nv-paste::placeholder { color: var(--cb-muted); }
+.cb-nv-result { margin: 0; font-size: 13px; }
+.cb-nv-unsure { margin: 0; padding-left: 18px; color: var(--cb-muted); font-size: 12px; line-height: 1.5; }
+.cb-nv-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.cb-nv-note { margin: 0; color: var(--cb-muted); font-size: 13px; line-height: 1.5; }
+.cb-nv-script { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.cb-nv-script li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; font-size: 13px; line-height: 1.4; }
+.cb-nv-script li > span:first-child { color: var(--cb-muted); }
+
+.cb-nv-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 64px; padding: 8px 16px; border-top: 1px solid var(--cb-line); flex: none; }
+.cb-nv-why { flex: 1; min-width: 200px; margin: 0; color: var(--cb-muted); font-size: 13px; }
+.cb-nv-error { margin: 0; color: #ff8a84; font-size: 13px; }
