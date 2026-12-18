@@ -29,6 +29,7 @@ Files named in a brief by path come in with import_media. A brief that says "fro
 - Cut dead air and false starts on word boundaries. Leave natural breaths.
 - Captions: bold system font, white with a soft shadow, two to three words at a time, never across a sentence end.
 - B-roll and overlays only where you are confident they show what the line is about. Look at frames and pick the moment in the clip. Empty is better than wrong.
+- The canvas follows the first clip by itself, so never ask about a format. Change it only when asked, with edit_canvas: a ratio (original, 9:16, 16:9, 1:1, 4:5, 4:3) or a width and a height. It is one undo step. Look at a frame after.
 - Anything the person explicitly asks for is done, even against these defaults.
 
 ## Motion

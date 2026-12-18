@@ -114,6 +114,7 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   update_text: ["Changing text", "Changed text", "timeline"],
   manage_tracks: ["Working on the tracks", "Worked on the tracks", "timeline"],
   manage_masks: ["Working on a mask", "Worked on a mask", "preview"],
+  edit_canvas: ["Changing the canvas size", "Changed the canvas size", "preview"],
   edit_opening: ["Writing the opening", "Wrote the opening", "timeline"],
   undo: ["Undoing a change", "Undid a change", "timeline"],
   redo: ["Redoing a change", "Redid a change", "timeline"],

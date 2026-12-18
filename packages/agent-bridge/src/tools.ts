@@ -360,6 +360,19 @@ export const bridgeTools: BridgeTool[] = [
     }),
   },
   {
+    name: "edit_canvas",
+    title: "Set the canvas size",
+    description: `Set the frame (canvas) size of the project. The canvas already follows the first clip added, so use this only when the person asks for another shape: pass a ratio (original is the first clip's own size, 9:16, 16:9, 1:1, 4:5, 4:3), or a width and a height. It is one undo step. ${checkNote}`,
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({
+      versionId,
+      ratio: z.enum(["original", "9:16", "16:9", "1:1", "4:5", "4:3"]).optional().describe("A named ratio. The short side stays as it is; the long side is capped at 4K."),
+      width: z.number().int().min(16).max(7680).optional().describe("Custom width in pixels. Pass with height."),
+      height: z.number().int().min(16).max(7680).optional().describe("Custom height in pixels. Pass with width."),
+    }),
+  },
+  {
     name: "undo",
     title: "Undo",
     description: `Undo one step. If the newest take change was made by the agent, that choice is undone and the timeline is left alone. A take choice made by hand is never undone. Otherwise the last timeline edit is undone, whether a person or the agent made it. ${checkNote}`,

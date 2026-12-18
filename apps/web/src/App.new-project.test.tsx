@@ -11,7 +11,7 @@ import type { AutoSaveMetadata } from "./services/auto-save";
 
 const recovery = vi.hoisted(() => ({
   isChecking: false, showDialog: false, availableSaves: [] as AutoSaveMetadata[],
-  recover: vi.fn(async (_saveId: string) => false), dismiss: vi.fn(), clearAll: vi.fn(),
+  recover: vi.fn(async (_saveId: string) => false), dismiss: vi.fn(), refresh: vi.fn(async () => undefined), clearAll: vi.fn(),
 }));
 
 vi.mock("./hooks/useProjectRecovery", () => ({
@@ -21,11 +21,10 @@ vi.mock("./hooks/useKieAIPoller", () => ({ useKieAIPoller: () => undefined }));
 vi.mock("./components/MobileBlocker", () => ({ MobileBlocker: () => null }));
 vi.mock("./components/Toast", () => ({ ToastContainer: () => null }));
 vi.mock("./components/editor/EditorInterface", () => ({ EditorInterface: () => <p>Editor</p> }));
-vi.mock("./components/welcome", () => ({ WelcomeScreen: () => <p>Welcome</p> }));
 vi.mock("./pages/SharePage", () => ({ SharePage: () => <p>Shared video</p> }));
-vi.mock("./components/welcome/ProjectsPage", () => ({ ProjectsPage: ({ saves, onOpen, onNew }: {
+vi.mock("./components/home/HomePage", () => ({ HomePage: ({ saves, onOpen, onNew }: {
   saves: AutoSaveMetadata[]; onOpen: (id: string) => void; onNew: () => void;
-}) => <div role="dialog"><button onClick={() => onOpen(saves[0].id)}>Recover Project</button><button onClick={onNew}>Start Fresh</button></div> }));
+}) => <div><p>Home</p><button onClick={() => onOpen(saves[0]?.id ?? "none")}>Recover Project</button><button onClick={onNew}>Start Fresh</button></div> }));
 
 const savedProject: AutoSaveMetadata = {
   id: "saved-1", projectId: "restored-project", projectName: "Vacation edit",
@@ -40,16 +39,16 @@ describe("new-project links", () => {
     recovery.dismiss.mockImplementation(() => { recovery.showDialog = false; });
     useProjectStore.setState({ hasOpenProject: false, project: createEmptyProject("Unopened placeholder") });
     vi.spyOn(useProjectStore.getState(), "forceSave").mockResolvedValue();
-    useUIStore.setState({ skipWelcomeScreen: false, activeModal: null });
+    useUIStore.setState({ activeModal: null });
     useUIStore.setState({ exportState: { ...useUIStore.getState().exportState, isExporting: false } });
     useTimelineStore.setState({ playbackLockedReason: null });
   });
   afterEach(() => { cleanup(); vi.restoreAllMocks(); window.location.hash = ""; });
 
-  it.each(["#/templates", "#/recent", "#/share/video-1"])("does not enter the editor on Escape from %s", async hash => {
+  it.each(["#/home", "#/share/video-1"])("does not enter the editor on Escape from %s", async hash => {
     window.location.hash = hash;
     const view = render(<App />);
-    await view.findByText(hash.startsWith("#/share") ? "Shared video" : "Welcome");
+    await view.findByText(hash.startsWith("#/share") ? "Shared video" : "Home");
     fireEvent.keyDown(window, { key: "Escape" });
     expect(window.location.hash).toBe(hash);
     expect(view.queryByText("Editor")).toBeNull();
@@ -93,12 +92,12 @@ describe("new-project links", () => {
     window.location.hash = "#/new";
     const view = render(<App />);
     await waitFor(() => expect(useProjectStore.getState().forceSave).toHaveBeenCalledOnce());
-    window.location.hash = "#/recent";
-    await view.findByText("Welcome");
+    window.location.hash = "#/home";
+    await view.findByText("Home");
     await act(async () => finish());
     expect(create).not.toHaveBeenCalled();
     expect(useProjectStore.getState().project).toBe(original);
-    expect(window.location.hash).toBe("#/recent");
+    expect(window.location.hash).toBe("#/home");
   });
 
   it("honors the latest requested dimensions when New changes during a save", async () => {
@@ -143,61 +142,41 @@ describe("new-project links", () => {
     expect(create).toHaveBeenCalledOnce();
   });
 
-  it("waits for the recovery choice and starts fresh without deleting snapshots", async () => {
+  it("sends a bare editor URL home when projects were saved and none is open", async () => {
     window.location.hash = "#/editor"; recovery.showDialog = true;
     recovery.availableSaves = [savedProject];
     const create = vi.spyOn(useProjectStore.getState(), "createNewProject");
     const view = render(<App />);
-    expect(create).not.toHaveBeenCalled(); expect(view.queryByText("Editor")).toBeNull();
-    fireEvent.click(await view.findByRole("button", { name: "Start Fresh" })); view.rerender(<App />);
-    // "New project" goes to the welcome screen, where the format is chosen.
-    expect(await view.findByText("Welcome")).toBeInTheDocument();
+    expect(await view.findByText("Home")).toBeInTheDocument();
+    expect(window.location.hash).toBe("#/home");
     expect(create).not.toHaveBeenCalled();
+    expect(view.queryByText("Editor")).toBeNull();
     expect(recovery.clearAll).not.toHaveBeenCalled();
-    expect(recovery.availableSaves).toEqual([savedProject]);
   });
 
-  it("preserves explicit dimensions and frame rate when starting fresh after a recovery choice", async () => {
-    window.location.hash = "#/new?dimensions=1080x1920&fps=24";
-    recovery.isChecking = true;
-    const create = vi.spyOn(useProjectStore.getState(), "createNewProject");
-    const view = render(<App />);
-    expect(create).not.toHaveBeenCalled();
-    recovery.isChecking = false; recovery.showDialog = true; recovery.availableSaves = [savedProject];
-    view.rerender(<App />);
-    expect(create).not.toHaveBeenCalled();
-    fireEvent.click(await view.findByRole("button", { name: "Start Fresh" })); view.rerender(<App />);
-    await waitFor(() => expect(create).toHaveBeenCalledOnce());
-    expect(useProjectStore.getState().project.settings).toMatchObject({ width: 1080, height: 1920, frameRate: 24 });
-    expect(await view.findByText("Editor")).toBeInTheDocument();
-  });
-
-  it("keeps the recovered project instead of replacing it with a pending new-project link", async () => {
-    window.location.hash = "#/new?dimensions=1920x1080&fps=24";
-    recovery.showDialog = true; recovery.availableSaves = [savedProject];
-    const restored = { ...createEmptyProject("Vacation edit", { width: 720, height: 1280, frameRate: 60 }), id: savedProject.projectId };
+  it("opens a saved project from home, and New project from home makes a fresh one", async () => {
+    window.location.hash = "#/home";
+    recovery.availableSaves = [savedProject];
     recovery.recover.mockImplementation(async () => {
-      useProjectStore.setState({ hasOpenProject: true, project: restored });
-      recovery.showDialog = false;
+      useProjectStore.setState({ hasOpenProject: true, project: { ...createEmptyProject("Vacation edit"), id: savedProject.projectId } });
       return true;
     });
-    const create = vi.spyOn(useProjectStore.getState(), "createNewProject");
     const view = render(<App />);
     await act(async () => { fireEvent.click(await view.findByRole("button", { name: "Recover Project" })); });
     expect(await view.findByText("Editor")).toBeInTheDocument();
-    expect(useProjectStore.getState().project).toBe(restored);
-    expect(create).not.toHaveBeenCalled();
-    window.location.hash = "#/new?dimensions=1080x1080&fps=24";
+    expect(window.location.hash).toBe("#/editor");
+    const create = vi.spyOn(useProjectStore.getState(), "createNewProject");
+    window.location.hash = "#/home";
+    fireEvent.click(await view.findByRole("button", { name: "Start Fresh" }));
     await waitFor(() => expect(create).toHaveBeenCalledOnce());
-    expect(useProjectStore.getState().project.id).not.toBe(restored.id);
-    expect(useProjectStore.getState().project.settings).toMatchObject({ width: 1080, height: 1080, frameRate: 24 });
+    expect(window.location.hash).toBe("#/editor");
   });
 
-  it("creates a new project on every separate New action after visiting Welcome", async () => {
+  it("creates a new project on every separate New action after visiting Home", async () => {
     window.location.hash = "#/welcome";
     const create = vi.spyOn(useProjectStore.getState(), "createNewProject");
     const view = render(<App />);
-    expect(await view.findByText("Welcome")).toBeInTheDocument();
+    expect(await view.findByText("Home")).toBeInTheDocument();
     window.location.hash = "#/new?dimensions=1080x1920&fps=24";
     await waitFor(() => expect(window.location.hash).toBe("#/editor"));
     expect(await view.findByText("Editor")).toBeInTheDocument();
@@ -209,19 +188,6 @@ describe("new-project links", () => {
     expect(useProjectStore.getState().project.settings).toMatchObject({ width: 1920, height: 1080, frameRate: 60 });
     view.rerender(<App />);
     expect(create).toHaveBeenCalledTimes(2);
-  });
-
-  it("allows the original new-project choice after recovery fails", async () => {
-    window.location.hash = "#/new?dimensions=1080x1080&fps=60";
-    recovery.showDialog = true; recovery.availableSaves = [savedProject];
-    const create = vi.spyOn(useProjectStore.getState(), "createNewProject");
-    const view = render(<App />);
-    await act(async () => { fireEvent.click(await view.findByRole("button", { name: "Recover Project" })); });
-    expect(create).not.toHaveBeenCalled();
-    fireEvent.click(await view.findByRole("button", { name: "Start Fresh" })); view.rerender(<App />);
-    await waitFor(() => expect(create).toHaveBeenCalledOnce());
-    expect(useProjectStore.getState().project.settings).toMatchObject({ width: 1080, height: 1080, frameRate: 60 });
-    expect(recovery.clearAll).not.toHaveBeenCalled();
   });
 
   it("preserves an already open project at a bare editor URL", async () => {

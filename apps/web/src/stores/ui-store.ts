@@ -105,8 +105,6 @@ export interface UIState {
   dragData: Record<string, unknown> | null;
   cropMode: boolean;
   cropClipId: string | null;
-  showWelcomeScreen: boolean;
-  skipWelcomeScreen: boolean;
   motionPathMode: boolean;
   motionPathClipId: string | null;
   keyframeEditorOpen: boolean;
@@ -158,8 +156,6 @@ export interface UIState {
   ) => void;
   endDrag: () => void;
   setCropMode: (enabled: boolean, clipId?: string) => void;
-  setShowWelcomeScreen: (show: boolean) => void;
-  setSkipWelcomeScreen: (skip: boolean) => void;
   setMotionPathMode: (enabled: boolean, clipId?: string) => void;
   setKeyframeEditorOpen: (open: boolean) => void;
   toggleKeyframeEditor: () => void;
@@ -277,8 +273,6 @@ export const useUIStore = create<UIState>()(
 
         desktopPage: "edit",
 
-        showWelcomeScreen: true,
-        skipWelcomeScreen: false,
 
         exportState: {
           isExporting: false,
@@ -627,17 +621,6 @@ export const useUIStore = create<UIState>()(
             desktopPage:
               page === "motion" && !MOTION_CREATOR_ENABLED ? "edit" : page,
           }),
-
-        setShowWelcomeScreen: (show: boolean) => {
-          set({ showWelcomeScreen: show });
-        },
-
-        setSkipWelcomeScreen: (skip: boolean) => {
-          set({
-            skipWelcomeScreen: skip,
-            showWelcomeScreen: skip ? false : get().showWelcomeScreen,
-          });
-        },
       }),
       {
         name: "openreel-ui-preferences",
@@ -672,7 +655,6 @@ export const useUIStore = create<UIState>()(
           autoScroll: state.autoScroll,
           timelineMaximized: state.timelineMaximized,
           playbackQuality: state.playbackQuality,
-          skipWelcomeScreen: state.skipWelcomeScreen,
           inspectorActiveTab: state.inspectorActiveTab,
           desktopPage: state.desktopPage,
         }),

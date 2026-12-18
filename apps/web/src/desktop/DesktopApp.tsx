@@ -20,6 +20,7 @@ import { keyboardShortcuts } from "../services/keyboard-shortcuts";
 import { loadEditorModule } from "../editor-loader";
 import { useOnboardingStore } from "../stores/onboarding-store";
 import { installOnboardingSync } from "../components/onboarding/shell/onboarding-sync";
+import { SHOW_SETUP } from "../services/first-run";
 import { handleProjectOpenedOnWelcomeRoute, isWelcomeRoute } from "../components/onboarding/shell/agent-flip";
 import { withUserProjectCreation } from "../components/onboarding/shell/project-intent";
 
@@ -152,9 +153,9 @@ export function DesktopApp(): JSX.Element {
           window.location.hash = "#/new";
           break;
         case "showWelcomeSetup": {
-          useOnboardingStore.getState().reopenBand();
+          window.dispatchEvent(new Event(SHOW_SETUP));
           const route = window.location.hash.split("?")[0];
-          if (route !== "#/welcome") window.location.hash = "#/welcome";
+          if (route !== "#/home") window.location.hash = "#/home";
           break;
         }
         case "openLessons":

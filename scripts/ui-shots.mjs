@@ -58,7 +58,7 @@ try {
     });
     const bridge = await freePort();
     await page.goto(`http://127.0.0.1:${port}/?bridgePort=${bridge}`);
-    await page.getByRole("button", { name: /Horizontal/ }).click();
+    await page.getByRole("button", { name: "New project" }).click();
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     await page.screenshot({ path: `${out}/${label}-empty-${width}x${height}.png` });
     await page.locator('[data-tour="assets"] input[type="file"]').setInputFiles(fixture);

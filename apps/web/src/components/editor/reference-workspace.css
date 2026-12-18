@@ -940,114 +940,6 @@
   .editor-shell:not(.editor-compact) .workspace-preview-controls [data-preview-playback] { grid-column: 1 / -1; }
   .editor-shell:not(.editor-compact) .workspace-preview-controls [data-preview-tools] { grid-row: 1; }
 }
-.workspace-empty-project {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--stage-bg);
-  padding: 30px;
-}
-.workspace-project-card {
-  letter-spacing: normal;
-  width: 540px;
-  max-width: 100%;
-  border: 1px solid var(--bg-3);
-  border-radius: 12px;
-  background: var(--bg-1);
-  padding: 26px 26px 22px;
-}
-.workspace-project-card h1 {
-  font-size: 17px;
-  line-height: normal;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  margin: 0 0 4px;
-}
-.workspace-project-card p {
-  font-size: 12.5px;
-  line-height: normal;
-  color: var(--fg-3);
-  margin: 0;
-}
-.workspace-formats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin: 16px 0;
-}
-.workspace-formats > label {
-  text-align: center;
-  cursor: pointer;
-  font: 400 12px/normal Inter, system-ui, sans-serif;
-  border: 1px solid var(--bg-3);
-  background: var(--bg-2);
-  border-radius: 9px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  flex-direction: column;
-  gap: 3px;
-  padding: 10px 6px 12px;
-  color: var(--fg);
-  white-space: normal;
-}
-.workspace-formats > label[data-selected="true"] {
-  border: 2px solid var(--accent);
-  background: #17231f;
-}
-.workspace-formats > label:has(:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-.workspace-formats > label[data-disabled="true"] {
-  cursor: wait;
-  opacity: 0.5;
-}
-.workspace-format-icon {
-  flex: 0 0 64px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.workspace-format-icon > span {
-  display: block;
-  box-sizing: content-box;
-  border: 1.5px solid var(--fg-3);
-  border-radius: 4px;
-}
-.workspace-formats strong {
-  font-size: 12px;
-  line-height: normal;
-  font-weight: 600;
-}
-.workspace-formats small {
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--fg-3);
-  line-height: normal;
-}
-.workspace-project-card footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px solid var(--border);
-  padding-top: 12px;
-  gap: 10px;
-}
-.workspace-project-card footer p {
-  font-size: 12px;
-}
-.workspace-project-card footer button {
-  height: 30px;
-  border-radius: 7px;
-  padding: 0 14px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--accent-fg);
-}
 .workspace-inspector-empty {
   padding: 16px;
 }
@@ -1326,12 +1218,6 @@
 .workspace-storage-card [role="progressbar"] > div { background: #5b8def; }
 [data-theme="dark"] .workspace-storage-card,
 .dark .workspace-storage-card { border-color: #26282d; }
-.workspace-formats > label:hover {
-  background: var(--bg-3);
-}
-.workspace-formats > label[data-selected="true"]:hover {
-  background: var(--accent-soft);
-}
 .workspace-native-darwin {
   padding-left: 84px;
 }
@@ -2219,10 +2105,6 @@ button.workspace-track-badge:hover {
   line-height: normal;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.workspace-formats > label[data-selected="true"] {
-  background: #17231f;
 }
 .workspace-primary-properties {
   display: flex;
@@ -3233,25 +3115,6 @@ button.workspace-track-badge:hover {
 .workspace-changes-actions button:first-child { border: 1px solid var(--bg-3); background: var(--text-button-bg); color: var(--fg); }
 .workspace-changes-actions button:last-child { border: 0; background: var(--accent); color: #062a1d; font-weight: 600; }
 @media (max-width: 700px) {
-  .workspace-empty-project {
-    align-items: flex-start;
-    overflow-y: auto;
-    padding: 12px;
-  }
-  .workspace-project-card {
-    flex-shrink: 0;
-    padding: 16px;
-    transform: none;
-  }
-  .workspace-formats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .workspace-project-card footer {
-    flex-wrap: wrap;
-  }
-  .workspace-project-card footer button {
-    width: 100%;
-  }
   .workspace-topbar {
     height: 96px;
     min-height: 96px;

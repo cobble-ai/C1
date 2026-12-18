@@ -205,7 +205,6 @@ d("source colour management and HDR export in real Electron", () => {
   it("the monitor shows the HLG input transform, matches an independent decode, and Interpret as Rec.709 switches it off", async () => {
     await page.getByRole("button", { name: "Media actions for fixture-hlg-prores.mov" }).click();
     await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-    await page.getByRole("button", { name: "Match Video" }).click({ timeout: 8_000 }).catch(() => undefined);
     await page.waitForFunction(() => (window as any).__openreelE2E.project.getState().project.timeline.tracks.some((t: any) => t.clips.length > 0), undefined, { timeout: 30_000 });
     await sleep(800);
     clipStart = await E(page, "h.project.getState().project.timeline.tracks.flatMap((t) => t.clips)[0].startTime");

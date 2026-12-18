@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { BUILTIN_TEMPLATES } from "@openreel/core";
 import { TemplateThumb, bundledTemplateThumbnailUrl } from "./TemplateThumb";
 import { templateFrameRect } from "./template-thumbnail";
-import { CategoryTabs } from "./CategoryTabs";
 
 afterEach(cleanup);
 
@@ -49,22 +48,5 @@ describe("templateFrameRect", () => {
     const wide = templateFrameRect({ width: 2400, height: 1000 });
     expect(wide.width).toBe(640);
     expect(wide.y).toBeGreaterThan(0);
-  });
-});
-
-describe("CategoryTabs", () => {
-  it("offers only platforms that have templates", () => {
-    render(
-      <CategoryTabs
-        selectedCategory="all"
-        onSelectCategory={() => undefined}
-        categoryStats={{ all: 3, tiktok: 2, "youtube-video": 1 }}
-      />,
-    );
-    expect(screen.getByRole("tab", { name: /TikTok/ })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: /YouTube/ })).toBeTruthy();
-    for (const empty of ["Facebook", "Twitter/X", "LinkedIn", "Pinterest"]) {
-      expect(screen.queryByRole("tab", { name: new RegExp(empty) }), empty).toBeNull();
-    }
   });
 });

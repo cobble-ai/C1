@@ -4,7 +4,6 @@ import { useProjectStore } from "../../../stores/project-store";
 import { useVersions } from "../../../stores/versions-store";
 import { switchToVersion } from "../../../agent-bridge/version-timeline";
 import { useRouter } from "../../../hooks/use-router";
-import { SHOW_PROJECTS } from "../../../hooks/useProjectRecovery";
 
 /**
  * The projects sidebar, where Projects moved from the title bar. Folded by default; the sidebar icon at the top left opens it.
@@ -17,8 +16,7 @@ export function ProjectsNav() {
   const set = useVersions((state) => state.set);
   return (
     <nav aria-label={t("Projects")} data-testid="projects-nav" className="cb-nav">
-      <button type="button" className="cb-nav-item" onClick={() => navigate("welcome")}><Home aria-hidden />{t("Home")}</button>
-      <button type="button" className="cb-nav-item" data-testid="open-projects" onClick={() => window.dispatchEvent(new Event(SHOW_PROJECTS))}><FolderClosed aria-hidden />{t("All projects")}</button>
+      <button type="button" className="cb-nav-item" data-testid="open-projects" onClick={() => navigate("home")}><Home aria-hidden />{t("Home")}</button>
       <button type="button" className="cb-nav-item" onClick={() => window.dispatchEvent(new Event("cobble:style"))}><Palette aria-hidden />{t("Style")}</button>
       <div className="cb-nav-group">
         <span>{t("Open projects")}</span>

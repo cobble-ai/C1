@@ -106,6 +106,15 @@ test("a part of a file by source times; rename and reference only; project size,
     now = await state(page);
     expect(now).toMatchObject({ name: "Limit test", settings: { width: 1440, height: 1080, fps: 25 }, media: [], clips: [] });
     expect(await mcp.call("read_project")).toMatch(/Limit test/);
+    // A size chosen on purpose stays: the first clip (portrait) does not reshape the canvas, by tool or by hand.
+    const id = /C900 interview\.MOV: (\S+) /.exec(await mcp.call("import_media", { paths: [CLIP] }))![1];
+    expect(await mcp.call("edit_add_clip", { mediaId: id, trackId: "Main", startTime: 0 })).toMatch(/^Done/);
+    await page.evaluate(async (mediaId) => {
+      const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+      const state = useProjectStore.getState();
+      await state.addClipToNewTrack(mediaId, 0);
+    }, id);
+    expect((await state(page)).settings).toEqual({ width: 1440, height: 1080, fps: 25 });
   } finally {
     await companion.close();
   }

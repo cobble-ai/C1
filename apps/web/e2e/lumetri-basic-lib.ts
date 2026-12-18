@@ -59,7 +59,7 @@ export async function openWithClips(page: Page, names: string[]): Promise<string
     }
   });
   await page.goto("/");
-  await page.getByRole("button", { name: /Horizontal/ }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   // Match the 640x360 sources so one source pixel is one preview pixel.
   await page.evaluate(async () => {
@@ -73,7 +73,6 @@ export async function openWithClips(page: Page, names: string[]): Promise<string
     await seek(page, index * CLIP_SECONDS);
     await page.getByRole("button", { name: `Media actions for ${name}` }).click();
     await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-    await page.getByRole("button", { name: "Match Video" }).click({ timeout: 4_000 }).catch(() => undefined);
     await expect
       .poll(async () => clipsOf(await readState(page), "Main").length, { timeout: 20_000 })
       .toBe(index + 1);

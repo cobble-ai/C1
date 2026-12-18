@@ -43,7 +43,7 @@ export async function openBlankEditor(page: Page): Promise<void> {
     }
   });
   await page.goto("/");
-  await page.getByRole("button", { name: /Horizontal/ }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 90_000 });
 }
 

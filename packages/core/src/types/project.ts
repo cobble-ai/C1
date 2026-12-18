@@ -38,6 +38,8 @@ export interface ProjectSettings {
   readonly height: number;
   readonly frameRate: number;
   readonly sampleRate: number;
+  /** True once the size was chosen on purpose (ratio menu, settings, or an agent): the first clip then leaves it alone. */
+  readonly canvasChosen?: boolean;
   readonly channels: number;
   /**
    * Sequence audio channel layout. Absent = stereo. "5.1" makes the mixdown,

@@ -314,7 +314,7 @@ const CLIP_SECONDS = 2;
 export async function reopenWithClips(page: Page, names: string[]): Promise<string[]> {
   await page.goto("/");
   await page.getByRole("button", { name: "Start Fresh" }).click({ timeout: 15_000 }).catch(() => undefined);
-  await page.getByRole("button", { name: /Horizontal/ }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   // Another offer can arrive once the new project starts saving.
   await page.getByRole("button", { name: "Start Fresh" }).click({ timeout: 5_000 }).catch(() => undefined);
@@ -329,7 +329,6 @@ export async function reopenWithClips(page: Page, names: string[]): Promise<stri
     await seek(page, index * CLIP_SECONDS);
     await page.getByRole("button", { name: `Media actions for ${name}` }).click();
     await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-    await page.getByRole("button", { name: "Match Video" }).click({ timeout: 4_000 }).catch(() => undefined);
     await expect.poll(async () => clipsOf(await readState(page), "Main").length, { timeout: 20_000 }).toBe(index + 1);
     ids.push(clipsOf(await readState(page), "Main")[index].id);
   }

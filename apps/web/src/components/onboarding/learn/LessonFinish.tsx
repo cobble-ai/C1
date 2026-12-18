@@ -33,7 +33,7 @@ export function LessonFinish(): JSX.Element {
   };
   const makeAnother = () => {
     exitLessons();
-    window.location.hash = "#/welcome";
+    window.location.hash = "#/home";
   };
   const tryAi = () => {
     exitLessons();

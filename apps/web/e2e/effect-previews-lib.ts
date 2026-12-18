@@ -192,7 +192,6 @@ async function placeRealFootage(page: Page, names: string[]): Promise<void> {
     }
     await page.getByRole("button", { name: `Media actions for ${name}` }).click();
     await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-    await page.getByRole("button", { name: "Match Video" }).click({ timeout: 3_000 }).catch(() => undefined);
     await expect.poll(async () => clipsOf(await readState(page), "Main").length, { timeout: 20_000 }).toBe(i + 1);
     await settle(page, 800);
   }
@@ -635,7 +634,7 @@ export function registerEffectPreviewTests(): void {
       }
     });
     await page.goto("/");
-    await page.getByRole("button", { name: /Horizontal/ }).click();
+    await page.getByRole("button", { name: "New project" }).click();
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     await placeRealFootage(page, ["Interview_Office.mp4", "Ocean_Gold.mp4"]);
     const state = await readState(page);

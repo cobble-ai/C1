@@ -23,3 +23,17 @@ describe("useRouter", () => {
     expect(window.location.hash).toBe("#/editor");
   });
 });
+
+describe("old routes", () => {
+  it.each(["#/welcome", "#/templates", "#/recent", "#/welcome?tab=templates"])("%s goes home", (hash) => {
+    window.location.hash = hash;
+    const { result } = renderHook(() => useRouter());
+    expect(result.current.route).toBe("home");
+    expect(window.location.hash).toBe("#/home");
+  });
+
+  it("an address that is not a route goes home", () => {
+    window.location.hash = "#/nowhere";
+    expect(renderHook(() => useRouter()).result.current.route).toBe("home");
+  });
+});

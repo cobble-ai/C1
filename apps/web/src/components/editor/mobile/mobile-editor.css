@@ -50,15 +50,4 @@
 .editor-shell.editor-phone [data-tour="preview"] > .workspace-preview-area { padding: 0; background: #000; overflow: hidden; }
 .editor-phone .workspace-preview-meta { display: none; }
 .editor-phone .workspace-preview-frame { border: 0; border-radius: 0; box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
-.editor-shell.editor-phone .workspace-empty-project { padding: 8px; }
-.editor-shell.editor-phone .workspace-project-card { padding: 12px; }
-.editor-shell.editor-phone .workspace-project-card h1 { font-size: 16px; line-height: 20px; }
-.editor-shell.editor-phone .workspace-project-card p { font-size: 11px; line-height: 14px; }
-.editor-shell.editor-phone .workspace-formats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
-.editor-shell.editor-phone .workspace-formats button { height: 66px; padding: 6px 3px; }
-.editor-shell.editor-phone .workspace-format-icon { display: none; }
-.editor-shell.editor-phone .workspace-formats small { font-size: 10px; line-height: 12px; min-height: 24px; }
-.editor-shell.editor-phone .workspace-project-card footer { padding-top: 8px; gap: 8px; flex-wrap: nowrap; }
-.editor-shell.editor-phone .workspace-project-card footer p { flex: 1; min-width: 0; font-size: 10px; line-height: 12px; }
-.editor-shell.editor-phone .workspace-project-card footer button { width: auto; height: 44px; min-height: 44px; flex-shrink: 0; }
 .editor-shell.editor-phone .workspace-timeline-empty { padding: 16px; text-align: center; }

@@ -1,0 +1,106 @@
+/*
+ * Home. Same look as the editor: one background shade, thin lines, white and grey text, no colour but the
+ * connection dot. Cards are the editor's cards (1px line, 10px radius).
+ */
+.cb-home {
+  --cb-ok: #3fbf6a;
+  --cb-bad: #e0524c;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow-y: auto;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 13px;
+}
+.cb-home-inner { margin: 0 auto; width: 100%; max-width: 1080px; padding: 0 24px 40px; }
+.cb-home-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.cb-home-bar h1 { font-size: 15px; font-weight: 600; margin: 0; }
+.cb-home-grow { flex: 1; }
+.cb-home-search {
+  width: 220px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 13px;
+}
+.cb-home .cb-conn { padding: 0; min-height: 0; color: var(--fg-2); min-width: 0; }
+.cb-home .cb-conn .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-home .cb-btn[data-primary] { background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 600; }
+.cb-home .cb-btn[data-primary]:hover:not(:disabled) { background: color-mix(in srgb, var(--fg) 85%, var(--bg)); }
+.cb-home-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 180px;
+  margin-bottom: 28px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: var(--fg-2);
+  text-align: center;
+  transition: border-color 120ms, background-color 120ms;
+}
+.cb-home-drop[data-over] { border-color: var(--fg); background: var(--bg-1); color: var(--fg); }
+.cb-home-drop-title { margin: 0; font-size: 15px; color: var(--fg); }
+.cb-home-drop-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.cb-home-error { color: #e0524c; margin: 0 0 16px; }
+.cb-home-empty { color: var(--fg-2); margin: 0 0 16px; }
+.cb-home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cb-home-card { overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-1); }
+.cb-home-thumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-bottom: 1px solid var(--border);
+  color: var(--fg-2);
+  font-size: 12px;
+}
+.cb-home-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.cb-home-meta { padding: 10px 12px 12px; }
+.cb-home-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.cb-home-sub { display: flex; gap: 8px; color: var(--fg-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.cb-home-sub > span + span::before { content: "·"; margin-right: 8px; }
+.cb-home-rename {
+  width: 100%;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 13px;
+}
+.cb-home-actions, .cb-home-confirm { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 12px; color: var(--fg-2); }
+.cb-home-confirm p { flex-basis: 100%; margin: 0; }
+.cb-home-actions button:hover:not(:disabled),
+.cb-home-confirm button:hover:not(:disabled) { color: var(--fg); }
+.cb-home-danger { color: #e0524c; }
+@media (max-width: 640px) {
+  .cb-home-inner { padding: 0 12px 32px; }
+  .cb-home-bar { flex-wrap: wrap; padding: 8px 0; }
+  .cb-home-search { width: 100%; order: 5; }
+}

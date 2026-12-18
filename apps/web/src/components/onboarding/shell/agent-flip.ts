@@ -1,8 +1,8 @@
 import { useOnboardingStore, type OnboardingState } from "../../../stores/onboarding-store";
 import { isAgentToolCallActive, isUserProjectCreationActive } from "./project-intent";
 
-/** Routes where the welcome UI (band, sheets) is on screen and a new project means the route flips to the editor. */
-export const WELCOME_ROUTES = ["", "#/", "#/welcome", "#/recent", "#/templates"];
+/** Routes where the home page (and any onboarding sheet over it) is on screen and a new project means the route flips to the editor. */
+export const WELCOME_ROUTES = ["", "#/", "#/home"];
 
 export function isWelcomeRoute(hash: string): boolean {
   return WELCOME_ROUTES.includes(hash.split("?")[0]);

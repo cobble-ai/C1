@@ -42,7 +42,7 @@ async function crash(context: BrowserContext, page: Page): Promise<void> {
 async function freshPage(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();
   await page.goto("/");
-  await page.getByRole("button", { name: /Horizontal/ }).waitFor({ timeout: 90_000 });
+  await page.getByRole("button", { name: "New project" }).waitFor({ timeout: 90_000 });
   await page.waitForFunction(() => Boolean((window as any).__openreelE2E?.autoSave), undefined, { timeout: 60_000 });
   return page;
 }
@@ -80,7 +80,7 @@ async function waitSavedAfter(page: Page, since: number, timeoutMs = 60_000): Pr
 
 async function setup(context: BrowserContext, page: Page): Promise<{ page: Page; build: Awaited<ReturnType<typeof buildFeatureTimeline>> }> {
   await page.goto("/");
-  await page.getByRole("button", { name: /Horizontal/ }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 90_000 });
   const sources = readManifest().filter((s) => /hd-h264-longgop|odd-h264/.test(s.name));
   const ids = await importSources(page, sources);

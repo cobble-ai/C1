@@ -88,7 +88,7 @@ function timeToFirstFrame(samples: Segment[]): number {
 
 async function setup(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: /Horizontal/ }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 90_000 });
   const sources = readManifest().filter((s) => /hd-h264-longgop|odd-h264/.test(s.name));
   const ids = await importSources(page, sources);
@@ -155,7 +155,7 @@ test("retry-from-snapshot on a fresh welcome page is no slower than the editor",
   const p2 = await context.newPage();
   logPhases(p2, "retry");
   await p2.goto("/");
-  await p2.getByRole("button", { name: /Horizontal/ }).waitFor({ timeout: 90_000 });
+  await p2.getByRole("button", { name: "New project" }).waitFor({ timeout: 90_000 });
   await p2.waitForFunction(() => Boolean((window as any).__openreelE2E?.autoSave), undefined, { timeout: 60_000 });
   await p2.evaluate(() => (window as any).__openreelE2E.exportQueue.getState().hydrate());
   await p2.evaluate((jid) => {

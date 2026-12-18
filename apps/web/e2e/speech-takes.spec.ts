@@ -52,7 +52,7 @@ test("transcribes speech on this device and edits its takes", async ({ baseURL }
     const session = await context.newCDPSession(page);
     await session.send("Storage.clearDataForOrigin", { origin: baseURL!, storageTypes: "indexeddb,local_storage" });
     await page.goto("/");
-    await page.getByRole("button", { name: /Horizontal/ }).click();
+    await page.getByRole("button", { name: "New project" }).click();
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 120_000 });
     await importInput(page).setInputFiles(fixture);
     await page.getByLabel(`Select media ${name}`).waitFor({ timeout: 120_000 });

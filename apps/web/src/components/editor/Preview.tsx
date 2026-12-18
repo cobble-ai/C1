@@ -11,7 +11,9 @@ import { Camera, Grid2x2, Maximize2, MonitorPlay, MoreHorizontal } from "lucide-
 import { nextPreviewZoom, previewZoomLabel } from "./preview/preview-zoom";
 import { MobilePreviewTransport } from "./mobile/MobilePreviewTransport";
 import { Button as ShadcnButton, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuSeparator, DropdownMenuLabel, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from "@openreel/ui";
-import { EmptyProjectStart } from "./EmptyProjectStart";
+import { CanvasRatioMenu } from "./CanvasRatioMenu";
+import { CANVAS_RATIOS } from "../../services/canvas";
+import { setCanvas } from "../../services/canvas-edit";
 import { registerPreviewCanvas } from "./scopes/preview-canvas-registry";
 import { notifyPreviewDeviceLoss, registerProgramRenderer } from "./preview/device-loss";
 import { ProgramMonitorOverlays } from "./preview/ProgramMonitorOverlays";
@@ -397,18 +399,6 @@ function sequenceStartTimecodeValue(hours: number, frameRate: number): string | 
   const drop = Math.abs(frameRate - 29.97) < 0.02 || Math.abs(frameRate - 59.94) < 0.02;
   return `${String(hours).padStart(2, "0")}:00:00${drop ? ";" : ":"}00`;
 }
-const ASPECT_PRESETS: Array<{
-  label: string;
-  width: number;
-  height: number;
-}> = [
-  { label: "16:9", width: 1920, height: 1080 },
-  { label: "9:16", width: 1080, height: 1920 },
-  { label: "1:1", width: 1080, height: 1080 },
-  { label: "4:5", width: 1080, height: 1350 },
-  { label: "4:3", width: 1440, height: 1080 },
-  { label: "21:9", width: 2560, height: 1080 },
-];
 
 // Draws `source` cover-fit and Gaussian-blurred across the whole canvas — the
 // blurred letterbox backdrop. Called inline with the live decoded base frame
@@ -8819,6 +8809,7 @@ export const Preview: React.FC = () => {
             <span data-testid="viewer-sequence">{sequenceName || t("Sequence 1")}</span>
           </> : <><MonitorTabs active="program" /><span>{t("Timeline 1")}</span></>}
           <div className="workspace-preview-options">
+            <CanvasRatioMenu compact={!cards} />
             {(!cards || showOpenReelExtras()) && <>
             <MaskPenButton />
             <ObjectMaskButton />
@@ -8922,7 +8913,7 @@ export const Preview: React.FC = () => {
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel className="max-w-[240px] whitespace-normal text-[10px] font-normal leading-snug">{t("Written into MOV and MXF exports from the desktop app and used as the record timecode of EDL, XML and FCPXML exports. Set a custom value in the Export dialog.")}</DropdownMenuLabel>
               </DropdownMenuSubContent></DropdownMenuSub>
-              <DropdownMenuSub><DropdownMenuSubTrigger>{t("Aspect ratio")}</DropdownMenuSubTrigger><DropdownMenuSubContent>{ASPECT_PRESETS.map((opt) => <DropdownMenuItem key={opt.label} onSelect={() => { void updateSettings({width:opt.width,height:opt.height}); }}>{t(opt.label)} · {opt.width}×{opt.height}</DropdownMenuItem>)}</DropdownMenuSubContent></DropdownMenuSub>
+              <DropdownMenuSub><DropdownMenuSubTrigger>{t("Aspect ratio")}</DropdownMenuSubTrigger><DropdownMenuSubContent>{CANVAS_RATIOS.filter((opt) => opt.value !== undefined).map((opt) => <DropdownMenuItem key={opt.id} onSelect={() => { if (opt.id !== "custom") void setCanvas({ ratio: opt.id }); }}>{opt.label}</DropdownMenuItem>)}</DropdownMenuSubContent></DropdownMenuSub>
               <DropdownMenuItem onSelect={handleMaximize}>{t(isMaximized ? "Restore Size" : "Maximize Preview")}</DropdownMenuItem>
               <DropdownMenuItem onSelect={handleFullscreen}>{t(isFullscreen ? "Exit Full Screen" : "Full Screen")}</DropdownMenuItem>
             </DropdownMenuContent></DropdownMenu>
@@ -9032,7 +9023,6 @@ export const Preview: React.FC = () => {
         onMouseUp={handleMouseUp}
       >
         {!cards && <div className="workspace-preview-meta"><span>{settings.width}×{settings.height} · {Math.round(previewFrameSize.width / programWidth * 100)}%</span><span>{previewLabelAt(previewLabelIndex, playheadPosition)}</span></div>}
-        <EmptyProjectStart />
         {scopesVisible && (
           <React.Suspense fallback={null}>
             <ScopesPanel />

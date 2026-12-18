@@ -7,6 +7,7 @@ import { withAgentToolCall } from "../components/onboarding/shell/project-intent
 import { autoSaveManager } from "../services/auto-save";
 import { createEmptyProject } from "../stores/project/project-helpers";
 import { keyboardShortcuts } from "../services/keyboard-shortcuts";
+import { SHOW_SETUP } from "../services/first-run";
 import { useOnboardingStore } from "../stores/onboarding-store";
 
 const mocks = vi.hoisted(() => ({
@@ -56,7 +57,7 @@ beforeEach(() => {
   mocks.crashApp = false;
   mocks.openProject.mockResolvedValue(null);
   useProjectStore.setState({ hasOpenProject: false });
-  window.location.hash = "#/welcome";
+  window.location.hash = "#/home";
   Object.defineProperty(window, "openreel", {
     configurable: true,
     value: {
@@ -156,7 +157,7 @@ describe("Desktop shared application", () => {
     render(<DesktopApp />);
     act(() => menuAction("open"));
     await waitFor(() => expect(mocks.openProject).toHaveBeenCalledOnce());
-    expect(window.location.hash).toBe("#/welcome");
+    expect(window.location.hash).toBe("#/home");
     expect(useProjectStore.getState().hasOpenProject).toBe(false);
     const project = createEmptyProject("Opened native project");
     mocks.openProject.mockResolvedValue({ project, fileHandle: null });
@@ -168,7 +169,7 @@ describe("Desktop shared application", () => {
     expect(useProjectStore.getState().hasOpenProject).toBe(true);
   });
 
-  it("reveals a project created by an MCP client from the welcome screen", async () => {
+  it("reveals a project created by an MCP client from Home", async () => {
     render(<DesktopApp />);
     act(() => { void withAgentToolCall(async () => useProjectStore.getState().createNewProject("Agent project")); });
     expect(window.location.hash).toBe("#/editor");
@@ -257,14 +258,17 @@ describe("first-run onboarding integration", () => {
     expect(useOnboardingStore.getState()).toMatchObject({ status: "skipped", skippedBy: "user" });
   });
 
-  it("Help > Welcome & Setup re-opens the band from the editor route without changing status", () => {
+  it("Help > Set up Cobble goes home and asks for the setup screen, without changing onboarding status", () => {
     window.location.hash = "#/editor";
     useOnboardingStore.setState({ status: "done" });
     render(<DesktopApp />);
+    const asked = vi.fn();
+    window.addEventListener(SHOW_SETUP, asked);
     act(() => menuAction("showWelcomeSetup"));
-    expect(useOnboardingStore.getState().bandOpen).toBe(true);
+    window.removeEventListener(SHOW_SETUP, asked);
+    expect(asked).toHaveBeenCalledOnce();
     expect(useOnboardingStore.getState().status).toBe("done");
-    expect(window.location.hash).toBe("#/welcome");
+    expect(window.location.hash).toBe("#/home");
   });
 
   it("Help items open the Learn and agent sheets on any route", () => {

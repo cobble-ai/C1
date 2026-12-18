@@ -63,6 +63,7 @@ import { handleInspirationTool, INSPIRATION_TOOLS } from "./inspiration-tools";
 import { handleInterchangeTool, INTERCHANGE_TOOLS } from "./interchange-tools";
 import { COLOR_AUDIO_EDITS, COLOR_AUDIO_TOOLS, exportWithSettings, handleColorAudioTool, hasExportParams, type ColorAudioHost } from "./color-audio-tools";
 import { applyCaptionLook, captionExtrasFrom, captionExtrasMissing, handlePictureTool, hasCaptionExtras, hideCaptionsUnderText, PICTURE_TOOLS, textSpans } from "./picture-tools";
+import { CANVAS_TOOLS, handleCanvasTool } from "./canvas-tools";
 
 export interface AgentResult {
   text: string;
@@ -939,6 +940,10 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (TRIAL_TOOLS.has(tool)) return handleTrialTool(tool, input);
   if (PICTURE_TOOLS.has(tool)) return handlePictureTool(tool, input);
   if (INSPIRATION_TOOLS.has(tool)) return handleInspirationTool(tool, input);
+  if (CANVAS_TOOLS.has(tool)) {
+    if (offScreen()) return fail("Not done. That version is not on screen. Bring it to the front with switch_version first.");
+    return handleCanvasTool(tool, input);
+  }
   if (INTERCHANGE_TOOLS.has(tool)) {
     if (!store.hasOpenProject) return fail("Not done. Open a project in Cobble first.");
     return handleInterchangeTool(tool, input);
@@ -1485,7 +1490,8 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     const name = typeof input.name === "string" && input.name.trim() ? input.name.trim() : "New project";
     const out = settingsPatch({ width: 1080, height: 1920, frameRate: 30 }, { width: num(input.width), height: num(input.height), fps: num(input.fps) });
     if ("error" in out) return fail(`Not done. ${out.error}`);
-    const settings = { width: 1080, height: 1920, frameRate: 30, ...out.patch };
+    const chosen = num(input.width) !== undefined || num(input.height) !== undefined;
+    const settings = { width: 1080, height: 1920, frameRate: 30, ...out.patch, ...(chosen ? { canvasChosen: true } : {}) };
     const previous = useProjectStore.getState().project;
     const { withAgentToolCall } = await import("../components/onboarding/shell/project-intent");
     await withAgentToolCall(async () => useProjectStore.getState().createNewProject(name, settings));
@@ -1502,7 +1508,8 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     if ("error" in out) return fail(`Not done. ${out.error}`);
     const name = typeof input.name === "string" ? input.name.trim() : undefined;
     const actions: Action[] = [];
-    if (Object.keys(out.patch).length) actions.push(action("project/updateSettings", out.patch));
+    const sized = out.patch.width !== undefined || out.patch.height !== undefined;
+    if (Object.keys(out.patch).length) actions.push(action("project/updateSettings", { ...out.patch, ...(sized ? { canvasChosen: true } : {}) }));
     if (name && name !== project.name) actions.push(action("project/rename", { name }));
     const was = `${settings.width} × ${settings.height} at ${settings.frameRate} fps, named "${project.name}"`;
     if (!actions.length) return { text: `Nothing to change: the project is already ${was}.` };

@@ -108,7 +108,7 @@ export async function openEditor(page: Page, fixturePath = FIXTURE_PATH, entry =
     }
   });
   // The dev server can reload the page under a test (Vite re-optimising a dependency it only discovers when a lazy
-  // chunk is first requested), which drops the editor back to the welcome screen mid-setup. That is not what any
+  // chunk is first requested), which drops the editor back to Home mid-setup. That is not what any
   // test is about: when a full page load happened after the editor was entered, set up once more from the start.
   for (let attempt = 0; ; attempt++) {
     let loadsAfterEntry = 0;
@@ -119,7 +119,7 @@ export async function openEditor(page: Page, fixturePath = FIXTURE_PATH, entry =
     page.on("load", onLoad);
     try {
       await page.goto(entry);
-      await page.getByRole("button", { name: /Horizontal/ }).click();
+      await page.getByRole("button", { name: "New project" }).click();
       entered = true;
       await openEditorBody(page, fixturePath);
       return;
@@ -156,8 +156,6 @@ async function openEditorBody(page: Page, fixturePath: string): Promise<void> {
   // Double-click opens the Source monitor; the actions menu places on the timeline.
   await page.getByRole("button", { name: `Media actions for ${fileName}` }).click();
   await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-  const match = page.getByRole("button", { name: "Match Video" });
-  await match.click({ timeout: 8_000 }).catch(() => undefined);
   await expect
     .poll(async () => clipsOf(await readState(page), "Main").length, { timeout: 20_000 })
     .toBe(1);
@@ -392,7 +390,7 @@ export async function canvasInk(page: Page, selector: string): Promise<number> {
 }
 
 /**
- * Loads the app shell (welcome screen) and waits for the e2e hook, for specs that drive core
+ * Loads the app shell (Home) and waits for the e2e hook, for specs that drive core
  * modules through `__openreelE2E.core` / `.sequences` rather than a dev-server module URL. This
  * works against the dev server and against a production bundle (OPENREEL_E2E_DIST) alike.
  */

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AutoSaveMetadata } from "../../services/auto-save";
 import { noteOpened, openedTimes, type SavedProject } from "../../services/projects";
-import { editedLabel, openedLabel, ProjectsPage, sortProjects, whenLabel } from "./ProjectsPage";
+import { editedLabel, HomePage, lengthLabel, openedLabel, SEARCH_AFTER, sortProjects, whenLabel } from "./HomePage";
 
 const services = vi.hoisted(() => ({ rename: vi.fn(), remove: vi.fn(), duplicate: vi.fn(), list: vi.fn() }));
 vi.mock("../../services/projects", async (importOriginal) => {
@@ -32,9 +32,9 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-describe("ProjectsPage", () => {
+describe("HomePage", () => {
   it("lists each project with its name, when it was last touched, and a picture or a placeholder", () => {
-    render(<ProjectsPage saves={saves} onOpen={vi.fn()} onNew={vi.fn()} />);
+    render(<HomePage saves={saves} onOpen={vi.fn()} onNew={vi.fn()} />);
     expect(screen.getAllByTestId("project-card")).toHaveLength(2);
     expect(card("Launch reel")).toHaveTextContent("Edited 5 min ago");
     expect(card("Launch reel").querySelector("img")).not.toBeNull();
@@ -43,7 +43,7 @@ describe("ProjectsPage", () => {
 
   it("opens a project on click, and remembers when it was opened", async () => {
     const onOpen = vi.fn().mockResolvedValue(true);
-    render(<ProjectsPage saves={saves} onOpen={onOpen} onNew={vi.fn()} />);
+    render(<HomePage saves={saves} onOpen={onOpen} onNew={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Open Interview" }));
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith("save-b"));
     await waitFor(() => expect(openedTimes().b).toBeGreaterThan(0));
@@ -52,7 +52,7 @@ describe("ProjectsPage", () => {
   });
 
   it("says so when a project could not be opened, and does not mark it opened", async () => {
-    render(<ProjectsPage saves={saves} onOpen={() => false} onNew={vi.fn()} />);
+    render(<HomePage saves={saves} onOpen={() => false} onNew={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Open Interview" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("“Interview” could not be opened.");
     expect(openedTimes().b).toBeUndefined();
@@ -60,14 +60,14 @@ describe("ProjectsPage", () => {
 
   it("starts a new project", () => {
     const onNew = vi.fn();
-    render(<ProjectsPage saves={saves} onOpen={vi.fn()} onNew={onNew} />);
+    render(<HomePage saves={saves} onOpen={vi.fn()} onNew={onNew} />);
     fireEvent.click(screen.getByRole("button", { name: "New project" }));
     expect(onNew).toHaveBeenCalled();
   });
 
   it("renames a project", async () => {
     services.rename.mockResolvedValue(undefined);
-    render(<ProjectsPage saves={saves} onOpen={vi.fn()} onNew={vi.fn()} />);
+    render(<HomePage saves={saves} onOpen={vi.fn()} onNew={vi.fn()} />);
     fireEvent.click(within(card("Interview")).getByRole("button", { name: "Rename" }));
     const field = screen.getByLabelText("Project name");
     fireEvent.change(field, { target: { value: "Interview cut" } });
@@ -77,7 +77,7 @@ describe("ProjectsPage", () => {
 
   it("asks before deleting, and keeps the project when told to", async () => {
     services.remove.mockResolvedValue(undefined);
-    render(<ProjectsPage saves={saves} onOpen={vi.fn()} onNew={vi.fn()} />);
+    render(<HomePage saves={saves} onOpen={vi.fn()} onNew={vi.fn()} />);
     fireEvent.click(within(card("Interview")).getByRole("button", { name: "Delete" }));
     expect(card("Interview")).toHaveTextContent("This cannot be undone.");
     expect(services.remove).not.toHaveBeenCalled();
@@ -89,13 +89,13 @@ describe("ProjectsPage", () => {
   });
 
   it("does not offer to delete the project that is open", () => {
-    render(<ProjectsPage saves={saves} onOpen={vi.fn()} onNew={vi.fn()} openId="a" />);
+    render(<HomePage saves={saves} onOpen={vi.fn()} onNew={vi.fn()} openId="a" />);
     expect(within(card("Launch reel")).queryByRole("button", { name: "Delete" })).toBeNull();
     expect(within(card("Interview")).getByRole("button", { name: "Delete" })).toBeInTheDocument();
   });
 
   it("shows an empty list in plain words", () => {
-    render(<ProjectsPage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} />);
+    render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} />);
     expect(screen.getByText("No projects yet. Start a new one.")).toBeInTheDocument();
   });
 });
@@ -123,5 +123,46 @@ describe("project times", () => {
     expect(openedTimes()).toEqual({ y: 3 });
     localStorage.setItem("cobble-projects-opened", "not json");
     expect(openedTimes()).toEqual({});
+  });
+});
+
+describe("Home", () => {
+  it("shows each project's length next to when it was edited", () => {
+    const withLength = [{ ...save("a", "Launch reel", 5), preview: { thumbnailUrl: "x", duration: 83 } } as never as AutoSaveMetadata];
+    render(<HomePage saves={withLength} onOpen={vi.fn()} onNew={vi.fn()} />);
+    expect(within(card("Launch reel")).getByTestId("project-length")).toHaveTextContent("1:23");
+  });
+
+  it("formats lengths", () => {
+    expect(lengthLabel(undefined)).toBe("");
+    expect(lengthLabel(0)).toBe("");
+    expect(lengthLabel(9.4)).toBe("0:09");
+    expect(lengthLabel(3725)).toBe("1:02:05");
+  });
+
+  it("offers search only with more than 8 projects, and filters by name", () => {
+    const eight = Array.from({ length: SEARCH_AFTER }, (_, index) => save(`p${index}`, `Reel ${index}`, index + 1));
+    const { rerender } = render(<HomePage saves={eight} onOpen={vi.fn()} onNew={vi.fn()} />);
+    expect(screen.queryByTestId("home-search")).toBeNull();
+    rerender(<HomePage saves={[...eight, save("x", "Interview", 20)]} onOpen={vi.fn()} onNew={vi.fn()} />);
+    fireEvent.change(screen.getByTestId("home-search"), { target: { value: "intervi" } });
+    expect(screen.getAllByTestId("project-card")).toHaveLength(1);
+    expect(screen.getByTestId("project-card")).toHaveTextContent("Interview");
+    fireEvent.change(screen.getByTestId("home-search"), { target: { value: "zzz" } });
+    expect(screen.getByText("No project matches that.")).toBeInTheDocument();
+  });
+
+  it("starts a project from dropped footage, and says when that fails", async () => {
+    const onFootage = vi.fn().mockRejectedValueOnce(new Error("None of those files could be read.")).mockResolvedValue(undefined);
+    render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} onFootage={onFootage} />);
+    const file = new File(["x"], "a.mp4", { type: "video/mp4" });
+    fireEvent.drop(screen.getByTestId("home-drop"), { dataTransfer: { files: [file] } });
+    await waitFor(() => expect(onFootage).toHaveBeenCalledWith([file]));
+    expect(await screen.findByRole("alert")).toHaveTextContent("None of those files could be read.");
+  });
+
+  it("has no drop zone where nothing can start from footage", () => {
+    render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} />);
+    expect(screen.queryByTestId("home-drop")).toBeNull();
   });
 });

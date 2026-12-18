@@ -46,7 +46,6 @@ test("a ProRes file on the web is converted or explained, never silently blank",
     // Not convertible in this browser: the reason must be on screen.
     await page.getByRole("button", { name: "Media actions for web-prores.mov" }).click();
     await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-    await page.getByRole("button", { name: "Match Video" }).click({ timeout: 8_000 }).catch(() => undefined);
     await seek(page, 0.5);
     const reason = page.getByTestId("preview-failure-reason");
     await expect(reason).toContainText(/cannot decode/i, { timeout: 20_000 });

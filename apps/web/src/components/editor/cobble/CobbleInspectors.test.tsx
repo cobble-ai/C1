@@ -167,7 +167,9 @@ describe("inspector panel", () => {
     render(<InspectorPanel />);
     fireEvent.change(screen.getByLabelText("Frame rate"), { target: { value: "24" } });
     expect(updateSettings).toHaveBeenLastCalledWith({ frameRate: 24 });
+    useProjectStore.setState({ hasOpenProject: true });
     fireEvent.change(screen.getByLabelText("Aspect ratio"), { target: { value: "9:16" } });
+    await waitFor(() => expect(updateSettings).toHaveBeenCalledTimes(2));
     const [{ width, height }] = updateSettings.mock.calls.at(-1)! as [{ width: number; height: number }];
     expect(height).toBeGreaterThan(width);
     fireEvent.change(screen.getByLabelText("Words at a time"), { target: { value: "2" } });

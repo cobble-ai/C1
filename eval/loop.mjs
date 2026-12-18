@@ -170,14 +170,13 @@ try {
   const cdp = await browser.newCDPSession(page);
   await cdp.send("Storage.clearDataForOrigin", { origin: `http://127.0.0.1:${editorPort}`, storageTypes: "indexeddb,local_storage" });
   await page.goto(url);
-  await page.getByRole("button", { name: /Horizontal/ }).click({ timeout: 120_000 });
+  await page.getByRole("button", { name: "New project" }).click({ timeout: 120_000 });
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 120_000 });
   const files = readdirSync(shoot).filter((name) => /\.(wav|mp4)$/.test(name)).map((name) => join(shoot, name));
   await page.locator('[data-tour="assets"] input[type="file"]').setInputFiles(files);
   await page.getByLabel("Select media talking-head.wav").waitFor({ timeout: 120_000 });
   await page.getByRole("button", { name: "Media actions for talking-head.wav" }).click();
   await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-  await page.getByRole("button", { name: "Match Video" }).click({ timeout: 8_000 }).catch(() => undefined);
   log("clip on the timeline");
 
   // The companion first, so the editor transcribes with its on-device engine (prompt 8, part 1).

@@ -34,10 +34,9 @@ import { useUIStore } from "../../stores/ui-store";
 import { useTimelineStore } from "../../stores/timeline-store";
 import { isPremiereProjectFile, openTimelineFileForImport } from "../../services/timeline-interchange";
 import { isCaptionFileName } from "../../services/caption-file-names";
-import { MEDIA_COLUMNS, RAW_FILE_ACCEPT, groupCinemaDng, interpretedDisplaySize, type MediaItem } from "@openreel/core";
+import { MEDIA_COLUMNS, RAW_FILE_ACCEPT, groupCinemaDng, type MediaItem } from "@openreel/core";
 import { enqueueImportBatch, takeNextImportBatch, type PendingImportBatch } from "../../services/import-batch-queue";
 import { importCinemaDngSequence, looksLikeCinemaDngFrame } from "../../services/cinemadng-sequence";
-import { AspectRatioMatchDialog } from "./dialogs/AspectRatioMatchDialog";
 import { VersionsPanel } from "./VersionsPanel";
 import { VersionsBar } from "./VersionsBar";
 import { TemplatesTab } from "./panels/TemplatesTab";
@@ -805,13 +804,6 @@ export const AssetsPanel: React.FC = () => {
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState("");
   const [showOnlyMissing, setShowOnlyMissing] = useState(false);
-  const [showAspectRatioDialog, setShowAspectRatioDialog] = useState(false);
-  const [scaleGraphicsOnMatch, setScaleGraphicsOnMatch] = useState(true);
-  const [aspectRatioDialogData, setAspectRatioDialogData] = useState<{
-    videoWidth: number;
-    videoHeight: number;
-    itemToAdd: MediaItem;
-  } | null>(null);
   const [generatingBackground, setGeneratingBackground] = useState<
     string | null
   >(null);
@@ -841,20 +833,16 @@ export const AssetsPanel: React.FC = () => {
     importMedia,
     deleteMedia,
     replaceMediaAsset,
-    updateSettings,
-    hasFrameGraphics,
     setKieAIItemState,
   } = useProjectStore(useShallow((state) => ({
     projectId: state.project.id,
     projectWidth: state.project.settings.width,
     projectHeight: state.project.settings.height,
-    hasFrameGraphics: (state.project.textClips?.length ?? 0) + (state.project.shapeClips?.length ?? 0) + (state.project.svgClips?.length ?? 0) > 0,
     actionExecutor: state.actionExecutor,
     mediaItems: state.project.mediaLibrary.items,
     importMedia: state.importMedia,
     deleteMedia: state.deleteMedia,
     replaceMediaAsset: state.replaceMediaAsset,
-    updateSettings: state.updateSettings,
     setKieAIItemState: state.setKieAIItemState,
   })));
   const mediaSizeLabel = useMemo(() => getMediaLibrarySizeLabel(mediaItems), [mediaItems]);
@@ -1218,56 +1206,9 @@ export const AssetsPanel: React.FC = () => {
     if (!result.success) toast.error(translateNow("Could not add media"), result.error?.message ?? translateNow("Try dropping it on a different track."));
   }, []);
 
-  const handleConfirmAspectRatioMatch = useCallback(async () => {
-    if (!aspectRatioDialogData) return;
-
-    await updateSettings({
-      width: aspectRatioDialogData.videoWidth,
-      height: aspectRatioDialogData.videoHeight,
-    }, {
-      scaleGraphics: scaleGraphicsOnMatch,
-    });
-
-    const itemToAdd = aspectRatioDialogData.itemToAdd;
-    setShowAspectRatioDialog(false);
-    setAspectRatioDialogData(null);
-
-    await addMediaToTimeline(itemToAdd);
-  }, [aspectRatioDialogData, updateSettings, addMediaToTimeline, scaleGraphicsOnMatch]);
-
-  const handleCancelAspectRatioMatch = useCallback(async () => {
-    if (!aspectRatioDialogData) return;
-
-    const itemToAdd = aspectRatioDialogData.itemToAdd;
-    setShowAspectRatioDialog(false);
-    setAspectRatioDialogData(null);
-
-    await addMediaToTimeline(itemToAdd);
-  }, [aspectRatioDialogData, addMediaToTimeline]);
-
+  // The canvas follows the first clip added (see stores/project/first-clip-canvas), so adding is just adding.
   const handleAddToTimeline = useCallback(
     async (item: MediaItem) => {
-      const { project: currentProject } = useProjectStore.getState();
-      const tracks = currentProject.timeline.tracks;
-      const hasClips = tracks.some((track) => track.clips.length > 0);
-
-      if (
-        !hasClips &&
-        item.type === "video" &&
-        item.metadata?.width &&
-        item.metadata?.height
-      ) {
-        const { width: videoWidth, height: videoHeight } = interpretedDisplaySize(item);
-        const projectWidth = currentProject.settings.width;
-        const projectHeight = currentProject.settings.height;
-
-        if (videoWidth !== projectWidth || videoHeight !== projectHeight) {
-          setAspectRatioDialogData({ videoWidth, videoHeight, itemToAdd: item });
-          setShowAspectRatioDialog(true);
-          return;
-        }
-      }
-
       await addMediaToTimeline(item);
     },
     [addMediaToTimeline],
@@ -1674,21 +1615,6 @@ export const AssetsPanel: React.FC = () => {
       </div>
 
       <ProjectPanelDialogs />
-
-      {aspectRatioDialogData && (
-        <AspectRatioMatchDialog
-          isOpen={showAspectRatioDialog}
-          videoWidth={aspectRatioDialogData.videoWidth}
-          videoHeight={aspectRatioDialogData.videoHeight}
-          currentWidth={projectWidth}
-          currentHeight={projectHeight}
-          hasGraphics={hasFrameGraphics}
-          scaleGraphics={scaleGraphicsOnMatch}
-          onScaleGraphicsChange={setScaleGraphicsOnMatch}
-          onConfirm={handleConfirmAspectRatioMatch}
-          onCancel={handleCancelAspectRatioMatch}
-        />
-      )}
 
       {kieaiDialog && (
         <KieAIImageDialog

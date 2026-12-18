@@ -100,14 +100,13 @@ test("imported TTML colour renders over real footage in the program monitor", as
     } catch { /* storage unavailable */ }
   });
   await page.goto("/");
-  await page.getByRole("button", { name: /Horizontal/ }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   const canvas = page.locator('canvas[aria-label^="Program frame"]');
   await canvas.waitFor({ timeout: 60_000 });
   await importInput(page).setInputFiles(REAL_FOOTAGE);
   await page.getByLabel("Select media real-interview.mp4").waitFor({ timeout: 90_000 });
   await page.getByRole("button", { name: "Media actions for real-interview.mp4" }).click();
   await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-  await page.getByRole("button", { name: "Match Video" }).click({ timeout: 8_000 }).catch(() => undefined);
   await expect.poll(async () => clipsOf(await readState(page), "Main").length, { timeout: 30_000 }).toBe(1);
 
   await openTranscript(page);

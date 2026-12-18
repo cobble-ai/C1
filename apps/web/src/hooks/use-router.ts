@@ -2,13 +2,14 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { MOTION_CREATOR_ENABLED } from "../config/features";
 
 type AppRoute =
-  | "welcome"
+  | "home"
   | "editor"
   | "new"
-  | "templates"
-  | "recent"
   | "share"
   | "motion";
+
+/** Routes that used to be screens of their own (the welcome screen, templates, recent projects). They go home. */
+const LEGACY_HOME_ROUTES: readonly string[] = ["", "welcome", "templates", "recent"];
 
 interface RouteParams {
   dimensions?: string;
@@ -26,6 +27,13 @@ interface RouterState {
   params: RouteParams;
 }
 
+/** The old welcome, templates and recent routes become home, in the address bar too. */
+function redirectLegacyHash(): void {
+  if (typeof window === "undefined") return;
+  const first = window.location.hash.replace(/^#\/?/, "").split(/[/?]/)[0];
+  if (first && LEGACY_HOME_ROUTES.includes(first)) window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/home`);
+}
+
 function parseHash(hash: string): RouterState {
   const cleanHash = hash.replace(/^#\/?/, "");
   const [path, queryString] = cleanHash.split("?");
@@ -39,16 +47,8 @@ function parseHash(hash: string): RouterState {
   }
 
   const pathParts = path.split("/");
-  let route: AppRoute = (pathParts[0] || "welcome") as AppRoute;
-  const validRoutes: AppRoute[] = [
-    "welcome",
-    "editor",
-    "new",
-    "templates",
-    "recent",
-    "share",
-    "motion",
-  ];
+  let route: AppRoute = (LEGACY_HOME_ROUTES.includes(pathParts[0]) ? "home" : pathParts[0]) as AppRoute;
+  const validRoutes: AppRoute[] = ["home", "editor", "new", "share", "motion"];
 
   if (route === "share" && pathParts[1]) {
     params.shareId = pathParts[1];
@@ -59,7 +59,7 @@ function parseHash(hash: string): RouterState {
   }
 
   return {
-    route: validRoutes.includes(route) ? route : "welcome",
+    route: validRoutes.includes(route) ? route : "home",
     params,
   };
 }
@@ -90,14 +90,18 @@ function buildHash(route: AppRoute, params?: RouteParams): string {
 export function useRouter() {
   const [state, setState] = useState<RouterState>(() => {
     if (typeof window !== "undefined") {
-      return parseHash(window.location.hash);
+      const parsed = parseHash(window.location.hash);
+      redirectLegacyHash();
+      return parsed;
     }
-    return { route: "welcome", params: {} };
+    return { route: "home", params: {} };
   });
 
   useEffect(() => {
     const handleHashChange = () => {
-      setState(parseHash(window.location.hash));
+      const parsed = parseHash(window.location.hash);
+      redirectLegacyHash();
+      setState(parsed);
     };
 
     window.addEventListener("hashchange", handleHashChange);

@@ -139,7 +139,7 @@ test("transcribes with the companion's engine, shows progress with an estimate, 
       localStorage.setItem("openreel-mograph-tour-complete", "true");
     });
     await page.goto(`/?bridgePort=${port}`);
-    await page.getByRole("button", { name: /Horizontal/ }).click();
+    await page.getByRole("button", { name: "New project" }).click();
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     await importInput(page).setInputFiles([good, bad]);
     await page.getByLabel("Select media interview.wav").waitFor({ timeout: 60_000 });
@@ -196,7 +196,7 @@ test("transcribes with the companion's engine, shows progress with an estimate, 
   }
 });
 
-test("the first-run screen gets the speech model in the background and shows how far it is", async ({ page, baseURL }) => {
+test("the setup screen gets the speech model in the background and shows how far it is", async ({ page, baseURL }) => {
   test.setTimeout(90_000);
   const port = await freePort();
   const fake = await startFakeCompanion(port, new URL(baseURL!).origin, true);
@@ -204,14 +204,14 @@ test("the first-run screen gets the speech model in the background and shows how
     await page.addInitScript(() => localStorage.setItem("openreel-onboarding-complete", "true"));
     await page.goto(`/?firstRun=1&bridgePort=${port}`);
     await expect(page.getByRole("dialog", { name: "Set up Cobble" })).toBeVisible({ timeout: 30_000 });
-    const line = page.getByTestId("first-run-speech");
+    const line = page.getByTestId("setup-speech");
     // Nothing is downloaded until the person says yes.
     await expect(line).toHaveText(/^Speech model: not on this computer yet\. Transcripts need it: 547 MB, downloaded once from Hugging Face\./, { timeout: 15_000 });
     expect(fake.download?.asked).toBe(false);
     await page.getByRole("button", { name: "Get it now" }).click();
     await expect(line).toHaveText(/^Speech model: \d+ of 547 MB, about \d+ s left$/, { timeout: 15_000 });
     // Nothing waits for it: the steps are there to be done meanwhile.
-    await expect(page.getByTestId("first-run-sample").getByRole("button", { name: "Choose files" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Skip for now" })).toBeEnabled();
     await expect(line).toHaveText("Speech model: Ready", { timeout: 15_000 });
     expect(fake.download?.asked).toBe(true);
   } finally {

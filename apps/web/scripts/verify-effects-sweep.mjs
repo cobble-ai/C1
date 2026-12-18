@@ -73,7 +73,7 @@ for (const name of Object.keys(clips)) {
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(WEB_URL);
-  await page.getByRole("button", { name: /Horizontal/ }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   await page.waitForTimeout(2500);
   await page.locator('input[type=file][accept*="video"]').first().setInputFiles(join(dir, name));
   await page.waitForSelector("text=/\\d\\d:\\d\\d/", { timeout: 20000 });
