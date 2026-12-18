@@ -67,7 +67,7 @@ export function SyncControlFor({ client }: { client: SyncClient }) {
   if (!user) {
     return (
       <>
-        <button type="button" data-testid="sync-button" data-status={status} className="flex h-8 items-center gap-2 rounded-[6px] border border-border px-2 text-[12px] text-fg hover:bg-bg-3" onClick={() => setSigningIn(true)}>
+        <button type="button" data-testid="sync-button" data-status={status} className="cb-tb-btn" onClick={() => setSigningIn(true)}>
           <span aria-hidden className={`h-2 w-2 rounded-full ${DOT[status]}`} />
           {t("Sign in to sync")}
         </button>
@@ -85,7 +85,7 @@ export function SyncControlFor({ client }: { client: SyncClient }) {
         title={problem ?? user.email}
         aria-haspopup="menu"
         aria-expanded={menu}
-        className="flex h-8 items-center gap-2 rounded-[6px] px-2 text-[12px] text-fg-2 hover:bg-bg-3 hover:text-fg"
+        className="cb-tb-btn"
         onClick={() => setMenu((open) => !open)}
       >
         <span aria-hidden className={`h-2 w-2 rounded-full ${DOT[status]}`} />
@@ -124,17 +124,6 @@ export function SyncControlFor({ client }: { client: SyncClient }) {
           {message && <p role="alert" className="px-2 py-1 text-[12px] text-fg">{message}</p>}
         </div>
       )}
-    </div>
-  );
-}
-
-/** A small floating mount, until the editor's top bar has a place for SyncControl. Nothing without a sync server. */
-export function SyncMount() {
-  const [client] = useState<SyncClient | null>(() => syncClient());
-  if (!client) return null;
-  return (
-    <div data-testid="sync-mount" className="fixed right-3 top-12 z-[50] rounded-[8px] bg-bg-1/90">
-      <SyncControlFor client={client} />
     </div>
   );
 }

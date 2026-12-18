@@ -1,4 +1,5 @@
 import { useLatch } from "./use-latch";
+import { SyncControl } from "../sync/SyncControl";
 import { usePhoneEditor } from "../../hooks/usePhoneEditor";
 import { MobileEditorHeader } from "./mobile/MobileEditorHeader";
 import "./mobile/mobile-editor.css";
@@ -309,6 +310,7 @@ export const Toolbar: React.FC = () => {
           <ShadcnButton variant="ghost" aria-pressed={aiMode} onClick={() => { const c = useAIConnectionStore.getState(); if (!c.model.trim() || (!c.apiKey && c.provider !== "compatible")) useEditorWorkspaceStore.getState().setAIConnectionOpen(true); else useUIStore.getState().setPanelVisible("agentChat", true); }}><EditorHeaderIcon kind="ai" /> {t("AI assist")}</ShadcnButton>
         </div>}
         <VersionPicker />
+        <SyncControl />
         <button type="button" className="cb-tb-btn" data-testid="open-style" title={t("How you cut: captions, pauses and how you open")} onClick={() => window.dispatchEvent(new Event("cobble:style"))}><Palette aria-hidden /> {t("Style")}</button>
         <button type="button" className="cb-tb-icon" aria-label={t("Undo")} title={t("Undo")} onClick={() => void useProjectStore.getState().undo()}><Undo2 aria-hidden /></button>
         <button type="button" className="cb-tb-icon" aria-label={t("Redo")} title={t("Redo")} onClick={() => void useProjectStore.getState().redo()}><Redo2 aria-hidden /></button>

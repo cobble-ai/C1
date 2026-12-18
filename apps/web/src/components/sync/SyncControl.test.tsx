@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SyncApi } from "../../services/sync/api";
 import { SyncClient, useSyncStatus } from "../../services/sync/sync-client";
-import { SyncControl, SyncControlFor, SyncMount } from "./SyncControl";
+import { SyncControl, SyncControlFor } from "./SyncControl";
 
 afterEach(() => {
   cleanup();
@@ -24,7 +24,7 @@ function fakeClient() {
 describe("sync controls", () => {
   it("render nothing and make no request when no sync server is set", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    const { container } = render(<><SyncControl /><SyncMount /></>);
+    const { container } = render(<SyncControl />);
     expect(container.innerHTML).toBe("");
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();

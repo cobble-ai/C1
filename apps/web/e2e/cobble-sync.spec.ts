@@ -55,7 +55,13 @@ interface Profile {
 async function profile(browser: Browser): Promise<Profile> {
   const context = await browser.newContext({ baseURL: EDITOR_ORIGIN });
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    localStorage.setItem("openreel-onboarding-complete", "true");
+    localStorage.setItem("openreel-mograph-tour-complete", "true");
+  });
   await page.goto("/");
+  // The sign-in control lives in the editor's top bar.
+  await page.getByRole("button", { name: /Horizontal/ }).click();
   await expect(page.getByTestId("sync-button")).toBeVisible({ timeout: 30_000 });
   return { context, page };
 }
