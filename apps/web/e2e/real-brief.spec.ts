@@ -87,9 +87,19 @@ test("the real brief on the real footage", async ({ page }) => {
     localStorage.setItem("openreel-onboarding-complete", "true");
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
+  // Exports the agent makes are browser downloads: kept only in COBBLE_REAL_EXPORT_DIR (outside the repo), if given.
+  const exportDir = process.env.COBBLE_REAL_EXPORT_DIR;
+  const saved: string[] = [];
+  page.on("download", (download) => {
+    if (!exportDir) return;
+    mkdirSync(exportDir, { recursive: true });
+    const target = join(exportDir, download.suggestedFilename().replace(/[/\\]/g, "_"));
+    void download.saveAs(target).then(() => saved.push(target));
+  });
   await page.goto(`/?bridgePort=${port}`);
-  const horizontal = page.getByRole("button", { name: /Horizontal/ });
-  if (await horizontal.isVisible({ timeout: 15_000 }).catch(() => false)) await horizontal.click();
+  // Home: start a new project (prompt 10, part 4 removed the format picker).
+  const fresh = page.getByRole("button", { name: "New project", exact: true }).first();
+  if (await fresh.waitFor({ timeout: 30_000 }).then(() => true, () => false)) await fresh.click();
   const token = (await page.getByTestId("agent-bridge-token").first().textContent({ timeout: 60_000 }) ?? "").trim();
   const gate = new PairingGate();
   gate.arm(token);
@@ -112,12 +122,15 @@ test("the real brief on the real footage", async ({ page }) => {
       usePanel.getState().setMode(mode);
     }, process.env.COBBLE_REAL_MODE);
 
-    // The person adds the footage the way they did: into the chat, which also puts it in the project.
-    await page.getByTestId("chat-attach-input").setInputFiles(files);
+    // The person adds the footage the way they did: into the chat, which also puts it in the project. With
+    // COBBLE_REAL_NO_ATTACH the agent makes the project and imports by path itself, as the brief asks.
     const startedAt = Date.now();
-    await expect.poll(async () => (await snapshot(page)).media.length, { timeout: 300_000 }).toBe(files.length);
-    log("00-imported", { seconds: (Date.now() - startedAt) / 1000, ...(await snapshot(page)) });
-    await page.waitForTimeout(Number(process.env.COBBLE_REAL_WAIT ?? 60) * 1000);
+    if (!process.env.COBBLE_REAL_NO_ATTACH) {
+      await page.getByTestId("chat-attach-input").setInputFiles(files);
+      await expect.poll(async () => (await snapshot(page)).media.length, { timeout: 300_000 }).toBe(files.length);
+      log("00-imported", { seconds: (Date.now() - startedAt) / 1000, ...(await snapshot(page)) });
+      await page.waitForTimeout(Number(process.env.COBBLE_REAL_WAIT ?? 60) * 1000);
+    }
     log("01-before-brief", await snapshot(page));
     // Transcription of every clip with sound, then what the agent's own tool returns.
     const transcribeMinutes = Number(process.env.COBBLE_REAL_TRANSCRIBE_MINUTES ?? 0);
@@ -158,6 +171,7 @@ test("the real brief on the real footage", async ({ page }) => {
       log("08-reloaded", await snapshot(page));
       await request(page, process.env.COBBLE_REAL_RELOAD_FOLLOWUP, minutes, log, "09-after-reload");
     }
+    log("10-exports", { saved });
   } finally {
     runs.stopAll();
     speech.download.stop();

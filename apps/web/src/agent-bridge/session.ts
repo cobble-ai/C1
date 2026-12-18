@@ -925,6 +925,28 @@ const colorAudioHost: ColorAudioHost = {
   run: (description, actions, followCaptions) => runGrouped(description, actions, followCaptions ? captionsFollow(projectNow()) : undefined),
 };
 
+/**
+ * A fetched file kept on disk (the browser's private storage), not in memory: Chrome holds at most about 2 GB of
+ * in-memory files, and a shoot is more than that. Falls back to memory where that storage is missing.
+ */
+async function diskBacked(response: Response, name: string): Promise<File> {
+  const type = response.headers.get("content-type") ?? "";
+  try {
+    if (!response.body || !navigator.storage?.getDirectory) throw new Error("no private storage");
+    const root = await navigator.storage.getDirectory();
+    const folder = await root.getDirectoryHandle("cobble-imports", { create: true });
+    const handle = await folder.getFileHandle(`${crypto.randomUUID()}-${name.replace(/[^\w.\- ]+/g, "_")}`, { create: true });
+    const writable = await handle.createWritable();
+    await response.body.pipeTo(writable);
+    const stored = await handle.getFile();
+    return new File([stored], name, { type: type || stored.type, lastModified: Date.now() });
+  } catch (error) {
+    if (response.bodyUsed) throw error;
+    const blob = await response.blob();
+    return new File([blob], name, { type: blob.type, lastModified: Date.now() });
+  }
+}
+
 export async function handleTool(tool: string, args: unknown): Promise<AgentResult> {
   const input = isRecord(args) ? args : {};
   const store = theCut();
@@ -1435,8 +1457,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
           lines.push(`${path}: already in the library as ${already.id}.`);
           continue;
         }
-        const blob = await response.blob();
-        const file = new File([blob], name, { type: blob.type, lastModified: Date.now() });
+        const file = await diskBacked(response, name);
         const ids = new Set(useProjectStore.getState().project.mediaLibrary.items.map((item) => item.id));
         const result = await useProjectStore.getState().importMedia(file);
         const item = useProjectStore.getState().project.mediaLibrary.items.find((entry) => !ids.has(entry.id));

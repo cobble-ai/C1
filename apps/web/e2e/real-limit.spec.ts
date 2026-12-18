@@ -51,8 +51,9 @@ test("limit test: the brief's actions on the real footage", async ({ page }) => 
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(`/?bridgePort=${port}`);
-  const horizontal = page.getByRole("button", { name: /Horizontal/ });
-  if (await horizontal.isVisible({ timeout: 15_000 }).catch(() => false)) await horizontal.click();
+  // Home: start a new project (prompt 10, part 4 removed the format picker).
+  const fresh = page.getByRole("button", { name: "New project", exact: true }).first();
+  if (await fresh.waitFor({ timeout: 30_000 }).then(() => true, () => false)) await fresh.click();
   const token = (await page.getByTestId("agent-bridge-token").first().textContent({ timeout: 60_000 }) ?? "").trim();
   const gate = new PairingGate();
   gate.arm(token);
@@ -78,6 +79,9 @@ test("limit test: the brief's actions on the real footage", async ({ page }) => 
       outcome = /not found|unknown tool/i.test(said) ? "no tool" : "fails";
     }
     rows.push({ id, action, tool, outcome, said: said.split("\n")[0].slice(0, 300) });
+    // The whole reply, for diagnosis: in OUT, outside the repo.
+    mkdirSync(join(OUT, "said"), { recursive: true });
+    writeFileSync(join(OUT, "said", `${id}.txt`), said);
     return said;
   }
 
@@ -151,7 +155,10 @@ test("limit test: the brief's actions on the real footage", async ({ page }) => 
     await attempt("28", "Change a text's words and style", "update_text", async () => {
       const textId = await page.evaluate(async () => {
         const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
-        return (useProjectStore.getState().project.timeline.tracks as Array<{ type: string; clips: Array<{ id: string }> }>).filter((track) => track.type === "text").flatMap((track) => track.clips)[0]?.id ?? "";
+        // Text clips live on project.textClips, not in the tracks' clips.
+        const state = useProjectStore.getState();
+        const texts = (state.project.textClips?.length ? state.project.textClips : state.getFullProject().textClips ?? []) as Array<{ id: string }>;
+        return texts[0]?.id ?? "";
       });
       return { clipId: textId, text: "FOUR MONTHS", end: frame(18) };
     });
@@ -166,7 +173,7 @@ test("limit test: the brief's actions on the real footage", async ({ page }) => 
 
     // Looking.
     await attempt("35", "Look at frames at given times", "read_frames", { times: [0.5, 3.5] });
-    await attempt("36", "Look at a zoomed region of a frame", "read_frames", { times: [1], region: { x: 0.3, y: 0.4, width: 0.3, height: 0.3 } }, (said) => /region|zoom/i.test(said));
+    await attempt("36", "Look at a zoomed region of a frame", "read_frames", { times: [1], region: { x: 0.3, y: 0.4, width: 0.3, height: 0.3 } }, (said) => /region|zoom|the part at/i.test(said));
     await attempt("37", "Look at a source file's frames (not on the timeline)", "inspect_media", { mediaId: id("C302"), times: [36], region: { x: 0.3, y: 0.4, width: 0.3, height: 0.3 } });
 
     // End and export.

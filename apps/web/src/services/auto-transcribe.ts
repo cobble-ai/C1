@@ -8,6 +8,7 @@ import { getSourceTranscriptStore } from "../stores/source-transcript-store";
  * queue goes on (the Footage panel can try it again).
  */
 const tried = new Set<string>();
+const failures = new Map<string, number>();
 let busy = false;
 
 /** Clips with a sound track, which is all that can be transcribed. */
@@ -40,7 +41,14 @@ async function next(): Promise<void> {
     const entry = await store.refresh(media);
     if (entry.status === "none") await store.transcribe(media);
   } catch {
-    // The Footage panel shows the failure and can try again.
+    // Reading the file failed before the store could record why: try it again later, at most twice more, so it does
+    // not sit as "waiting" for ever. (A failed transcription is recorded by the store and not retried here.)
+    const count = (failures.get(media.id) ?? 0) + 1;
+    failures.set(media.id, count);
+    if (count < 3) setTimeout(() => {
+      tried.delete(media.id);
+      void next();
+    }, 5_000);
   } finally {
     busy = false;
     void next();
