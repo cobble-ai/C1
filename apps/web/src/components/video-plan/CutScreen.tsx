@@ -1,4 +1,5 @@
-/** Placeholder; built in its own part of prompt 11. */
+/** Making the cut (#/project/<id>/cut): see cut/MakingTheCut.tsx. */
 import React from "react";
+import { MakingTheCut } from "./cut/MakingTheCut";
 
-export const CutScreen: React.FC<{ projectId?: string }> = () => <div data-testid="cut-screen" />;
+export const CutScreen: React.FC<{ projectId?: string }> = () => <MakingTheCut />;

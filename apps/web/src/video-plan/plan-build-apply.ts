@@ -1,0 +1,337 @@
+/**
+ * Making the cut from the plan, in the open project: gather what the builder needs (transcripts, clip kinds, the style),
+ * run the pure builder (core `buildCutFromPlan`), and apply its actions, the captions and the plan state in ONE history
+ * group, so the whole build (or one line's rebuild) is one undo step. Progress is kept per project in a small store,
+ * so the Making the cut screen and the project card on Home both show it, and the build goes on if the screen is left.
+ */
+import { create } from "zustand";
+import {
+  buildCutFromPlan,
+  lineLabels,
+  readLayoutFromTracks,
+  SUBTITLE_STYLE_PRESETS,
+  summarizeAutoChanges,
+  type Action,
+  type AutoChange,
+  type BuildCutResult,
+  type LayoutId,
+  type PlanDecision,
+  type PlanWord,
+  type Project,
+  type ProjectVideoPlan,
+  type Subtitle,
+} from "@openreel/core";
+import { useProjectStore } from "../stores/project-store";
+import { getSourceTranscriptStore } from "../stores/source-transcript-store";
+import { activeStyle } from "../stores/style-store";
+import { captionLook } from "../services/style/style-apply";
+import { DEFAULT_STYLE, type StyleValues } from "../services/style/style-profile";
+import { cuesFromPlacedWords } from "../agent-bridge/caption-cues";
+import { planAction } from "./plan-commands";
+
+export type BuildStage = "match" | "pick" | "layouts" | "captions" | "check";
+export const BUILD_STAGES: readonly BuildStage[] = ["match", "pick", "layouts", "captions", "check"];
+
+export interface BuildProgress {
+  readonly projectId: string;
+  readonly stage: BuildStage | "done" | "failed";
+  /** Lines in the plan, and the line being laid out (1-based) in the layouts stage. */
+  readonly lineCount: number;
+  readonly lineIndex: number;
+  readonly startedAt: number;
+  readonly finishedAt?: number;
+  /** Media still being transcribed, while the build waits for them. */
+  readonly waitingFor?: number;
+  readonly error?: string;
+  readonly summary?: BuildSummary;
+}
+
+export interface BuildSummary {
+  readonly placed: number;
+  readonly missing: string[];
+  readonly questions: number;
+  readonly autoChanges: string;
+  /** Lines whose layout on the timeline is not the plan's, after the build. */
+  readonly layoutsOff: string[];
+  readonly orderOk: boolean;
+  readonly seconds: number;
+}
+
+interface BuildStore {
+  builds: Record<string, BuildProgress>;
+  set: (progress: BuildProgress) => void;
+  clear: (projectId: string) => void;
+}
+
+export const useCutBuild = create<BuildStore>((set) => ({
+  builds: {},
+  set: (progress) => set((state) => ({ builds: { ...state.builds, [progress.projectId]: progress } })),
+  clear: (projectId) => set((state) => {
+    const { [projectId]: _gone, ...rest } = state.builds;
+    return { builds: rest };
+  }),
+}));
+
+/** Seconds left, from how long each stage took so far: a rough estimate for the screen. */
+export function estimateSeconds(progress: BuildProgress, now: number): number | null {
+  if (progress.stage === "done" || progress.stage === "failed") return 0;
+  if (progress.waitingFor) return null;
+  const elapsed = Math.max(0, (now - progress.startedAt) / 1000);
+  const step = BUILD_STAGES.indexOf(progress.stage as BuildStage);
+  // Laying out a line is most of the work; the other stages are about one line's worth each.
+  const total = progress.lineCount + 4;
+  const done = step < 2 ? step : step === 2 ? 2 + Math.max(0, progress.lineIndex - 1) : progress.lineCount + step - 1;
+  if (done <= 0) return Math.max(1, Math.round(total * 0.2));
+  return Math.max(1, Math.round((elapsed / done) * (total - done)));
+}
+
+const store = () => useProjectStore.getState();
+const tick = () => new Promise<void>((resolve) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => resolve()) : setTimeout(resolve, 0)));
+
+/** Transcript words per media id (source seconds) for every media the matches use. */
+export function wordsFor(project: Project, state: ProjectVideoPlan): Record<string, PlanWord[]> {
+  const entries = getSourceTranscriptStore().getState().entries;
+  const ids = new Set<string>();
+  for (const match of state.matches) {
+    if (match.speech) ids.add(match.speech.mediaId);
+    for (const candidate of match.candidates) ids.add(candidate.mediaId);
+  }
+  const words: Record<string, PlanWord[]> = {};
+  for (const id of ids) {
+    if (!project.mediaLibrary.items.some((item) => item.id === id)) continue;
+    words[id] = (entries[id]?.transcript?.words ?? []).map((word) => ({ text: word.text, start: word.start, end: word.end }));
+  }
+  return words;
+}
+
+const WAITING = new Set(["queued", "transcribing"]);
+
+/** Media the build needs whose transcription is still running. */
+export function transcriptsPending(state: ProjectVideoPlan): string[] {
+  const entries = getSourceTranscriptStore().getState().entries;
+  const ids = new Set(state.matches.flatMap((match) => [match.speech?.mediaId, ...match.candidates.map((c) => c.mediaId)]).filter(Boolean) as string[]);
+  return [...ids].filter((id) => WAITING.has(entries[id]?.status ?? ""));
+}
+
+function styleValues(): { values: StyleValues; fromStyle: boolean } {
+  const style = activeStyle();
+  return style ? { values: style.values, fromStyle: true } : { values: DEFAULT_STYLE, fromStyle: false };
+}
+
+/** Caption cues for words already on the timeline, in the style's look (the playbook's defaults without one). */
+export function captionCues(words: readonly PlanWord[], project: Project, values: StyleValues, base?: Subtitle["style"]): Subtitle[] {
+  const look = captionLook(values, project.settings.height, base ?? SUBTITLE_STYLE_PRESETS.default);
+  return cuesFromPlacedWords(words, values.wordsPerCaption).map((cue) => ({ id: crypto.randomUUID(), ...cue, style: look }));
+}
+
+/** The captions after a one-line rebuild: the line's old cues out, later ones moved, the line's new ones in. */
+export function spliceCues(cues: readonly Subtitle[], range: BuildCutResult["range"], fresh: readonly Subtitle[]): Subtitle[] {
+  const delta = range.newEnd - range.oldEnd;
+  const shift = (cue: Subtitle): Subtitle => ({
+    ...cue,
+    startTime: cue.startTime + delta,
+    endTime: cue.endTime + delta,
+    ...(cue.words ? { words: cue.words.map((word) => ({ ...word, startTime: word.startTime + delta, endTime: word.endTime + delta })) } : {}),
+  });
+  const before = cues.filter((cue) => cue.endTime <= range.start + 1e-3);
+  const after = cues.filter((cue) => cue.startTime >= range.oldEnd - 1e-3 && !(range.oldEnd === range.start && cue.endTime <= range.start + 1e-3)).map(shift);
+  return [...before, ...fresh, ...after].sort((a, b) => a.startTime - b.startTime);
+}
+
+/** Whether the cut on the timeline follows the plan: line order, and each built line's layout read back from the tracks. */
+export function checkAgainstPlan(project: Project, state: ProjectVideoPlan, result: BuildCutResult): { orderOk: boolean; layoutsOff: string[] } {
+  const tag = (clip: { metadata?: Record<string, unknown> }) => clip.metadata?.planLineId as string | undefined;
+  const speakerOrder = project.timeline.tracks
+    .flatMap((track) => track.clips)
+    .filter((clip) => clip.metadata?.planPart === "speech")
+    .sort((a, b) => a.startTime - b.startTime)
+    .map(tag)
+    .filter((id, index, list) => id && list.indexOf(id) === index) as string[];
+  const planOrder = state.plan.lines.map((line) => line.id).filter((id) => speakerOrder.includes(id));
+  const sizes = Object.fromEntries(project.mediaLibrary.items.map((item) => [item.id, { width: item.metadata.width, height: item.metadata.height }]));
+  const kinds = Object.fromEntries(Object.entries(state.mediaKinds ?? {}).map(([id, tagged]) => [id, tagged.kind]));
+  const canvas = { width: project.settings.width, height: project.settings.height };
+  const labels = lineLabels(state.plan.lines);
+  const layoutsOff: string[] = [];
+  for (const line of result.lines) {
+    if (line.status !== "placed" || !line.layout || line.layout === "custom") continue;
+    // Read where the picture is on screen: the first half of the line (a picture that ends early is still there).
+    const end = line.start + Math.min(line.end - line.start, 0.5);
+    const read = readLayoutFromTracks({ tracks: project.timeline.tracks, start: line.start, end, canvas, sizes, kinds: { ...kinds, [line.speech?.mediaId ?? ""]: "talking" } });
+    if (read.layout !== (line.layout as LayoutId | "none" | "unknown")) layoutsOff.push(labels[state.plan.lines.findIndex((l) => l.id === line.lineId)] ?? line.lineId);
+  }
+  return { orderOk: JSON.stringify(speakerOrder) === JSON.stringify(planOrder), layoutsOff };
+}
+
+export interface RunBuildOptions {
+  /** Build one line only, replacing only its clips. */
+  readonly lineId?: string;
+  /** Wait this long for transcripts that are still running (ms). Default 10 minutes. */
+  readonly waitMs?: number;
+  /** Decisions to use instead of the plan state's (an answer just given). */
+  readonly decisions?: readonly PlanDecision[];
+  readonly autoChanges?: readonly AutoChange[];
+  /** Report progress in the shared store (the screen and Home). Default true for a whole build. */
+  readonly track?: boolean;
+  readonly description?: string;
+  /** Change this line's layout in the plan first, in the same undo step (apply_layout on a plan line). */
+  readonly layoutFor?: { readonly lineId: string; readonly layout: LayoutId };
+}
+
+export type RunBuildOutcome = { ok: true; result: BuildCutResult; summary: BuildSummary } | { ok: false; error: string };
+
+let running: Promise<RunBuildOutcome> | null = null;
+
+/** Build the cut (or one line of it) in the open project. One call is one undo step. */
+export async function runCutBuild(options: RunBuildOptions = {}): Promise<RunBuildOutcome> {
+  if (running) return { ok: false, error: "A build is already running. Wait for it to finish, then try again." };
+  running = runBuild(options).finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+export const isBuilding = () => running !== null;
+
+async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
+  const startedAt = Date.now();
+  const first = store();
+  if (!first.hasOpenProject) return { ok: false, error: "Open a project first." };
+  const projectId = first.project.id;
+  const state = first.project.videoPlan;
+  if (!state) return { ok: false, error: "This project has no plan yet. Make one on the Plan screen first." };
+  const lineCount = options.lineId ? 1 : state.plan.lines.length;
+  const track = options.track ?? !options.lineId;
+  const report = (patch: Partial<BuildProgress>) => {
+    if (!track) return;
+    const now = useCutBuild.getState().builds[projectId];
+    useCutBuild.getState().set({ projectId, stage: "match", lineCount, lineIndex: 0, startedAt, ...(now?.startedAt === startedAt ? now : {}), ...patch });
+  };
+  const failed = (error: string): RunBuildOutcome => {
+    report({ stage: "failed", error, finishedAt: Date.now() });
+    return { ok: false, error };
+  };
+  report({ stage: "match" });
+  if (!state.matches.some((match) => match.status !== "missing")) return failed("No clip matches a line of the plan yet. Add footage, or match clips on the Plan screen.");
+  await tick();
+
+  // Kept the best clip for each line: the transcripts must be in to trim on words.
+  report({ stage: "pick" });
+  const deadline = Date.now() + (options.waitMs ?? 10 * 60_000);
+  for (;;) {
+    const pending = transcriptsPending(store().project.videoPlan ?? state);
+    if (!pending.length) break;
+    if (Date.now() > deadline) return failed(`${pending.length} ${pending.length === 1 ? "clip is" : "clips are"} still being transcribed. Try again when they are done.`);
+    report({ stage: "pick", waitingFor: pending.length });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  report({ stage: "pick", waitingFor: 0 });
+  const live = store();
+  if (!live.hasOpenProject || live.project.id !== projectId) return failed("Another project was opened, so the build stopped. Open this project and build again.");
+  const project = live.project;
+  const stored = project.videoPlan ?? state;
+  const relayout = options.layoutFor;
+  const planNow: ProjectVideoPlan = relayout
+    ? { ...stored, plan: { ...stored.plan, lines: stored.plan.lines.map((line) => (line.id === relayout.lineId ? { ...line, layout: relayout.layout, layoutSuggested: undefined } : line)) } }
+    : stored;
+  const { values, fromStyle } = styleValues();
+  const result = buildCutFromPlan(project, planNow.plan, planNow.matches, fromStyle ? { pauseSeconds: values.pauseSeconds } : null, {
+    words: wordsFor(project, planNow),
+    kinds: Object.fromEntries(Object.entries(planNow.mediaKinds ?? {}).map(([id, tagged]) => [id, tagged.kind])),
+    decisions: options.decisions ?? planNow.decisions,
+    autoChanges: options.autoChanges ?? planNow.autoChanges,
+    onlyLineId: options.lineId,
+    newId: () => crypto.randomUUID(),
+    now: Date.now(),
+  });
+  if (result.error) return failed(result.error);
+  await tick();
+
+  // One history group: the clips, line by line, then the captions and the plan state.
+  const s = store();
+  s.beginHistoryGroup(options.description ?? (options.lineId ? "Re-cut a line from the plan" : "Make the cut from the plan"));
+  let error: string | undefined;
+  let applied = 0;
+  const run = async (actions: readonly Action[]) => {
+    for (const action of actions) {
+      const outcome = await store().executeAction(action);
+      applied += 1;
+      if (!outcome.success) {
+        error = outcome.error?.message ?? `The editor refused ${action.type}.`;
+        return false;
+      }
+    }
+    return true;
+  };
+  try {
+    const before = relayout ? [planAction("plan/setLayout", { lineId: relayout.lineId, layout: relayout.layout })] : [];
+    if ((await run(before)) && (await run(result.prelude))) {
+      for (let index = 0; index < result.lineActions.length; index += 1) {
+        report({ stage: "layouts", lineIndex: index + 1 });
+        if (!(await run(result.lineActions[index].actions))) break;
+        await tick();
+      }
+    }
+    if (!error) {
+      report({ stage: "captions" });
+      const after = store().project;
+      const existing = after.timeline.subtitles ?? [];
+      const fresh = captionCues(result.captionWords, after, values, existing[0]?.style);
+      const subtitles = options.lineId ? spliceCues(existing, result.range, fresh.map((cue) => ({ ...cue, ...(existing[0]?.style ? { style: existing[0].style } : {}) }))) : fresh;
+      await run([
+        planAction("subtitle/setAll", { subtitles }),
+        planAction("plan/setDecision", { decisions: result.decisions }),
+        planAction("plan/setState", { patch: { autoChanges: result.autoChanges, built: options.lineId ? { at: result.built.at, lines: { ...(planNow.built?.lines ?? {}), ...pick(result.built.lines, options.lineId) } } : result.built } }),
+      ]);
+    }
+  } finally {
+    store().endHistoryGroup();
+  }
+  if (error) {
+    // Nothing half-built stays: the group is one step, so one undo takes it all back.
+    if (applied > 0) await store().undo();
+    return failed(`The cut was not built: ${error} Nothing was changed.`);
+  }
+
+  report({ stage: "check" });
+  await tick();
+  const check = checkAgainstPlan(store().project, store().project.videoPlan ?? planNow, result);
+  const labels = lineLabels(planNow.plan.lines);
+  const summary: BuildSummary = {
+    placed: result.lines.filter((line) => line.status === "placed").length,
+    missing: result.lines.filter((line) => line.status === "missing").map((line) => labels[planNow.plan.lines.findIndex((l) => l.id === line.lineId)] ?? line.lineId),
+    questions: result.decisions.filter((decision) => decision.answeredBy === "default" && (!options.lineId || decision.lineId === options.lineId)).length,
+    autoChanges: summarizeAutoChanges(result.autoChanges),
+    layoutsOff: check.layoutsOff,
+    orderOk: check.orderOk,
+    seconds: Math.round((Date.now() - startedAt) / 100) / 10,
+  };
+  report({ stage: "done", finishedAt: Date.now(), summary });
+  return { ok: true, result, summary };
+}
+
+const pick = (lines: Record<string, string>, id: string) => (id in lines ? { [id]: lines[id] } : {});
+
+/** Answer a question from the build: the answer is kept, and that line is re-cut with it, as one undo step. */
+export async function answerDecision(decisionId: string, optionId: string): Promise<RunBuildOutcome> {
+  const state = store().project.videoPlan;
+  const decision = state?.decisions.find((item) => item.id === decisionId);
+  if (!state || !decision) return { ok: false, error: "That question is no longer open." };
+  if (!decision.options.some((option) => option.id === optionId)) return { ok: false, error: "That is not one of the options." };
+  const decisions = state.decisions.map((item) => (item.id === decisionId ? { ...item, answer: optionId, answeredBy: "person" as const } : item));
+  return runCutBuild({ lineId: decision.lineId, decisions, track: false, description: "Answer a question about the cut" });
+}
+
+/** Undo one auto-change: that line is re-cut without it (or with the question's other answer), as one undo step. */
+export async function undoAutoChange(changeId: string): Promise<RunBuildOutcome> {
+  const state = store().project.videoPlan;
+  const change = state?.autoChanges.find((item) => item.id === changeId);
+  if (!state || !change || !change.lineId) return { ok: false, error: "That change is not in the list any more." };
+  const undo = (change.undo ?? {}) as { decisionId?: string; answer?: string };
+  if (undo.decisionId && undo.answer) {
+    const decisions = state.decisions.map((item) => (item.id === undo.decisionId ? { ...item, answer: undo.answer, answeredBy: "person" as const } : item));
+    return runCutBuild({ lineId: change.lineId, decisions, track: false, description: "Undo a change Cobble made" });
+  }
+  const autoChanges = state.autoChanges.map((item) => (item.id === changeId ? { ...item, status: "undone" as const } : item));
+  return runCutBuild({ lineId: change.lineId, autoChanges, track: false, description: "Undo a change Cobble made" });
+}
