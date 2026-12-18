@@ -9,7 +9,7 @@
  * the last the End. Source: "drafted-from-clips".
  */
 import { bestCoverage } from "./plan-match-align";
-import { normaliseWords, type MatchToken, type TimedWord } from "./plan-match-normalise";
+import { expandWord, normaliseText, normaliseWords, type MatchToken, type TimedWord } from "./plan-match-normalise";
 import { makePlanLine, newPlanId } from "./plan-state";
 import type { LayoutId, PlanLine, VideoPlan } from "./plan-types";
 
@@ -19,7 +19,7 @@ export const DRAFT_SAME_COVERAGE = 0.8;
 export const DRAFT_SAME_LENGTH = 0.6;
 /** Sentences with fewer compared words than this are left out ("Okay.", "Um, right."). */
 export const DRAFT_MIN_WORDS = 2;
-/** Full attempt: at least this share of the group's longest attempt. */
+/** Full attempt: says at least this share of the distinct words the group's attempts say. */
 const FULL_SHARE = 0.9;
 
 export interface DraftClip {
@@ -61,7 +61,20 @@ export function splitSentences(mediaId: string, words: readonly TimedWord[]): Dr
   return out;
 }
 
-/** Whether two sentences are attempts at the same line. */
+/** Distinct words of `a` found in `b`, over the distinct words of `a`. */
+function distinctCoverage(a: readonly MatchToken[], b: readonly MatchToken[]): number {
+  const want = new Set(a.map((t) => t.norm));
+  const have = new Set(b.map((t) => t.norm));
+  let n = 0;
+  for (const w of want) if (have.has(w)) n++;
+  return want.size ? n / want.size : 0;
+}
+
+/**
+ * Whether two sentences are attempts at the same line: the shorter says most of its words, in order, inside the
+ * longer (or all its distinct words with a stumble in between, "I film the screen, not my, I film the screen"), and
+ * it is either a start of the longer (a false start; the longer may itself open with one) or most of its length.
+ */
 export function sameLine(a: readonly MatchToken[], b: readonly MatchToken[]): boolean {
   const [short, long] = a.length <= b.length ? [a, b] : [b, a];
   if (short.length < DRAFT_MIN_WORDS) return false;
@@ -69,10 +82,42 @@ export function sameLine(a: readonly MatchToken[], b: readonly MatchToken[]): bo
     short.map((t) => t.norm),
     long,
   );
-  if (!found || found.coverage < DRAFT_SAME_COVERAGE) return false;
-  const isStart = found.firstToken <= 1;
+  if (!found) return false;
+  const similar = found.coverage >= DRAFT_SAME_COVERAGE || (found.coverage >= 0.5 && distinctCoverage(short, long) >= 0.9);
+  if (!similar) return false;
+  const isStart = found.firstToken <= Math.max(1, Math.floor(long.length / 3));
   return isStart || short.length >= long.length * DRAFT_SAME_LENGTH;
 }
+
+const SPOKEN_FILLER = /^(?:um+|uh+|uhm|erm|er|ah|hmm)[,.]?$/i;
+
+/**
+ * Takes restarts out of a sentence's words: fillers, then any run of up to five words said twice in a row keeps only
+ * its second saying. "I built a, I built a habit tracker" → "I built a habit tracker"; "for, uh, for two" → "for two".
+ */
+export function dropRestarts(text: string): string {
+  let words = text.split(/\s+/).filter((w) => w && !SPOKEN_FILLER.test(w));
+  const key = (w: string) => expandWord(w).join(" ");
+  let changed = true;
+  while (changed) {
+    changed = false;
+    outer: for (let i = 0; i < words.length; i++) {
+      for (let n = Math.min(5, Math.floor((words.length - i) / 2)); n >= 1; n--) {
+        const first = words.slice(i, i + n).map(key).join(" ");
+        const second = words.slice(i + n, i + 2 * n).map(key).join(" ");
+        if (first && first === second) {
+          words = [...words.slice(0, i), ...words.slice(i + n)];
+          changed = true;
+          break outer;
+        }
+      }
+    }
+  }
+  return words.join(" ");
+}
+
+/** Extra words: tokens said more than once beyond the line's own repeats (a rough count of restarts). */
+const restarts = (tokens: readonly MatchToken[]) => tokens.length - normaliseText(dropRestarts(tokens.map((t) => t.norm).join(" "))).length;
 
 /** The words a line shows: fillers off the front, a capital first letter, end punctuation kept. */
 export function cleanLineText(text: string): string {
@@ -99,9 +144,13 @@ export function draftPlanFromClips(clips: readonly DraftClip[], options: DraftOp
   }
   const lines: PlanLine[] = groups
     .map((group) => {
-      const longest = Math.max(...group.map((s) => s.tokens.length));
-      const full = group.filter((s) => s.tokens.length >= longest * FULL_SHARE);
-      return cleanLineText(full[full.length - 1].text);
+      // A full attempt says nearly every distinct word the group says; of those, the one with fewest restarts, then the last.
+      const all = group.flatMap((s) => s.tokens);
+      const full = group.filter((s) => distinctCoverage(all, s.tokens) >= FULL_SHARE);
+      const pool = full.length ? full : group;
+      const fewest = Math.min(...pool.map((s) => restarts(s.tokens)));
+      const best = pool.filter((s) => restarts(s.tokens) === fewest);
+      return cleanLineText(dropRestarts(best[best.length - 1].text));
     })
     .filter(Boolean)
     .map((text, i, all) =>

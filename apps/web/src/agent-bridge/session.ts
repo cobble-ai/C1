@@ -60,6 +60,7 @@ import { handleTrialTool, TRIAL_TOOLS } from "./trial-tools";
 import { isReferenceOnly, referencePlan, settingsPatch, sourceRange } from "./media-tools";
 import { edgeCuts, rippleMoves, searchWords, splitsAt } from "./edit-plans";
 import { handleInspirationTool, INSPIRATION_TOOLS } from "./inspiration-tools";
+import { handlePlanMatchTool, PLAN_MATCH_TOOLS } from "./plan-match-tools";
 import { handleInterchangeTool, INTERCHANGE_TOOLS } from "./interchange-tools";
 import { COLOR_AUDIO_EDITS, COLOR_AUDIO_TOOLS, exportWithSettings, handleColorAudioTool, hasExportParams, type ColorAudioHost } from "./color-audio-tools";
 import { applyCaptionLook, captionExtrasFrom, captionExtrasMissing, handlePictureTool, hasCaptionExtras, hideCaptionsUnderText, PICTURE_TOOLS, textSpans } from "./picture-tools";
@@ -962,6 +963,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (TRIAL_TOOLS.has(tool)) return handleTrialTool(tool, input);
   if (PICTURE_TOOLS.has(tool)) return handlePictureTool(tool, input);
   if (INSPIRATION_TOOLS.has(tool)) return handleInspirationTool(tool, input);
+  if (PLAN_MATCH_TOOLS.has(tool)) return handlePlanMatchTool(tool, input);
   if (CANVAS_TOOLS.has(tool)) {
     if (offScreen()) return fail("Not done. That version is not on screen. Bring it to the front with switch_version first.");
     return handleCanvasTool(tool, input);

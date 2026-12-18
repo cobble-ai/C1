@@ -205,6 +205,8 @@ export const WHAT_YOU_CAN_DO = [
   "",
   "Colour and sound: apply_color (temperature, tint, exposure, contrast, highlights, shadows, whites, blacks, saturation, hue ranges, shadow and highlight tints; no LUTs), copy_clip_settings (colour, transform, effects, volume, speed from one clip onto others), inspect_color (luma, black and white levels, RGB, saturation, skin tone and clipping of a frame or a region of it), inspect_media (frames from a library file that is not on the timeline), detect_beats and detect_scenes (beats and cuts in a library file, in the file's seconds), denoise_audio, match_loudness (clips to a LUFS target) and apply_audio_effect (eq, compressor, pan, gate, limiter). read_frames also takes a region to look closely at part of the picture.",
   "",
+  "Video plan: plan_read_matches (which clip says each plan line, the picture each layout needs, and the unused clips), plan_describe_clips (a one-line description of each Screen and B-roll clip, from frames you looked at), plan_choose_clip (put a clip on a line for the person).",
+  "",
   "Control: undo, redo, play_range, export_project (with no settings it opens the export dialog and does not save a file; with width, height, fps, bitrates, loudnessLufs, peakDb or dryRun it exports an MP4 as a download, or with dryRun lists the settings it would use), what_can_you_do.",
   "",
   "Not available from these tools, so do not invent a way: recording a take, LUTs and curves, audio buses, syncing clips by their sound, split-screen layouts, multicam, motion graphics beyond overlays, or export codecs other than H.264 MP4. Ask the person to do those in the editor.",

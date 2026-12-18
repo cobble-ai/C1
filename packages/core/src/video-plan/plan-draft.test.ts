@@ -1,10 +1,25 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { wordsFromPieces, type ShootManifest } from "../../../../eval/plan-score";
-import { cleanLineText, draftPlanFromClips, sameLine, splitSentences } from "./plan-draft";
+import { cleanLineText, draftPlanFromClips, dropRestarts, sameLine, splitSentences } from "./plan-draft";
 import { detectClipKind, speechSeconds } from "./plan-kinds";
 import { matchPlan } from "./plan-match";
 import { normaliseText, normaliseWords } from "./plan-match-normalise";
+
+interface Piece { kind: string; text?: string; start: number; end: number }
+/** Each spoken piece's words spread over the piece by their length (as eval/plan-score.ts does). */
+function wordsFromPieces(pieces: readonly Piece[]) {
+  return pieces.filter((p) => p.kind === "speech" && p.text).flatMap((p) => {
+    const tokens = p.text!.split(/\s+/).filter(Boolean);
+    const weights = tokens.map((t) => t.length + 1);
+    const total = weights.reduce((a, b) => a + b, 0);
+    let at = p.start + 0.05;
+    return tokens.map((text, i) => {
+      const start = at;
+      at += ((p.end - p.start - 0.1) * weights[i]) / total;
+      return { text, start, end: at - 0.02 };
+    });
+  });
+}
 
 const words = (text: string, start = 0) =>
   text.split(/\s+/).filter(Boolean).map((w, i) => ({ text: w, start: start + i * 0.4, end: start + i * 0.4 + 0.35 }));
@@ -40,12 +55,23 @@ describe("drafting a plan from clips", () => {
     expect(sameLine(tokens("thank you"), tokens("I want to say thank you to everyone who came"))).toBe(false);
   });
 
+  it("groups a stumbled attempt with its clean one, and a false start fused onto a full attempt", () => {
+    expect(sameLine(tokens("I film the screen, not my, I film the screen."), tokens("I film the screen, not my face, for this line."))).toBe(true);
+    expect(sameLine(tokens("I built a habit tracker in"), tokens("I built a I built a habit tracker in 16 days without writing a back end"))).toBe(true);
+  });
+
+  it("takes restarts and fillers out of a drafted line", () => {
+    expect(dropRestarts("I built a, I built a habit tracker")).toBe("I built a habit tracker");
+    expect(dropRestarts("The desk is too small for, uh, for two monitors.")).toBe("The desk is too small for two monitors.");
+    expect(dropRestarts("Most habit apps ask for far too much")).toBe("Most habit apps ask for far too much");
+  });
+
   it("cleans the words a line shows", () => {
     expect(cleanLineText("um, so this is it.")).toBe("This is it.");
   });
 
   it("drafts the retakes shoot as its three lines, Hook first, End last, and they match back", () => {
-    const manifest = JSON.parse(readFileSync(new URL("../../../../eval/plan-shoot/first-cut/retakes.manifest.json", import.meta.url), "utf8")) as { pieces: ShootManifest["clips"][string]["pieces"]; duration: number };
+    const manifest = JSON.parse(readFileSync(new URL("../../../../eval/plan-shoot/first-cut/retakes.manifest.json", import.meta.url), "utf8")) as { pieces: Piece[]; duration: number };
     const w = wordsFromPieces(manifest.pieces);
     const plan = draftPlanFromClips([{ mediaId: "talk", order: 0, words: w }], { now: 1 });
     expect(plan.source).toBe("drafted-from-clips");
