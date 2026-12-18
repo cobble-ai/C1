@@ -13,6 +13,10 @@ export interface SavedProject {
   editedAt: number;
   thumbnailUrl?: string;
   duration?: number;
+  /** Lines in its video plan, when the newest save says (absent for saves made before it was recorded). */
+  planLines?: number;
+  /** Media items in its library, when the newest save says. */
+  clipCount?: number;
 }
 
 /** One entry per project, newest first. The picture may come from an older save when the newest has none. */
@@ -28,6 +32,7 @@ export function groupSaves(saves: readonly AutoSaveMetadata[]): SavedProject[] {
         editedAt: save.timestamp,
         thumbnailUrl: save.preview?.thumbnailUrl,
         duration: save.preview?.duration,
+        ...(save.plan ? { planLines: save.plan.lines, clipCount: save.plan.clips } : {}),
       });
     } else known.thumbnailUrl ??= save.preview?.thumbnailUrl;
   }
@@ -56,7 +61,7 @@ export async function renameProject(project: SavedProject, name: string): Promis
   if (!record) throw new Error("That project is no longer saved in this browser.");
   const saved = { ...(JSON.parse(record.data) as Project), name: clean };
   // A new name is not an edit, so the project keeps its place in the list.
-  await autoSaveManager.replaceSaves(project.id, clean, JSON.stringify(saved), project.editedAt, record.preview);
+  await autoSaveManager.replaceSaves(project.id, clean, JSON.stringify(saved), project.editedAt, record.preview, record.plan);
 }
 
 /** A copy that shares nothing with the original: its own id, and its own copy of every media file. */
@@ -79,7 +84,7 @@ export async function duplicateProject(project: SavedProject): Promise<string> {
       written.push(mediaId);
       await saveMediaBlob(id, mediaId, item.blob, item.metadata);
     }
-    await autoSaveManager.replaceSaves(id, name, JSON.stringify(copy), Date.now(), record.preview);
+    await autoSaveManager.replaceSaves(id, name, JSON.stringify(copy), Date.now(), record.preview, record.plan);
   } catch (error) {
     await Promise.all(written.map((mediaId) => deleteMediaBlob(mediaId).catch(() => undefined)));
     throw error;
@@ -119,3 +124,6 @@ export function forgetOpened(id: string): void {
   const { [id]: _gone, ...rest } = openedTimes();
   try { localStorage.setItem(OPENED_KEY, JSON.stringify(rest)); } catch { /* nothing to do */ }
 }
+
+/** A project with a plan written and no clips yet: Home offers "Add clips" for it. */
+export const needsClips = (project: Pick<SavedProject, "planLines" | "clipCount">): boolean => (project.planLines ?? 0) > 0 && project.clipCount === 0;

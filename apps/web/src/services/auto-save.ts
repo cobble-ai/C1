@@ -8,6 +8,18 @@ interface AutoSaveConfig {
   debounceTime: number;
 }
 
+/** What Home needs to know about a saved project without opening it. */
+export interface PlanSummary {
+  /** Lines in the video plan (0 = no plan). */
+  lines: number;
+  /** Media items in the library. */
+  clips: number;
+}
+
+export function summarisePlan(project: Pick<Project, "videoPlan" | "mediaLibrary">): PlanSummary {
+  return { lines: project.videoPlan?.plan.lines.length ?? 0, clips: project.mediaLibrary.items.length };
+}
+
 export interface AutoSaveMetadata {
   id: string;
   projectId: string;
@@ -16,6 +28,7 @@ export interface AutoSaveMetadata {
   slot: number;
   isRecovery: boolean;
   preview?: ProjectPreview;
+  plan?: PlanSummary;
 }
 
 interface AutoSaveRecord {
@@ -26,6 +39,7 @@ interface AutoSaveRecord {
   slot: number;
   data: string;
   preview?: ProjectPreview;
+  plan?: PlanSummary;
 }
 
 const DEFAULT_CONFIG: AutoSaveConfig = {
@@ -313,6 +327,7 @@ export class AutoSaveManager {
         duration: project.timeline.duration,
         modifiedAt: project.modifiedAt,
       },
+      plan: summarisePlan(project),
     };
 
     await this.saveRecord(record);
@@ -400,6 +415,7 @@ export class AutoSaveManager {
           slot: s.slot,
           isRecovery: true,
           ...(s.preview ? { preview: s.preview } : {}),
+          ...(s.plan ? { plan: s.plan } : {}),
         }));
 
       if (metadata.length > 0) {
@@ -454,19 +470,19 @@ export class AutoSaveManager {
   }
 
   /** The newest saved copy of a project, as it was written. */
-  async latestRecord(projectId: string): Promise<{ data: string; name: string; preview?: ProjectPreview } | null> {
+  async latestRecord(projectId: string): Promise<{ data: string; name: string; preview?: ProjectPreview; plan?: PlanSummary } | null> {
     await this.initialize();
     const saves = (await this.getAllSaves()).filter((save) => save.projectId === projectId).sort((a, b) => b.timestamp - a.timestamp);
     if (!saves.length) return null;
     const preview = saves.find((save) => save.preview?.thumbnailUrl)?.preview ?? saves[0].preview;
-    return { data: saves[0].data, name: saves[0].projectName, ...(preview ? { preview } : {}) };
+    return { data: saves[0].data, name: saves[0].projectName, ...(preview ? { preview } : {}), ...(saves[0].plan ? { plan: saves[0].plan } : {}) };
   }
 
   /** Write a saved copy of a project that is not open, replacing the ones it had. */
-  async replaceSaves(projectId: string, name: string, data: string, timestamp: number, preview?: ProjectPreview): Promise<void> {
+  async replaceSaves(projectId: string, name: string, data: string, timestamp: number, preview?: ProjectPreview, plan?: PlanSummary): Promise<void> {
     await this.initialize();
     await this.clearProjectSaves(projectId);
-    await this.saveRecord({ id: `${projectId}-slot-0`, projectId, projectName: name, timestamp, slot: 0, data, ...(preview ? { preview } : {}) });
+    await this.saveRecord({ id: `${projectId}-slot-0`, projectId, projectName: name, timestamp, slot: 0, data, ...(preview ? { preview } : {}), ...(plan ? { plan } : {}) });
   }
 
   async getMostRecentSave(projectId: string): Promise<AutoSaveMetadata | null> {

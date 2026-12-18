@@ -238,10 +238,14 @@ test.describe("Home", () => {
     expect(await canvas(page)).toEqual([1920, 1080]);
   });
 
-  test("dropping footage on Home starts a project with a canvas that follows it", async ({ page }) => {
+  test("dropping footage on Home opens New video with it added; Skip to editor starts a project with a canvas that follows it", async ({ page }) => {
     test.setTimeout(180_000);
     await page.goto("/");
     await page.getByTestId("home-files").setInputFiles(verticalFixture());
+    // The clip arrives already added on the New video screen; nothing has gone to the editor yet.
+    await expect(page.getByTestId("new-video-screen")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("nv-clip")).toHaveCount(1, { timeout: 90_000 });
+    await page.getByTestId("nv-skip").click();
     await expect(page.locator('canvas[aria-label^="Program frame"]')).toBeVisible({ timeout: 90_000 });
     await expect.poll(() => canvas(page), { timeout: 30_000 }).toEqual([360, 640]);
   });

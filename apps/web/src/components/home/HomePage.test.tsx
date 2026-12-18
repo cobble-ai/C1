@@ -161,6 +161,32 @@ describe("Home", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("None of those files could be read.");
   });
 
+  it("New video opens the New video screen", () => {
+    const onNewVideo = vi.fn();
+    render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} onNewVideo={onNewVideo} />);
+    fireEvent.click(screen.getByTestId("home-new-video"));
+    expect(onNewVideo).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers Add clips only for a project that has a plan and no clips", () => {
+    const withPlan = (id: string, name: string, plan: { lines: number; clips: number } | undefined): AutoSaveMetadata => ({ ...save(id, name, 5), ...(plan ? { plan } : {}) });
+    const onAddClips = vi.fn();
+    render(
+      <HomePage
+        saves={[withPlan("a", "Script only", { lines: 6, clips: 0 }), withPlan("b", "Filmed", { lines: 6, clips: 4 }), withPlan("c", "No plan", { lines: 0, clips: 0 }), withPlan("d", "Old save", undefined)]}
+        onOpen={vi.fn()}
+        onNew={vi.fn()}
+        onAddClips={onAddClips}
+      />,
+    );
+    expect(screen.getAllByTestId("project-add-clips")).toHaveLength(1);
+    fireEvent.click(within(card("Script only")).getByTestId("project-add-clips"));
+    expect(onAddClips).toHaveBeenCalledWith(expect.objectContaining({ id: "a", planLines: 6, clipCount: 0 }));
+    expect(within(card("Filmed")).queryByTestId("project-add-clips")).toBeNull();
+    expect(within(card("No plan")).queryByTestId("project-add-clips")).toBeNull();
+    expect(within(card("Old save")).queryByTestId("project-add-clips")).toBeNull();
+  });
+
   it("has no drop zone where nothing can start from footage", () => {
     render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} />);
     expect(screen.queryByTestId("home-drop")).toBeNull();

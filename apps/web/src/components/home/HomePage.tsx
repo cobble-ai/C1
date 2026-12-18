@@ -5,18 +5,22 @@ import { getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../agen
 import { usePanel } from "../../agent-bridge/agent-panel";
 import "./home.css";
 import type { AutoSaveMetadata } from "../../services/auto-save";
-import { deleteProject, duplicateProject, groupSaves, listProjects, noteOpened, openedTimes, renameProject, type SavedProject } from "../../services/projects";
+import { deleteProject, duplicateProject, groupSaves, listProjects, needsClips, noteOpened, openedTimes, renameProject, type SavedProject } from "../../services/projects";
 
 interface Props {
   saves: readonly AutoSaveMetadata[];
   /** Open a save. False means it could not be opened. */
   onOpen: (saveId: string) => boolean | void | Promise<boolean | void>;
   onNew: () => void;
+  /** New video: clips and a plan together. Absent where that screen does not exist. */
+  onNewVideo?: () => void;
+  /** A project that has a plan and no clips: add the clips to it. */
+  onAddClips?: (project: SavedProject) => void;
   /** Back to the project that is open. Absent when none is. */
   onClose?: () => void;
   /** The open project, which cannot be deleted from here. */
   openId?: string;
-  /** Footage dropped on (or chosen in) the big drop zone: start a project from it. Throws to show a message. */
+  /** Footage dropped on (or chosen in) the big drop zone: open New video with it already added. Throws to show a message. */
   onFootage?: (files: File[]) => Promise<void>;
   /** The sample shoot that ships with Cobble. */
   onSample?: () => Promise<void>;
@@ -72,7 +76,7 @@ export function sortProjects(projects: readonly SavedProject[], opened: Record<s
  * Home: the projects kept in this browser as a grid of pictures (name, length, when last edited), a big drop zone that
  * starts a new project from footage, New project, and one line about the agent. Search shows with more than 8 projects.
  */
-export function HomePage({ saves, onOpen, onNew, onClose, openId, onFootage, onSample }: Props) {
+export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onClose, openId, onFootage, onSample }: Props) {
   const t = useT();
   const [projects, setProjects] = useState<SavedProject[]>(() => groupSaves(saves));
   const [opened, setOpened] = useState(openedTimes);
@@ -161,7 +165,8 @@ export function HomePage({ saves, onOpen, onNew, onClose, openId, onFootage, onS
             <span className="truncate" title={line.text}>{line.text}</span>
           </div>
           {onClose && <button type="button" className="cb-btn" disabled={locked} onClick={onClose} aria-label={t("Close projects")}>{t("Back to editor")}</button>}
-          <button type="button" className="cb-btn" data-primary data-testid="home-new" disabled={locked} onClick={onNew}>{t("New project")}</button>
+          <button type="button" className="cb-btn" data-testid="home-new" disabled={locked} onClick={onNew}>{t("New project")}</button>
+          {onNewVideo && <button type="button" className="cb-btn" data-primary data-testid="home-new-video" disabled={locked} onClick={onNewVideo}>{t("New video")}</button>}
         </header>
 
         {onFootage && (
@@ -169,7 +174,7 @@ export function HomePage({ saves, onOpen, onNew, onClose, openId, onFootage, onS
             className="cb-home-drop"
             data-testid="home-drop"
             data-over={over || undefined}
-            aria-label={t("Drop footage to start a new project")}
+            aria-label={t("Drop footage to start a new video")}
             onDragOver={(event) => { event.preventDefault(); setOver(true); }}
             onDragLeave={() => setOver(false)}
             onDrop={(event) => {
@@ -180,7 +185,7 @@ export function HomePage({ saves, onOpen, onNew, onClose, openId, onFootage, onS
           >
             {starting ? <p role="status">{starting}</p> : (
               <>
-                <p className="cb-home-drop-title">{t("Drop footage here to start a new project")}</p>
+                <p className="cb-home-drop-title">{t("Drop footage here to start a new video")}</p>
                 <div className="cb-home-drop-actions">
                   <button type="button" className="cb-btn" disabled={locked} onClick={() => picker.current?.click()}>{t("Choose files")}</button>
                   {onSample && <button type="button" className="cb-btn" disabled={locked} onClick={() => void begin(t("Opening the sample…"), onSample)}>{t("Open the sample shoot")}</button>}
@@ -226,6 +231,7 @@ export function HomePage({ saves, onOpen, onNew, onClose, openId, onFootage, onS
                   </div>
                 ) : (
                   <div className="cb-home-actions">
+                    {onAddClips && needsClips(project) && <button type="button" data-testid="project-add-clips" disabled={locked} onClick={() => onAddClips(project)}>{t("Add clips")}</button>}
                     <button type="button" disabled={locked} onClick={() => void open(project)}>{t("Open")}</button>
                     <button type="button" disabled={locked} onClick={() => setRenaming(project.id)}>{t("Rename")}</button>
                     <button type="button" disabled={locked} onClick={() => void run(project.id, () => duplicateProject(project))}>{t("Duplicate")}</button>
