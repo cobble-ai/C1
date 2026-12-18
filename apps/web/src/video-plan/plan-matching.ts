@@ -76,7 +76,7 @@ export function matchClips(clips: readonly ClipState[], state: ProjectVideoPlan 
       kind: c.kind!,
       duration: c.media.metadata.duration ?? 0,
       order,
-      ...(c.kind === "talking" ? { words: c.words ?? [] } : {}),
+      words: c.words ?? [],
       ...(state?.mediaDescriptions?.[c.media.id] ? { description: state.mediaDescriptions[c.media.id] } : {}),
     }));
 }

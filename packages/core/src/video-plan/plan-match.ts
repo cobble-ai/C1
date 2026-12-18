@@ -68,13 +68,13 @@ export function spansOverlap(a: ClipSpan, b: ClipSpan): boolean {
 const spanOf = (c: Candidate): ClipSpan => ({ mediaId: c.mediaId, sourceIn: round(c.sourceIn), sourceOut: round(c.sourceOut), score: round(c.score) });
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
-/** Every attempt at a line in every Talking clip. */
+/** Every attempt at a line in every clip with words (a long clip with one line in it is B-roll by kind, and still says the line). */
 export function lineCandidates(text: string, clips: readonly MatchClip[]): Candidate[] {
   const line = normaliseText(text);
   if (!line.length) return [];
   const out: Candidate[] = [];
   for (const clip of clips) {
-    if (clip.kind !== "talking" || !clip.words?.length) continue;
+    if (!clip.words?.length) continue;
     for (const attempt of findAttempts(line, tokensOf(clip.words))) out.push({ ...attempt, mediaId: clip.mediaId, clipOrder: clip.order });
   }
   return out;

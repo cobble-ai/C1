@@ -42,7 +42,7 @@ const clips: MatchClip[] = list.map((c, order) => {
   const words = (c.words ?? []).filter((w) => w && typeof w.text === "string" && Number.isFinite(w.start) && Number.isFinite(w.end));
   const duration = c.duration ?? (words.length ? words[words.length - 1].end + 1 : 1);
   const kind = c.kind ?? detectClipKind({ name: c.name, duration, hasSound: words.length > 0, words })?.kind ?? "broll";
-  return { mediaId: c.name, name: c.name, kind, duration, order, ...(kind === "talking" ? { words } : {}) };
+  return { mediaId: c.name, name: c.name, kind, duration, order, words };
 });
 
 const parsed = parsePlanText(readFileSync(planPath, "utf8"));
