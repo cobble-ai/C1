@@ -9,6 +9,7 @@ import {
   type StyleKey,
   type StyleValues,
 } from "../services/style/style-profile";
+import type { ScriptRules } from "@openreel/core";
 import { addVerdict, type TrialPreference, type VariableVerdict } from "../services/trial-reels/trial";
 
 /** A style the person keeps: the values, where each came from, and the videos it was worked out from. */
@@ -21,6 +22,8 @@ export interface NamedStyle {
   sources: string[];
   /** What trial reels taught: "Hook: Question beat Bold claim, 3 of 3 tests". Absent on styles from before. */
   preferences?: TrialPreference[];
+  /** The person's script rules (Script check), kept with the style. Absent: the defaults. */
+  scriptRules?: ScriptRules;
   createdAt: number;
   updatedAt: number;
 }
@@ -43,6 +46,8 @@ interface StyleState {
   rename: (id: string, name: string) => { error: string } | { style: NamedStyle };
   remove: (id: string) => void;
   setActive: (id: string | null) => void;
+  /** Keep the person's script rules with a style. */
+  setScriptRules: (id: string, rules: ScriptRules) => void;
   setBaseline: (key: string, baseline: FirstCutBaseline) => void;
   /** Add test verdicts to a style. Only conclusive ones count. Returns the style, or an error. */
   addVerdicts: (id: string, verdicts: readonly VariableVerdict[]) => { error: string } | { style: NamedStyle; added: number };
@@ -119,6 +124,7 @@ export const useStyleStore = create<StyleState>()(
         activeId: state.activeId === id ? state.styles.find((style) => style.id !== id)?.id ?? null : state.activeId,
       })),
       setActive: (id) => set({ activeId: id }),
+      setScriptRules: (id, rules) => set((state) => ({ styles: state.styles.map((item) => (item.id === id ? { ...item, scriptRules: rules, updatedAt: Date.now() } : item)) })),
       addVerdicts: (id, verdicts) => {
         const style = get().styles.find((item) => item.id === id);
         if (!style) return { error: "That style is not saved." };

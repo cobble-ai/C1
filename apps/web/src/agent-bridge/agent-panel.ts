@@ -57,6 +57,8 @@ export interface RunCard {
   changeWords?: string;
   /** How many edits went through. */
   edits?: number;
+  /** How many of those changed the script (the plan), not the timeline. */
+  scriptEdits?: number;
   undone?: boolean;
   signedOut?: boolean;
   /** How full the agent's context was after this run, as the agent reported it. */
@@ -197,8 +199,8 @@ function workOn(versionId: string): Work | undefined {
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
 /** What a run changed, in a few words. `edited` is whether any edit went through, for changes that move nothing (volume). */
-export function changeInWords(before: Work | undefined, after: Work | undefined, edited = false): string {
-  if (!before || !after) return edited ? "Made the changes." : "";
+export function changeInWords(before: Work | undefined, after: Work | undefined, edited = false, script = false): string {
+  if (!before || !after) return edited ? "Made the changes." : script ? "Changed the script." : "";
   const of = (work: Work, clip: boolean) => [...work.items.values()].filter((item) => (item.kind === "clip") === clip);
   const parts: string[] = [];
   const clipsBefore = of(before, true);
@@ -220,13 +222,26 @@ export function changeInWords(before: Work | undefined, after: Work | undefined,
   if (added) parts.push(`added ${plural(added, "title or graphic", "titles or graphics")}`);
   if (removed) parts.push(`removed ${plural(removed, "title or graphic", "titles or graphics")}`);
   if (before.captions !== after.captions) parts.push("changed the captions");
-  if (!parts.length) return edited ? "Changed settings that move nothing on the timeline, such as volume." : "Nothing on the timeline changed.";
+  if (!parts.length) return edited ? "Changed settings that move nothing on the timeline, such as volume." : script ? "Changed the script." : "Nothing on the timeline changed.";
   const text = parts.join(", ");
   return `${text[0].toUpperCase()}${text.slice(1)}.`;
 }
 
 /** Tools that change the edit, to tell a run that only looked from one that changed something. */
-const EDITS = /^(edit_|place_overlay_template$|create_code_overlay$|remove_code_overlay$|undo$|redo$)/;
+const EDITS = /^(edit_|place_overlay_template$|create_code_overlay$|remove_code_overlay$|undo$|redo$|plan_(set|edit_line|insert_line|remove_line|reorder|set_layout)$)/;
+/** The ones of those that change the script, not the timeline. */
+const SCRIPT_EDITS = /^plan_(set|edit_line|insert_line|remove_line|reorder|set_layout)$/;
+
+/**
+ * Words the person's screen adds to every run's first message: set by a screen that has its own context, such as
+ * the Script screen ("you are scripting before filming"). Returns undefined when there is nothing to add.
+ */
+type ContextProvider = (firstMessage: boolean) => string | undefined;
+let contextProvider: ContextProvider | null = null;
+export function setPanelContext(provider: ContextProvider | null): () => void {
+  contextProvider = provider;
+  return () => { if (contextProvider === provider) contextProvider = null; };
+}
 /** Which tool each running step is, kept out of what is shown. */
 const stepTools = new Map<string, string>();
 
@@ -257,11 +272,13 @@ function onRunEvent(id: string, event: RunEvent): void {
         return { ...card, steps: [...card.steps, { id: event.id, words: wordsFor(event.tool).doing, state: "running" }] };
       }
       case "step-end": {
-        const edited = event.ok && EDITS.test(stepTools.get(`${id}:${event.id}`) ?? "");
+        const tool = stepTools.get(`${id}:${event.id}`) ?? "";
+        const edited = event.ok && EDITS.test(tool);
         stepTools.delete(`${id}:${event.id}`);
         return {
           ...card,
           edits: (card.edits ?? 0) + (edited ? 1 : 0),
+          scriptEdits: (card.scriptEdits ?? 0) + (event.ok && SCRIPT_EDITS.test(tool) ? 1 : 0),
           steps: card.steps.map((step) => {
             if (step.id !== event.id) return step;
             if (event.refused) return { ...step, state: "refused", reason: `Not done in ${event.refused === "ask" ? "Ask" : "Plan"} mode: this would change the edit.` };
@@ -281,7 +298,7 @@ function onRunEvent(id: string, event: RunEvent): void {
         return {
           ...card, state, result, endedAt: Date.now(), signedOut: event.signedOut,
           steps: card.steps.map((step) => (step.state === "running" ? { ...step, state: "not-done" } : step)),
-          changeWords: changeInWords(card.before, after, (card.edits ?? 0) > 0),
+          changeWords: changeInWords(card.before, after, (card.edits ?? 0) > (card.scriptEdits ?? 0), (card.scriptEdits ?? 0) > 0),
         };
       }
     }
@@ -334,6 +351,11 @@ function onPlan(message: { runId?: unknown; agent?: unknown; summary?: unknown; 
 
 function begin(card: Omit<RunCard, "state" | "startedAt" | "steps" | "versionId" | "agent"> & { versionId?: string; context?: string }): boolean {
   if (usePanel.getState().running()) return false;
+  // A screen with its own context (Script) says what it is, in the first message of a chat and briefly in the rest.
+  if (!card.context && !card.apply) {
+    const screen = contextProvider?.(!card.resume);
+    if (screen) card = { ...card, context: screen };
+  }
   const versionId = card.versionId ?? useVersions.getState().set.currentId;
   const { context, ...shown } = card;
   const full: RunCard = { ...shown, versionId, state: "starting", startedAt: Date.now(), steps: [], agent: usePanel.getState().cli?.name ?? "Agent", before: workOn(versionId) };

@@ -164,6 +164,17 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   match_loudness: ["Matching the loudness", "Matched the loudness", "timeline"],
   detect_scenes: ["Looking for the cuts in a file", "Looked for the cuts in a file", "library"],
   apply_audio_effect: ["Shaping the sound", "Shaped the sound", "timeline"],
+  plan_read: ["Reading the script", "Read the script", "library"],
+  plan_set: ["Writing the script", "Wrote the script", "library"],
+  plan_edit_line: ["Changing a line", "Changed a line", "library"],
+  plan_insert_line: ["Adding a line", "Added a line", "library"],
+  plan_remove_line: ["Removing a line", "Removed a line", "library"],
+  plan_reorder: ["Reordering the lines", "Reordered the lines", "library"],
+  plan_set_layout: ["Setting a shot", "Set a shot", "library"],
+  script_offer_choices: ["Asking a question", "Asked a question", "library"],
+  script_suggest_line: ["Suggesting a line", "Suggested a line", "library"],
+  script_check: ["Checking the script", "Checked the script", "library"],
+  read_past_videos: ["Looking at your past videos", "Looked at your past videos", "library"],
 };
 
 export function wordsFor(tool: string): { doing: string; did: string; area: WorkArea } {
