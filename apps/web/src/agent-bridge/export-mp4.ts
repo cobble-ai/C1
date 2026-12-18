@@ -6,6 +6,7 @@ import {
   type Project,
 } from "@openreel/core";
 import type { ExportProgress, ExportResult, VideoExportSettings } from "@openreel/core/export/types";
+import type { LoudnessExportReport } from "@openreel/core";
 import { createMemoryWritable } from "../services/memory-writable";
 import { NativeFFmpegBackend } from "../services/native-ffmpeg-backend";
 import { useProjectStore } from "../stores/project-store";
@@ -35,6 +36,12 @@ export function exportedFile(name?: string): ExportedFile | undefined {
   return kept.get(name || lastName);
 }
 
+/** Keep a file that was exported, so read_export_frames can look at it. */
+export function keepExport(name: string, blob: Blob, overlayErrors: string[] = []): void {
+  kept.set(name, { name, blob, overlayErrors });
+  lastName = name;
+}
+
 export function exportedNames(): string[] {
   return [...kept.keys()];
 }
@@ -49,8 +56,8 @@ async function drain(run: AsyncGenerator<ExportProgress, ExportResult>): Promise
   return step.value;
 }
 
-/** Export the project as it is now to an MP4 in memory. */
-export async function exportProjectMp4(project: Project): Promise<{ blob: Blob; overlayErrors: string[] }> {
+/** Export the project as it is now to an MP4 in memory. `overrides` change the settings (size, frame rate, bitrates, loudness). */
+export async function exportProjectMp4(project: Project, overrides: Partial<VideoExportSettings> = {}): Promise<{ blob: Blob; overlayErrors: string[]; loudness?: LoudnessExportReport }> {
   const overlayErrors: string[] = [];
   for (const overlay of project.codeOverlays ?? []) {
     const error = await prepareOverlay(overlay, project);
@@ -66,6 +73,7 @@ export async function exportProjectMp4(project: Project): Promise<{ blob: Blob; 
     bitrateMode: "vbr",
     quality: 80,
     keyframeInterval: 1,
+    ...overrides,
   };
   setEncoderBackendFactory((mediabunny) =>
     mediabunny
@@ -82,7 +90,7 @@ export async function exportProjectMp4(project: Project): Promise<{ blob: Blob; 
   if (!result.success) throw new Error(result.error?.message ?? "The video export failed.");
   const blob = result.blob ?? sink.getBlob("video/mp4");
   if (!blob.size) throw new Error("The video export wrote nothing.");
-  return { blob, overlayErrors };
+  return { blob, overlayErrors, loudness: result.stats?.loudness };
 }
 
 export function offerDownload(name: string, blob: Blob): void {

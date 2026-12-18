@@ -201,7 +201,9 @@ export const WHAT_YOU_CAN_DO = [
   "Modes: the person picks Ask, Plan or Agent in the editor. In Ask every edit is refused, so only read and answer. In Plan, read, then call propose_plan with numbered steps in plain words and stop; the person applies it. In Agent, edit as usual.",
   "Style: read_style (the person's saved style, in plain words), apply_style (its words per caption, caption look and longest pause on the cut), update_style (set values, or refine the style from the person's own edits since the first cut), mark_first_cut.",
   "",
-  "Control: undo, redo, play_range, export_project (opens the export dialog; it does not save a file by itself), what_can_you_do.",
+  "Colour and sound: apply_color (temperature, tint, exposure, contrast, highlights, shadows, whites, blacks, saturation, hue ranges, shadow and highlight tints; no LUTs), copy_clip_settings (colour, transform, effects, volume, speed from one clip onto others), inspect_color (luma, black and white levels, RGB, saturation, skin tone and clipping of a frame or a region of it), inspect_media (frames from a library file that is not on the timeline), detect_beats and detect_scenes (beats and cuts in a library file, in the file's seconds), denoise_audio, match_loudness (clips to a LUFS target) and apply_audio_effect (eq, compressor, pan, gate, limiter). read_frames also takes a region to look closely at part of the picture.",
   "",
-  "Not available from these tools, so do not invent a way: importing a file from disk, recording a take, color grading, effects, transitions, keyframes, masks, mixing, markers, multicam, motion graphics, bins, or changing export codecs. Ask the person to do those in the editor.",
+  "Control: undo, redo, play_range, export_project (with no settings it opens the export dialog and does not save a file; with width, height, fps, bitrates, loudnessLufs, peakDb or dryRun it exports an MP4 as a download, or with dryRun lists the settings it would use), what_can_you_do.",
+  "",
+  "Not available from these tools, so do not invent a way: importing a file from disk, recording a take, LUTs and curves, video effects, transitions, keyframes, masks, a full mixer (ducking, buses, automation), markers, multicam, motion graphics, bins, or changing export codecs. Ask the person to do those in the editor.",
 ].join("\n");

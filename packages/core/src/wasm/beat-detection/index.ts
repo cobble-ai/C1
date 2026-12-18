@@ -177,12 +177,15 @@ function jsCalculateStdDev(arr: Float32Array, mean: number): number {
 
 export class BeatDetectionProcessor {
   private useWasm: boolean;
+  private checkedWasm = false;
+  private wasmWrong = false;
 
   constructor() {
     this.useWasm = wasmModule !== null;
   }
 
   async ensureWasm(): Promise<boolean> {
+    if (this.wasmWrong) return false;
     if (this.useWasm) {
       return true;
     }
@@ -202,6 +205,24 @@ export class BeatDetectionProcessor {
   ): void {
     if (this.useWasm && wasmModule) {
       wasmModule.computeRMSEnergies(samples, windowSize, hopSize, energies);
+      // The WASM build has been seen to return all zeros for sound that is clearly there (prompt 10): check it
+      // against the JS result on the first loud window, and use JS from then on if they disagree.
+      if (!this.checkedWasm) {
+        this.checkedWasm = true;
+        const probe = new Float32Array(energies.length);
+        jsComputeRMSEnergies(samples, windowSize, hopSize, probe);
+        let loudest = 0;
+        let worst = 0;
+        for (let i = 0; i < probe.length; i++) {
+          loudest = Math.max(loudest, probe[i]);
+          worst = Math.max(worst, Math.abs(probe[i] - energies[i]));
+        }
+        if (loudest > 1e-4 && worst > loudest * 0.01) {
+          this.useWasm = false;
+          this.wasmWrong = true;
+          energies.set(probe);
+        }
+      }
     } else {
       jsComputeRMSEnergies(samples, windowSize, hopSize, energies);
     }

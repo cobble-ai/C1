@@ -78,6 +78,21 @@ export class BeatDetectionEngine {
     };
   }
 
+  /**
+   * The same analysis from raw mono samples (no AudioBuffer), also returning the raw onset times the beats were
+   * snapped to. Used where the sound was decoded a packet at a time and no AudioBuffer exists.
+   */
+  analyzeSamples(
+    samples: Float32Array,
+    sampleRate: number,
+  ): BeatAnalysisResult & { onsets: number[] } {
+    const duration = samples.length / sampleRate;
+    const onsets = this.detectOnsets(samples, sampleRate);
+    const { bpm, confidence } = this.calculateBpm(onsets, duration);
+    const beats = this.generateBeats(bpm, duration, onsets);
+    return { bpm, confidence, beats, duration, downbeats: this.detectDownbeats(beats), onsets };
+  }
+
   async analyzeFromBlob(blob: Blob): Promise<BeatAnalysisResult> {
     if (!this.audioContext) {
       this.audioContext = new AudioContext();

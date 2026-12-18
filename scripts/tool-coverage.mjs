@@ -6,9 +6,11 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 
-// tools.ts and the tool lists it spreads in (tools-*.ts).
-const toolFiles = readdirSync("packages/agent-bridge/src").filter((name) => /^tools(-[a-z-]+)?\.ts$/.test(name));
-const offered = new Set(toolFiles.flatMap((file) => [...readFileSync(`packages/agent-bridge/src/${file}`, "utf8").matchAll(/name: "([a-z_]+)"/g)].map((m) => m[1])));
+// The tool declarations: tools.ts and the tools-*.ts files it spreads in.
+const offered = new Set();
+for (const file of readdirSync("packages/agent-bridge/src").filter((name) => /^tools(-[a-z-]+)?\.ts$/.test(name))) {
+  for (const m of readFileSync(`packages/agent-bridge/src/${file}`, "utf8").matchAll(/name: "([a-z_]+)"/g)) offered.add(m[1]);
+}
 const session = readFileSync("apps/web/src/agent-bridge/session.ts", "utf8");
 const handled = new Set([...session.matchAll(/tool === "([a-z_]+)"/g)].map((m) => m[1]));
 // Groups of tools session.ts hands to their own module (trial reels, inspiration, timeline interchange).
