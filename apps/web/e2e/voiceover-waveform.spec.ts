@@ -29,7 +29,7 @@ for (const format of ["audio/webm", "audio/mp4"]) {
     await page.goto("/");
     const supported = await page.evaluate(mime => MediaRecorder.isTypeSupported(mime), format);
     test.skip(!supported, `This browser cannot record ${format}`);
-    await page.getByRole("button", { name: /Horizontal/ }).click();
+    await page.getByRole("button", { name: "New project" }).click();
     await page.getByRole("button", { name: "Record", exact: true }).click();
     await page.getByRole("menuitem", { name: "Record voice-over" }).click();
     await page.getByTestId("voiceover-preroll").selectOption("0");

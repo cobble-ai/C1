@@ -7,6 +7,8 @@ import { useT } from "@openreel/i18n/react";
 import { rememberVersion } from "../../../agent-bridge/version-timeline";
 import { CONTROL_TOOLS, runControl } from "./edit";
 import { Group, Row } from "./ui";
+import { CANVAS_RATIOS } from "../../../services/canvas";
+import { setCanvas } from "../../../services/canvas-edit";
 
 /** Sizes offered for the frame. The project's own size is always in the list. */
 const SIZES: ReadonlyArray<readonly [number, number]> = [
@@ -82,9 +84,9 @@ export function CobbleProjectInspector() {
           </Row>
           <Row label={t("Aspect ratio")} htmlFor="inspector-aspect">
             <select id="inspector-aspect" className="cb-input cb-select" value={aspect}
-              onChange={(event) => { const ratio = RATIOS.find(([name]) => name === event.target.value); if (ratio) update(sizeForAspect(settings.width, settings.height, ratio[1], ratio[2])); }}>
-              {RATIOS.some(([name]) => name === aspect) ? null : <option value={aspect}>{aspect}</option>}
-              {RATIOS.map(([name]) => <option key={name} value={name}>{name}</option>)}
+              onChange={(event) => { const id = CANVAS_RATIOS.find((entry) => entry.id === event.target.value)?.id; if (id && id !== "custom") void setCanvas({ ratio: id }); }}>
+              {CANVAS_RATIOS.some((entry) => entry.id === aspect) ? null : <option value={aspect}>{aspect}</option>}
+              {CANVAS_RATIOS.filter((entry) => entry.value !== undefined).map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
             </select>
           </Row>
         </Group>

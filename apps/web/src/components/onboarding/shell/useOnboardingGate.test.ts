@@ -30,7 +30,7 @@ describe("computeOnboardingGate", () => {
 });
 
 describe("agent flip matrix", () => {
-  const welcome = "#/welcome";
+  const welcome = "#/home";
   it.each([
     ["unseen", null, true],
     ["in-progress", null, true],
@@ -50,9 +50,9 @@ describe("agent flip matrix", () => {
     expect(shouldSkipForAgent({ status: "unseen", openSheet: null }, welcome, false, false)).toBe(false);
   });
 
-  it("never fires off the welcome routes", () => {
+  it("never fires off the home routes", () => {
     expect(shouldSkipForAgent({ status: "unseen", openSheet: null }, "#/editor", false, true)).toBe(false);
-    expect(isWelcomeRoute("#/welcome?x=1")).toBe(true);
+    expect(isWelcomeRoute("#/home?x=1")).toBe(true);
     expect(isWelcomeRoute("")).toBe(true);
     expect(isWelcomeRoute("#/editor")).toBe(false);
   });

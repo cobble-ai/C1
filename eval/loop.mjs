@@ -170,7 +170,7 @@ try {
   const cdp = await browser.newCDPSession(page);
   await cdp.send("Storage.clearDataForOrigin", { origin: `http://127.0.0.1:${editorPort}`, storageTypes: "indexeddb,local_storage" });
   await page.goto(url);
-  await page.getByRole("button", { name: /Horizontal/ }).click({ timeout: 120_000 });
+  await page.getByRole("button", { name: "New project" }).click({ timeout: 120_000 });
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 120_000 });
   const files = readdirSync(shoot).filter((name) => /\.(wav|mp4)$/.test(name)).map((name) => join(shoot, name));
   await page.locator('[data-tour="assets"] input[type="file"]').setInputFiles(files);

@@ -18,7 +18,7 @@ describe("mobile editor header", () => {
     expect(screen.getByRole("button", {name: "Back to projects"})).toBeDisabled();
     expect(mocks.navigate).not.toHaveBeenCalled();
     await act(async () => finish());
-    expect(mocks.navigate).toHaveBeenCalledWith("recent");
+    expect(mocks.navigate).toHaveBeenCalledWith("home");
   });
   it("keeps the editor open after a failed save and retains the AI/export/menu entry points", async () => {
     mocks.save.mockRejectedValueOnce(new Error("Storage full"));

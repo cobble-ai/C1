@@ -79,7 +79,7 @@ async function startAt1080(page: Page): Promise<void> {
     }
   });
   await page.goto("/");
-  await page.getByRole("button", { name: /Horizontal/ }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   await page.locator(PROGRAM).waitFor({ timeout: 60_000 });
   expect(await settings(page)).toEqual({ width: 1920, height: 1080 });
 }

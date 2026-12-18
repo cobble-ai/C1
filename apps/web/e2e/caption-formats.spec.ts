@@ -100,7 +100,7 @@ test("imported TTML colour renders over real footage in the program monitor", as
     } catch { /* storage unavailable */ }
   });
   await page.goto("/");
-  await page.getByRole("button", { name: /Horizontal/ }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   const canvas = page.locator('canvas[aria-label^="Program frame"]');
   await canvas.waitFor({ timeout: 60_000 });
   await importInput(page).setInputFiles(REAL_FOOTAGE);

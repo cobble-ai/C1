@@ -60,7 +60,7 @@ test("built-in, saved and persisted workspaces", async ({ page }) => {
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("openreel-workspaces") ?? "{}"));
   expect(stored.state.userWorkspaces.map((w: { name: string }) => w.name)).toEqual(["My cut"]);
   await page.reload();
-  await page.getByRole("button", { name: /Horizontal/ }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await expect.poll(() => cssVar(page, "--inspector-w")).toBe(`${widened}px`);
   await chooseWorkspace(page, "Editing");

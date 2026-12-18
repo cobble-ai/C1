@@ -84,7 +84,7 @@ export async function openEditorWith(page: Page, file: string, name: string): Pr
     } catch { /* storage unavailable; the tour just shows */ }
   });
   await page.goto("/");
-  await page.getByRole("button", { name: /Horizontal/ }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await importInput(page).setInputFiles(file);
   await page.getByLabel(`Select media ${name}`).waitFor({ timeout: 30_000 });

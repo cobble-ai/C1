@@ -61,7 +61,7 @@ async function profile(browser: Browser): Promise<Profile> {
   });
   await page.goto("/");
   // The sign-in control lives in the editor's top bar.
-  await page.getByRole("button", { name: /Horizontal/ }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   await expect(page.getByTestId("sync-button")).toBeVisible({ timeout: 30_000 });
   return { context, page };
 }

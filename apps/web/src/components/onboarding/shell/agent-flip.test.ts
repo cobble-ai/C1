@@ -16,21 +16,21 @@ describe("handleProjectOpenedOnWelcomeRoute", () => {
   it("labels an MCP tool call as the agent and closes the sheet", async () => {
     reset({ openSheet: "ai" });
     await withAgentToolCall(async () => {
-      expect(handleProjectOpenedOnWelcomeRoute("#/welcome")).toBe(true);
+      expect(handleProjectOpenedOnWelcomeRoute("#/home")).toBe(true);
     });
     expect(useOnboardingStore.getState()).toMatchObject({ status: "skipped", skippedBy: "agent", openSheet: null });
   });
 
   it("does not label a user open (recent project, template, open-file) as the agent", () => {
-    expect(handleProjectOpenedOnWelcomeRoute("#/recent")).toBe(false);
-    expect(handleProjectOpenedOnWelcomeRoute("#/templates")).toBe(false);
+    expect(handleProjectOpenedOnWelcomeRoute("#/home")).toBe(false);
+    expect(handleProjectOpenedOnWelcomeRoute("#/home?x=1")).toBe(false);
     expect(useOnboardingStore.getState().status).toBe("unseen");
   });
 
   it("does not label user-started creation as the agent even during an MCP call", async () => {
     await withAgentToolCall(() =>
       withUserProjectCreation(async () => {
-        expect(handleProjectOpenedOnWelcomeRoute("#/welcome")).toBe(false);
+        expect(handleProjectOpenedOnWelcomeRoute("#/home")).toBe(false);
       }),
     );
     expect(useOnboardingStore.getState().status).toBe("unseen");
@@ -39,7 +39,7 @@ describe("handleProjectOpenedOnWelcomeRoute", () => {
   it("clears a re-opened band even when onboarding is already done", async () => {
     reset({ status: "done", bandOpen: true });
     await withAgentToolCall(async () => {
-      expect(handleProjectOpenedOnWelcomeRoute("#/welcome")).toBe(false);
+      expect(handleProjectOpenedOnWelcomeRoute("#/home")).toBe(false);
     });
     expect(useOnboardingStore.getState().bandOpen).toBe(false);
   });

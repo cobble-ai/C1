@@ -74,15 +74,14 @@ async function openProjectWithFootage(
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto("/");
-  await page.getByRole("button", { name: new RegExp(orientation) }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await importInput(page).setInputFiles(file);
   const name = file.split("/").pop() as string;
   await page.getByLabel(`Select media ${name}`).waitFor({ timeout: 60_000 });
   await page.getByRole("button", { name: `Media actions for ${name}` }).click();
   await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-  // The project keeps the size the test chose, whatever the footage is.
-  await page.getByRole("button", { name: /Keep Current/ }).click({ timeout: 8_000 }).catch(() => undefined);
+  // The canvas follows the first clip; the size the test chose is set once the clip is on the timeline.
   await expect.poll(async () => clipsOf(await readState(page), "Main").length, { timeout: 30_000 }).toBe(1);
   await page.evaluate(async ([w, h]) => {
     await (window as any).__openreelE2E.project.getState().updateSettings({ width: w, height: h });
@@ -328,7 +327,7 @@ export function registerOverlayTemplateTests(): void {
       localStorage.setItem("openreel-mograph-tour-complete", "true");
     });
     await page.goto("/");
-    await page.getByRole("button", { name: /Horizontal/ }).click();
+    await page.getByRole("button", { name: "New project" }).click();
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     await page.getByRole("button", { name: /^Graphics/ }).first().click();
     await page.getByRole("tab", { name: "Overlays" }).click();
@@ -346,8 +345,10 @@ export function registerOverlayTemplateTests(): void {
       localStorage.setItem("openreel-mograph-tour-complete", "true");
     });
     await page.goto("/");
-    await page.getByRole("button", { name: /Vertical/ }).click();
+    await page.getByRole("button", { name: "New project" }).click();
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
+    // An empty vertical project: pick 9:16 from the ratio menu.
+    await page.evaluate(async () => { await (window as any).__openreelE2E.project.getState().updateSettings({ width: 1080, height: 1920 }); });
     await page.getByRole("button", { name: /^Graphics/ }).first().click();
     await page.getByRole("tab", { name: "Overlays" }).click();
     const letterbox = await waitForOverlay(page, "cinema-letterbox");
@@ -502,15 +503,15 @@ export function registerOverlayTemplateTests(): void {
       localStorage.setItem("openreel-mograph-tour-complete", "true");
     });
     await page.goto("/");
-    await page.getByRole("button", { name: /Vertical/ }).click();
+    await page.getByRole("button", { name: "New project" }).click();
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     await importInput(page).setInputFiles(FIXTURE_PATH);
     await page.getByLabel("Select media three-scenes.mp4").waitFor({ timeout: 30_000 });
     await page.getByRole("button", { name: "Media actions for three-scenes.mp4" }).click();
     await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-    // The project is 9:16 on purpose: keep it.
-    await page.getByRole("button", { name: "Keep Current" }).click({ timeout: 8_000 }).catch(() => undefined);
     await expect.poll(async () => clipsOf(await readState(page), "Main").length, { timeout: 20_000 }).toBe(1);
+    // The canvas followed the clip; this project is 9:16 on purpose.
+    await page.evaluate(async () => { await (window as any).__openreelE2E.project.getState().updateSettings({ width: 1080, height: 1920 }); });
     await seek(page, 2.5);
     await page.getByRole("button", { name: /^Graphics/ }).first().click();
     await page.getByRole("tab", { name: "Overlays" }).click();

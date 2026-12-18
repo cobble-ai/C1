@@ -283,7 +283,7 @@ test("on a long timeline with one 2 s effect, smart render is much faster than a
     }
   });
   await page.goto("/");
-  await page.getByRole("button", { name: /Horizontal/ }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await page.locator('input[type="file"]').first().setInputFiles(longFile);
   await page.getByLabel(`Select media long-${SECONDS}s.mp4`).waitFor({ timeout: 60_000 });
@@ -431,7 +431,7 @@ test("smart render copies a source whose start_time is nonzero and off the frame
     }
   });
   await page.goto("/");
-  await page.getByRole("button", { name: /Horizontal/ }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await page.locator('input[type="file"]').first().setInputFiles(startFile);
   const name = `start-offset-${SECONDS}s.mp4`;

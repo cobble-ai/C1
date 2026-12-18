@@ -23,6 +23,8 @@ import {
 } from "../../stores/preview-proxy-store";
 import { WorkspaceTabs, workspaceTabPanel } from "./WorkspacePrimitives";
 import { useT } from "@openreel/i18n/react";
+import { CANVAS_RATIOS, firstPictureSize, ratioOf, type CanvasRatioId } from "../../services/canvas";
+import { setCanvas } from "../../services/canvas-edit";
 
 function SettingSelect({
   label,
@@ -63,6 +65,15 @@ export function WorkspaceSettingsPanel() {
   const t = useT();
   const [tab, setTab] = useState("project");
   const projectSettings = useProjectStore((s) => s.project.settings);
+  const mediaLibrary = useProjectStore((s) => s.project.mediaLibrary);
+  const canvasNow = (() => {
+    const original = firstPictureSize({ mediaLibrary } as Parameters<typeof firstPictureSize>[0]);
+    const ratio = ratioOf({ width: projectSettings.width, height: projectSettings.height }, original);
+    return { original, ratio };
+  })();
+  const canvasOptions: [string, string][] = CANVAS_RATIOS
+    .filter((entry) => (entry.id === "original" ? !!canvasNow.original : entry.id !== "custom" || canvasNow.ratio === "custom"))
+    .map((entry) => [entry.id, entry.id === "custom" ? `${projectSettings.width} × ${projectSettings.height}` : entry.label]);
   const backgroundColor = useProjectStore((s) => s.project.timeline.layoutBackgroundColor);
   const update = useProjectStore((s) => s.updateSettings);
   const theme = useThemeStore();
@@ -144,31 +155,11 @@ export function WorkspaceSettingsPanel() {
               />
               <SettingSelect
                 label={t("Aspect ratio")}
-                value={String(projectSettings.width / projectSettings.height)}
-                options={[
-                  [String(16 / 9), "16:9 Landscape"],
-                  [String(9 / 16), "9:16 Portrait"],
-                  ["1", "1:1 Square"],
-                  ["0.8", "4:5 Portrait"],
-                  ...(![16 / 9, 9 / 16, 1, 0.8].includes(
-                    projectSettings.width / projectSettings.height,
-                  )
-                    ? [
-                        [
-                          String(
-                            projectSettings.width / projectSettings.height,
-                          ),
-                          `${projectSettings.width} × ${projectSettings.height}`,
-                        ] as [string, string],
-                      ]
-                    : []),
-                ]}
+                value={canvasNow.ratio}
+                options={canvasOptions}
                 onChange={(v) => {
-                  const ratio = Number(v);
-                  void update({
-                    width: ratio >= 1 ? Math.round(1080 * ratio) : 1080,
-                    height: ratio >= 1 ? 1080 : Math.round(1080 / ratio),
-                  });
+                  if (v === "custom") return;
+                  void setCanvas({ ratio: v as Exclude<CanvasRatioId, "custom"> });
                 }}
               />
               <SettingSelect

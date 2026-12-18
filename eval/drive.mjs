@@ -85,7 +85,7 @@ try {
   const cdp = await browser.newCDPSession(page);
   await cdp.send("Storage.clearDataForOrigin", { origin: `http://127.0.0.1:${editorPort}`, storageTypes: "indexeddb,local_storage" });
   await page.goto(`http://127.0.0.1:${editorPort}/`);
-  await page.getByRole("button", { name: /Horizontal/ }).click();
+  await page.getByRole("button", { name: "New project" }).click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 120_000 });
   await page.locator('[data-tour="assets"] input[type="file"]').setInputFiles([
     `${shoot}/talking-head.wav`,
