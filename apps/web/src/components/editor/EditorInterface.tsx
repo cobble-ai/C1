@@ -12,6 +12,7 @@ import { AgentStatus } from "./AgentStatus";
 import { AgentPanel } from "./AgentPanel";
 import { AgentAtWork } from "./AgentAtWork";
 import { VariationsView } from "./VariationsView";
+import { CobbleViewsHost } from "./CobbleViewsHost";
 import { StyleHost } from "./StyleView";
 import { Toolbar } from "./Toolbar";
 import { EditorActionRail } from "./EditorActionRail";
@@ -580,6 +581,7 @@ export const EditorInterface: React.FC = () => {
     >
       <Toolbar />
       <VariationsHost />
+      <CobbleViewsHost />
       <StyleHost />
       <AgentAtWork />
       <ProjectLockBanner />

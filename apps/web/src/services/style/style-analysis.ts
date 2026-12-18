@@ -68,7 +68,7 @@ export interface AnalysisOptions {
 
 async function transcribeHere(file: File, onProgress: (fraction: number) => void): Promise<TimedWord[]> {
   const { transcribeMediaItem } = await import("../source-transcripts/transcribe");
-  const { cues } = await transcribeMediaItem({ id: crypto.randomUUID(), name: file.name, type: "video", blob: file } as unknown as MediaItem, {
+  const { cues } = await transcribeMediaItem({ id: crypto.randomUUID(), name: file.name, type: "video", blob: file, metadata: { duration: 0 } } as unknown as MediaItem, {
     onProgress: (fraction) => onProgress(fraction ?? 0),
   });
   return cues.flatMap((cue) => (cue.words?.length ? cue.words.map((word) => ({ text: word.text, start: word.startTime, end: word.endTime })) : [{ text: cue.text, start: cue.startTime, end: cue.endTime }]));

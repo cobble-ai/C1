@@ -80,26 +80,61 @@ export function describeTrial(trial: TrialSet): string {
   return lines.join("\n");
 }
 
+/** Make a trial set's versions and its record. Throws with a plain reason. */
+export function createTrialSet(name: string | undefined, factors: TrialFactor[], from?: string): TrialSet {
+  const problem = checkMatrix(factors);
+  if (problem) throw new Error(problem);
+  const cells = buildMatrix(factors);
+  const ids = addVersions(cells.map((cell) => ({ name: cell.name, brief: cell.spec })), from);
+  const trial = useTrialStore.getState().add({ projectId: projectId(), name: name?.trim() || describeMatrix(factors), factors, versionIds: ids });
+  window.dispatchEvent(new Event("cobble:variations-made"));
+  return trial;
+}
+
+/** Export every version of a set with clear names and trial-set.csv. Returns the file names. */
+export async function exportTrialSet(trial: TrialSet): Promise<string[]> {
+  const names = trial.cells.map((cell) => trialFileName(trial.name, cell));
+  const csv = trialSetCsv({ name: trial.name, factors: trial.factors, cells: trial.cells.map((cell, i) => ({ ...cell, file: names[i] })) });
+  const files = await exportVersionsAsVideo(trial.cells.map((cell) => cell.versionId), { names, notes: { name: "trial-set.csv", text: csv, type: "text/csv" } });
+  useTrialStore.getState().setFiles(trial.id, Object.fromEntries(trial.cells.map((cell, i) => [cell.index, names[i]])));
+  return files.map((file) => file.name);
+}
+
+/** Put a set's clear winners into the active style (or a new one). */
+export function saveTrialWinners(trial: TrialSet): { error: string } | { text: string } {
+  const verdicts = verdictsOf(trial);
+  const sure = verdicts.filter((verdict) => verdict.conclusive);
+  if (!sure.length) return { error: `No result is clear enough to keep. ${verdicts.map((verdict) => verdict.warning ?? verdict.sentence).join(" ")}` };
+  if (trial.savedAt) return { error: "This set's winners are already in the style." };
+  const style = activeStyle() ?? useStyleStore.getState().create("My style");
+  const saved = useStyleStore.getState().addVerdicts(style.id, sure);
+  if ("error" in saved) return saved;
+  useTrialStore.getState().markSaved(trial.id);
+  return { text: `In “${saved.style.name}” now: ${(saved.style.preferences ?? []).map(describePreference).join(" ")}` };
+}
+
+/** What to test next, from the board, past sets and the style. */
+export function nextTestText(): string {
+  const style = activeStyle();
+  const past = useTrialStore.getState().sets.map((item) => ({ factors: item.factors, verdicts: verdictsOf(item).filter((verdict) => verdict.winner) }));
+  const cards = useInspirationStore.getState().items.flatMap((item) => (item.card ? [item.card] : []));
+  return describeNext(suggestFromBoard(cards, style?.values ?? null, past, style?.preferences ?? []));
+}
+
 export async function handleTrialTool(tool: string, input: Record<string, unknown>): Promise<AgentResult> {
   if (tool === "create_trial_set") {
     const factors = factorsFrom(input.variables);
     if (typeof factors === "string") return fail(`Not done. ${factors}`);
-    const problem = checkMatrix(factors);
-    if (problem) return fail(`Not done. ${problem}`);
-    const cells = buildMatrix(factors);
-    const name = str(input.name) ?? describeMatrix(factors);
-    let ids: string[];
+    let trial: TrialSet;
     try {
-      ids = addVersions(cells.map((cell) => ({ name: cell.name, brief: cell.spec })), str(input.from));
+      trial = createTrialSet(str(input.name), factors, str(input.from));
     } catch (error) {
-      return fail(`Not done. ${error instanceof Error ? error.message : "The versions could not be made."} Call list_versions.`);
+      return fail(`Not done. ${error instanceof Error ? error.message : "The versions could not be made."}${checkMatrix(factors) ? "" : " Call list_versions."}`);
     }
-    const trial = useTrialStore.getState().add({ projectId: projectId(), name, factors, versionIds: ids });
-    window.dispatchEvent(new Event("cobble:variations-made"));
     const how = factors.map((factor) => `${VARIABLE_LABEL[factor.variable]}: ${VARIABLE_HOW[factor.variable]}.`).join(" ");
     return {
       text: [
-        `Done. Trial set ${trial.id} “${trial.name}”: ${describeMatrix(factors)}, ${ids.length} versions. Nothing on screen changed.`,
+        `Done. Trial set ${trial.id} “${trial.name}”: ${describeMatrix(factors)}, ${trial.cells.length} versions. Nothing on screen changed.`,
         ...trial.cells.map((cell) => `${cell.versionId} “${cell.name}”: ${cell.spec}`),
         `Give each version to its own helper, at the same time if you can. Each changes only what its line says, and passes its versionId on every call. ${how}`,
         "Then look at each opening (read_frames at 0.5 and 1.5 with its versionId). They are side by side in Trial reels.",
@@ -112,17 +147,14 @@ export async function handleTrialTool(tool: string, input: Record<string, unknow
   const trial = isTrial(found) ? found : undefined;
 
   if (tool === "export_trial_set" && trial) {
-    const names = trial.cells.map((cell) => trialFileName(trial.name, cell));
-    const csv = trialSetCsv({ name: trial.name, factors: trial.factors, cells: trial.cells.map((cell, i) => ({ ...cell, file: names[i] })) });
-    let files;
+    let names: string[];
     try {
-      files = await exportVersionsAsVideo(trial.cells.map((cell) => cell.versionId), { names, notes: { name: "trial-set.csv", text: csv, type: "text/csv" } });
+      names = await exportTrialSet(trial);
     } catch (error) {
       return fail(`Not done. ${error instanceof Error ? error.message : "The export failed."} No file was saved.`);
     }
-    useTrialStore.getState().setFiles(trial.id, Object.fromEntries(trial.cells.map((cell, i) => [cell.index, names[i]])));
     return {
-      text: `Done. Saved ${files.map((file) => file.name).join(", ")} as downloads. trial-set.csv lists each file and what differs. Nothing was posted. After posting by hand, the person types or pastes each one's views, average watch time, shares and saves in Trial reels, or tells you and you call record_trial_results.`,
+      text: `Done. Saved ${names.join(", ")} as downloads. trial-set.csv lists each file and what differs. Nothing was posted. After posting by hand, the person types or pastes each one's views, average watch time, shares and saves in Trial reels, or tells you and you call record_trial_results.`,
     };
   }
 
@@ -140,27 +172,11 @@ export async function handleTrialTool(tool: string, input: Record<string, unknow
   if (tool === "read_trial_results" && trial) return { text: describeTrial(trial) };
 
   if (tool === "save_trial_winners" && trial) {
-    const verdicts = verdictsOf(trial);
-    const sure = verdicts.filter((verdict) => verdict.conclusive);
-    if (!sure.length) {
-      return fail(`Not done. No result is clear enough to keep. ${verdicts.map((verdict) => verdict.warning ?? verdict.sentence).join(" ")}`);
-    }
-    if (trial.savedAt) return fail("Not done. This set's winners are already in the style.");
-    const style = activeStyle() ?? useStyleStore.getState().create("My style");
-    const saved = useStyleStore.getState().addVerdicts(style.id, sure);
-    if ("error" in saved) return fail(`Not done. ${saved.error}`);
-    useTrialStore.getState().markSaved(trial.id);
-    return { text: `Done. In “${saved.style.name}” now: ${(saved.style.preferences ?? []).map(describePreference).join(" ")}` };
+    const saved = saveTrialWinners(trial);
+    return "error" in saved ? fail(`Not done. ${saved.error}`) : { text: `Done. ${saved.text}` };
   }
 
-  if (tool === "suggest_next_test") {
-    // What the person learned carries across projects, like their style.
-    const sets = useTrialStore.getState().sets;
-    const past = sets.map((item) => ({ factors: item.factors, verdicts: verdictsOf(item).filter((verdict) => verdict.winner) }));
-    const style = activeStyle();
-    const cards = useInspirationStore.getState().items.flatMap((item) => (item.card ? [item.card] : []));
-    return { text: describeNext(suggestFromBoard(cards, style?.values ?? null, past, style?.preferences ?? [])) };
-  }
+  if (tool === "suggest_next_test") return { text: nextTestText() };
 
   return fail(`Not done. There is no tool named ${tool}.`);
 }

@@ -138,7 +138,7 @@ function Working({ id }: { id: string }) {
 }
 
 /** The first seconds, drawn once per edit and looped. */
-function Opening({ version }: { version: CutVersion }) {
+export function Opening({ version }: { version: CutVersion }) {
   const t = useT();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState<"drawing" | "ready" | string>("drawing");
