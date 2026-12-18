@@ -94,6 +94,7 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   manage_tracks: ["Changing the tracks", "Changed the tracks", "timeline"],
   search_media: ["Searching the footage", "Searched the footage", "library"],
   rename_media: ["Renaming a file", "Renamed a file", "library"],
+  create_project: ["Making a new project", "Made a new project", "library"],
   set_project: ["Changing the project settings", "Changed the project settings", "preview"],
   edit_add_overlay: ["Adding something over the picture", "Added something over the picture", "timeline"],
   edit_captions: ["Working on the captions", "Changed the captions", "preview"],

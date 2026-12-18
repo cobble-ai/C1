@@ -1381,6 +1381,22 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     return { text: `Done. ${mediaId}: ${parts.join("; ")}. The file on disk is unchanged.` };
   }
 
+  if (tool === "create_project") {
+    if (offScreen()) return fail("Not done. A new project is made in front; call create_project without a versionId.");
+    const name = typeof input.name === "string" && input.name.trim() ? input.name.trim() : "New project";
+    const out = settingsPatch({ width: 1080, height: 1920, frameRate: 30 }, { width: num(input.width), height: num(input.height), fps: num(input.fps) });
+    if ("error" in out) return fail(`Not done. ${out.error}`);
+    const settings = { width: 1080, height: 1920, frameRate: 30, ...out.patch };
+    const previous = useProjectStore.getState().project;
+    const { withAgentToolCall } = await import("../components/onboarding/shell/project-intent");
+    await withAgentToolCall(async () => useProjectStore.getState().createNewProject(name, settings));
+    const now = useProjectStore.getState().project;
+    if (now.id === previous.id || now.settings.width !== settings.width || now.settings.height !== settings.height || Math.abs(now.settings.frameRate - settings.frameRate) > 1e-6) {
+      return fail("Not done. The new project did not open with those settings.");
+    }
+    return { text: `Done. Made and opened project “${now.name}” (${now.id}): ${now.settings.width} × ${now.settings.height} at ${now.settings.frameRate} fps, empty. The project that was open (“${previous.name}”) is kept in Your projects. Bring files in with import_media.` };
+  }
+
   if (tool === "set_project") {
     const settings = project.settings;
     const out = settingsPatch(settings, { width: num(input.width), height: num(input.height), fps: num(input.fps) });

@@ -99,6 +99,13 @@ test("a part of a file by source times; rename and reference only; project size,
     now = await state(page);
     expect(now.settings).toEqual(start.settings);
     expect(now.name).toBe(start.name);
+
+    // 5. A new, empty project at 1440 × 1080, 25 fps, opened; the agent keeps working in it.
+    const made = await mcp.call("create_project", { name: "Limit test", width: 1440, height: 1080, fps: 25 });
+    expect(made).toMatch(/^Done\. Made and opened project “Limit test” \(\S+\): 1440 × 1080 at 25 fps, empty/);
+    now = await state(page);
+    expect(now).toMatchObject({ name: "Limit test", settings: { width: 1440, height: 1080, fps: 25 }, media: [], clips: [] });
+    expect(await mcp.call("read_project")).toMatch(/Limit test/);
   } finally {
     await companion.close();
   }

@@ -217,6 +217,19 @@ export const bridgeTools: BridgeTool[] = [
     }),
   },
   {
+    name: "create_project",
+    title: "Make a new, empty project and open it",
+    description: "Make a new empty project with a name, picture size and frame rate, and open it in the editor. The project that was open is kept in Your projects; nothing is deleted. Use it only when the person asks for a new project; to change the open project's size or rate, use set_project. Default 1080 × 1920 at 30 fps. The reply gives the new project's id and settings.",
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({
+      name: z.string().min(1).max(200).optional(),
+      width: z.number().int().min(16).max(4096).optional(),
+      height: z.number().int().min(16).max(4096).optional(),
+      fps: z.number().min(1).max(120).optional(),
+    }),
+  },
+  {
     name: "set_project",
     title: "Set the project's name, frame size or frame rate",
     description: `Change the open project's name, picture size (width × height in pixels, even numbers, at most 4096 on the long side) and frame rate. For a vertical reel use 1080 × 1920; landscape 1920 × 1080; square 1080 × 1080. Clips keep their place in time; the picture is reframed to fit. One undo step; the reply says what the settings were and are now. ${checkNote}`,
