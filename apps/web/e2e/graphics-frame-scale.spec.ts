@@ -5,11 +5,10 @@ import { graphicState, hideMain, insertFromBrowse } from "./essential-graphics-l
 
 /**
  * Resolution independence in real Chrome. A Hero Title is inserted while the sequence is
- * 1920x1080, then a 640x360 clip is added and "Match Video" is chosen (the sequence becomes
- * 640x360). "Scale graphics to new frame size" (default on) rescales the title with the
- * frame in the same single undo step: the lit pixels of the program frame keep their
- * proportions and stay inside the frame. With the box unchecked the old behaviour (a 1080p
- * layout in a 360p frame) is still available.
+ * 1920x1080, then a 640x360 clip is added as the first clip (the canvas follows it and becomes
+ * 640x360). Graphics are rescaled with the frame in the same single undo step: the lit pixels of
+ * the program frame keep their proportions and stay inside the frame. With scaling switched off
+ * (project settings) the old behaviour (a 1080p layout in a 360p frame) is still available.
  */
 
 const PROGRAM = 'canvas[aria-label^="Program frame"]';
@@ -84,25 +83,21 @@ async function startAt1080(page: Page): Promise<void> {
   expect(await settings(page)).toEqual({ width: 1920, height: 1080 });
 }
 
-async function addFixtureAndMatch(page: Page, scaleGraphics: boolean): Promise<void> {
+/** The first clip goes on the timeline: the canvas follows it, and the graphics are scaled with the frame. */
+async function addFixture(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Media", exact: true }).first().click().catch(() => undefined);
   await importInput(page).setInputFiles(FIXTURE_PATH);
   const card = page.getByLabel("Select media three-scenes.mp4");
   await card.waitFor({ timeout: 30_000 });
   await page.getByRole("button", { name: "Media actions for three-scenes.mp4" }).click();
   await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-  const box = page.getByRole("checkbox", { name: "Scale graphics to new frame size" });
-  await expect(box, "the Match Video dialog offers to scale graphics").toBeVisible({ timeout: 8_000 });
-  await expect(box, "scaling is the default").toBeChecked();
-  if (!scaleGraphics) await box.click();
-  await page.getByRole("button", { name: "Match Video" }).click();
   await expect
     .poll(async () => clipsOf(await readState(page), "Main").length, { timeout: 20_000 })
     .toBe(1);
   await settle(page);
 }
 
-test("Match Video scales a 1080p Hero Title with the frame: proportional, inside the frame, one undo step", async ({ page }) => {
+test("the first clip sets the frame and scales a 1080p Hero Title with the frame: proportional, inside the frame, one undo step", async ({ page }) => {
   test.setTimeout(240_000);
   await startAt1080(page);
   await seek(page, 0);
@@ -115,7 +110,7 @@ test("Match Video scales a 1080p Hero Title with the frame: proportional, inside
   expect(before.width).toBeGreaterThan(0);
   expect(before.lit, "the title is visible at 1080p").toBeGreaterThan(0.005);
 
-  await addFixtureAndMatch(page, true);
+  await addFixture(page);
   expect(await settings(page)).toEqual({ width: 640, height: 360 });
   await hideMain(page);
   await seek(page, instance.startTime + instance.duration / 2);
@@ -154,18 +149,20 @@ test("Match Video scales a 1080p Hero Title with the frame: proportional, inside
   expect(await maxFont(page)).toBeCloseTo(fontAfter, 4);
 });
 
-test("unchecking Scale graphics keeps the old layout (opt-out)", async ({ page }) => {
+test("changing the frame with scaling off keeps the old layout (opt-out)", async ({ page }) => {
   test.setTimeout(180_000);
   await startAt1080(page);
   await seek(page, 0);
   await insertFromBrowse(page, "Hero Title");
   const fontBefore = await maxFont(page);
-  await addFixtureAndMatch(page, false);
+  await page.evaluate(async () => {
+    const r = await (window as any).__openreelE2E.project.getState().updateSettings({ width: 640, height: 360 }, { scaleGraphics: false });
+    if (!r.success) throw new Error(r.error?.message ?? "settings failed");
+  });
   expect(await settings(page)).toEqual({ width: 640, height: 360 });
   expect(await maxFont(page), "unchanged when scaling is off").toBe(fontBefore);
   // The bug the default fixes: the 1080p layout fills (and is clipped by) the 360p frame.
   const instance = (await graphicState(page)).instances[0];
-  await hideMain(page);
   await seek(page, instance.startTime + instance.duration / 2);
   await settle(page, 900);
   const clipped = await litBounds(page);

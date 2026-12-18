@@ -35,7 +35,7 @@ test("with no configuration, Cobble talks to nothing but this computer", async (
   // automation, so what keeps it from downloading here is that nobody said yes, not that a test is running.
   await page.addInitScript(() => localStorage.setItem("cobble-preload-speech", "1"));
   await page.goto("/?firstRun=1");
-  await expect(page.getByTestId("first-run-speech")).toHaveAttribute("data-phase", "ask", { timeout: 30_000 });
+  await expect(page.getByTestId("setup-speech")).toHaveAttribute("data-phase", "ask", { timeout: 30_000 });
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(1500);
 
