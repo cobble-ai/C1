@@ -3,7 +3,10 @@ import { useProjectStore } from "../stores/project-store";
 import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 import { createEditorProject } from "./project-creation";
 
-/** Start a project from dropped files: they go in the library, and the longest one with sound goes on the timeline. */
+/**
+ * Start a project from dropped files: they go in the library, and the longest one with sound goes on the timeline.
+ * The canvas follows that first clip (see stores/project/first-clip-canvas), so nothing is asked about the format.
+ */
 export async function startFromFootage(files: readonly File[], options: {
   name?: string;
   onProgress?: (message: string) => void;
@@ -12,7 +15,7 @@ export async function startFromFootage(files: readonly File[], options: {
 } = {}): Promise<void> {
   if (!files.length) throw new Error("No files were dropped.");
   const name = options.name ?? (files[0].name.replace(/\.[^.]+$/, "") || "New reel");
-  const created = await createEditorProject({ name, settings: { width: 1080, height: 1920, frameRate: 30 } });
+  const created = await createEditorProject({ name, settings: { width: 1920, height: 1080, frameRate: 30 } });
   const store = useProjectStore.getState;
   const problems: string[] = [];
   for (const [index, file] of files.entries()) {
@@ -25,8 +28,6 @@ export async function startFromFootage(files: readonly File[], options: {
   if (!items.length) throw new Error(problems.join(" ") || "None of those files could be read.");
   const speech = mainFootage(items);
   if (!speech) return;
-  const { width, height } = speech.metadata;
-  if (speech.type === "video" && width > 0 && height > 0) await store().updateSettings({ width: width - (width % 2), height: height - (height % 2) });
   const words = options.transcripts?.[speech.name];
   if (words) await getSourceTranscriptStore().getState().adopt(speech, words, "whisper-words");
   // The new project's own empty "Main" track, so the cut is where the person looks. A new track would be the sixth, out of sight.

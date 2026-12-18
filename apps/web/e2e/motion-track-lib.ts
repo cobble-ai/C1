@@ -90,7 +90,6 @@ export async function openEditorWith(page: Page, file: string, name: string): Pr
   await page.getByLabel(`Select media ${name}`).waitFor({ timeout: 30_000 });
   await page.getByRole("button", { name: `Media actions for ${name}` }).click();
   await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-  await page.getByRole("button", { name: "Match Video" }).click({ timeout: 8_000 }).catch(() => undefined);
   await expect.poll(async () => clipsOf(await readState(page), "Main").length, { timeout: 20_000 }).toBe(1);
   await settle(page);
 }

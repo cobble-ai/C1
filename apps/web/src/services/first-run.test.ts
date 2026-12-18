@@ -1,36 +1,45 @@
-import { describe, expect, it } from "vitest";
-import type { AgentRequest } from "../stores/agent-activity-store";
-import { allStepsDone, firstRunSteps, hasRememberedCut, isFirstCut } from "./first-run";
+import "../test/install-local-storage-mock";
+import { beforeEach, describe, expect, it } from "vitest";
+import { agentReachable, clearSkippedSetup, missingSetup, setupDue, skipSetup, type SetupFacts } from "./first-run";
 
-const call = (tool: string, state: AgentRequest["state"], change?: Partial<NonNullable<AgentRequest["change"]>>): AgentRequest => ({
-  tool, state, versionId: "v1", summary: "", area: "timeline",
-  change: change ? { moved: [], added: [], removed: [], captions: false, picture: false, ...change } : undefined,
+const facts = (extra: Partial<SetupFacts> = {}): SetupFacts => ({ status: "paired", agents: [], skills: [], cli: null, ...extra });
+
+beforeEach(() => localStorage.clear());
+
+describe("what setup finds missing", () => {
+  it("nothing when an agent is reachable and the skill is installed", () => {
+    expect(missingSetup(facts({ agents: ["Claude Code"], skills: ["Claude Code"] }))).toEqual([]);
+  });
+  it("the agent, when the companion is not there", () => {
+    expect(missingSetup(facts({ status: "offline", skills: ["Claude Code"] }))).toEqual(["agent"]);
+    expect(agentReachable(facts({ status: "connecting", agents: ["Claude Code"] }))).toBe(false);
+  });
+  it("the agent, when paired but none has checked in", () => {
+    expect(missingSetup(facts({ skills: ["Claude Code"] }))).toEqual(["agent"]);
+  });
+  it("an agent the companion can run counts as reachable", () => {
+    expect(agentReachable(facts({ cli: { type: "agent-cli", state: "ready", name: "Claude Code" } as never }))).toBe(true);
+  });
+  it("the skill, when the agent is connected without it", () => {
+    expect(missingSetup(facts({ agents: ["Claude Code"] }))).toEqual(["skill"]);
+  });
 });
 
-describe("first-run steps", () => {
-  it("maps what was seen to the three steps", () => {
-    expect(firstRunSteps({ agent: true, footage: false, cut: false })).toEqual({ agent: true, sample: false, cut: false });
-    expect(allStepsDone({ agent: true, footage: true, cut: false })).toBe(false);
-    expect(allStepsDone({ agent: true, footage: true, cut: true })).toBe(true);
+describe("skipping", () => {
+  it("is due until skipped, and stays quiet while only skipped things are missing", () => {
+    expect(setupDue(["agent", "skill"])).toBe(true);
+    skipSetup(["agent", "skill"]);
+    expect(setupDue(["agent", "skill"])).toBe(false);
+    expect(setupDue(["skill"])).toBe(false);
   });
-
-  it("knows a first cut when it sees one", () => {
-    expect(isFirstCut(null)).toBe(false);
-    expect(isFirstCut(call("mark_first_cut", "done"))).toBe(true);
-    expect(isFirstCut(call("apply_style", "done"))).toBe(true);
-    expect(isFirstCut(call("mark_first_cut", "not-done"))).toBe(false);
-    expect(isFirstCut(call("edit_keep", "running", { removed: ["a"] }))).toBe(false);
-    expect(isFirstCut(call("edit_keep", "done", { removed: ["a"] }))).toBe(true);
-    expect(isFirstCut(call("edit_cut", "done", { moved: [{ id: "a", from: 2 }] }))).toBe(true);
-    // Only captions or a title: the footage is not cut yet.
-    expect(isFirstCut(call("edit_captions", "done", { captions: true, picture: true }))).toBe(false);
-    expect(isFirstCut(call("read_timeline", "done"))).toBe(false);
+  it("comes back for something that was not skipped", () => {
+    skipSetup(["skill"]);
+    expect(setupDue(["agent", "skill"])).toBe(true);
   });
-
-  it("finds a remembered first cut for the project only", () => {
-    const baselines = { "p1:v1": {}, "p10:v1": {} };
-    expect(hasRememberedCut(baselines, "p1")).toBe(true);
-    expect(hasRememberedCut({ "p10:v1": {} }, "p1")).toBe(false);
-    expect(hasRememberedCut(baselines, "")).toBe(false);
+  it("is never due with nothing missing, and clearing forgets the skip", () => {
+    expect(setupDue([])).toBe(false);
+    skipSetup(["agent"]);
+    clearSkippedSetup();
+    expect(setupDue(["agent"])).toBe(true);
   });
 });

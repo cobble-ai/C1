@@ -82,7 +82,6 @@ async function openTwoVoices(page: Page) {
   await page.getByLabel(`Select media ${basename(TWO_VOICES)}`).waitFor({ timeout: 90_000 });
   await page.getByRole("button", { name: `Media actions for ${basename(TWO_VOICES)}` }).click();
   await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-  await page.getByRole("button", { name: "Match Video" }).click({ timeout: 8_000 }).catch(() => undefined);
   await expect.poll(async () => clipsOf(await readState(page), "Main").length, { timeout: 30_000 }).toBe(1);
   await page.getByRole("button", { name: "Text & captions", exact: true }).click();
   await page.getByRole("tab", { name: "Transcript" }).click();

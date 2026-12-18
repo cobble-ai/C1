@@ -168,7 +168,6 @@ d("native ProRes decode in real Electron", () => {
   it("places the clip and the monitor shows the correct frame at several times, without a proxy", async () => {
     await page.getByRole("button", { name: "Media actions for fixture-prores422hq.mov" }).click();
     await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-    await page.getByRole("button", { name: "Match Video" }).click({ timeout: 8_000 }).catch(() => undefined);
     await page.waitForFunction(() => (window as any).__openreelE2E.project.getState().project.timeline.tracks.some((t: any) => t.clips.length > 0), undefined, { timeout: 30_000 });
     await sleep(800);
     clipStart = await E(page, "h.project.getState().project.timeline.tracks.flatMap((t) => t.clips)[0].startTime");

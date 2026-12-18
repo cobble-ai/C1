@@ -177,7 +177,6 @@ try {
   await page.getByLabel("Select media talking-head.wav").waitFor({ timeout: 120_000 });
   await page.getByRole("button", { name: "Media actions for talking-head.wav" }).click();
   await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-  await page.getByRole("button", { name: "Match Video" }).click({ timeout: 8_000 }).catch(() => undefined);
   log("clip on the timeline");
 
   // The companion first, so the editor transcribes with its on-device engine (prompt 8, part 1).

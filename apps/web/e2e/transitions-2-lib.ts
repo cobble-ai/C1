@@ -329,7 +329,6 @@ export async function reopenWithClips(page: Page, names: string[]): Promise<stri
     await seek(page, index * CLIP_SECONDS);
     await page.getByRole("button", { name: `Media actions for ${name}` }).click();
     await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-    await page.getByRole("button", { name: "Match Video" }).click({ timeout: 4_000 }).catch(() => undefined);
     await expect.poll(async () => clipsOf(await readState(page), "Main").length, { timeout: 20_000 }).toBe(index + 1);
     ids.push(clipsOf(await readState(page), "Main")[index].id);
   }

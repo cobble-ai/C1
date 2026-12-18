@@ -161,7 +161,6 @@ async function saveProjectAs(session: Session, file: string): Promise<void> {
 async function placeClip(page: any, name: string): Promise<{ start: number }> {
   await page.getByRole("button", { name: `Media actions for ${name}` }).click();
   await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-  await page.getByRole("button", { name: "Match Video" }).click({ timeout: 8_000 }).catch(() => undefined);
   await page.waitForFunction(() => (window as any).__openreelE2E.project.getState().project.timeline.tracks.some((t: any) => t.clips.length > 0), undefined, { timeout: 30_000 });
   await sleep(600);
   const settings = await E(page, "h.project.getState().project.settings");

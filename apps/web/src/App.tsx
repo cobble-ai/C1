@@ -8,7 +8,6 @@ import {
 } from "react";
 import { ToastContainer } from "./components/Toast";
 import { MobileBlocker } from "./components/MobileBlocker";
-import { WelcomeScreen } from "./components/welcome";
 import { useUIStore } from "./stores/ui-store";
 import { useProjectStore } from "./stores/project-store";
 import { useOnboardingStore } from "./stores/onboarding-store";
@@ -16,7 +15,8 @@ import { isDesktopRuntime } from "./components/onboarding/shell/useOnboardingGat
 import { useRouter } from "./hooks/use-router";
 import { useCollabInvite } from "./hooks/useCollabInvite";
 import { useProjectRecovery } from "./hooks/useProjectRecovery";
-import { firstRunDue } from "./services/first-run";
+import { SHOW_SETUP, setupWanted } from "./services/first-run";
+import { openSampleShoot, startFromFootage } from "./services/footage";
 import { SOCIAL_MEDIA_PRESETS, type SocialMediaCategory } from "@openreel/core";
 
 import { getLoadedEditor, loadEditorModule } from "./editor-loader";
@@ -37,14 +37,12 @@ const EditorInterface: React.FC = () => {
   const Loaded = getLoadedEditor();
   return Loaded ? <Loaded /> : <LazyEditorInterface />;
 };
-// Only shown when there are saved projects, so it stays off the startup entry.
-const ProjectsPage = lazy(() =>
-  import("./components/welcome/ProjectsPage").then((m) => ({
-    default: m.ProjectsPage,
-  })),
+const HomePage = lazy(() =>
+  import("./components/home/HomePage").then((m) => ({ default: m.HomePage })),
 );
-const FirstRun = lazy(() =>
-  import("./components/welcome/FirstRun").then((m) => ({ default: m.FirstRun })),
+// Only mounted when Cobble was started by `pnpm cobble` (or asked for in Help), so it stays off the startup entry.
+const SetupScreen = lazy(() =>
+  import("./components/setup/SetupScreen").then((m) => ({ default: m.SetupScreen })),
 );
 const ScriptViewDialog = lazy(() =>
   import("./components/editor/ScriptViewDialog").then((m) => ({
@@ -82,7 +80,6 @@ const PRESET_DIMENSIONS: Record<string, SocialMediaCategory> = {
 function App() {
   const activeModal = useUIStore((state) => state.activeModal);
   const closeModal = useUIStore((state) => state.closeModal);
-  const skipWelcomeScreen = useUIStore((state) => state.skipWelcomeScreen);
   const openSearchModal = useUIStore((state) => state.openModal);
   const sceneDetectionClipId = useSceneDetectionDialogStore((state) => state.clipId);
   const [hasOpenedScriptView, setHasOpenedScriptView] = useState(false);
@@ -90,8 +87,9 @@ function App() {
   const createNewProject = useProjectStore((state) => state.createNewProject);
   const hasOpenProject = useProjectStore((state) => state.hasOpenProject);
   const openProjectId = useProjectStore((state) => state.project.id);
-  const { isChecking, showDialog, availableSaves, recover, dismiss } =
+  const { isChecking, showDialog, availableSaves, recover, dismiss, refresh } =
     useProjectRecovery();
+  const [setupAsked, setSetupAsked] = useState(false);
 
   const { route, params, navigate, parsedDimensions, fps } = useRouter();
   const hasHandledNewRoute = useRef(false);
@@ -105,12 +103,7 @@ function App() {
     };
   }, []);
   useCollabInvite();
-  // Help > "Welcome & Setup" re-opens the welcome screen even when it is skipped on startup.
-  const onboardingBandOpen = useOnboardingStore((state) => state.bandOpen === true);
-  const showWelcome =
-    route === "templates" ||
-    route === "recent" ||
-    (route === "welcome" && (!skipWelcomeScreen || onboardingBandOpen));
+  const showHome = route === "home";
   const isSharePage = route === "share" && params.shareId;
 
   useEffect(() => {
@@ -207,7 +200,7 @@ function App() {
               : translateNow("Your current project is still open. Please try again."),
           );
           navigate(
-            useProjectStore.getState().hasOpenProject ? "editor" : "welcome",
+            useProjectStore.getState().hasOpenProject ? "editor" : "home",
           );
         }
       })();
@@ -220,28 +213,45 @@ function App() {
     createNewProject,
     navigate,
     isChecking,
-    showDialog,
     isRecovering,
   ]);
+
+  // Saved projects found at launch: the editor URL with nothing open goes home, where they are listed. Then the check is over.
+  useEffect(() => {
+    if (isChecking || !showDialog) return;
+    if (route === "editor" && !hasOpenProject) navigate("home");
+    dismiss();
+  }, [isChecking, showDialog, route, hasOpenProject, navigate, dismiss]);
+
+  // Home lists what is saved now.
+  useEffect(() => {
+    if (route === "home" && !isChecking) void refresh();
+  }, [route, isChecking, refresh]);
+
+  useEffect(() => {
+    const ask = () => setSetupAsked(true);
+    window.addEventListener(SHOW_SETUP, ask);
+    return () => window.removeEventListener(SHOW_SETUP, ask);
+  }, []);
 
   useEffect(() => {
     // Recovery owns the choice until it settles. A bare editor URL still needs
     // a real project for autosave and preview-proxy lifecycle subscriptions.
     if (
-      showWelcome ||
+      showHome ||
       isSharePage ||
       route === "new" ||
       isChecking ||
       showDialog ||
       isRecovering ||
       hasOpenProject ||
-      // On the way to the welcome screen, where the person chooses; the route catches up a moment later.
-      (route !== "welcome" && window.location.hash.startsWith("#/welcome"))
+      // On the way home, where the person chooses; the route catches up a moment later.
+      window.location.hash.startsWith("#/home")
     )
       return;
     createNewProject("New Project");
   }, [
-    showWelcome,
+    showHome,
     isSharePage,
     route,
     isChecking,
@@ -259,7 +269,7 @@ function App() {
         e.target.closest(
           "input, textarea, select, [contenteditable], [role=dialog], [role=menu], [role=listbox]",
         );
-      if (e.key === "Escape" && route !== "editor" && !showWelcome && !isSharePage && !controlOwnsEscape) {
+      if (e.key === "Escape" && route !== "editor" && route !== "home" && !isSharePage && !controlOwnsEscape) {
         navigate("editor");
       }
       if (keyboardShortcuts.isSearchPaletteEvent(e)) {
@@ -267,20 +277,13 @@ function App() {
         openSearchModal("search");
       }
     },
-    [route, showWelcome, isSharePage, navigate, openSearchModal],
+    [route, isSharePage, navigate, openSearchModal],
   );
 
   useEffect(() => {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleKeyDown]);
-
-  const initialTab =
-    route === "templates"
-      ? "templates"
-      : route === "recent"
-        ? "recent"
-        : undefined;
 
   return (
     <div className="h-screen h-[100dvh] w-screen bg-background text-text-primary overflow-hidden">
@@ -294,8 +297,38 @@ function App() {
         >
           <SharePage shareId={params.shareId!} />
         </Suspense>
-      ) : showWelcome ? (
-        <WelcomeScreen initialTab={initialTab} />
+      ) : showHome ? (
+        isChecking ? (
+          <LoadingSpinner message="Checking for saved projects..." />
+        ) : (
+          <Suspense fallback={<LoadingSpinner message="Loading projects..." />}>
+            <HomePage
+              saves={availableSaves}
+              openId={hasOpenProject ? openProjectId : undefined}
+              onOpen={async (saveId) => {
+                setIsRecovering(true);
+                let success = false;
+                try {
+                  success = await recover(saveId);
+                  if (success) navigate("editor");
+                  return success;
+                } finally {
+                  setIsRecovering(false);
+                }
+              }}
+              onNew={() => navigate("new")}
+              onClose={hasOpenProject ? () => navigate("editor") : undefined}
+              onFootage={async (files) => {
+                await startFromFootage(files);
+                navigate("editor");
+              }}
+              onSample={async () => {
+                await openSampleShoot();
+                navigate("editor");
+              }}
+            />
+          </Suspense>
+        )
       ) : !hasOpenProject ? (
         <LoadingSpinner
           message={
@@ -326,38 +359,9 @@ function App() {
           <SearchModal isOpen onClose={closeModal} />
         )}
       </Suspense>
-      <Suspense fallback={null}>
-        {!isChecking && !showDialog && !isSharePage && firstRunDue() && <FirstRun />}
-      </Suspense>
-      {showDialog && availableSaves.length > 0 && (
+      {!isSharePage && (setupWanted() || setupAsked) && (
         <Suspense fallback={null}>
-          <ProjectsPage
-            saves={availableSaves}
-            openId={hasOpenProject ? openProjectId : undefined}
-            onOpen={async (saveId) => {
-              // Loading a snapshot updates the store before the hash navigation
-              // settles. Claim this /new visit so it cannot replace the snapshot.
-              hasHandledNewRoute.current = true;
-              handledNewKey.current = JSON.stringify(params);
-              newRequestId.current++;
-              setIsRecovering(true);
-              let success = false;
-              try {
-                success = await recover(saveId);
-                if (success) navigate("editor");
-                return success;
-              } finally {
-                if (!success) hasHandledNewRoute.current = false;
-                setIsRecovering(false);
-              }
-            }}
-            onNew={() => {
-              // A link to a new project already says which one.
-              if (route !== "new") navigate("welcome");
-              dismiss();
-            }}
-            onClose={hasOpenProject ? dismiss : undefined}
-          />
+          <SetupScreen requested={setupAsked && !setupWanted()} />
         </Suspense>
       )}
     </div>

@@ -198,7 +198,6 @@ export async function openRealFootage(page: Page, file = REAL_FOOTAGE): Promise<
   await page.getByLabel(`Select media ${basename(file)}`).waitFor({ timeout: 60_000 });
   await page.getByRole("button", { name: `Media actions for ${basename(file)}` }).click();
   await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-  await page.getByRole("button", { name: "Match Video" }).click({ timeout: 8_000 }).catch(() => undefined);
   await expect.poll(async () => clipsOf(await readState(page), "Main").length, { timeout: 30_000 }).toBe(1);
   const [clip] = clipsOf(await readState(page), "Main");
   return clip;

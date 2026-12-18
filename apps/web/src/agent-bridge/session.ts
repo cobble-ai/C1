@@ -56,6 +56,7 @@ import { useVersions } from "../stores/versions-store";
 import { handleTrialTool, TRIAL_TOOLS } from "./trial-tools";
 import { handleInspirationTool, INSPIRATION_TOOLS } from "./inspiration-tools";
 import { handleInterchangeTool, INTERCHANGE_TOOLS } from "./interchange-tools";
+import { CANVAS_TOOLS, handleCanvasTool } from "./canvas-tools";
 
 export interface AgentResult {
   text: string;
@@ -833,6 +834,10 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   }
   if (TRIAL_TOOLS.has(tool)) return handleTrialTool(tool, input);
   if (INSPIRATION_TOOLS.has(tool)) return handleInspirationTool(tool, input);
+  if (CANVAS_TOOLS.has(tool)) {
+    if (offScreen()) return fail("Not done. That version is not on screen. Bring it to the front with switch_version first.");
+    return handleCanvasTool(tool, input);
+  }
   if (INTERCHANGE_TOOLS.has(tool)) {
     if (!store.hasOpenProject) return fail("Not done. Open a project in Cobble first.");
     return handleInterchangeTool(tool, input);

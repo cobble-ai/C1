@@ -8,16 +8,8 @@ import { EDITING_FRAME_RATE_OPTIONS } from "../editing-frame-rate";
 import { AudioOutputSelect } from "./AudioOutputSelect";
 import { LanguageSection } from "./LanguageSection";
 import { useT } from "@openreel/i18n/react";
+import { CANVAS_RATIOS, canvasForRatio, firstPictureSize, ratioOf, type CanvasRatioId } from "../../../services/canvas";
 
-const ASPECT_PRESETS = [
-  { label: "16:9 Landscape (1080p)", width: 1920, height: 1080 },
-  { label: "9:16 Vertical (TikTok/Reels)", width: 1080, height: 1920 },
-  { label: "1:1 Square", width: 1080, height: 1080 },
-  { label: "4:5 Portrait", width: 1080, height: 1350 },
-  { label: "4:3 Standard", width: 1440, height: 1080 },
-  { label: "21:9 Cinematic", width: 2560, height: 1080 },
-  { label: "4K Landscape", width: 3840, height: 2160 },
-];
 const BACKGROUND_SWATCHES = ["#000000", "#FFFFFF", "#1E1E1E", "#2563EB", "#DC2626", "#16A34A", "#F59E0B", "#9333EA", "#DB2777", "#0EA5E9"];
 const controlClass = "h-8 min-w-0 rounded-md bg-bg-2 px-2 text-xs md:text-xs";
 
@@ -38,6 +30,8 @@ export function GeneralPanel() {
     llmModel: state.llmModel, defaultAggregator: state.defaultAggregator, defaultAudioChannels: state.defaultAudioChannels, configuredServices: state.configuredServices })));
   const project = useProjectStore(state => state.project.settings);
   const projectId = useProjectStore(state => state.project.id);
+  const mediaLibrary = useProjectStore(state => state.project.mediaLibrary);
+  const original = firstPictureSize({ mediaLibrary });
   const backgroundFillMode = useProjectStore(state => state.project.timeline.backgroundFillMode);
   const backgroundColor = useProjectStore(state => state.project.timeline.layoutBackgroundColor);
   const updateProjectSettings = useProjectStore(state => state.updateSettings);
@@ -57,9 +51,13 @@ export function GeneralPanel() {
     <LanguageSection />
     <hr className="border-border" />
     <section className="space-y-3" aria-labelledby="composition-settings-heading">
-      <div><h3 id="composition-settings-heading" className="text-sm font-medium">{t("Project Composition")}</h3><p className="mt-1 text-xs leading-5 text-fg-2">{t("Set the canvas dimensions for your project. Pick a preset for TikTok, Reels, YouTube, or enter custom values.")}</p></div>
-      <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
-        {ASPECT_PRESETS.map(preset => <Button key={preset.label} variant="outline" aria-label={t(preset.label)} aria-pressed={preset.width === project.width && preset.height === project.height} onClick={() => { void applyDimensions(preset.width, preset.height); }} className="h-auto min-w-0 flex-col items-start whitespace-normal rounded-md p-3 text-left text-xs aria-pressed:border-primary aria-pressed:bg-primary/10"><span>{t(preset.label)}</span><span className="font-normal text-fg-2">{preset.width} × {preset.height}</span></Button>)}
+      <div><h3 id="composition-settings-heading" className="text-sm font-medium">{t("Project Composition")}</h3><p className="mt-1 text-xs leading-5 text-fg-2">{t("The canvas follows your first clip. Change its shape here, or enter a custom size.")}</p></div>
+      <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2" role="group" aria-label={t("Canvas ratio")}>
+        {CANVAS_RATIOS.filter(entry => entry.id !== "custom").map(entry => {
+          const target = canvasForRatio(entry.id as Exclude<CanvasRatioId, "custom">, { width: project.width, height: project.height }, original);
+          const label = entry.id === "original" ? t("Original") : entry.label;
+          return <Button key={entry.id} variant="outline" aria-label={label} data-testid={`settings-ratio-${entry.id}`} disabled={!target} aria-pressed={ratioOf({ width: project.width, height: project.height }, original) === entry.id} onClick={() => { if (target) void applyDimensions(target.width, target.height); }} className="h-auto min-w-0 flex-col items-start whitespace-normal rounded-md p-3 text-left text-xs aria-pressed:border-primary aria-pressed:bg-primary/10"><span>{label}</span><span className="font-normal text-fg-2">{target ? `${target.width} × ${target.height}` : t("Add a clip first")}</span></Button>;
+        })}
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
         <div className="space-y-1.5"><Label htmlFor={widthId} className="text-xs text-fg-2">{t("Width")}</Label><Input id={widthId} type="number" min={16} max={7680} step={1} inputMode="numeric" value={draftWidth} onChange={event => setDraftWidth(event.target.value)} className={controlClass} /></div>

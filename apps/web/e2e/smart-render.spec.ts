@@ -289,7 +289,6 @@ test("on a long timeline with one 2 s effect, smart render is much faster than a
   await page.getByLabel(`Select media long-${SECONDS}s.mp4`).waitFor({ timeout: 60_000 });
   await page.getByRole("button", { name: `Media actions for long-${SECONDS}s.mp4` }).click();
   await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-  await page.getByRole("button", { name: "Match Video" }).click({ timeout: 8_000 }).catch(() => undefined);
   await expect.poll(async () => clipsOf(await readState(page), "Main").length, { timeout: 30_000 }).toBe(1);
   await page.evaluate(async () => {
     const h = (window as unknown as { __openreelE2E: Hook }).__openreelE2E;
@@ -439,7 +438,6 @@ test("smart render copies a source whose start_time is nonzero and off the frame
   await page.getByLabel(`Select media ${name}`).waitFor({ timeout: 60_000 });
   await page.getByRole("button", { name: `Media actions for ${name}` }).click();
   await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-  await page.getByRole("button", { name: "Match Video" }).click({ timeout: 8_000 }).catch(() => undefined);
   await expect.poll(async () => clipsOf(await readState(page), "Main").length, { timeout: 30_000 }).toBe(1);
   await page.evaluate(async () => {
     const h = (window as unknown as { __openreelE2E: Hook }).__openreelE2E;

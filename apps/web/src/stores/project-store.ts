@@ -72,6 +72,7 @@ import { createTextGraphicsSlice } from "./project/text-graphics-slice";
 import { createHistorySlice } from "./project/history-slice";
 import { createClipSlice } from "./project/clip-slice";
 import { createTimelineItemSlice } from "./project/timeline-item-slice";
+import { followFirstClip } from "./project/first-clip-canvas";
 import { v4 as uuidv4 } from "uuid";
 import { editSnapshot } from "@openreel/core/actions/handlers/edit-snapshot";
 import type {
@@ -2207,8 +2208,18 @@ export const useProjectStore = create<ProjectState>()(
       ...createTrackSlice(set, get),
 
       // Clip actions
-      ...createClipSlice(set, get),
-      ...createTimelineItemSlice(set, get, helpers),
+      ...(() => {
+        const clips = createClipSlice(set, get);
+        const placement = createTimelineItemSlice(set, get, helpers);
+        return {
+          ...clips,
+          ...placement,
+          // The canvas follows the first clip added to an empty project.
+          addClip: followFirstClip(get, (args: [string, string, number]) => args[1], clips.addClip),
+          addClipToNewTrack: followFirstClip(get, (args: [string, number?]) => args[0], clips.addClipToNewTrack),
+          placeMediaClip: followFirstClip(get, (args: Parameters<typeof placement.placeMediaClip>) => args[0], placement.placeMediaClip),
+        };
+      })(),
 
       addClipTransition: async (transition: Transition) => {
         const { project, actionExecutor } = get();

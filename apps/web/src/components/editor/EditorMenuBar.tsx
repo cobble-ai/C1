@@ -47,6 +47,7 @@ import { useOnboardingStore } from "../../stores/onboarding-store";
 import { openAudioChannelsForSelection } from "../../services/audio-channels";
 import { runEnhanceSpeechCommand } from "../../services/enhance-speech";
 import { canResetClipTransform, resetClipTransform } from "../../services/reset-clip-transform";
+import { SHOW_SETUP } from "../../services/first-run";
 import { useT } from "@openreel/i18n/react";
 import { useVersions } from "../../stores/versions-store";
 import { forkOntoNewVersion, switchToVersion } from "../../agent-bridge/version-timeline";
@@ -193,7 +194,7 @@ export function EditorMenuBar({
         label: t("Settings & API keys…"),
         action: () => useSettingsStore.getState().openSettings(),
       },
-      { label: t("Back to home"), action: () => navigate("welcome") },
+      { label: t("Back to home"), action: () => navigate("home") },
     ],
     Edit: [
       {
@@ -432,22 +433,16 @@ export function EditorMenuBar({
       { label: t("Report an issue"), action: () => { window.open(ISSUES_URL, "_blank", "noopener,noreferrer"); } },
       null,
       { label: t("About Cobble Desktop"), action: () => setAboutOpen(true) },
+      { label: t("Set up Cobble…"), action: () => window.dispatchEvent(new Event(SHOW_SETUP)) },
       ...(window.openreel?.platform === "desktop"
         ? [
             null,
-            {
-              label: t("Welcome & Setup…"),
-              action: () => {
-                useOnboardingStore.getState().reopenBand();
-                window.location.hash = "#/welcome";
-              },
-            },
             { label: t("Connect an AI Agent…"), action: () => useOnboardingStore.getState().showSheet("agent") },
             {
               label: t("Reset onboarding"),
               action: () => {
                 useOnboardingStore.getState().reset();
-                window.location.hash = "#/welcome";
+                window.location.hash = "#/home";
               },
             },
           ]

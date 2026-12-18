@@ -93,6 +93,7 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   edit_speed: ["Changing a clip's speed", "Changed a clip's speed", "timeline"],
   edit_fades: ["Fading the sound", "Faded the sound", "timeline"],
   edit_pace: ["Changing the pace", "Changed the pace", "timeline"],
+  edit_canvas: ["Changing the canvas size", "Changed the canvas size", "preview"],
   edit_opening: ["Writing the opening", "Wrote the opening", "timeline"],
   undo: ["Undoing a change", "Undid a change", "timeline"],
   redo: ["Redoing a change", "Redid a change", "timeline"],

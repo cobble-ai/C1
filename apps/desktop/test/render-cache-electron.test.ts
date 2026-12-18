@@ -200,7 +200,6 @@ d("persistent render cache on the desktop", () => {
     await s.page.getByLabel("Select media heavy-source.mov").waitFor({ timeout: 60_000 });
     await s.page.getByRole("button", { name: "Media actions for heavy-source.mov" }).click();
     await s.page.getByRole("menuitem", { name: "Add to timeline" }).click();
-    await s.page.getByRole("button", { name: "Match Video" }).click({ timeout: 5_000 }).catch(() => undefined);
     await s.page.waitForFunction(() => (window as any).__openreelE2E.project.getState().project.timeline.tracks.some((t: any) => t.clips.length > 0), undefined, { timeout: 30_000 });
     // One 4 s clip split in two: two adjacent 2 s clips on the same track.
     const firstClip = await E(s.page, "h.project.getState().project.timeline.tracks.flatMap((t) => t.clips)[0]");

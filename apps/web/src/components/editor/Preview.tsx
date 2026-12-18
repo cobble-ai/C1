@@ -11,7 +11,7 @@ import { Camera, Grid2x2, Maximize2, MonitorPlay, MoreHorizontal } from "lucide-
 import { nextPreviewZoom, previewZoomLabel } from "./preview/preview-zoom";
 import { MobilePreviewTransport } from "./mobile/MobilePreviewTransport";
 import { Button as ShadcnButton, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuSeparator, DropdownMenuLabel, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from "@openreel/ui";
-import { EmptyProjectStart } from "./EmptyProjectStart";
+import { CanvasRatioMenu } from "./CanvasRatioMenu";
 import { registerPreviewCanvas } from "./scopes/preview-canvas-registry";
 import { notifyPreviewDeviceLoss, registerProgramRenderer } from "./preview/device-loss";
 import { ProgramMonitorOverlays } from "./preview/ProgramMonitorOverlays";
@@ -8819,6 +8819,7 @@ export const Preview: React.FC = () => {
             <span data-testid="viewer-sequence">{sequenceName || t("Sequence 1")}</span>
           </> : <><MonitorTabs active="program" /><span>{t("Timeline 1")}</span></>}
           <div className="workspace-preview-options">
+            <CanvasRatioMenu compact={!cards} />
             {(!cards || showOpenReelExtras()) && <>
             <MaskPenButton />
             <ObjectMaskButton />
@@ -9032,7 +9033,6 @@ export const Preview: React.FC = () => {
         onMouseUp={handleMouseUp}
       >
         {!cards && <div className="workspace-preview-meta"><span>{settings.width}×{settings.height} · {Math.round(previewFrameSize.width / programWidth * 100)}%</span><span>{previewLabelAt(previewLabelIndex, playheadPosition)}</span></div>}
-        <EmptyProjectStart />
         {scopesVisible && (
           <React.Suspense fallback={null}>
             <ScopesPanel />

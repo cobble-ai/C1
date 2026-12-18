@@ -639,3 +639,62 @@
 .cb-add-track:hover, .cb-add-track[aria-expanded="true"] { color: var(--cb-text); }
 .cb-add-track svg { width: 14px; height: 14px; }
 .editor-shell[data-layout="cards"] .workspace-track-header .cb-track-extra:not([data-on="true"]) { display: none; }
+
+/* ---------- canvas ratio menu, next to the viewer ---------- */
+.cb-ratio-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fg-2);
+  font-size: 12px;
+  pointer-events: auto;
+}
+.cb-ratio-trigger:hover,
+.cb-ratio-trigger[data-state="open"] { background: var(--hover); color: var(--fg); }
+.cb-ratio-trigger svg { width: 13px; height: 13px; stroke-width: 1.7; }
+.cb-ratio-size { color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.cb-ratio-pop { width: 200px; padding: 4px; background: var(--bg-1); border: 1px solid var(--border); }
+.cb-ratio-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 12px;
+  text-align: left;
+}
+.cb-ratio-item:hover:not(:disabled) { background: var(--hover); }
+.cb-ratio-item:disabled { color: var(--fg-2); opacity: 0.5; cursor: default; }
+.cb-ratio-item svg { width: 13px; height: 13px; flex: none; }
+.cb-ratio-item .cb-ratio-size { margin-left: auto; }
+.cb-ratio-custom {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 8px;
+  align-items: center;
+  margin-top: 4px;
+  padding: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--fg-2);
+}
+.cb-ratio-custom input {
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 12px;
+}
+.cb-ratio-custom .cb-btn { grid-column: 1 / -1; }

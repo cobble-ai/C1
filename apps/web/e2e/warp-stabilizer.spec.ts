@@ -56,7 +56,6 @@ async function importShaky(page: Page): Promise<{ id: string; start: number }> {
   await page.getByLabel("Select media shaky.mp4").waitFor({ timeout: 90_000 });
   await page.getByRole("button", { name: "Media actions for shaky.mp4" }).click();
   await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-  await page.getByRole("button", { name: "Match Video" }).click({ timeout: 4_000 }).catch(() => undefined);
   await expect.poll(async () => (await allClips(page)).length, { timeout: 20_000 }).toBe(1);
   const [clip] = await allClips(page);
   await settle(page);

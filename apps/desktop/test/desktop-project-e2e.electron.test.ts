@@ -330,7 +330,6 @@ d("native-decode path persistence and moved-file relink", () => {
 
     await s.page.getByRole("button", { name: "Media actions for persist-prores.mov" }).click();
     await s.page.getByRole("menuitem", { name: "Add to timeline" }).click();
-    await s.page.getByRole("button", { name: "Match Video" }).click({ timeout: 8_000 }).catch(() => undefined);
     await s.page.waitForFunction(() => (window as any).__openreelE2E.project.getState().project.timeline.tracks.some((t: any) => t.clips.length > 0), undefined, { timeout: 30_000 });
     clipStart = await E(s.page, "h.project.getState().project.timeline.tracks.flatMap((t) => t.clips)[0].startTime");
     await expectFrame(s.page, prores, clipStart, 1.5);

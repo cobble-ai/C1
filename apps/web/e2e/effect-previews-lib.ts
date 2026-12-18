@@ -192,7 +192,6 @@ async function placeRealFootage(page: Page, names: string[]): Promise<void> {
     }
     await page.getByRole("button", { name: `Media actions for ${name}` }).click();
     await page.getByRole("menuitem", { name: "Add to timeline" }).click();
-    await page.getByRole("button", { name: "Match Video" }).click({ timeout: 3_000 }).catch(() => undefined);
     await expect.poll(async () => clipsOf(await readState(page), "Main").length, { timeout: 20_000 }).toBe(i + 1);
     await settle(page, 800);
   }
