@@ -1,8 +1,7 @@
 /** Turning a style's values into what the timeline needs: a caption look, and the pauses to cut. Pure, so it can be tested. */
 import type { SubtitleStyle } from "@openreel/core";
-import type { StyleValues, TimedWord } from "./style-profile";
+import type { StyleValues } from "./style-profile";
 
-const round = (value: number, places = 3) => Math.round(value * 10 ** places) / 10 ** places;
 
 /** The size in pixels of a caption that is `percent` of the picture height. Never smaller than the smallest the editor allows. */
 export function captionPixels(percent: number, frameHeight: number): number {
@@ -35,19 +34,5 @@ export function captionLook(values: StyleValues, frameHeight: number, base: Subt
   };
 }
 
-/**
- * The parts of the timeline to cut so no pause is longer than `pause`: each long gap between two words loses its
- * middle and keeps half the pause on either side, so a breath stays at both ends. Pauses already short enough are
- * left alone, and pauses are never made longer.
- */
-export function pauseCuts(words: readonly TimedWord[], pause: number): Array<{ start: number; end: number }> {
-  const sorted = [...words].filter((word) => word.end > word.start).sort((a, b) => a.start - b.start);
-  const cuts: Array<{ start: number; end: number }> = [];
-  let reach = sorted[0]?.end ?? 0;
-  for (let index = 1; index < sorted.length; index += 1) {
-    const gap = sorted[index].start - reach;
-    if (gap > pause + 0.02) cuts.push({ start: round(reach + pause / 2), end: round(sorted[index].start - pause / 2) });
-    reach = Math.max(reach, sorted[index].end);
-  }
-  return cuts;
-}
+/** The pauses to cut: the same rule as the cut builder's, kept in core (video-plan/plan-build-speech.ts). */
+export { pauseCuts } from "@openreel/core";
