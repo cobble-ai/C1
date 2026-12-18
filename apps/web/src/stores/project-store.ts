@@ -3041,6 +3041,9 @@ export const useProjectStore = create<ProjectState>()(
             syncOverlayEnginesFromProject(publishedProject);
           }
           set({ project: { ...publishedProject } });
+          // The preview draws a clip's grade from the effects bridge, so a grade set through the action layer
+          // (an agent, a paste) has to be pushed there too, as the inspector's own path does.
+          if (action.type === "clip/setColorGrading") syncClipEffectsBridge(publishedProject, (action.params as { clipId: string }).clipId);
         }
         return result;
       },

@@ -20,6 +20,8 @@ export interface ClipView {
   /** Seconds of sound fade at each end. */
   fadeIn?: number;
   fadeOut?: number;
+  /** A fingerprint of the clip's grade and audio effects, so undoing a grade or an effect is a visible change. */
+  look?: string;
 }
 
 export interface TextView {
@@ -362,7 +364,7 @@ function checkOne(
 function fingerprint(view: EditorView): string {
   return JSON.stringify({
     duration: view.duration,
-    clips: view.clips.map((item) => [item.id, item.trackId, item.startTime, item.duration, item.volume, item.speed, item.inPoint, item.outPoint]),
+    clips: view.clips.map((item) => [item.id, item.trackId, item.startTime, item.duration, item.volume, item.speed, item.inPoint, item.outPoint, item.look ?? null]),
     text: (view.textClips ?? []).map((item) => [item.id, item.text, item.startTime]),
     shapes: (view.shapeClips ?? []).map((item) => [item.id, item.startTime, item.shapeType]),
     // Style and animation are part of what the person sees (AUDIT.md M8: undoing a style looked like no change).

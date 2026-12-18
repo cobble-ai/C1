@@ -134,6 +134,15 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   mark_first_cut: ["Remembering the first cut", "Remembered the first cut", "timeline"],
   what_can_you_do: ["Getting started", "Got started", "library"],
   propose_plan: ["Writing the plan", "Wrote the plan", "timeline"],
+  apply_color: ["Grading the colour", "Graded the colour", "preview"],
+  copy_clip_settings: ["Copying settings between clips", "Copied settings between clips", "timeline"],
+  inspect_color: ["Measuring the colour", "Measured the colour", "preview"],
+  inspect_media: ["Looking through a file", "Looked through a file", "library"],
+  detect_beats: ["Listening for the beat", "Listened for the beat", "library"],
+  denoise_audio: ["Cleaning up the sound", "Cleaned up the sound", "timeline"],
+  match_loudness: ["Matching the loudness", "Matched the loudness", "timeline"],
+  detect_scenes: ["Looking for the cuts in a file", "Looked for the cuts in a file", "library"],
+  apply_audio_effect: ["Shaping the sound", "Shaped the sound", "timeline"],
 };
 
 export function wordsFor(tool: string): { doing: string; did: string; area: WorkArea } {

@@ -58,6 +58,7 @@ import { useVersions } from "../stores/versions-store";
 import { handleTrialTool, TRIAL_TOOLS } from "./trial-tools";
 import { handleInspirationTool, INSPIRATION_TOOLS } from "./inspiration-tools";
 import { handleInterchangeTool, INTERCHANGE_TOOLS } from "./interchange-tools";
+import { COLOR_AUDIO_EDITS, COLOR_AUDIO_TOOLS, exportWithSettings, handleColorAudioTool, hasExportParams, type ColorAudioHost } from "./color-audio-tools";
 
 export interface AgentResult {
   text: string;
@@ -95,6 +96,12 @@ function wordCount(cue: Subtitle): number {
   return text ? text.split(/\s+/).length : 0;
 }
 
+/** The clip's grade and audio effects as one string, so a change to either shows in the project check. */
+function lookOf(clip: { colorGrading?: unknown; audioEffects?: Array<{ id: string; enabled?: boolean; params?: unknown }> }): string | undefined {
+  const effects = (clip.audioEffects ?? []).map((effect) => [effect.id, effect.enabled, effect.params]);
+  return clip.colorGrading || effects.length ? JSON.stringify([clip.colorGrading ?? null, effects]) : undefined;
+}
+
 function viewFrom(project: Project): EditorView {
   const clips = project.timeline.tracks.flatMap((track) =>
     track.clips.map((clip) => ({
@@ -109,6 +116,7 @@ function viewFrom(project: Project): EditorView {
       speed: clip.speed ?? 1,
       fadeIn: clip.fade?.fadeIn ?? 0,
       fadeOut: clip.fade?.fadeOut ?? 0,
+      look: lookOf(clip),
     })),
   );
   let duration = project.timeline.duration ?? 0;
@@ -513,16 +521,80 @@ async function readSpeechTakes(project: Project): Promise<string> {
   return [speech.join("\n"), recorded].filter(Boolean).join("\n");
 }
 
-async function readFrames(times: number[]): Promise<AgentResult> {
+/** A part of the picture, as shares of its width and height (0 to 1). */
+export interface FrameRegion { x: number; y: number; width: number; height: number }
+
+/** A region the agent passed, checked: shares of the frame, inside it. */
+export function regionFrom(value: unknown): FrameRegion | string | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!isRecord(value)) return "region is { x, y, width, height }, each from 0 to 1.";
+  const [x, y, width, height] = [num(value.x), num(value.y), num(value.width), num(value.height)];
+  if (x === undefined || y === undefined || width === undefined || height === undefined) return "region needs x, y, width and height, each from 0 to 1.";
+  if (x < 0 || y < 0 || width <= 0 || height <= 0 || x + width > 1.0001 || y + height > 1.0001) return "region must lie inside the frame: x and y from 0, width and height above 0, x + width and y + height at most 1.";
+  return { x, y, width, height };
+}
+
+/** The part of a picture asked for, zoomed so its longer side is at most maxWidth (the whole picture when there is no region). */
+function cropped(source: CanvasImageSource, width: number, height: number, region: FrameRegion | undefined, maxWidth: number): HTMLCanvasElement | null {
+  const from = region ? { x: region.x * width, y: region.y * height, w: region.width * width, h: region.height * height } : { x: 0, y: 0, w: width, h: height };
+  let outW: number;
+  let outH: number;
+  if (region) {
+    outW = Math.max(1, Math.round(Math.min(maxWidth, maxWidth * (from.w / from.h))));
+    outH = Math.max(1, Math.round(outW * (from.h / from.w)));
+    if (outH > maxWidth) { outH = maxWidth; outW = Math.max(1, Math.round(outH * (from.w / from.h))); }
+  } else {
+    const scale = Math.min(1, maxWidth / width);
+    outW = Math.max(1, Math.round(width * scale));
+    outH = Math.max(1, Math.round(height * scale));
+  }
+  const frame = document.createElement("canvas");
+  frame.width = outW;
+  frame.height = outH;
+  const context = frame.getContext("2d", { willReadFrequently: true });
+  if (!context) return null;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(source, from.x, from.y, from.w, from.h, 0, 0, outW, outH);
+  return frame;
+}
+
+/**
+ * The picture at each timeline time, as canvases: from the preview when the cut is on screen, from the video engine
+ * when it is not. With a region only that part is returned, zoomed. Frames that could not be made are named in notes.
+ */
+export async function captureFrames(times: number[], region?: FrameRegion, maxWidth = 640): Promise<{ frames: Array<{ time: number; canvas: HTMLCanvasElement }>; notes: string[]; error?: string }> {
+  const frames: Array<{ time: number; canvas: HTMLCanvasElement }> = [];
+  const notes: string[] = [];
+  if (offScreen()) {
+    const engine = useEngineStore.getState().getVideoEngine();
+    if (!engine) return { frames, notes, error: "Can't tell what those frames show. The video engine is not ready yet." };
+    const { project: cut } = theCut();
+    const { textClips = [], shapeClips = [], svgClips = [], stickerClips = [] } = cut;
+    const project: Project = { ...cut, timeline: { ...cut.timeline, ownOverlays: { textClips, shapeClips, svgClips, stickerClips } } };
+    await withSpeedsOf(project, async () => {
+      for (const time of times) {
+        const frame = await engine.renderFrame(project, Math.max(0, time), project.settings.width, project.settings.height);
+        const canvas = cropped(frame.image as CanvasImageSource, project.settings.width, project.settings.height, region, maxWidth);
+        frame.image.close();
+        if (canvas) frames.push({ time, canvas });
+        else notes.push(`Can't tell about ${secs(time)}. The picture could not be copied.`);
+      }
+    });
+    return { frames, notes };
+  }
   const canvas = getPreviewCanvas();
   if (!canvas || canvas.width < 2 || canvas.height < 2) {
-    return fail("Can't tell what those frames show. The preview canvas is not on screen.");
+    return { frames, notes, error: "Can't tell what those frames show. The preview canvas is not on screen." };
   }
-  const images: Array<{ mimeType: string; data: string }> = [];
-  const notes: string[] = [];
   const timeline = useTimelineStore.getState();
   timeline.pause();
   for (const time of times) {
+    // The preview does not redraw for a seek to where it already is, so an edit made since (a grade, a title) would
+    // not show: step off the time first.
+    if (Math.abs(useTimelineStore.getState().playheadPosition - Math.max(0, time)) < 0.001) {
+      timeline.seekTo(Math.max(0, time) + 0.5);
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }
     timeline.seekTo(Math.max(0, time));
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     // Wait until the preview says the frame at this time is on the canvas (it can take a while when
@@ -532,26 +604,28 @@ async function readFrames(times: number[]): Promise<AgentResult> {
       await new Promise((resolve) => setTimeout(resolve, 40));
     }
     await new Promise((resolve) => setTimeout(resolve, 80));
-    const scale = Math.min(1, 640 / canvas.width);
-    const frame = document.createElement("canvas");
-    frame.width = Math.max(1, Math.round(canvas.width * scale));
-    frame.height = Math.max(1, Math.round(canvas.height * scale));
-    const context = frame.getContext("2d");
-    if (!context) {
-      notes.push(`Can't tell about ${secs(time)}. The preview could not be copied.`);
-      continue;
-    }
-    context.drawImage(live(), 0, 0, frame.width, frame.height);
-    const url = frame.toDataURL("image/jpeg", 0.72);
-    const data = url.split(",")[1] ?? "";
+    const source = live();
+    const frame = cropped(source, source.width, source.height, region, maxWidth);
+    if (frame) frames.push({ time, canvas: frame });
+    else notes.push(`Can't tell about ${secs(time)}. The preview could not be copied.`);
+  }
+  return { frames, notes };
+}
+
+async function readFrames(times: number[], region?: FrameRegion): Promise<AgentResult> {
+  const { frames, notes, error } = await captureFrames(times, region);
+  if (error) return fail(error);
+  const images: Array<{ mimeType: string; data: string }> = [];
+  for (const { time, canvas } of frames) {
+    const data = canvas.toDataURL("image/jpeg", 0.72).split(",")[1] ?? "";
     if (!data) {
       notes.push(`Can't tell about ${secs(time)}. The preview was empty.`);
       continue;
     }
     images.push({ mimeType: "image/jpeg", data });
-    notes.push(`Frame at ${secs(time)}.`);
+    notes.push(`Frame at ${secs(time)}${region ? `, the part at x ${region.x}, y ${region.y}, ${region.width} wide, ${region.height} tall` : ""}.`);
   }
-  return { text: notes.join(" "), images, isError: images.length === 0 };
+  return { text: `${notes.join(" ")}${offScreen() ? ` This is ${theCut().versionId}, which is not on screen.` : ""}`, images, isError: images.length === 0 };
 }
 
 function chunkCues(cues: readonly Subtitle[], maxWords: number): Subtitle[] {
@@ -826,33 +900,16 @@ async function overlayFrames(overlay: CodeOverlay, times: number[]): Promise<Age
 
 /** Tools that change the cut itself. */
 export function changesTheCut(tool: string): boolean {
-  return tool.startsWith("edit_") || tool === "apply_style" || tool === "undo" || tool === "redo" || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
+  return tool.startsWith("edit_") || COLOR_AUDIO_EDITS.has(tool) || tool === "apply_style" || tool === "undo" || tool === "redo" || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
 }
 
-/** Frames of a version that is not on screen, drawn by the same engine as the preview. */
-async function offScreenFrames(times: number[]): Promise<AgentResult> {
-  const engine = useEngineStore.getState().getVideoEngine();
-  if (!engine) return fail("Can't tell what those frames show. The video engine is not ready yet.");
-  const { project: cut } = theCut();
-  const { textClips = [], shapeClips = [], svgClips = [], stickerClips = [] } = cut;
-  const project: Project = { ...cut, timeline: { ...cut.timeline, ownOverlays: { textClips, shapeClips, svgClips, stickerClips } } };
-  const scale = Math.min(1, 640 / project.settings.width);
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(2, Math.round(project.settings.width * scale));
-  canvas.height = Math.max(2, Math.round(project.settings.height * scale));
-  const images: Array<{ mimeType: string; data: string }> = [];
-  const notes: string[] = [];
-  await withSpeedsOf(project, async () => {
-    for (const time of times) {
-      const frame = await engine.renderFrame(project, Math.max(0, time), project.settings.width, project.settings.height);
-      canvas.getContext("2d")!.drawImage(frame.image, 0, 0, canvas.width, canvas.height);
-      frame.image.close();
-      images.push({ mimeType: "image/jpeg", data: canvas.toDataURL("image/jpeg", 0.72).split(",")[1] ?? "" });
-      notes.push(`Frame at ${secs(time)}.`);
-    }
-  });
-  return { text: `${notes.join(" ")} This is ${theCut().versionId}, which is not on screen.`, images };
-}
+/** What the colour, looking and sound tools borrow from here. */
+const colorAudioHost: ColorAudioHost = {
+  captureFrames,
+  regionFrom,
+  projectNow,
+  run: (description, actions, followCaptions) => runGrouped(description, actions, followCaptions ? captionsFollow(projectNow()) : undefined),
+};
 
 export async function handleTool(tool: string, args: unknown): Promise<AgentResult> {
   const input = isRecord(args) ? args : {};
@@ -865,6 +922,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (offScreen() && (tool === "play_range" || tool === "export_project")) {
     return fail("Not done. That version is not on screen. Bring it to the front with switch_version first.");
   }
+  if (COLOR_AUDIO_TOOLS.has(tool)) return handleColorAudioTool(tool, input, colorAudioHost);
   if (TRIAL_TOOLS.has(tool)) return handleTrialTool(tool, input);
   if (INSPIRATION_TOOLS.has(tool)) return handleInspirationTool(tool, input);
   if (INTERCHANGE_TOOLS.has(tool)) {
@@ -1030,7 +1088,9 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (tool === "read_frames") {
     const times = Array.isArray(input.times) ? input.times.filter((time): time is number => typeof time === "number") : [];
     if (!times.length) return fail("Not done. Pass times, in seconds, for the frames to look at.");
-    return offScreen() ? offScreenFrames(times) : readFrames(times);
+    const region = regionFrom(input.region);
+    if (typeof region === "string") return fail(`Not done. ${region}`);
+    return readFrames(times, region);
   }
 
   if (tool === "edit_keep" || tool === "edit_cut") {
@@ -1352,6 +1412,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   }
 
   if (tool === "export_project") {
+    if (hasExportParams(input)) return exportWithSettings(input, colorAudioHost);
     useUIStore.getState().openModal("export");
     return fromCheck(
       checkEdit(

@@ -1,5 +1,6 @@
 import * as z from "zod/v4";
 import { CAPTION_STYLE_NAMES } from "./protocol";
+import { colorAudioTools } from "./tools-color-audio";
 
 const timeRange = z.object({
   start: z.number().describe("Start, in timeline seconds."),
@@ -82,12 +83,18 @@ export const bridgeTools: BridgeTool[] = [
     name: "read_frames",
     title: "Look at frames",
     description:
-      "Pictures of the preview at the given timeline times, in seconds. One time is one frame. Several times are a strip in that order. Look at the images; the text only says which time each picture is.",
+      "Pictures of the preview at the given timeline times, in seconds. One time is one frame. Several times are a strip in that order. With region, only that part of the picture is returned, zoomed to the usual size (so a face, a caption or a graphic can be checked closely); without it the whole frame is returned. Look at the images; the text only says which time each picture is.",
     readOnly: true,
     destructive: false,
     inputSchema: z.object({
       versionId,
       times: z.array(z.number()).min(1).max(8).describe("Timeline times in seconds, in the order to show them."),
+      region: z.object({
+        x: z.number().min(0).max(1).describe("Left edge, as a share of the frame width (0 is the left edge)."),
+        y: z.number().min(0).max(1).describe("Top edge, as a share of the frame height (0 is the top)."),
+        width: z.number().gt(0).max(1).describe("Width, as a share of the frame width."),
+        height: z.number().gt(0).max(1).describe("Height, as a share of the frame height."),
+      }).optional().describe("A part of the picture, as shares of the frame (0 to 1), to return zoomed. x + width and y + height must be at most 1. Leave out for the whole frame."),
     }),
   },
   {
@@ -454,10 +461,19 @@ export const bridgeTools: BridgeTool[] = [
     name: "export_project",
     title: "Open export",
     description:
-      "Open the editor's export dialog so the person can choose a format and save. This does not write a file by itself. The reply says whether the dialog opened.",
+      "With no parameters: open the editor's export dialog so the person can choose a format and save; this does not write a file by itself. With any of width, height, fps, videoBitrateMbps, audioBitrateKbps, loudnessLufs, peakDb or dryRun: export the cut on screen as an MP4 (H.264 video, AAC sound) with those settings, offered as a download, and say what was written. Anything you leave out comes from the project (its size and frame rate) or the editor's defaults (a variable video bitrate of 8 Mbps, AAC at the editor's default). width and height go together, 16 to 8192; the picture is scaled to them, not cropped. loudnessLufs (-40 to -5) normalises the final mix to that integrated loudness, and peakDb (-20 to 0, needs loudnessLufs) keeps true peaks under that ceiling (default -1); the reply gives the loudness measured before and after. dryRun: true changes nothing and exports nothing: it returns the settings that would be used and what each one would do, so check it first. A long cut takes a while to export.",
     readOnly: false,
     destructive: false,
-    inputSchema: z.object({}),
+    inputSchema: z.object({
+      width: z.number().int().min(16).max(8192).optional().describe("Frame width in pixels. Pass with height. Default: the project's."),
+      height: z.number().int().min(16).max(8192).optional().describe("Frame height in pixels. Pass with width. Default: the project's."),
+      fps: z.number().min(1).max(120).optional().describe("Frames per second. Default: the project's."),
+      videoBitrateMbps: z.number().gt(0).max(500).optional().describe("Average video bitrate in megabits per second, such as 20. Default 8."),
+      audioBitrateKbps: z.number().min(32).max(640).optional().describe("AAC audio bitrate in kilobits per second, such as 320."),
+      loudnessLufs: z.number().min(-40).max(-5).optional().describe("Normalise the final mix to this integrated loudness (LUFS), such as -14."),
+      peakDb: z.number().min(-20).max(0).optional().describe("Keep true peaks under this ceiling in dBTP while normalising, such as -1. Needs loudnessLufs."),
+      dryRun: z.boolean().optional().describe("true: return the settings that would be used and export nothing."),
+    }),
   },
   {
     name: "list_overlay_examples",
@@ -704,4 +720,5 @@ export const bridgeTools: BridgeTool[] = [
     destructive: false,
     inputSchema: z.object({}),
   },
+  ...colorAudioTools,
 ];
