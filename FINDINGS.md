@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 9
+
+See [reference/p9-report.md](reference/p9-report.md): import and export with other editors, trial reels, the inspiration board, open-source readiness, and optional login and sync.
+
 ## Prompt 8
 
 See [reference/p8-report.md](reference/p8-report.md): transcription on this computer, the agent panel with enforced modes, the Footage panel and inspectors, first run, listening, a scored round (all four shoots at 0.93–1.00), and find my style.
