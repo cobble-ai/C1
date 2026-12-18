@@ -13,7 +13,7 @@ describe("translate", () => {
 
   it("translates regional workflow labels and preserves placeholders", () => {
     expect(translate("vi", "New project")).toBe("Dự án mới");
-    expect(translate("tr", "Create {name} project", { name: "Demo" })).toBe("Demo projesi oluştur");
+    expect(translate("tr", "Added to {name}", { name: "Demo" })).toBe("Demo'e eklendi");
     expect(translate("vi", "An untranslated label")).toBe("An untranslated label");
   });
 
@@ -25,7 +25,7 @@ describe("translate", () => {
   ] as const)("uses editing terms in %s", (locale, undo, overwrite) => {
     expect(translate(locale, "Undo")).toBe(undo);
     expect(translate(locale, "Overwrite")).toBe(overwrite);
-    expect(translate(locale, "Create {name} project", { name: "Atlas" })).toContain("Atlas");
+    expect(translate(locale, "Added to {name}", { name: "Atlas" })).toContain("Atlas");
     expect(translate(locale, "Example without a translation")).toBe("Example without a translation");
   });
 
