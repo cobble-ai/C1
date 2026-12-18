@@ -14,9 +14,11 @@ import { useVideoPlan } from "../../video-plan/plan-commands";
 import { clipStates, startPlanMatching, type ClipState } from "../../video-plan/plan-matching";
 import { assignClip, chooseSpeech, draftFromClips, dropLine, editLineText, moveLine, reorderLines, setLineLayout } from "../../video-plan/plan-choices";
 import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
+import { errorText, lineName } from "./cut/cut-words";
 import { ClipPicker, type PickerTarget } from "./plan/ClipPicker";
 import { ClipThumb } from "./plan/ClipThumb";
 import { CLIP_DRAG, PlanRow, type RowActions } from "./plan/PlanRow";
+import "./plan/plan.css";
 
 const StyleHost = lazy(() => import("../editor/StyleView").then((m) => ({ default: m.StyleHost })));
 
@@ -47,6 +49,7 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot);
   const [picker, setPicker] = useState<PickerTarget | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [announce, setAnnounce] = useState("");
 
   useEffect(() => startPlanMatching(), []);
   // Every clip with sound is transcribed without being asked (the editor's own queue), here too.
@@ -67,7 +70,7 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
   const missingLines = lines.filter((l) => (matchOf.get(l.id)?.status ?? "missing") === "missing");
 
   const report = (result: { success: boolean; error?: { message: string } }) => {
-    if (!result.success && result.error) setMessage(result.error.message);
+    if (!result.success && result.error) setMessage(errorText(t, result.error.message));
   };
   const actions: RowActions = useMemo(
     () => ({
@@ -88,9 +91,15 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
         ids.splice(ids.indexOf(before), 0, dragged);
         void reorderLines(ids).then(report);
       },
-      move: (lineId, by) => void moveLine(lineId, by).then(report),
+      move: (lineId, by) => {
+        const at = lines.findIndex((l) => l.id === lineId);
+        void moveLine(lineId, by).then((result) => {
+          report(result);
+          if (result.success) setAnnounce(t("Moved {label} to place {n} of {count}.", { label: lineName(t, labels[at]), n: String(at + by + 1), count: String(lines.length) }));
+        });
+      },
     }),
-    [clipsById, lines],
+    [clipsById, lines, labels, t],
   );
 
   const closePicker = useCallback(() => setPicker(null), []);
@@ -129,14 +138,15 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
         )}
         <span className="ml-auto text-[13px] text-fg-2">
           {t("Style: {style}", { style: styleName ?? t("none") })} ·{" "}
-          <button type="button" className="min-h-[44px] text-accent underline" onClick={() => window.dispatchEvent(new Event("cobble:style"))}>{t("Change")}</button>
+          <button type="button" aria-label={t("Change style")} className="min-h-[44px] min-w-[44px] text-accent underline" onClick={() => window.dispatchEvent(new Event("cobble:style"))}>{t("Change")}</button>
         </span>
       </header>
 
+      <p className="sr-only" role="status" data-testid="plan-announce">{announce}</p>
       {message && (
         <p role="status" data-testid="plan-message" className="border-b border-border px-4 py-2 text-[13px]">
           {message}{" "}
-          <button type="button" className="text-fg-2 underline" onClick={() => setMessage(null)}>{t("Dismiss")}</button>
+          <button type="button" className="min-h-[44px] min-w-[44px] text-fg-2 underline" onClick={() => setMessage(null)}>{t("Dismiss")}</button>
         </p>
       )}
 

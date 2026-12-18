@@ -37,6 +37,7 @@ export function ScriptDoc({ lines, warnings, onPause, apiRef }: Props) {
   const focusCount = useRef(0);
   const rows = useRef(new Map<string, HTMLLIElement>());
   const [drag, setDrag] = useState<{ id: string; drop: number } | null>(null);
+  const [announce, setAnnounce] = useState("");
   const labels = useMemo(() => lineLabels(lines), [lines]);
   const linesRef = useRef(lines);
   linesRef.current = lines;
@@ -64,6 +65,7 @@ export function ScriptDoc({ lines, warnings, onPause, apiRef }: Props) {
     setDrag({ id, drop });
     const move = (e: PointerEvent) => { drop = dropAt(e.clientY); setDrag({ id, drop }); };
     const finish = (commit: boolean) => {
+      window.removeEventListener("keydown", key, true);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", cancel);
@@ -72,6 +74,9 @@ export function ScriptDoc({ lines, warnings, onPause, apiRef }: Props) {
     };
     const up = () => finish(true);
     const cancel = () => finish(false);
+    // Esc puts the line back where it was.
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); finish(false); } };
+    window.addEventListener("keydown", key, true);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", cancel);
@@ -82,8 +87,12 @@ export function ScriptDoc({ lines, warnings, onPause, apiRef }: Props) {
     enter: (id, draft) => { void insertBelow(id, draft).then((next) => next && ask(next, "start")); },
     backspaceEmpty: (id) => { void removeLine(id).then((prev) => prev && ask(prev, "end")); },
     move: (id, delta) => {
-      const index = linesRef.current.findIndex((l) => l.id === id);
-      void moveLine(id, index + delta);
+      const all = linesRef.current;
+      const index = all.findIndex((l) => l.id === id);
+      const to = index + delta;
+      if (to < 0 || to >= all.length) return;
+      const name = lineLabels(all)[index];
+      void moveLine(id, to).then(() => setAnnounce(t("Moved {label} to place {n} of {count}.", { label: name === "Hook" ? t("the hook") : name === "End" ? t("the end") : t("line {n}", { n: name }), n: String(to + 1), count: String(all.length) })));
     },
     neighbour: (id, delta) => {
       const next = linesRef.current[linesRef.current.findIndex((l) => l.id === id) + delta];
@@ -100,7 +109,7 @@ export function ScriptDoc({ lines, warnings, onPause, apiRef }: Props) {
     skipSuggestion: () => useScriptUi.getState().setSuggestion(null),
     dragStart,
     paused: onPause,
-  }), [ask, dragStart, onPause]);
+  }), [ask, dragStart, onPause, t]);
 
   const onKeyDownCapture = async (event: React.KeyboardEvent) => {
     const kind = historyKey(event);
@@ -140,6 +149,7 @@ export function ScriptDoc({ lines, warnings, onPause, apiRef }: Props) {
   const dropBeforeId = drag ? remaining[drag.drop]?.id : undefined;
   return (
     <div onKeyDownCapture={onKeyDownCapture}>
+      <p className="sr-only" role="status" data-testid="script-announce">{announce}</p>
       <ul className="cb-script-rows" data-testid="script-rows">
         {lines.map((line, index) => (
           <ScriptRow

@@ -196,7 +196,7 @@ export const isBuilding = () => running !== null;
 async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
   const startedAt = Date.now();
   const first = store();
-  if (!first.hasOpenProject) return { ok: false, error: "Open a project first." };
+  if (!first.hasOpenProject) return { ok: false, error: "Open a project first, then try again." };
   const projectId = first.project.id;
   const state = first.project.videoPlan;
   if (!state) return { ok: false, error: "This project has no plan yet. Make one on the Plan screen first." };
@@ -290,7 +290,7 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
   if (error) {
     // Nothing half-built stays: the group is one step, so one undo takes it all back.
     if (applied > 0) await store().undo();
-    return failed(`The cut was not built: ${error} Nothing was changed.`);
+    return failed(`${error} Nothing was changed.`);
   }
 
   report({ stage: "check" });
@@ -316,8 +316,8 @@ const pick = (lines: Record<string, string>, id: string) => (id in lines ? { [id
 export async function answerDecision(decisionId: string, optionId: string): Promise<RunBuildOutcome> {
   const state = store().project.videoPlan;
   const decision = state?.decisions.find((item) => item.id === decisionId);
-  if (!state || !decision) return { ok: false, error: "That question is no longer open." };
-  if (!decision.options.some((option) => option.id === optionId)) return { ok: false, error: "That is not one of the options." };
+  if (!state || !decision) return { ok: false, error: "That question is no longer open. Look at the cut to see what was used." };
+  if (!decision.options.some((option) => option.id === optionId)) return { ok: false, error: "That is not one of the options. Pick one of the buttons." };
   const decisions = state.decisions.map((item) => (item.id === decisionId ? { ...item, answer: optionId, answeredBy: "person" as const } : item));
   return runCutBuild({ lineId: decision.lineId, decisions, track: false, description: "Answer a question about the cut" });
 }
@@ -326,7 +326,7 @@ export async function answerDecision(decisionId: string, optionId: string): Prom
 export async function undoAutoChange(changeId: string): Promise<RunBuildOutcome> {
   const state = store().project.videoPlan;
   const change = state?.autoChanges.find((item) => item.id === changeId);
-  if (!state || !change || !change.lineId) return { ok: false, error: "That change is not in the list any more." };
+  if (!state || !change || !change.lineId) return { ok: false, error: "That change is not in the list any more. Reopen the check to see the current list." };
   const undo = (change.undo ?? {}) as { decisionId?: string; answer?: string };
   if (undo.decisionId && undo.answer) {
     const decisions = state.decisions.map((item) => (item.id === undo.decisionId ? { ...item, answer: undo.answer, answeredBy: "person" as const } : item));

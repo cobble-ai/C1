@@ -45,6 +45,28 @@ export function optionText(t: T, label: string): string {
   return known[label] ?? label;
 }
 
+/**
+ * The errors the plan screens show, in the person's language. The messages come from the plan modules (and, for the
+ * agent, in English), so each known one is looked up here with a literal key. An unknown one is shown as it is.
+ */
+export function errorText(t: T, message: string): string {
+  const known: Record<string, string> = {
+    "That clip is no longer in the project. Pick another clip.": t("That clip is no longer in the project. Pick another clip."),
+    "No sentences were found in the clips yet. Wait for them to be transcribed, then try again.": t("No sentences were found in the clips yet. Wait for them to be transcribed, then try again."),
+    "A build is already running. Wait for it to finish, then try again.": t("A build is already running. Wait for it to finish, then try again."),
+    "Open a project first, then try again.": t("Open a project first, then try again."),
+    "This project has no plan yet. Make one on the Plan screen first.": t("This project has no plan yet. Make one on the Plan screen first."),
+    "This project has no plan. Make one on the Plan screen first.": t("This project has no plan. Make one on the Plan screen first."),
+    "No clip matches a line of the plan yet. Add footage, or match clips on the Plan screen.": t("No clip matches a line of the plan yet. Add footage, or match clips on the Plan screen."),
+    "That question is no longer open. Look at the cut to see what was used.": t("That question is no longer open. Look at the cut to see what was used."),
+    "That is not one of the options. Pick one of the buttons.": t("That is not one of the options. Pick one of the buttons."),
+    "That change is not in the list any more. Reopen the check to see the current list.": t("That change is not in the list any more. Reopen the check to see the current list."),
+    "The plan did not change. Try again.": t("The plan did not change. Try again."),
+    "The line was not removed. Try again.": t("The line was not removed. Try again."),
+  };
+  return known[message] ?? message;
+}
+
 export interface StageRow {
   readonly key: string;
   readonly text: string;

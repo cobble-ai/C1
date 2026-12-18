@@ -23,17 +23,43 @@ export const ClipPicker: React.FC<{
 }> = ({ target, clips, onSpan, onClip, onClose }) => {
   const t = useT();
   const dialog = useRef<HTMLDivElement>(null);
+  // The caller may pass a new function on every render; the dialog's keyboard handling is set up once.
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
+    // The button that opened the picker gets the focus back when it closes.
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialog.current?.querySelector<HTMLElement>("button[data-pick]")?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation();
-        onClose();
+        close.current();
+        return;
+      }
+      // Tab stays inside the dialog: it is modal, so the page behind it must not take the focus.
+      if (event.key !== "Tab" || !dialog.current) return;
+      const stops = [...dialog.current.querySelectorAll<HTMLElement>("button:not(:disabled)")];
+      if (!stops.length) return;
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      const at = document.activeElement;
+      if (!dialog.current.contains(at)) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.shiftKey && at === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && at === last) {
+        event.preventDefault();
+        first.focus();
       }
     };
     window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
   const byId = new Map(clips.map((c) => [c.media.id, c]));
   const kinds = target.slot === "picture" ? ["screen", "broll"] : ["talking", null];
   const every = clips.filter((c) => kinds.includes(c.kind));
@@ -44,7 +70,7 @@ export const ClipPicker: React.FC<{
       <div ref={dialog} role="dialog" aria-modal="true" aria-label={t("Choose a clip for {line}", { line: target.label })} data-testid="clip-picker" className="w-full max-w-[560px] rounded-[10px] border border-border bg-bg-1 p-4 text-fg shadow-xl">
         <div className="mb-3 flex items-center gap-2">
           <h2 className="min-w-0 flex-1 text-[16px] font-semibold">{target.slot === "picture" ? t("Choose the picture for {line}", { line: target.label }) : t("Choose a clip for {line}", { line: target.label })}</h2>
-          <button type="button" aria-label={t("Close")} className="grid h-11 w-11 place-items-center rounded-[6px] text-fg-2 hover:text-fg" onClick={onClose}><X size={16} /></button>
+          <button type="button" aria-label={t("Close")} className="grid h-11 w-11 place-items-center rounded-[6px] text-fg-2 hover:text-fg" onClick={onClose}><X size={16} aria-hidden /></button>
         </div>
         {target.slot === "speech" && target.candidates.length > 0 && (
           <section className="mb-3" aria-label={t("Where this line is said")}>

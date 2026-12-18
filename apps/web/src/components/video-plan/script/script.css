@@ -5,7 +5,9 @@
 .cb-script { display: flex; flex-direction: column; height: 100%; width: 100%; background: var(--cb-gutter); color: var(--cb-text); font-size: 14px; }
 .cb-script-bar { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border-bottom: 1px solid var(--cb-line); flex: none; flex-wrap: wrap; }
 .cb-script-bar h1 { font-size: 16px; font-weight: 600; margin: 0; }
-.cb-script-bar a { color: var(--cb-muted); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; }
+.cb-script-bar a { color: var(--cb-muted); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+/* The shared connect chip is small elsewhere; here it is a target to tap. */
+.cb-script-connect [data-testid="agent-connect"] { min-height: 44px; min-width: 44px; padding: 0 14px; }
 .cb-script-length { color: var(--cb-muted); font-size: 13px; }
 .cb-script-length strong { color: var(--cb-text); font-weight: 600; }
 .cb-script-btn {
@@ -13,6 +15,12 @@
   border: 1px solid var(--cb-line); border-radius: 8px; background: transparent; color: var(--cb-text); font-size: 13px; justify-content: center;
 }
 .cb-script-btn:hover:not(:disabled) { background: var(--cb-hover); }
+/* A visible ring wherever the keyboard is. */
+.cb-script :is(a, button, select, summary, input[type="checkbox"]):focus-visible,
+.cb-script-text:focus-visible, .cb-script-note:focus-visible, .cb-script-rule input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cb-script-text:focus-visible, .cb-script-note:focus-visible { outline-offset: -2px; }
+.cb-script-layout:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cb-script-layout select:focus-visible { outline: none; }
 .cb-script-btn:disabled { opacity: 0.45; cursor: default; }
 .cb-script-btn[aria-pressed="true"] { background: var(--cb-hover); border-color: var(--cb-muted); }
 .cb-script-btn[data-solid] { background: var(--cb-text); border-color: var(--cb-text); color: #111; font-weight: 600; }
@@ -45,7 +53,7 @@
 .cb-script-row[data-role="hook"] .cb-script-text { font-weight: 600; }
 .cb-script-shot { display: flex; flex-direction: column; gap: 4px; }
 .cb-script-layout { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 0 0 10px; border: 1px solid var(--cb-line); border-radius: 8px; color: var(--cb-muted); }
-.cb-script-layout select { flex: 1; min-width: 0; min-height: 42px; background: transparent; color: var(--cb-text); border: 0; font: inherit; font-size: 13px; padding-right: 6px; }
+.cb-script-layout select { flex: 1; min-width: 0; min-height: 44px; background: transparent; color: var(--cb-text); border: 0; font: inherit; font-size: 13px; padding-right: 6px; }
 .cb-script-layout select option { background: var(--cb-panel); color: var(--cb-text); }
 .cb-script-note { min-height: 44px; padding: 0 10px; border: 1px solid var(--cb-line); border-radius: 8px; background: transparent; color: var(--cb-text); font: inherit; font-size: 13px; width: 100%; }
 .cb-script-note::placeholder { color: var(--cb-muted); }
@@ -71,8 +79,8 @@
 .cb-script-rules summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--cb-muted); }
 .cb-script-rule { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; }
 .cb-script-rule input[type="checkbox"] { width: 20px; height: 20px; flex: none; }
-.cb-script-rule input[type="number"] { width: 64px; min-height: 36px; border: 1px solid var(--cb-line); border-radius: 6px; background: transparent; color: var(--cb-text); padding: 0 6px; }
-.cb-script-rule label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.cb-script-rule input[type="number"] { width: 64px; min-height: 44px; border: 1px solid var(--cb-line); border-radius: 6px; background: transparent; color: var(--cb-text); padding: 0 6px; }
+.cb-script-rule label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; min-height: 44px; cursor: pointer; }
 .cb-script-kept { font-size: 12px; color: var(--cb-muted); margin-top: 4px; }
 
 /* checklist */
