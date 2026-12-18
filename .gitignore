@@ -55,6 +55,7 @@ docs/*
 !docs/demo/**
 !docs/openreel/
 !docs/openreel/**
+!docs/plan-format.md
 .worktrees/
 # Project-specific
 /public/projects/
