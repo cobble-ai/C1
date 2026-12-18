@@ -58,6 +58,7 @@ import { useEngineStore } from "../stores/engine-store";
 import { useVersions } from "../stores/versions-store";
 import { handleTrialTool, TRIAL_TOOLS } from "./trial-tools";
 import { isReferenceOnly, referencePlan, settingsPatch, sourceRange } from "./media-tools";
+import { edgeCuts, rippleMoves, searchWords, splitsAt } from "./edit-plans";
 import { handleInspirationTool, INSPIRATION_TOOLS } from "./inspiration-tools";
 import { handleInterchangeTool, INTERCHANGE_TOOLS } from "./interchange-tools";
 
@@ -185,13 +186,14 @@ function fromCheck(check: { status: string; summary: string }, note?: string): A
   return { text, isError: check.status !== "done" };
 }
 
-async function runGrouped(description: string, actions: Action[], then?: () => Action[]): Promise<string | undefined> {
+async function runGrouped(description: string, actions: Action[], ...stages: Array<(() => Action[]) | undefined>): Promise<string | undefined> {
   const store = theCut();
   let error: string | undefined;
   await runAsOneUndoStep(store, description, async () => {
-    for (const next of [...actions, ...(then ? [null] : [])]) {
-      const steps = next ? [next] : then?.() ?? [];
-      for (const step of steps) {
+    // Each later stage is planned after the one before it has run, so it sees the clips that one made.
+    for (const stage of [() => actions, ...stages]) {
+      if (!stage) continue;
+      for (const step of stage()) {
         const result = await theCut().executeAction(step);
         if (!result.success) {
           error = result.error?.message ?? `${step.type} was rejected.`;
@@ -1149,6 +1151,159 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
       return fail(`Not done. The clip did not take the part ${secs(range.inPoint)}–${secs(range.outPoint)} of the file. It was rolled back.`);
     }
     return { text: `${result.text} It plays ${secs(range.inPoint)}–${secs(range.outPoint)} of the file (clip ${clipId}, ${secs(placed.duration)} long, ${secs(placed.startTime)}–${secs(placed.startTime + placed.duration)} on the timeline).` };
+  }
+
+  if (tool === "remove_silence") {
+    const maxPause = num(input.maxPause) ?? 0.4;
+    const edge = num(input.edges) ?? 0.15;
+    const words = cutWords(project);
+    if (!words.length) return fail("Not done. There are no words on the timeline yet: the clips need transcripts first (read_transcript says which are done; it can wait for them).");
+    const pauses = pauseCuts(words, maxPause);
+    const ends = edgeCuts(words, contentEnd(project), edge);
+    const cuts = mergeTimeRanges([...pauses, ...ends]);
+    if (!cuts.length) return { text: `Done. Nothing to cut: no pause is longer than ${maxPause} s and the ends are already tight.` };
+    const result = await applyPlan(`Removed silences: ${pauses.length} ${pauses.length === 1 ? "pause" : "pauses"} shortened to ${maxPause} s${ends.length ? `, dead air cut at ${ends.length === 2 ? "both ends" : "one end"}` : ""}, ${secs(cutDuration(cuts))} in all.`, project, cuts);
+    return result;
+  }
+
+  if (tool === "insert_clips") {
+    const mediaId = str(input.mediaId);
+    const at = num(input.at);
+    const media = project.mediaLibrary.items.find((item) => item.id === mediaId);
+    if (!mediaId || !media || at === undefined) return fail("Not done. Pass mediaId (from read_media) and at (timeline seconds).");
+    if (isReferenceOnly(project, media)) return fail(`Not done. ${media.name} is marked reference only, so it does not go on the timeline.`);
+    const target = trackForClip(project.timeline.tracks, str(input.trackId) ?? "Main", media.type === "audio" || media.type === "video" || media.type === "image" ? media.type : undefined, hasSound(media));
+    if ("error" in target) return fail(`Not done. ${target.error}`);
+    const range = sourceRange(media.metadata.duration, num(input.sourceIn), num(input.sourceOut)) ?? (media.metadata.duration ? { inPoint: 0, outPoint: media.metadata.duration } : { error: "This file's length is not known yet; pass sourceOut." });
+    if ("error" in range) return fail(`Not done. ${range.error}`);
+    const length = range.outPoint - range.inPoint;
+    const clipId = crypto.randomUUID();
+    const before = projectNow();
+    const later = before.timeline.tracks.flatMap((track) => track.clips).filter((clip) => clip.startTime >= at - 0.01 || clip.startTime + clip.duration > at + 0.01);
+    const steps = (list: Array<{ type: string; params: Record<string, unknown> }>) => list.map((step) => action(step.type, step.params));
+    const error = await runGrouped("Insert clip", steps(splitsAt(before, at)), () => [
+      ...steps(rippleMoves(projectNow(), at, length)),
+      ...(target.add ? [action("track/add", target.add)] : []),
+      action("clip/add", { trackId: target.trackId, mediaId, startTime: at, clipId }),
+      action("clip/trim", { clipId, inPoint: range.inPoint, outPoint: range.outPoint }),
+    ], captionsFollow(before));
+    const after = projectNow();
+    const placed = after.timeline.tracks.flatMap((track) => track.clips).find((clip) => clip.id === clipId);
+    const lastBefore = Math.max(0, ...before.timeline.tracks.flatMap((track) => track.clips).map((clip) => clip.startTime + clip.duration));
+    const lastAfter = Math.max(0, ...after.timeline.tracks.flatMap((track) => track.clips).map((clip) => clip.startTime + clip.duration));
+    const pushed = later.length ? Math.abs(lastAfter - (lastBefore + length)) < 0.05 : true;
+    if (error || !placed || Math.abs(placed.startTime - at) > 0.02 || Math.abs(placed.duration - length) > 0.05 || !pushed) {
+      if (!error) await theCut().undo();
+      return fail(`Not done. ${error ?? "The clip or the clips after it did not end up where they should."} It was rolled back.`);
+    }
+    rememberVersion();
+    return { text: `Done. Inserted ${media.name} (${secs(range.inPoint)}–${secs(range.outPoint)} of the file) as clip ${clipId} at ${secs(at)}–${secs(at + length)}; ${later.length} ${later.length === 1 ? "clip" : "clips"} after it moved ${secs(length)} later. The cut now ends at ${secs(lastAfter)}.` };
+  }
+
+  if (tool === "swap_clip_media") {
+    const clipId = str(input.clipId);
+    const mediaId = str(input.mediaId);
+    const track = project.timeline.tracks.find((item) => item.clips.some((clip) => clip.id === clipId));
+    const clip = track?.clips.find((item) => item.id === clipId);
+    const media = project.mediaLibrary.items.find((item) => item.id === mediaId);
+    if (!track || !clip) return fail("Not done. Pass clipId, a clip from read_timeline.");
+    if (!mediaId || !media) return fail("Not done. Pass mediaId, a file from read_media.");
+    if (isReferenceOnly(project, media)) return fail(`Not done. ${media.name} is marked reference only, so it does not go on the timeline.`);
+    const speed = clip.speed ?? 1;
+    const sourceIn = num(input.sourceIn) ?? 0;
+    const needs = clip.duration * speed;
+    const length = media.metadata.duration ?? 0;
+    if (media.type !== "image" && length && sourceIn + needs > length + 0.05) {
+      return fail(`Not done. The clip needs ${secs(needs)} of footage from ${secs(sourceIn)}, and ${media.name} is ${secs(length)} long. Pick an earlier sourceIn or a longer file.`);
+    }
+    const newId = crypto.randomUUID();
+    const steps: Action[] = [
+      action("clip/remove", { clipId: clip.id }),
+      action("clip/add", { trackId: track.id, mediaId, startTime: clip.startTime, clipId: newId, ...(media.type === "image" ? { duration: clip.duration } : {}) }),
+      ...(media.type === "image" ? [] : [action("clip/trim", { clipId: newId, inPoint: sourceIn, outPoint: sourceIn + needs })]),
+      ...(speed !== 1 ? [action("clip/setSpeed", { clipId: newId, speed })] : []),
+      ...(clip.volume !== undefined && clip.volume !== 1 ? [action("audio/setVolume", { clipId: newId, volume: clip.volume })] : []),
+    ];
+    const error = await runGrouped("Swap footage", steps);
+    const placed = projectNow().timeline.tracks.flatMap((item) => item.clips).find((item) => item.id === newId);
+    if (error || !placed || Math.abs(placed.startTime - clip.startTime) > 0.02 || Math.abs(placed.duration - clip.duration) > 0.05) {
+      if (!error) await theCut().undo();
+      return fail(`Not done. ${error ?? "The new clip did not take the old one's place and length."} It was rolled back.`);
+    }
+    rememberVersion();
+    return { text: `Done. Clip ${clip.id} is now clip ${newId}: ${media.name} from ${secs(sourceIn)}, at ${secs(placed.startTime)}–${secs(placed.startTime + placed.duration)} on the same track, same length${speed !== 1 ? ` and speed ${speed}` : ""}.` };
+  }
+
+  if (tool === "manage_tracks") {
+    const verb = str(input.action);
+    const trackId = str(input.trackId);
+    const tracks = project.timeline.tracks;
+    const track = tracks.find((item) => item.id === trackId);
+    const name = typeof input.name === "string" ? input.name.trim() : undefined;
+    const position = num(input.position);
+    const toggles: Record<string, [string, string, boolean]> = {
+      mute: ["track/mute", "muted", true], unmute: ["track/mute", "muted", false],
+      lock: ["track/lock", "locked", true], unlock: ["track/lock", "locked", false],
+      hide: ["track/hide", "hidden", true], show: ["track/hide", "hidden", false],
+    };
+    let step: Action | undefined;
+    let newId: string | undefined;
+    if (verb === "add") {
+      newId = crypto.randomUUID();
+      const type = str(input.type) ?? "video";
+      step = action("track/add", { trackId: newId, trackType: type, name: name ?? (type === "audio" ? "Audio" : type === "text" ? "Text" : "Video"), mode: "standard", ...(position !== undefined ? { position } : {}) });
+    } else if (!track) {
+      return fail(`Not done. Pass trackId, one of: ${tracks.map((item) => `${item.id} “${item.name}”`).join(", ")}.`);
+    } else if (verb === "rename") {
+      if (!name) return fail("Not done. Pass the new name.");
+      step = action("track/rename", { trackId: track.id, name });
+    } else if (verb === "move") {
+      if (position === undefined) return fail("Not done. Pass position: 0 is the top track.");
+      step = action("track/reorder", { trackId: track.id, newPosition: Math.min(position, tracks.length - 1) });
+    } else if (verb === "remove") {
+      step = action("track/remove", { trackId: track.id });
+    } else if (verb && toggles[verb]) {
+      const [type, key, value] = toggles[verb];
+      step = action(type, { trackId: track.id, [key]: value });
+    }
+    if (!step) return fail("Not done. action must be add, rename, mute, unmute, lock, unlock, hide, show, move or remove.");
+    const error = await runGrouped(`Track: ${verb}`, [step]);
+    if (error) return fail(`Not done. ${error}`);
+    const now = projectNow().timeline.tracks;
+    const changed = now.find((item) => item.id === (newId ?? trackId));
+    const ok = verb === "add" ? !!changed
+      : verb === "remove" ? !changed
+      : verb === "rename" ? changed?.name === name
+      : verb === "move" ? now.findIndex((item) => item.id === trackId) === Math.min(position ?? 0, tracks.length - 1)
+      : (changed as unknown as Record<string, unknown> | undefined)?.[toggles[verb!][1]] === toggles[verb!][2];
+    if (!ok) {
+      await theCut().undo();
+      return fail("Not done. The track did not change as asked. It was rolled back.");
+    }
+    rememberVersion();
+    const list = now.map((item, index) => `${index}. ${item.id} “${item.name}” (${item.type}${item.muted ? ", muted" : ""}${item.locked ? ", locked" : ""}${item.hidden ? ", hidden" : ""}, ${item.clips.length} clips)`).join("\n");
+    return { text: `Done. ${verb === "add" ? `Added track ${newId}.` : `Track ${trackId}: ${verb}.`} The tracks, top first:\n${list}` };
+  }
+
+  if (tool === "search_media") {
+    const query = typeof input.query === "string" ? input.query.trim() : "";
+    if (!query) return fail("Not done. Pass the words to look for.");
+    const entries = getSourceTranscriptStore().getState().entries;
+    const items = project.mediaLibrary.items;
+    const files = items.flatMap((item) => {
+      const words = entries[item.id]?.transcript?.words ?? [];
+      return words.length ? [{ mediaId: item.id, name: item.name, words: words.map((word) => ({ text: word.text, start: word.start, end: word.end })) }] : [];
+    });
+    const matches = searchWords(files, query, num(input.limit) ?? 20);
+    const named = items.filter((item) => item.name.toLowerCase().includes(query.toLowerCase()));
+    const waiting = items.filter((item) => hasSound(item) && ["transcribing", "queued", "none"].includes(entries[item.id]?.status ?? "none"));
+    const lines = [
+      matches.length ? `Said ${matches.length} ${matches.length === 1 ? "time" : "times"}:` : `“${query}” is not said in any transcribed file.`,
+      ...matches.map((match) => `- ${match.mediaId} ${match.name}, ${secs(match.start)}–${secs(match.end)}: “${match.context}”`),
+      ...(named.length ? [`File names with “${query}”: ${named.map((item) => `${item.id} ${item.name}`).join(", ")}.`] : []),
+      ...(waiting.length ? [`Not searched yet (not transcribed): ${waiting.map((item) => item.name).join(", ")}.`] : []),
+    ];
+    return { text: lines.join("\n") };
   }
 
   if (tool === "import_media") {

@@ -27,6 +27,8 @@ const versionId = z.string().optional().describe("The version this is for, from 
 const checkNote =
   "The reply starts with Done, Not done, or Can't tell, after the editor compares the project. Treat only Done as success.";
 
+import { editTools } from "./tools-edit";
+
 export const bridgeTools: BridgeTool[] = [
   {
     name: "read_project",
@@ -743,4 +745,5 @@ export const bridgeTools: BridgeTool[] = [
     destructive: false,
     inputSchema: z.object({}),
   },
+  ...editTools,
 ];
