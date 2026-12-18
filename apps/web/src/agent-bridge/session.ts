@@ -67,6 +67,7 @@ import { applyCaptionLook, captionExtrasFrom, captionExtrasMissing, handlePictur
 import { CANVAS_TOOLS, handleCanvasTool } from "./canvas-tools";
 import { handlePlanTool, PLAN_TOOLS } from "./plan-tools";
 import { CUT_PLAN_TOOLS, handleCutTool } from "./cut-tools";
+import { CHECK_TOOLS, handleCheckTool } from "./check-tools";
 
 export interface AgentResult {
   text: string;
@@ -968,6 +969,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (INSPIRATION_TOOLS.has(tool)) return handleInspirationTool(tool, input);
   if (PLAN_MATCH_TOOLS.has(tool)) return handlePlanMatchTool(tool, input);
   if (CUT_PLAN_TOOLS.has(tool)) return handleCutTool(tool, input);
+  if (CHECK_TOOLS.has(tool)) return handleCheckTool(tool);
   if (CANVAS_TOOLS.has(tool)) {
     if (offScreen()) return fail("Not done. That version is not on screen. Bring it to the front with switch_version first.");
     return handleCanvasTool(tool, input);

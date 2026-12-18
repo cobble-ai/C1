@@ -33,6 +33,7 @@ A project can carry a video plan: its lines in order, each with a shot (a layout
 - A line with no matching clip stays out: say which. Never fill it with another line's clip.
 - Hand edits win. After the build, edit as usual; build the whole cut again only when asked.
 - Look at a frame of each layout (read_frames in the middle of the line) before reporting.
+- After hand edits, or when asked whether the cut follows the plan: plan_check. Report its first line as it is. Act on an item only when the person asks; they choose Keep the cut or Use the plan.
 
 ## The cut
 

@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useProjectStore } from "../../stores/project-store";
 import { TrialReelsView } from "./TrialReelsView";
 import { InspirationView } from "./InspirationView";
+import { PlanCheckHost } from "../video-plan/check/PlanCheckPanel";
 
-/** Trial reels and Inspiration, each opened from the menus (or an agent) with a window event. */
+/** Trial reels and Inspiration, each opened from the menus (or an agent) with a window event; and the plan check panel. */
 export function CobbleViewsHost() {
   const [open, setOpen] = useState<"trial-reels" | "inspiration" | null>(null);
   const projectId = useProjectStore((state) => state.project.id);
@@ -19,7 +20,11 @@ export function CobbleViewsHost() {
     };
   }, []);
   const close = useCallback(() => setOpen(null), []);
-  if (open === "trial-reels") return <TrialReelsView onClose={close} />;
-  if (open === "inspiration") return <InspirationView onClose={close} />;
-  return null;
+  return (
+    <>
+      {open === "trial-reels" && <TrialReelsView onClose={close} />}
+      {open === "inspiration" && <InspirationView onClose={close} />}
+      <PlanCheckHost />
+    </>
+  );
 }
