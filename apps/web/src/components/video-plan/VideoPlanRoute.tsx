@@ -1,0 +1,69 @@
+/**
+ * The video plan's screens, outside the editor: Script (#/project/<id>/script), New video
+ * (#/new-video), Plan (#/project/<id>/plan) and Making the cut (#/project/<id>/cut).
+ * A project screen first makes sure that project is the open one.
+ */
+import React, { lazy, Suspense, useEffect, useState } from "react";
+import { useProjectStore } from "../../stores/project-store";
+import { listProjects } from "../../services/projects";
+
+const ScriptScreen = lazy(() => import("./ScriptScreen").then((m) => ({ default: m.ScriptScreen })));
+const NewVideoScreen = lazy(() => import("./NewVideoScreen").then((m) => ({ default: m.NewVideoScreen })));
+const PlanScreen = lazy(() => import("./PlanScreen").then((m) => ({ default: m.PlanScreen })));
+const CutScreen = lazy(() => import("./CutScreen").then((m) => ({ default: m.CutScreen })));
+
+export type VideoPlanScreen = "script" | "new-video" | "plan" | "cut";
+
+/** Opens the saved project with this id if another one (or none) is open. */
+export async function ensureProjectOpen(projectId: string): Promise<boolean> {
+  const store = useProjectStore.getState();
+  if (store.hasOpenProject && store.project.id === projectId) return true;
+  const saved = (await listProjects()).find((p) => p.id === projectId);
+  if (!saved) return false;
+  return useProjectStore.getState().recoverFromAutoSave(saved.saveId);
+}
+
+const Centered: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="flex h-full w-full items-center justify-center text-sm text-text-secondary">{children}</div>
+);
+
+export const VideoPlanRoute: React.FC<{ route: VideoPlanScreen; projectId?: string }> = ({ route, projectId }) => {
+  const openId = useProjectStore((s) => (s.hasOpenProject ? s.project.id : null));
+  const [missing, setMissing] = useState(false);
+  const needsProject = route !== "new-video" || Boolean(projectId);
+
+  useEffect(() => {
+    if (!needsProject || !projectId || openId === projectId) return;
+    let live = true;
+    setMissing(false);
+    void ensureProjectOpen(projectId).then((ok) => {
+      if (live && !ok) setMissing(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [needsProject, projectId, openId]);
+
+  if (needsProject && projectId && openId !== projectId) {
+    return (
+      <Centered>
+        {missing ? (
+          <span>
+            That project is not saved in this browser. <a className="underline" href="#/home">Go to Home</a>
+          </span>
+        ) : (
+          "Opening project..."
+        )}
+      </Centered>
+    );
+  }
+
+  return (
+    <Suspense fallback={<Centered>Loading...</Centered>}>
+      {route === "script" && <ScriptScreen />}
+      {route === "new-video" && <NewVideoScreen projectId={projectId} />}
+      {route === "plan" && <PlanScreen />}
+      {route === "cut" && <CutScreen />}
+    </Suspense>
+  );
+};

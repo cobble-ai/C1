@@ -12,7 +12,7 @@ import { useUIStore } from "./stores/ui-store";
 import { useProjectStore } from "./stores/project-store";
 import { useOnboardingStore } from "./stores/onboarding-store";
 import { isDesktopRuntime } from "./components/onboarding/shell/useOnboardingGate";
-import { useRouter } from "./hooks/use-router";
+import { useRouter, VIDEO_PLAN_ROUTES } from "./hooks/use-router";
 import { useCollabInvite } from "./hooks/useCollabInvite";
 import { useProjectRecovery } from "./hooks/useProjectRecovery";
 import { SHOW_SETUP, setupWanted } from "./services/first-run";
@@ -59,6 +59,9 @@ const SearchModal = lazy(() =>
     default: m.SearchModal,
   })),
 );
+const VideoPlanRoute = lazy(() =>
+  import("./components/video-plan/VideoPlanRoute").then((m) => ({ default: m.VideoPlanRoute })),
+);
 const SharePage = lazy(() =>
   import("./pages/SharePage").then((m) => ({ default: m.SharePage })),
 );
@@ -104,6 +107,7 @@ function App() {
   }, []);
   useCollabInvite();
   const showHome = route === "home";
+  const isVideoPlanRoute = VIDEO_PLAN_ROUTES.includes(route);
   const isSharePage = route === "share" && params.shareId;
 
   useEffect(() => {
@@ -241,6 +245,7 @@ function App() {
       showHome ||
       isSharePage ||
       route === "new" ||
+      isVideoPlanRoute ||
       isChecking ||
       showDialog ||
       isRecovering ||
@@ -253,6 +258,7 @@ function App() {
   }, [
     showHome,
     isSharePage,
+    isVideoPlanRoute,
     route,
     isChecking,
     showDialog,
@@ -269,7 +275,7 @@ function App() {
         e.target.closest(
           "input, textarea, select, [contenteditable], [role=dialog], [role=menu], [role=listbox]",
         );
-      if (e.key === "Escape" && route !== "editor" && route !== "home" && !isSharePage && !controlOwnsEscape) {
+      if (e.key === "Escape" && route !== "editor" && route !== "home" && !isVideoPlanRoute && !isSharePage && !controlOwnsEscape) {
         navigate("editor");
       }
       if (keyboardShortcuts.isSearchPaletteEvent(e)) {
@@ -277,7 +283,7 @@ function App() {
         openSearchModal("search");
       }
     },
-    [route, isSharePage, navigate, openSearchModal],
+    [route, isSharePage, isVideoPlanRoute, navigate, openSearchModal],
   );
 
   useEffect(() => {
@@ -296,6 +302,10 @@ function App() {
           fallback={<LoadingSpinner message="Loading shared video..." />}
         >
           <SharePage shareId={params.shareId!} />
+        </Suspense>
+      ) : isVideoPlanRoute && !isChecking ? (
+        <Suspense fallback={<LoadingSpinner message="Opening project..." />}>
+          <VideoPlanRoute route={route as "script" | "new-video" | "plan" | "cut"} projectId={params.projectId} />
         </Suspense>
       ) : showHome ? (
         isChecking ? (

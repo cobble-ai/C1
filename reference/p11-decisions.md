@@ -16,3 +16,5 @@ One line each, in the order they were made.
 - Parser: under a "B-roll" heading, a shot note with no layout phrase is read as B-roll; under "Shots" or "Visuals" it is not guessed.
 - Cobble format: words always in double quotes (`\"` and `\\` escapes); the shot note runs to the end of the row so it may contain `|`. A layout written in words inside a block ("close-up") is read through the phrase table and reported.
 - The "Use with Claude or ChatGPT" instruction is 104 words. Real headless Claude Code (3 scripts, different topics) ended every answer with a block that parsed with nothing unsure. ChatGPT: NOT TESTED, no ChatGPT or Codex CLI on this machine.
+- Routes (hash router): `#/project/<id>/script`, `#/new-video` (optionally `?projectId=`), `#/project/<id>/plan`, `#/project/<id>/cut`. One shell, `components/video-plan/VideoPlanRoute.tsx`, opens the right saved project first; Esc no longer jumps from these screens to the editor.
+- Shared web helpers in `apps/web/src/video-plan/plan-commands.ts` (`useVideoPlan`, `runPlanActions`): every screen and agent tool changes the plan through `plan/*` actions in one history group.

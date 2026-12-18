@@ -6,7 +6,19 @@ type AppRoute =
   | "editor"
   | "new"
   | "share"
-  | "motion";
+  | "motion"
+  // The video plan's screens (prompt 11): #/project/<id>/script, #/new-video, #/project/<id>/plan, #/project/<id>/cut
+  | "script"
+  | "new-video"
+  | "plan"
+  | "cut";
+
+/** Screens that belong to one project: #/project/<projectId>/<screen>. */
+export const PROJECT_SCREENS: readonly AppRoute[] = ["script", "plan", "cut"];
+/** Every video-plan screen (they render outside the editor). */
+export const VIDEO_PLAN_ROUTES: readonly string[] = ["script", "new-video", "plan", "cut"];
+
+export type { AppRoute };
 
 /** Routes that used to be screens of their own (the welcome screen, templates, recent projects). They go home. */
 const LEGACY_HOME_ROUTES: readonly string[] = ["", "welcome", "templates", "recent"];
@@ -20,6 +32,8 @@ interface RouteParams {
   tab?: string;
   shareId?: string;
   compositionId?: string;
+  /** The project a video-plan screen is about. */
+  projectId?: string;
 }
 
 interface RouterState {
@@ -48,7 +62,12 @@ function parseHash(hash: string): RouterState {
 
   const pathParts = path.split("/");
   let route: AppRoute = (LEGACY_HOME_ROUTES.includes(pathParts[0]) ? "home" : pathParts[0]) as AppRoute;
-  const validRoutes: AppRoute[] = ["home", "editor", "new", "share", "motion"];
+  const validRoutes: AppRoute[] = ["home", "editor", "new", "share", "motion", "new-video", ...PROJECT_SCREENS];
+
+  if (pathParts[0] === "project" && pathParts[1] && PROJECT_SCREENS.includes(pathParts[2] as AppRoute)) {
+    params.projectId = decodeURIComponent(pathParts[1]);
+    route = pathParts[2] as AppRoute;
+  }
 
   if (route === "share" && pathParts[1]) {
     params.shareId = pathParts[1];
@@ -70,6 +89,11 @@ function buildHash(route: AppRoute, params?: RouteParams): string {
     params = undefined;
   }
   let hash = `#/${route}`;
+  if (PROJECT_SCREENS.includes(route) && params?.projectId) {
+    hash = `#/project/${encodeURIComponent(params.projectId)}/${route}`;
+    const { projectId: _id, ...rest } = params;
+    params = rest;
+  }
 
   if (params && Object.keys(params).length > 0) {
     const searchParams = new URLSearchParams();
