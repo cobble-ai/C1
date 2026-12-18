@@ -70,6 +70,7 @@ function Step({ done, title, id, children, note }: { done: boolean; title: strin
 
 /** The speech model, getting ready in the background. Never one of the steps: nothing waits for it. */
 function SpeechModelLine() {
+  const t = useT();
   const prep = useSyncExternalStore(subscribeSpeechPrep, getSpeechPrep, getSpeechPrep);
   useEffect(() => {
     void startSpeechModelPrep(defaultSpeechPrepDeps(defaultCompanionDeps()));
@@ -86,7 +87,7 @@ function SpeechModelLine() {
           className="shrink-0 text-xs text-fg underline underline-offset-4 hover:text-fg-2"
           onClick={() => void agreeAndStartSpeechModelPrep(defaultSpeechPrepDeps(defaultCompanionDeps()))}
         >
-          Get it now
+          {t("Get it now")}
         </button>
       )}
     </div>

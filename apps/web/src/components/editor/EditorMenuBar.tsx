@@ -344,6 +344,8 @@ export function EditorMenuBar({
       })),
       null,
       { label: t("See all side by side"), action: () => window.dispatchEvent(new Event("cobble:variations")) },
+      { label: t("Trial reels…"), description: t("Test versions against each other and see which one won"), action: () => window.dispatchEvent(new Event("cobble:trial-reels")) },
+      { label: t("Inspiration…"), description: t("Reels you like, read into cards on this computer"), action: () => window.dispatchEvent(new Event("cobble:inspiration")) },
       { label: t("New version from this one"), action: () => forkOntoNewVersion("New version") },
       { label: t("Make this the main version"), disabled: versionSet.currentId === versionSet.mainId, action: () => useVersions.getState().makeMainVersion(versionSet.currentId) },
       null,
