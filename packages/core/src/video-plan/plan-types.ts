@@ -105,6 +105,8 @@ export interface PlanDecision {
   /** The option id in effect: the person's answer, or the recommended one used by default. */
   readonly answer?: string;
   readonly answeredBy?: "person" | "default";
+  /** The numbers and names in the question, so a screen can say it in the person's language (Part 6). */
+  readonly params?: Readonly<Record<string, string | number>>;
 }
 
 /** Something Cobble changed that the person did not ask for (Part 6). */
@@ -117,6 +119,8 @@ export interface AutoChange {
   readonly status: "open" | "fine" | "undone";
   /** Whatever the builder needs to undo this one change (opaque to the store). */
   readonly undo?: Readonly<Record<string, unknown>>;
+  /** The numbers and names in `text`, so a screen can say it in the person's language (Part 6). */
+  readonly params?: Readonly<Record<string, string | number>>;
 }
 
 export type ClipKind = "talking" | "broll" | "screen";

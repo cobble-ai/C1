@@ -1,0 +1,231 @@
+/**
+ * Making the cut (#/project/<id>/cut): the build's real stages with ticks and an estimate, then the build's questions,
+ * one at a time, and "Open the cut". The build runs outside this screen (video-plan/plan-build-apply.ts), so leaving
+ * it does not stop the build; the project card on Home shows its progress.
+ */
+import React, { useEffect, useMemo, useState } from "react";
+import { Check, Loader2 } from "lucide-react";
+import { useT } from "@openreel/i18n/react";
+import type { ClipSpan, PlanDecision } from "@openreel/core";
+import { useProjectStore } from "../../../stores/project-store";
+import { useRouter } from "../../../hooks/use-router";
+import { usePanel } from "../../../agent-bridge/agent-panel";
+import { useVideoPlan } from "../../../video-plan/plan-commands";
+import { answerDecision, estimateSeconds, isBuilding, runCutBuild, useCutBuild, type BuildProgress } from "../../../video-plan/plan-build-apply";
+import { lineName, optionText, questionText, stageRows } from "./cut-words";
+import "./cut.css";
+
+function useNow(active: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, [active]);
+  return now;
+}
+
+/** A small picture of a span: the media's filmstrip frame nearest its middle, else the media's own thumbnail. */
+const Thumb: React.FC<{ span: ClipSpan }> = ({ span }) => {
+  const media = useProjectStore((s) => s.project.mediaLibrary.items.find((item) => item.id === span.mediaId));
+  if (!media) return null;
+  const middle = (span.sourceIn + span.sourceOut) / 2;
+  const strip = media.filmstripThumbnails ?? [];
+  const nearest = strip.length ? strip.reduce((best, frame) => (Math.abs(frame.timestamp - middle) < Math.abs(best.timestamp - middle) ? frame : best)) : undefined;
+  const url = nearest?.url ?? media.thumbnailUrl;
+  return (
+    <figure className="cb-cut-thumb" data-testid="cut-thumb">
+      {url ? <img src={url} alt="" /> : <span aria-hidden="true" />}
+      <figcaption>{media.name}</figcaption>
+    </figure>
+  );
+};
+
+const Question: React.FC<{ decision: PlanDecision; index: number; count: number; onDone: (sent?: boolean) => void }> = ({ decision, index, count, onDone }) => {
+  const t = useT();
+  const agentReady = usePanel((s) => s.cli?.state === "ready");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [other, setOther] = useState("");
+  const options = [...decision.options].sort((a, b) => Number(!!b.recommended) - Number(!!a.recommended));
+  const question = questionText(t, decision);
+  const answer = async (optionId: string) => {
+    setBusy(true);
+    setError("");
+    const outcome = await answerDecision(decision.id, optionId);
+    setBusy(false);
+    if (!outcome.ok) setError(outcome.error);
+    else onDone();
+  };
+  const send = () => {
+    const text = other.trim();
+    if (!text) return;
+    const line = lineName(t, decision.params?.line);
+    const sent = usePanel.getState().send(
+      `About ${line} of the plan (line id ${decision.lineId}): ${text}\nThe cut builder asked: "${decision.question}" (question ${decision.id}). Change only that line, with build_cut_for_line or apply_layout, and never reorder the lines.`,
+    );
+    if (!sent) setError(t("Your agent is busy. Try again when it has finished."));
+    else onDone(true);
+  };
+  return (
+    <section className="cb-cut-question" aria-labelledby="cut-question" data-testid="cut-question">
+      <p className="cb-cut-count">{t("Question {k} of {n}", { k: String(index + 1), n: String(count) })}</p>
+      <h2 id="cut-question">{question}</h2>
+      {!!decision.about?.length && <div className="cb-cut-thumbs">{decision.about.map((span, i) => <Thumb key={i} span={span} />)}</div>}
+      <div className="cb-cut-options">
+        {options.map((option) => (
+          <button key={option.id} type="button" className="cb-btn" data-primary={option.recommended ? "" : undefined} data-testid={`cut-option-${option.id}`} disabled={busy} onClick={() => void answer(option.id)}>
+            {optionText(t, option.label)}
+            {option.recommended && <span className="cb-cut-rec">{t("Recommended")}</span>}
+          </button>
+        ))}
+      </div>
+      {agentReady && (
+        <form className="cb-cut-other" onSubmit={(event) => { event.preventDefault(); send(); }}>
+          <label htmlFor="cut-other">{t("Something else")}</label>
+          <div>
+            <input id="cut-other" className="cb-input" value={other} onChange={(event) => setOther(event.target.value)} placeholder={t("Tell your agent what to do with this line")} disabled={busy} />
+            <button type="submit" className="cb-btn" disabled={busy || !other.trim()}>{t("Send")}</button>
+          </div>
+        </form>
+      )}
+      <button type="button" className="cb-btn cb-cut-skip" data-quiet="" disabled={busy} onClick={() => onDone()}>{t("Skip, keep the recommended one")}</button>
+      {busy && <p className="cb-cut-note" role="status">{t("Re-cutting this line…")}</p>}
+      {error && <p className="cb-cut-error" role="alert">{error}</p>}
+    </section>
+  );
+};
+
+const Stages: React.FC<{ progress: BuildProgress }> = ({ progress }) => {
+  const t = useT();
+  const running = progress.stage !== "done" && progress.stage !== "failed";
+  const now = useNow(running);
+  const left = estimateSeconds(progress, now);
+  return (
+    <>
+      <ol className="cb-cut-stages" data-testid="cut-stages">
+        {stageRows(t, progress).map((row) => (
+          <li key={row.key} data-state={row.state} data-testid={`cut-stage-${row.key}`}>
+            <span className="cb-cut-tick" aria-hidden="true">
+              {row.state === "done" ? <Check /> : row.state === "now" ? <Loader2 className="cb-cut-spin" /> : null}
+            </span>
+            <span>{row.text}</span>
+            {row.state === "done" && <span className="sr-only">{t("done")}</span>}
+          </li>
+        ))}
+      </ol>
+      {running && left !== null && <p className="cb-cut-note" role="status">{t("About {seconds} s left", { seconds: String(left) })}</p>}
+    </>
+  );
+};
+
+export const MakingTheCut: React.FC = () => {
+  const t = useT();
+  const { navigate } = useRouter();
+  const projectId = useProjectStore((s) => s.project.id);
+  const state = useVideoPlan();
+  const progress = useCutBuild((s) => s.builds[projectId]);
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [sent, setSent] = useState(false);
+  const [confirmAgain, setConfirmAgain] = useState(false);
+
+  // A plan that was never built is built as the screen opens; a built one asks first, so hand edits are not lost.
+  useEffect(() => {
+    if (!state || progress || isBuilding()) return;
+    if (state.built) {
+      setConfirmAgain(true);
+      return;
+    }
+    void runCutBuild({ track: true });
+    // Once per opening of the screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId]);
+
+  const questions = useMemo(() => (state?.decisions ?? []).filter((decision) => decision.answeredBy === "default"), [state?.decisions]);
+  const open = questions.filter((decision) => !skipped.includes(decision.id));
+  const done = progress?.stage === "done";
+  const failed = progress?.stage === "failed";
+  const current = (done || !progress) && !confirmAgain ? open[0] : undefined;
+  // How many questions the build asked, counted once it is done, for "Question k of n".
+  const [total, setTotal] = useState(0);
+  useEffect(() => {
+    if (done && !total) setTotal(questions.length);
+    if (!done && total) setTotal(0);
+  }, [done, total, questions.length]);
+
+  if (!state) {
+    return (
+      <main className="cb-cut" data-testid="cut-screen">
+        <h1>{t("Making the cut")}</h1>
+        <p>{t("This project has no plan yet. Make one first.")}</p>
+        <button type="button" className="cb-btn" onClick={() => navigate("plan", { projectId })}>{t("Go to the plan")}</button>
+      </main>
+    );
+  }
+
+  const start = () => {
+    setConfirmAgain(false);
+    setSkipped([]);
+    setSent(false);
+    void runCutBuild({ track: true });
+  };
+
+  return (
+    <main className="cb-cut" data-testid="cut-screen">
+      <h1>{t("Making the cut")}</h1>
+      {confirmAgain && !progress ? (
+        <section className="cb-cut-again" data-testid="cut-again">
+          <h2>{t("Build the cut again from the plan?")}</h2>
+          <p className="cb-cut-note">{t("It replaces what is on Main and B-roll. Undo brings your cut back.")}</p>
+          <div className="cb-cut-options">
+            <button type="button" className="cb-btn" data-primary="" onClick={() => navigate("editor")}>{t("Open the cut")}</button>
+            <button type="button" className="cb-btn" onClick={start}>{t("Build again")}</button>
+          </div>
+        </section>
+      ) : progress ? (
+        <Stages progress={progress} />
+      ) : (
+        <p className="cb-cut-note" role="status">{t("Starting…")}</p>
+      )}
+
+      {failed && (
+        <section className="cb-cut-failed" role="alert">
+          <p>{t("The cut was not built.")} {progress?.error}</p>
+          <div className="cb-cut-options">
+            <button type="button" className="cb-btn" onClick={start}>{t("Try again")}</button>
+            <button type="button" className="cb-btn" data-quiet="" onClick={() => navigate("plan", { projectId })}>{t("Back to the plan")}</button>
+          </div>
+        </section>
+      )}
+
+      {current && (
+        <Question
+          key={current.id}
+          decision={current}
+          index={Math.max(0, Math.max(total, open.length) - open.length)}
+          count={Math.max(total, open.length)}
+          onDone={(toAgent) => {
+            if (toAgent) setSent(true);
+            setSkipped((list) => [...list, current.id]);
+          }}
+        />
+      )}
+      {sent && <p className="cb-cut-note" role="status">{t("Sent to your agent.")}</p>}
+
+      {done && !current && (
+        <section className="cb-cut-done" data-testid="cut-done">
+          {progress?.summary && (
+            <p className="cb-cut-note">
+              {t("{placed} of {total} lines are in the cut.", { placed: String(progress.summary.placed), total: String(state.plan.lines.length) })}
+              {progress.summary.missing.length > 0 && ` ${t("Not in it, no clip matches: {lines}.", { lines: progress.summary.missing.map((label) => lineName(t, label)).join(", ") })}`}
+              {open.length > 0 && ` ${t("{count} questions use the recommended answer for now.", { count: String(open.length) })}`}
+            </p>
+          )}
+          <button type="button" className="cb-btn cb-cut-primary" data-primary="" data-testid="cut-open" onClick={() => navigate("editor")} autoFocus>
+            {t("Open the cut")}
+          </button>
+        </section>
+      )}
+    </main>
+  );
+};

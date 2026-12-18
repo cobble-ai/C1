@@ -4,6 +4,7 @@ import { connectionLine } from "../../agent-bridge/AgentBridgeChip";
 import { getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../agent-bridge/client";
 import { usePanel } from "../../agent-bridge/agent-panel";
 import "./home.css";
+import { BuildCardLine } from "../video-plan/cut/BuildCardLine";
 import type { AutoSaveMetadata } from "../../services/auto-save";
 import { deleteProject, duplicateProject, groupSaves, listProjects, noteOpened, openedTimes, renameProject, type SavedProject } from "../../services/projects";
 
@@ -218,6 +219,7 @@ export function HomePage({ saves, onOpen, onNew, onClose, openId, onFootage, onS
                   {lengthLabel(project.duration) && <span data-testid="project-length">{lengthLabel(project.duration)}</span>}
                   <span>{busy === project.id ? t("Working…") : whenLabel(project, opened[project.id], now, t)}</span>
                 </div>
+                <BuildCardLine projectId={project.id} />
                 {deleting === project.id ? (
                   <div className="cb-home-confirm">
                     <p>{t("Delete this project and its media from this browser? Your original files stay. This cannot be undone.")}</p>

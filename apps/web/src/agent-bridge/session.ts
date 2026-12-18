@@ -66,6 +66,7 @@ import { COLOR_AUDIO_EDITS, COLOR_AUDIO_TOOLS, exportWithSettings, handleColorAu
 import { applyCaptionLook, captionExtrasFrom, captionExtrasMissing, handlePictureTool, hasCaptionExtras, hideCaptionsUnderText, PICTURE_TOOLS, textSpans } from "./picture-tools";
 import { CANVAS_TOOLS, handleCanvasTool } from "./canvas-tools";
 import { handlePlanTool, PLAN_TOOLS } from "./plan-tools";
+import { CUT_PLAN_TOOLS, handleCutTool } from "./cut-tools";
 
 export interface AgentResult {
   text: string;
@@ -916,7 +917,7 @@ const CUT_TOOLS = new Set(["remove_silence", "insert_clips", "swap_clip_media", 
 
 /** Tools that change the cut itself. */
 export function changesTheCut(tool: string): boolean {
-  return tool.startsWith("edit_") || COLOR_AUDIO_EDITS.has(tool) || PICTURE_TOOLS.has(tool) || CUT_TOOLS.has(tool) || tool === "apply_style" || tool === "undo" || tool === "redo" || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
+  return tool.startsWith("edit_") || COLOR_AUDIO_EDITS.has(tool) || PICTURE_TOOLS.has(tool) || CUT_TOOLS.has(tool) || CUT_PLAN_TOOLS.has(tool) || tool === "apply_style" || tool === "undo" || tool === "redo" || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
 }
 
 /** What the colour, looking and sound tools borrow from here. */
@@ -966,6 +967,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (PLAN_TOOLS.has(tool)) return handlePlanTool(tool, input);
   if (INSPIRATION_TOOLS.has(tool)) return handleInspirationTool(tool, input);
   if (PLAN_MATCH_TOOLS.has(tool)) return handlePlanMatchTool(tool, input);
+  if (CUT_PLAN_TOOLS.has(tool)) return handleCutTool(tool, input);
   if (CANVAS_TOOLS.has(tool)) {
     if (offScreen()) return fail("Not done. That version is not on screen. Bring it to the front with switch_version first.");
     return handleCanvasTool(tool, input);
