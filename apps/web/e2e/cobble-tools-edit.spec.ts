@@ -66,17 +66,16 @@ test("search, remove silence, insert, swap and tracks, each one undo step", asyn
     expect(await mcp.call("swap_clip_media", { clipId: afterSwap.id, mediaId: main.mediaId, sourceIn: 500 })).toMatch(/^Not done\. The clip needs/);
     await mcp.call("undo");
 
-    // Tracks: add, rename, mute, move, remove.
-    const added = await mcp.call("manage_tracks", { action: "add", type: "audio", name: "VO" });
-    expect(added).toMatch(/^Done\. Added track (\S+)\./);
-    const vo = /Added track (\S+)\./.exec(added)![1];
-    expect(await mcp.call("manage_tracks", { action: "rename", trackId: vo, name: "Voice-over" })).toMatch(/“Voice-over”/);
-    expect(await mcp.call("manage_tracks", { action: "mute", trackId: vo })).toMatch(/“Voice-over” \(audio, muted/);
+    // Tracks (the picture tools' manage_tracks): add, rename, mute, remove, checked in the project.
+    const trackIds = async () => (await clips(page)).map((track) => track.id);
+    const ids0 = await trackIds();
+    expect(await mcp.call("manage_tracks", { action: "add", type: "audio", name: "VO" })).toMatch(/^Done/);
+    const vo = (await trackIds()).find((id) => !ids0.includes(id))!;
+    expect(await mcp.call("manage_tracks", { action: "rename", trackId: vo, name: "Voice-over" })).toMatch(/^Done/);
+    expect(await mcp.call("manage_tracks", { action: "mute", trackId: vo })).toMatch(/^Done/);
     expect((await clips(page)).find((track) => track.id === vo)).toMatchObject({ name: "Voice-over", muted: true });
-    expect(await mcp.call("manage_tracks", { action: "move", trackId: vo, position: 0 })).toMatch(new RegExp(`0\\. ${vo}`));
     expect(await mcp.call("manage_tracks", { action: "remove", trackId: vo })).toMatch(/^Done/);
-    expect((await clips(page)).some((track) => track.id === vo)).toBe(false);
-    expect(await mcp.call("manage_tracks", { action: "rename", trackId: "nope", name: "x" })).toMatch(/^Not done\. Pass trackId, one of/);
+    expect(await trackIds()).toEqual(ids0);
 
     // Transition: split the clip at 2 s, a crossfade at the join, then a hard cut again.
     const first = (await clips(page))[0].clips[0];

@@ -1,6 +1,7 @@
 import * as z from "zod/v4";
 import { CAPTION_STYLE_NAMES } from "./protocol";
 import { colorAudioTools } from "./tools-color-audio";
+import { pictureTools } from "./tools-picture";
 
 const timeRange = z.object({
   start: z.number().describe("Start, in timeline seconds."),
@@ -281,7 +282,7 @@ export const bridgeTools: BridgeTool[] = [
   {
     name: "edit_captions",
     title: "Caption style and length",
-    description: `Set the caption style, the size, the position (top, center or bottom), the maximum words per caption, or any of them together. read_timeline says the size now. Styles: ${CAPTION_STYLE_NAMES.join(", ")}. pop-words highlights one word at a time. If the timeline has no captions yet, this builds them from transcript words that fall inside the clips, then applies the limit. It does not transcribe. ${checkNote}`,
+    description: `Set the caption style, the size, the position (top, center or bottom, or y for an exact height), the maximum words per caption, the font, bold, colour, shadow, whether captions hide under text, or any of them together. read_timeline says the size now. Styles: ${CAPTION_STYLE_NAMES.join(", ")}. pop-words highlights one word at a time. font: a family name (the system default sans if not installed; the reply says). color: hex such as #FFFFFF. shadow {blur px, opacity 0 to 1}: a soft dark shadow, or false for none. y: 0 to 1 down the picture, where the middle of the caption sits (0.85 is low). hideUnderText true: captions are not shown while any text clip is on screen and come back after it (words under the text are hidden, the rest stay; run it again after moving text); false shows them all again. If the timeline has no captions yet, this builds them from transcript words that fall inside the clips, then applies the limit. It does not transcribe. ${checkNote}`,
     readOnly: false,
     destructive: true,
     inputSchema: z.object({
@@ -290,6 +291,12 @@ export const bridgeTools: BridgeTool[] = [
       size: z.number().min(12).max(200).optional().describe("Text size. Nothing else about the captions changes."),
       wordsPerCaption: z.number().int().min(1).max(12).optional(),
       position: z.enum(["top", "center", "bottom"]).optional().describe("Where the captions sit in the picture. Nothing else about them changes."),
+      font: z.string().optional().describe("Font family for the captions."),
+      bold: z.boolean().optional(),
+      color: z.string().optional().describe("Caption colour, hex such as #FFFFFF."),
+      shadow: z.union([z.literal(false), z.object({ blur: z.number().min(0).max(200), opacity: z.number().min(0).max(1) })]).optional().describe("{blur px, opacity 0 to 1} for a soft dark shadow, or false for none."),
+      y: z.number().min(0).max(1).optional().describe("Where the middle of the caption sits, 0 (top) to 1 (bottom) of the picture height."),
+      hideUnderText: z.boolean().optional().describe("true: no caption shows while a text clip is on screen. false: show them all."),
     }),
   },
   {
@@ -776,4 +783,5 @@ export const bridgeTools: BridgeTool[] = [
   },
   ...editTools,
   ...colorAudioTools,
+  ...pictureTools,
 ];

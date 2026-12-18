@@ -48,21 +48,6 @@ export const editTools: BridgeTool[] = [
     }),
   },
   {
-    name: "manage_tracks",
-    title: "Add, rename, mute, lock, hide, move or remove a track",
-    description: `Change the timeline's tracks. action is one of: add (type video, audio or text, with name), rename (name), mute / unmute, lock / unlock, hide / show, move (position: 0 is the top), remove (the track and every clip on it). One undo step; the reply lists the tracks after the change. ${checkNote}`,
-    readOnly: false,
-    destructive: true,
-    inputSchema: z.object({
-      versionId,
-      action: z.enum(["add", "rename", "mute", "unmute", "lock", "unlock", "hide", "show", "move", "remove"]),
-      trackId: z.string().optional().describe("The track, from read_timeline. Not needed for add."),
-      name: z.string().min(1).max(80).optional(),
-      type: z.enum(["video", "audio", "text"]).optional().describe("For add. Default video."),
-      position: z.number().int().min(0).optional().describe("For add and move: 0 is the top track."),
-    }),
-  },
-  {
     name: "search_media",
     title: "Find where something is said, or a file by name",
     description: "Search every transcribed file in the library (not only what is on the timeline) for words or a phrase, and file names for the same text. Matching ignores case and punctuation. The reply lists each match with its media id, the source seconds where it is said, and the sentence around it, ready for edit_add_clip with sourceIn and sourceOut. Clips still being transcribed are named, so you know the search is not complete.",

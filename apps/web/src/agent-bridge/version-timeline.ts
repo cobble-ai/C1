@@ -98,6 +98,9 @@ export function syncSpeeds(project: Project): void {
     const span = clip.outPoint - clip.inPoint;
     engine.setClipSpeed(clip.id, Math.abs(clip.speed ?? 1), span);
     engine.setReverse(clip.id, clip.reversed === true || (clip.speed ?? 1) < 0, span);
+    // Held frames (a freeze) live on the clip; the engine keeps its own copy, in memory only.
+    const data = engine.getClipSpeedData(clip.id);
+    if (data && (clip.freezeFrames?.length || data.freezeFrames.length)) data.freezeFrames = (clip.freezeFrames ?? []).map((freeze) => ({ ...freeze }));
   }
 }
 

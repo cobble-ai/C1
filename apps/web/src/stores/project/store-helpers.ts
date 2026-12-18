@@ -252,6 +252,11 @@ export function createProjectStoreHelpers(
         const sourceSpan = c.outPoint - c.inPoint;
         speedEngine.setClipSpeed(c.id, Math.abs(c.speed ?? 1), sourceSpan);
         speedEngine.setReverse(c.id, c.reversed === true || (c.speed ?? 1) < 0, sourceSpan);
+        // Held frames live on the clip; the engine keeps its own copy, in memory only.
+        const speedData = speedEngine.getClipSpeedData(c.id);
+        if (speedData && (c.freezeFrames?.length || speedData.freezeFrames.length)) {
+          speedData.freezeFrames = (c.freezeFrames ?? []).map((freeze) => ({ ...freeze }));
+        }
       }
     }
     const chromaClips = project.timeline.tracks
