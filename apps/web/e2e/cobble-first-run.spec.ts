@@ -78,13 +78,14 @@ test("connect, open the sample, make a first cut: each step ticks itself, then t
     const media = await page.evaluate(() => (window as unknown as { __openreelE2E: { project: { getState(): { project: { mediaLibrary: { items: Array<{ name: string }> } } } } } })
       .__openreelE2E.project.getState().project.mediaLibrary.items.map((item) => item.name).sort());
     expect(media).toEqual(["broll-battery.mp4", "broll-screen.mp4", "broll-street.mp4", "talking-head.mp4"]);
-    // Its words came with it: nothing was transcribed or downloaded.
+    // The talking head's words came with it: it was not transcribed. (The other clips with sound are, on their own.)
     const status = await page.evaluate(async () => {
       const { getSourceTranscriptStore } = await import("/src/stores/source-transcript-store.ts" as string);
-      return Object.values(getSourceTranscriptStore().getState().entries).map((entry) => (entry as { status: string }).status);
+      const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+      const head = useProjectStore.getState().project.mediaLibrary.items.find((item: { name: string }) => item.name === "talking-head.mp4");
+      return (getSourceTranscriptStore().getState().entries[head.id] as { status: string } | undefined)?.status;
     });
-    expect(status).toContain("ready");
-    expect(status).not.toContain("transcribing");
+    expect(status).toBe("ready");
 
     // Looking is not cutting.
     expect(await agent.call("read_timeline")).not.toMatch(/^Not done/);

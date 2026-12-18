@@ -102,7 +102,8 @@ test("a scripted MCP client drives the headless editor", async ({ page }) => {
     const media = await mcp.call("read_media");
     expect(media).toMatch(clipId![2]);
     expect(await mcp.call("read_transcript")).toMatch(/transcript|caption|No word/i);
-    expect(await mcp.call("read_takes")).toMatch(/speech takes|Recording|Voice-over|Line /);
+    // Every clip with sound is transcribed on its own now, so read_takes may say it is still at it.
+    expect(await mcp.call("read_takes")).toMatch(/speech takes|Recording|Voice-over|Line |is transcribing/);
     const frames = await mcp.call("read_frames", { times: [0.2] });
     expect(frames).toMatch(/Frame at/);
     expect(await other.call("what_can_you_do")).toMatch(/connected to the open Cobble/);
@@ -137,7 +138,9 @@ test("a scripted MCP client drives the headless editor", async ({ page }) => {
     expect(await mcp.call("read_timeline")).not.toMatch(/“B-roll”/);
     expect(verdict(await mcp.call("edit_add_clip", { mediaId: clipId![2], trackId: "B-roll", startTime: 0, duration: 1 }))).toBe("Done");
     expect(await mcp.call("read_timeline")).toMatch(/Track \S+ “B-roll” \(video\)/);
-    expect(verdict(await mcp.call("edit_add_clip", { mediaId: clipId![2], trackId: "Music", startTime: 0, duration: 1 }))).toBe("Not done");
+    // A video file with sound on Music goes on as its sound only (prompt 10, failure 1).
+    expect(verdict(await mcp.call("edit_add_clip", { mediaId: clipId![2], trackId: "Music", startTime: 0, duration: 1 }))).toBe("Done");
+    expect(await mcp.call("read_timeline")).toMatch(/Track \S+ “Music” \(audio\)/);
     const overlay = /Text (\S+)/.exec(await mcp.call("read_timeline"));
     if (overlay) {
       expect(verdict(await mcp.call("edit_text", { clipId: overlay[1], text: "Hello there" }))).toMatch(/Done|Not done/);

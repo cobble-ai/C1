@@ -1,4 +1,5 @@
 import { hasSound } from "../services/auto-transcribe";
+import { useProjectStore } from "../stores/project-store";
 import { detachAudioActions } from "../services/audio-only";
 import {
   applyTimelineToolEdits,
@@ -56,6 +57,7 @@ import { addVersions, forkOntoNewVersion, offScreen, rememberVersion, switchToVe
 import { useEngineStore } from "../stores/engine-store";
 import { useVersions } from "../stores/versions-store";
 import { handleTrialTool, TRIAL_TOOLS } from "./trial-tools";
+import { isReferenceOnly, referencePlan, settingsPatch, sourceRange } from "./media-tools";
 import { handleInspirationTool, INSPIRATION_TOOLS } from "./inspiration-tools";
 import { handleInterchangeTool, INTERCHANGE_TOOLS } from "./interchange-tools";
 
@@ -1119,19 +1121,132 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     }
     // A new project has only "Main": a named editing track ("B-roll", "Music"…) is made in the same undo step.
     const media = project.mediaLibrary.items.find((item) => item.id === mediaId);
+    if (media && isReferenceOnly(project, media)) {
+      return fail(`Not done. ${media.name} is marked reference only (it is in the Reference folder), so it does not go on the timeline. To use it, call rename_media with referenceOnly false first.`);
+    }
     const target = trackForClip(project.timeline.tracks, trackId, media?.type === "audio" || media?.type === "video" || media?.type === "image" ? media.type : undefined, media ? hasSound(media) : false);
     if ("error" in target) return fail(`Not done. ${target.error}`);
+    const range = sourceRange(media?.metadata.duration, num(input.sourceIn), num(input.sourceOut));
+    if (range && "error" in range) return fail(`Not done. ${range.error}`);
+    if (range && duration !== undefined) return fail("Not done. Pass either sourceIn/sourceOut or duration, not both.");
     // A video file's sound alone, on an audio track: the clip plays the file's audio and shows no picture.
     const before = viewFrom(project);
-    return editChecked(
+    const clipId = crypto.randomUUID();
+    const result = await editChecked(
       "Add clip",
       [
         ...(target.add ? [action("track/add", target.add)] : []),
-        action("clip/add", { trackId: target.trackId, mediaId, startTime, ...(duration !== undefined ? { duration } : {}) }),
+        action("clip/add", { trackId: target.trackId, mediaId, startTime, clipId, ...(duration !== undefined ? { duration } : {}) }),
+        ...(range ? [action("clip/trim", { clipId, inPoint: range.inPoint, outPoint: range.outPoint })] : []),
       ],
       [{ kind: "added-clip", mediaId, trackId: target.trackId, startTime }],
       before,
     );
+    if (!range || result.isError) return result;
+    const placed = projectNow().timeline.tracks.flatMap((track) => track.clips).find((clip) => clip.id === clipId);
+    if (!placed || Math.abs(placed.inPoint - range.inPoint) > 0.02 || Math.abs(placed.duration - (range.outPoint - range.inPoint) / (placed.speed ?? 1)) > 0.05) {
+      await theCut().undo();
+      return fail(`Not done. The clip did not take the part ${secs(range.inPoint)}–${secs(range.outPoint)} of the file. It was rolled back.`);
+    }
+    return { text: `${result.text} It plays ${secs(range.inPoint)}–${secs(range.outPoint)} of the file (clip ${clipId}, ${secs(placed.duration)} long, ${secs(placed.startTime)}–${secs(placed.startTime + placed.duration)} on the timeline).` };
+  }
+
+  if (tool === "import_media") {
+    const paths = Array.isArray(input.paths) ? input.paths.filter((item): item is string => typeof item === "string" && item.length > 0) : [];
+    if (!paths.length) return fail("Not done. Pass paths: the full paths of the files to bring in.");
+    if (offScreen()) return fail("Not done. Files are imported into the project in front; call import_media without a versionId.");
+    const { companionBase, getBridgeSnapshot } = await import("./client");
+    const base = await companionBase();
+    const token = getBridgeSnapshot().token;
+    const lines: string[] = [];
+    let added = 0;
+    for (const path of paths) {
+      const name = path.split("/").pop() ?? path;
+      try {
+        const response = await fetch(`${base}/file?path=${encodeURIComponent(path)}`, { cache: "no-store", headers: token ? { authorization: `Bearer ${token}` } : {} });
+        if (!response.ok) {
+          const reason = ((await response.json().catch(() => ({}))) as { error?: string }).error ?? `The companion answered ${response.status}.`;
+          lines.push(`${path}: not imported. ${reason}`);
+          continue;
+        }
+        const size = Number(response.headers.get("content-length") ?? 0);
+        const already = useProjectStore.getState().project.mediaLibrary.items.find((item) => item.name === name && (!size || !item.sourceFile?.size || item.sourceFile.size === size));
+        if (already) {
+          await response.body?.cancel();
+          lines.push(`${path}: already in the library as ${already.id}.`);
+          continue;
+        }
+        const blob = await response.blob();
+        const file = new File([blob], name, { type: blob.type, lastModified: Date.now() });
+        const ids = new Set(useProjectStore.getState().project.mediaLibrary.items.map((item) => item.id));
+        const result = await useProjectStore.getState().importMedia(file);
+        const item = useProjectStore.getState().project.mediaLibrary.items.find((entry) => !ids.has(entry.id));
+        if (!result.success || !item) {
+          lines.push(`${path}: not imported. ${result.error?.message ?? "The editor could not read it."}`);
+          continue;
+        }
+        added += 1;
+        const meta = item.metadata;
+        const sound = item.type === "image" ? "" : hasSound(item) ? ", with sound" : ", no sound track";
+        lines.push(`${path}: ${item.id} (${item.type}${meta.duration ? `, ${secs(meta.duration)}` : ""}${meta.width ? `, ${meta.width}×${meta.height}` : ""}${sound}).`);
+      } catch (error) {
+        lines.push(`${path}: not imported. ${error instanceof Error ? error.message : "The file could not be fetched."}`);
+      }
+    }
+    if (added) rememberVersion();
+    const head = added ? `Done. Imported ${added} of ${paths.length}.` : `Not done. Nothing was imported.`;
+    return { text: [head, ...lines].join("\n"), isError: added === 0 && !lines.some((line) => line.includes("already in the library")) };
+  }
+
+  if (tool === "rename_media") {
+    const mediaId = str(input.mediaId);
+    const media = project.mediaLibrary.items.find((item) => item.id === mediaId);
+    if (!mediaId || !media) return fail("Not done. Pass mediaId, a file from read_media.");
+    const name = typeof input.name === "string" ? input.name.trim() : undefined;
+    const referenceOnly = typeof input.referenceOnly === "boolean" ? input.referenceOnly : undefined;
+    if (!name && referenceOnly === undefined) return fail("Not done. Pass name, referenceOnly, or both.");
+    const actions: Action[] = [];
+    if (name && name !== media.name) actions.push(action("media/rename", { mediaId, name }));
+    const plan = referenceOnly === undefined ? null : referencePlan(project, mediaId, referenceOnly, () => crypto.randomUUID());
+    if (plan) actions.push(action("media/organize", plan));
+    if (!actions.length) return { text: `Nothing to change: ${media.name} already ${referenceOnly ? "is reference only" : referenceOnly === false ? "is usable" : "has that name"}.` };
+    const error = await runGrouped("Rename media", actions);
+    if (error) return fail(`Not done. ${error}`);
+    const now = projectNow().mediaLibrary.items.find((item) => item.id === mediaId);
+    const wrong = !now || (name && now.name !== name) || (referenceOnly !== undefined && isReferenceOnly(projectNow(), now) !== referenceOnly);
+    if (wrong) {
+      await theCut().undo();
+      return fail("Not done. The library did not take the change. It was rolled back.");
+    }
+    rememberVersion();
+    const parts = [
+      ...(name && name !== media.name ? [`renamed "${media.name}" to "${now.name}"`] : []),
+      ...(plan ? [referenceOnly ? "marked reference only (in the Reference folder; it will not go on the timeline)" : "usable on the timeline again"] : []),
+    ];
+    return { text: `Done. ${mediaId}: ${parts.join("; ")}. The file on disk is unchanged.` };
+  }
+
+  if (tool === "set_project") {
+    const settings = project.settings;
+    const out = settingsPatch(settings, { width: num(input.width), height: num(input.height), fps: num(input.fps) });
+    if ("error" in out) return fail(`Not done. ${out.error}`);
+    const name = typeof input.name === "string" ? input.name.trim() : undefined;
+    const actions: Action[] = [];
+    if (Object.keys(out.patch).length) actions.push(action("project/updateSettings", out.patch));
+    if (name && name !== project.name) actions.push(action("project/rename", { name }));
+    const was = `${settings.width} × ${settings.height} at ${settings.frameRate} fps, named "${project.name}"`;
+    if (!actions.length) return { text: `Nothing to change: the project is already ${was}.` };
+    const error = await runGrouped("Project settings", actions);
+    if (error) return fail(`Not done. ${error}`);
+    const after = projectNow();
+    const s2 = after.settings;
+    const wrong = (out.patch.width !== undefined && s2.width !== out.patch.width) || (out.patch.height !== undefined && s2.height !== out.patch.height) || (out.patch.frameRate !== undefined && Math.abs(s2.frameRate - out.patch.frameRate) > 1e-6) || (name && after.name !== name);
+    if (wrong) {
+      await theCut().undo();
+      return fail("Not done. The project did not take the new settings. It was rolled back.");
+    }
+    rememberVersion();
+    return { text: `Done. The project is now ${s2.width} × ${s2.height} at ${s2.frameRate} fps, named "${after.name}"; it was ${was}.` };
   }
 
   if (tool === "edit_detach_audio") {

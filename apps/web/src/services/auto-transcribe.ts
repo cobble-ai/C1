@@ -28,7 +28,10 @@ async function next(): Promise<void> {
   const { project, hasOpenProject } = useProjectStore.getState();
   if (!hasOpenProject) return;
   const used = new Set(project.timeline.tracks.flatMap((track) => track.clips.map((clip) => clip.mediaId)));
-  const media = nextToTranscribe(project.mediaLibrary.items, used, (id) => tried.has(id));
+  // A clip that already has words, or is being transcribed, is left alone: its entry is not refreshed over.
+  const entries = getSourceTranscriptStore().getState().entries;
+  const settled = (id: string) => ["ready", "transcribing", "queued"].includes(entries[id]?.status ?? "");
+  const media = nextToTranscribe(project.mediaLibrary.items, used, (id) => tried.has(id) || settled(id));
   if (!media) return;
   busy = true;
   tried.add(media.id);
@@ -49,6 +52,14 @@ let started = false;
 export function startAutoTranscribe(): void {
   if (started) return;
   started = true;
-  useProjectStore.subscribe((state) => state.project, () => void next());
-  void next();
+  // A moment after the project changes, so words that come with a project (the sample, a saved transcript) land first.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const soon = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => void next(), SETTLE_MS);
+  };
+  useProjectStore.subscribe((state) => state.project, soon);
+  soon();
 }
+
+const SETTLE_MS = 1500;

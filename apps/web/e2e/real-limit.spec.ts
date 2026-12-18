@@ -166,12 +166,18 @@ test("limit test: the brief's actions on the real footage", async ({ page }) => 
 
     // Looking.
     await attempt("35", "Look at frames at given times", "read_frames", { times: [0.5, 3.5] });
-    await attempt("36", "Look at a zoomed region of a frame", "read_frames", { times: [1], region: { x: 0.3, y: 0.4, width: 0.3, height: 0.3 } });
+    await attempt("36", "Look at a zoomed region of a frame", "read_frames", { times: [1], region: { x: 0.3, y: 0.4, width: 0.3, height: 0.3 } }, (said) => /region|zoom/i.test(said));
     await attempt("37", "Look at a source file's frames (not on the timeline)", "inspect_media", { mediaId: id("C302"), times: [36], region: { x: 0.3, y: 0.4, width: 0.3, height: 0.3 } });
 
     // End and export.
-    await attempt("38", "Cut to black at the end", "read_timeline", {}, (said) => /\d/.test(said));
-    await attempt("39", "Export settings: 1440x1080, 25 fps, 20 Mbps, AAC 320 kbps, -14 LUFS, peaks under -1 dB", "export_project", { width: 1440, height: 1080, fps: 25, videoBitrateMbps: 20, audioBitrateKbps: 320, loudnessLufs: -14, peakDb: -1, dryRun: true });
+    await attempt("38", "Cut to black at R14.60: the music ends there", "edit_trim", async () => ({ clipId: await music(), outPoint: 10 + 14.6 }), async () => {
+      const ends = await page.evaluate(async () => {
+        const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+        return (useProjectStore.getState().project.timeline.tracks as Array<{ type: string; clips: Array<{ startTime: number; duration: number }> }>).filter((track) => track.type === "audio").flatMap((track) => track.clips).map((clip) => clip.startTime + clip.duration);
+      });
+      return ends.some((end) => Math.abs(end - 14.6) < 0.05);
+    });
+    await attempt("39", "Export settings: 1440x1080, 25 fps, 20 Mbps, AAC 320 kbps, -14 LUFS, peaks under -1 dB", "export_project", { width: 1440, height: 1080, fps: 25, videoBitrateMbps: 20, audioBitrateKbps: 320, loudnessLufs: -14, peakDb: -1, dryRun: true }, (said) => /1440/.test(said) && /25 ?fps/i.test(said) && /320/.test(said));
   } finally {
     writeFileSync(join(OUT, "limit.json"), JSON.stringify(rows, null, 2));
     const counts = rows.reduce<Record<string, number>>((all, row) => ({ ...all, [row.outcome]: (all[row.outcome] ?? 0) + 1 }), {});

@@ -8,6 +8,7 @@ import { UNPAIRED_MAX_BYTES, type EditorRelay } from "./relay";
 import { createBridgeServer } from "./mcp";
 import type { SpeechEngine } from "./speech-engine";
 import { handleSpeech, SPEECH_PATHS } from "./speech-http";
+import { FILE_PATH, handleFile } from "./file-http";
 
 export interface BridgeHttp {
   port: number;
@@ -130,6 +131,21 @@ export function startBridgeHttp(options: {
         }
       }
       await handleSpeech(req, res, options.speech);
+      return;
+    }
+
+    // A media file for import_media: the pairing token like every other route; only the preflight goes without it.
+    if (path === FILE_PATH) {
+      if (req.method !== "OPTIONS") {
+        const decision = options.gate.check(bearer(req));
+        if (!decision.ok) {
+          const cors: Record<string, string> = req.headers.origin ? { "access-control-allow-origin": req.headers.origin, vary: "Origin" } : {};
+          res.writeHead(decision.reason === "locked" ? 429 : 401, { "content-type": "application/json", ...cors });
+          res.end(JSON.stringify({ error: "Wrong or missing pairing token." }));
+          return;
+        }
+      }
+      await handleFile(req, res);
       return;
     }
 

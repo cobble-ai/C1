@@ -14,6 +14,8 @@ Every clip with sound is transcribed on its own. read_transcript starts with whe
 
 Music or speech can come from any file with sound, a video file included: put it on an audio track (edit_add_clip with Music or Dialogue) and only its sound is used. If a file has no sound track, say so plainly. edit_detach_audio splits a clip's sound from its picture.
 
+Files named in a brief by path come in with import_media. A brief that says "from 0:05 to 0:15" is edit_add_clip with sourceIn and sourceOut. A file the person says is for reference only is rename_media with referenceOnly: it stays readable and never goes on the timeline. Frame size, rate and name are set_project.
+
 ## The cut
 
 - One attempt per line. Prefer a complete, clean take. The last full attempt is usually the keeper. A whole good take beats stitching two.
