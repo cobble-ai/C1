@@ -24,6 +24,11 @@ import {
  *  - "Delete render files" empties the cache.
  */
 
+// The render-status bar and render controls are OpenReel tools: the desktop card layout shows them with the extras on.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cobble-show-openreel-extras", "1"));
+});
+
 interface RenderCacheHook {
   getTelemetry(): { entries: Array<{ at: number; time: number; source: "cache" | "live" }>; cacheFrames: number; liveFrames: number };
   resetTelemetry(): void;

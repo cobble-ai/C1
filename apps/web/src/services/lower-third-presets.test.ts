@@ -1,4 +1,5 @@
 import "../test/install-local-storage-mock";
+import { addEditingTracks } from "../test/editing-tracks";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { TitleEngine, type Action } from "@openreel/core";
 import { useProjectStore } from "../stores/project-store";
@@ -9,6 +10,7 @@ import { addLowerThird } from "./lower-third-presets";
 beforeEach(() => {
   useEngineStore.setState({ titleEngine: new TitleEngine() });
   useProjectStore.getState().createNewProject("Lower thirds QA");
+  addEditingTracks();
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -137,6 +139,7 @@ describe("lower-third presets", () => {
         ...args: Parameters<EditingSession["commitTransaction"]>
       ) {
         useProjectStore.getState().createNewProject("New active project");
+        addEditingTracks();
         return commit.apply(this, args);
       },
     );

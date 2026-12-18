@@ -90,7 +90,8 @@ test("four agents build four variations at once: nothing leaks, main is untouche
 
     const [v2, v3, v4, v5] = await Promise.all(["v2", "v3", "v4", "v5"].map((id) => cutOf(page, id)));
     const parts = (json: string) => JSON.parse(json) as { timeline: any; textClips: any[] };
-    const clips = (json: string) => parts(json).timeline.tracks.map((track: any) => track.clips.map((clip: any) => ({ ...clip, speed: clip.speed ?? 1 })));
+    // The clips of each track that has some. (A hook's title makes a Titles track in that version only: a new project has only Main.)
+    const clips = (json: string) => parts(json).timeline.tracks.filter((track: any) => track.clips.length).map((track: any) => track.clips.map((clip: any) => ({ ...clip, speed: clip.speed ?? 1 })));
     const cues = (json: string) => parts(json).timeline.subtitles;
     for (const json of [v2, v3]) {
       expect(clips(json)).toEqual(clips(mainBefore));
@@ -179,6 +180,7 @@ test("a card can be played, made main, and deleted, and the editor's keys do not
     await expect.poll(async () => (await state()).playing).toBe("playing");
     expect(await state()).toMatchObject({ main: "v1", current: "v3" });
 
+    await page.getByTestId("version-picker").click();
     await page.getByTestId("open-variations").click();
     expect((await state()).playing).not.toBe("playing");
     await card("v3").getByRole("button", { name: "Make main" }).click();

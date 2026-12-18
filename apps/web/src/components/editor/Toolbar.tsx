@@ -301,6 +301,8 @@ export const Toolbar: React.FC = () => {
       </button>
       <ProjectSwitcher trigger={<ShadcnButton variant="ghost" className="workspace-brand cb-tb-name p-0 h-auto" aria-label={t("Project menu")}>Cobble</ShadcnButton>} />
       <EditorMenuBar onExport={openExportDialog} onQuickExport={handleQuickExport} onCompress={() => setIsCompressOpen(true)} />
+      {/* The empty middle of the title bar: on the desktop app it drags the window. */}
+      <div className="workspace-project cb-tb-drag" aria-hidden />
       <div className="workspace-actions cb-tb-right">
         {extras && <div role="group" aria-label={t("Editing mode")} className="workspace-mode">
           <ShadcnButton variant="ghost" aria-pressed={!aiMode} onClick={() => useUIStore.getState().setPanelVisible("agentChat", false)}>{t("Manual")}</ShadcnButton>

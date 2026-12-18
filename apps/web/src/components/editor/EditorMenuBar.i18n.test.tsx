@@ -16,7 +16,7 @@ it("renders the top-level menus and items in Simplified Chinese", async () => {
   languageStore.setPreference("zh-CN");
   render(<EditorMenuBar onExport={() => {}} onCompress={() => {}} />);
 
-  for (const label of ["文件", "编辑", "片段", "序列", "效果", "视图", "窗口", "帮助"]) {
+  for (const label of ["文件", "编辑", "片段", "序列", "版本", "视图", "帮助"]) {
     expect(screen.getByText(label)).toBeInTheDocument();
   }
 

@@ -6,10 +6,12 @@ import "./reference-workspace.css";
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { Button, Button as ShadcnButton, Dialog, DialogContent, DialogTitle, ScrollArea } from "@openreel/ui";
 
-import { AgentBridgeChip } from "../../agent-bridge/AgentBridgeChip";
 import { PhoneLinkBar } from "../../phone-link/PhoneLinkBar";
-import { AgentStatus } from "./AgentStatus";
 import { AgentPanel } from "./AgentPanel";
+import { ProjectsNav } from "./shell/ProjectsNav";
+import { useNavOpen } from "./shell/nav-state";
+import "./shell/shell.css";
+import { SlidersHorizontal } from "lucide-react";
 import { AgentAtWork } from "./AgentAtWork";
 import { VariationsView } from "./VariationsView";
 import { StyleHost } from "./StyleView";
@@ -53,6 +55,7 @@ import { startAudioOutputService } from "../../services/audio-output-service";
 import { startLinkedCompHost } from "../../services/linked-comp-host";
 import "./editor-responsive.css";
 import { useT } from "@openreel/i18n/react";
+import { showOpenReelExtras } from "../../cobble-extras";
 
 // Spotlight tours: loaded on the web build (first-run auto-start) or when a tour is requested; never on the desktop first-paint path.
 const TourHost = React.lazy(() => import("./tour/TourHost"));
@@ -110,7 +113,10 @@ const COMPACT_TIMELINE_VH = 80;
 const RAIL_WIDTH = 53;
 
 const MIN_STAGE_W = 380;
-const RESIZE_HANDLE = 1;
+/** The gutter between the panels on the desktop layout: the resize handles sit in it. */
+const GUTTER = 8;
+/** The projects sidebar, when it is open. */
+const NAV_WIDTH = 180;
 
 type ResizeTarget = "timeline" | "media" | "inspector" | "chat";
 
@@ -424,6 +430,10 @@ export const EditorInterface: React.FC = () => {
     if (panel === "chat") setHasOpenedChat(true);
   };
 
+  const navOpen = useNavOpen();
+  const extras = showOpenReelExtras();
+  const leftOffsetRef = useRef(0);
+  leftOffsetRef.current = (navOpen ? NAV_WIDTH : 0) + (extras ? RAIL_WIDTH : 0);
   const mediaRef = useRef(mediaWidth);
   const inspectorRef = useRef(inspectorWidth);
   const chatRef = useRef(chatWidth);
@@ -454,21 +464,20 @@ export const EditorInterface: React.FC = () => {
       const target = resizeRef.current;
       if (!root || !target) return;
       const rect = root.getBoundingClientRect();
-      const chatOpen =
-        useUIStore.getState().panels.agentChat?.visible ?? false;
-      const leftWidth = chatOpen ? chatRef.current : mediaRef.current;
+      // Left of the media panel: the projects sidebar, the rail (OpenReel extras) and the chat, each with its gutter.
+      const lead = leftOffsetRef.current;
 
       if (target === "media") {
         const maxByStage =
-          rect.width - RAIL_WIDTH - inspectorRef.current - 2 * RESIZE_HANDLE - MIN_STAGE_W;
+          rect.width - lead - chatRef.current - inspectorRef.current - 4 * GUTTER - MIN_STAGE_W;
         setMediaWidth(
-          clamp(e.clientX - rect.left - RAIL_WIDTH, MIN_MEDIA_W, Math.min(MAX_MEDIA_W, maxByStage)),
+          clamp(e.clientX - rect.left - lead - chatRef.current - 2 * GUTTER, MIN_MEDIA_W, Math.min(MAX_MEDIA_W, maxByStage)),
         );
         return;
       }
       if (target === "inspector") {
         const maxByStage =
-          rect.width - RAIL_WIDTH - leftWidth - 2 * RESIZE_HANDLE - MIN_STAGE_W;
+          rect.width - lead - chatRef.current - mediaRef.current - 4 * GUTTER - MIN_STAGE_W;
         setInspectorWidth(
           clamp(
             rect.right - e.clientX,
@@ -480,13 +489,10 @@ export const EditorInterface: React.FC = () => {
       }
       if (target === "chat") {
         const maxByStage =
-          rect.width -
-          RAIL_WIDTH - inspectorRef.current -
-          2 * RESIZE_HANDLE -
-          MIN_STAGE_W;
+          rect.width - lead - mediaRef.current - inspectorRef.current - 4 * GUTTER - MIN_STAGE_W;
         setChatWidth(
           clamp(
-            e.clientX - rect.left - RAIL_WIDTH,
+            e.clientX - rect.left - lead - GUTTER,
             MIN_CHAT_W,
             Math.min(MAX_CHAT_W, maxByStage),
           ),
@@ -564,11 +570,18 @@ export const EditorInterface: React.FC = () => {
         gridTemplateAreas: compactPanel === "media" ? "'stage' 'rail' 'media'" : `'stage' '${compactPanel}'`,
       }
     : {
-        gridTemplateColumns: `${RAIL_WIDTH}px ${chatVisible ? chatWidth : mediaWidth}px ${RESIZE_HANDLE}px minmax(0, 1fr) ${RESIZE_HANDLE}px ${inspectorWidth}px`,
-        gridTemplateRows: `minmax(0, 1fr) ${RESIZE_HANDLE}px ${effectiveTimelineVh}vh`,
-        gridTemplateAreas: chatVisible
-          ? "'rail chat mh stage ih inspector' 'th th th th th th' 'timeline timeline timeline timeline timeline timeline'"
-          : "'rail media mh stage ih inspector' 'th th th th th th' 'timeline timeline timeline timeline timeline timeline'",
+        // The v1 layout: [projects] [rail, extras only] chat | media · viewer · inspector over the timeline.
+        // Every panel is a card; the gutters between them hold the resize handles.
+        gridTemplateColumns: [
+          navOpen ? `${NAV_WIDTH}px` : "", extras ? `${RAIL_WIDTH}px` : "",
+          `${chatWidth}px`, `${GUTTER}px`, `${mediaWidth}px`, `${GUTTER}px`, "minmax(0, 1fr)", `${GUTTER}px`, `${inspectorWidth}px`,
+        ].filter(Boolean).join(" "),
+        gridTemplateRows: `minmax(0, 1fr) ${GUTTER}px ${effectiveTimelineVh}vh`,
+        gridTemplateAreas: (["media", "th", "timeline"] as const).map((row) => {
+          const lead = [navOpen ? "nav" : "", extras ? "rail" : "", "agent", "ch"].filter(Boolean);
+          const work = row === "media" ? ["media", "mh", "stage", "ih", "inspector"] : Array(5).fill(row);
+          return `'${[...lead, ...work].join(" ")}'`;
+        }).join(" "),
       };
 
   return (
@@ -576,6 +589,7 @@ export const EditorInterface: React.FC = () => {
       ref={rootRef}
       data-compact-panel={compact ? compactPanel : undefined}
       data-platform={phone ? /Android/i.test(navigator.userAgent) ? "android" : "ios" : undefined}
+      data-layout={compact ? undefined : "cards"}
       className={`editor-shell w-full h-full bg-bg text-fg overflow-hidden font-sans select-none relative z-20 flex flex-col ${compact ? "editor-compact" : ""} ${phone ? "editor-phone" : ""}`}
     >
       <Toolbar />
@@ -596,11 +610,34 @@ export const EditorInterface: React.FC = () => {
           className={`editor-workspace flex-1 min-w-0 min-h-0 grid gap-0 bg-bg ${chatVisible && !compact ? "ai-workspace-grid" : ""}`}
           style={gridStyle}
         >
-        <div className="editor-rail" style={{ gridArea: "rail" }} hidden={compact && compactPanel !== "media"}><EditorActionRail /></div>
+        {!compact && navOpen && <div className="cb-card cb-nav-card min-w-0 min-h-0" style={{ gridArea: "nav" }}><ProjectsNav /></div>}
+        {(compact || extras) && <div className="editor-rail" style={{ gridArea: "rail" }} hidden={compact && compactPanel !== "media"}><EditorActionRail /></div>}
+        {!compact && (
+          <div id="editor-panel-agent" className="editor-panel cb-card min-w-0 min-h-0 overflow-hidden" style={{ gridArea: "agent" }}>
+            <PanelErrorBoundary name="Chat">
+              <AgentPanel />
+            </PanelErrorBoundary>
+          </div>
+        )}
+        {!compact && (
+          <div
+            className="editor-resizer grid place-items-center cursor-col-resize group/h"
+            style={{ gridArea: "ch" }}
+            onMouseDown={beginResize("chat")}
+            role="separator"
+            aria-label={t("Resize chat panel")}
+            aria-orientation="vertical"
+            aria-valuenow={chatWidth}
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); setChatWidth((w) => clamp(w + (e.key === "ArrowRight" ? 20 : -20), MIN_CHAT_W, MAX_CHAT_W)); } }}
+          >
+            <span className="h-10 w-1 rounded-full bg-transparent group-hover/h:bg-fg/20 transition-colors" />
+          </div>
+        )}
         <div
           id="editor-panel-media"
-          hidden={chatVisible || (compact && compactPanel !== "media")}
-          className="editor-panel bg-bg-1 min-w-0 min-h-0 overflow-hidden workspace-surface"
+          hidden={(chatVisible && !compact) || (compact && compactPanel !== "media")}
+          className="editor-panel cb-card bg-bg-1 min-w-0 min-h-0 overflow-hidden workspace-surface"
           style={{ gridArea: "media" }}
         >
           <PanelErrorBoundary name="Media">
@@ -612,19 +649,19 @@ export const EditorInterface: React.FC = () => {
           hidden={compact}
           className="editor-resizer grid place-items-center cursor-col-resize group/h"
           style={{ gridArea: "mh" }}
-          onMouseDown={beginResize(chatVisible ? "chat" : "media")}
+          onMouseDown={beginResize("media")}
           role="separator"
           aria-label={t("Resize media panel")}
           aria-orientation="vertical"
-          aria-valuenow={chatVisible ? chatWidth : mediaWidth}
+          aria-valuenow={mediaWidth}
           tabIndex={0}
-          onKeyDown={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); if (chatVisible) setChatWidth(w => clamp(w + (e.key === "ArrowRight" ? 20 : -20), MIN_CHAT_W, MAX_CHAT_W)); else setMediaWidth((w) => clamp(w + (e.key === "ArrowRight" ? 20 : -20), MIN_MEDIA_W, MAX_MEDIA_W)); } }}
+          onKeyDown={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); setMediaWidth((w) => clamp(w + (e.key === "ArrowRight" ? 20 : -20), MIN_MEDIA_W, MAX_MEDIA_W)); } }}
         >
           <span className="h-10 w-1 rounded-full bg-transparent group-hover/h:bg-accent/40 transition-colors" />
         </div>
 
         <div
-          className="editor-stage relative bg-stage-bg min-w-0 min-h-0 overflow-hidden workspace-surface"
+          className="editor-stage cb-card relative bg-stage-bg min-w-0 min-h-0 overflow-hidden workspace-surface"
           style={{ gridArea: "stage" }}
         >
           <PanelErrorBoundary name="Stage">
@@ -650,41 +687,24 @@ export const EditorInterface: React.FC = () => {
         <div
           id="editor-panel-inspector"
           hidden={compact && compactPanel !== "inspector"}
-          className="editor-panel bg-bg-1 min-w-0 min-h-0 overflow-hidden workspace-surface flex flex-col"
+          className="editor-panel cb-card bg-bg-1 min-w-0 min-h-0 overflow-hidden workspace-surface flex flex-col"
           style={{ gridArea: "inspector" }}
         >
-          {/* The inspector keeps most of the column; the agent panel below sizes to what it shows, up to half. */}
-          <div className="min-h-[200px] flex-1 overflow-hidden">
+          {!compact && <header className="cb-card-head"><h3><SlidersHorizontal aria-hidden />{t("Inspector")}</h3></header>}
+          <div className="min-h-0 flex-1 overflow-hidden">
           <PanelErrorBoundary name="Inspector">
             {chatVisible && !compact ? <React.Suspense fallback={null}><ChangesPanel /></React.Suspense> : <InspectorPanel />}
           </PanelErrorBoundary>
           </div>
-          {!compact && <AgentPanel />}
-          {!compact && <div className="shrink-0 border-t border-border" data-testid="agent-dock"><AgentStatus /><AgentBridgeChip /></div>}
         </div></>
 
         {(chatVisible || hasOpenedChat) && (
           <>
             <div
-              hidden
-              className="ai-chat-resizer editor-resizer grid place-items-center cursor-col-resize group/h"
-              style={{ gridArea: "ch" }}
-              onMouseDown={beginResize("chat")}
-              role="separator"
-              aria-label={t("Resize chat panel")}
-              aria-orientation="vertical"
-              aria-valuenow={chatWidth}
-              tabIndex={0}
-              onKeyDown={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); setChatWidth((w) => clamp(w + (e.key === "ArrowLeft" ? 20 : -20), MIN_CHAT_W, MAX_CHAT_W)); } }}
-            >
-              <span className="h-10 w-1 rounded-full bg-transparent group-hover/h:bg-accent/40 transition-colors" />
-            </div>
-
-            <div
               id="editor-panel-chat"
               hidden={phone || !chatVisible || (compact && compactPanel !== "chat")}
-              className="editor-panel bg-bg-1 min-w-0 min-h-0 overflow-hidden workspace-surface"
-              style={{ gridArea: "chat" }}
+              className="editor-panel cb-card bg-bg-1 min-w-0 min-h-0 overflow-hidden workspace-surface"
+              style={{ gridArea: compact ? "chat" : "media" }}
             >
               <PanelErrorBoundary name="AI Editor">
                 <React.Suspense
@@ -715,7 +735,7 @@ export const EditorInterface: React.FC = () => {
         <div
           id="editor-panel-timeline"
           hidden={compact && compactPanel !== "timeline"}
-          className="editor-panel bg-tl-bg min-w-0 min-h-0 overflow-hidden flex flex-col workspace-surface"
+          className="editor-panel cb-card bg-tl-bg min-w-0 min-h-0 overflow-hidden flex flex-col workspace-surface"
           style={{ gridArea: "timeline" }}
         >
           {compact && !phone && hasSelection && (

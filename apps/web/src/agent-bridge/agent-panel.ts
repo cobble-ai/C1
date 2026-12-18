@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import type { AgentCliStatus, AgentMode, RunEvent } from "@openreel/agent-bridge/protocol";
+import type { AgentCliStatus, AgentMode, AgentModelId, RunEvent } from "@openreel/agent-bridge/protocol";
+import { AGENT_MODELS, isAgentModel } from "@openreel/agent-bridge";
 import { useProjectStore } from "../stores/project-store";
 import { useVersions } from "../stores/versions-store";
 import { changeBetween, workOf, wordsFor, type Work } from "./agent-work";
@@ -60,11 +61,28 @@ export interface RunCard {
   signedOut?: boolean;
 }
 
+/** An earlier conversation, put away by New chat. Its cards come back as they were. */
+export interface PastChat {
+  id: string;
+  title: string;
+  at: number;
+  cards: RunCard[];
+}
+
 interface PanelState {
   mode: AgentMode;
+  /** The model Claude Code runs with. Codex picks its own. */
+  model: AgentModelId;
   cli: AgentCliStatus | null;
   cards: RunCard[];
+  /** Earlier chats, newest first. */
+  history: PastChat[];
   setMode: (mode: AgentMode) => void;
+  setModel: (model: AgentModelId) => void;
+  /** Put the conversation away and start an empty one. False while a request runs. */
+  newChat: () => boolean;
+  /** Bring back an earlier chat; the one on screen goes into the history. False while a request runs. */
+  openChat: (id: string) => boolean;
   check: () => void;
   /** Start a request. Returns false when it could not be sent. */
   send: (prompt: string, options?: { resume?: string }) => boolean;
@@ -74,6 +92,23 @@ interface PanelState {
   undo: (id: string) => void;
   canUndo: (id: string) => boolean;
   running: () => RunCard | undefined;
+}
+
+const MODEL_KEY = "cobble-agent-model";
+const HISTORY_LIMIT = 20;
+
+function rememberedModel(): AgentModelId {
+  try {
+    const stored = localStorage.getItem(MODEL_KEY);
+    if (isAgentModel(stored)) return stored;
+  } catch {
+    // The default below.
+  }
+  return AGENT_MODELS[0].id;
+}
+
+function pastChat(cards: RunCard[]): PastChat {
+  return { id: newId(), title: cards[0]?.prompt.split("\n")[0].slice(0, 80) ?? "", at: cards.at(-1)?.startedAt ?? Date.now(), cards };
 }
 
 const newId = () => `run-${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
@@ -203,7 +238,7 @@ function begin(card: Omit<RunCard, "state" | "startedAt" | "steps" | "versionId"
   const versionId = card.versionId ?? useVersions.getState().set.currentId;
   const full: RunCard = { ...card, versionId, state: "starting", startedAt: Date.now(), steps: [], agent: usePanel.getState().cli?.name ?? "Agent", before: workOn(versionId) };
   const sent = sendToCompanion({
-    type: "run-start", runId: full.id, prompt: full.prompt, mode: full.mode,
+    type: "run-start", runId: full.id, prompt: full.prompt, mode: full.mode, model: usePanel.getState().model,
     ...(full.resume ? { resume: full.resume } : {}),
     ...(full.apply ? { apply: { steps: full.apply.steps, ...(full.apply.versionId ? { versionId: full.apply.versionId } : {}) } } : {}),
   });
@@ -214,11 +249,33 @@ function begin(card: Omit<RunCard, "state" | "startedAt" | "steps" | "versionId"
 
 export const usePanel = create<PanelState>((set, get) => ({
   mode: "agent",
+  model: rememberedModel(),
   cli: null,
   cards: [],
+  history: [],
   setMode: (mode) => {
     set({ mode });
     sendToCompanion({ type: "mode", mode });
+  },
+  setModel: (model) => {
+    if (!isAgentModel(model)) return;
+    try { localStorage.setItem(MODEL_KEY, model); } catch { /* It holds until the page closes. */ }
+    set({ model });
+  },
+  newChat: () => {
+    if (get().running()) return false;
+    const { cards, history } = get();
+    if (cards.length) set({ cards: [], history: [pastChat(cards), ...history].slice(0, HISTORY_LIMIT) });
+    return true;
+  },
+  openChat: (id) => {
+    if (get().running()) return false;
+    const { cards, history } = get();
+    const chat = history.find((item) => item.id === id);
+    if (!chat) return false;
+    const rest = history.filter((item) => item.id !== id);
+    set({ cards: chat.cards, history: (cards.length ? [pastChat(cards), ...rest] : rest).slice(0, HISTORY_LIMIT) });
+    return true;
   },
   check: () => {
     if (sendToCompanion({ type: "cli-check" })) set({ cli: { type: "agent-cli", state: "checking" } });

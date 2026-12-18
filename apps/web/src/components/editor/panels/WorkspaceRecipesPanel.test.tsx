@@ -6,6 +6,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { addEditingTracks } from "../../../test/editing-tracks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   SilentRegion,
@@ -34,6 +35,7 @@ vi.mock("../../../bridges/silence-cut-bridge", () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   useProjectStore.getState().createNewProject("Recipe progress QA");
+  addEditingTracks();
   const project = useProjectStore.getState().project;
   const track = project.timeline.tracks.find(
     (candidate) => candidate.role === "dialogue",

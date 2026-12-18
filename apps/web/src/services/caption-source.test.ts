@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { withEditingTracks } from "../test/editing-tracks";
 import type { Clip, MediaItem } from "@openreel/core";
 import { createEmptyProject } from "../stores/project/project-helpers";
 import { createCaptionSourceSummarySelector, resolveCaptionSource } from "./caption-source";
 
 function fixture() {
-  const empty = createEmptyProject("Caption source selection", undefined, true);
+  const empty = withEditingTracks(createEmptyProject("Caption source selection", undefined, true));
   const media = (id: string, type: MediaItem["type"]): MediaItem => ({
     id, type, name: `${id}.mp4`, fileHandle: null, blob: new Blob([id]),
     thumbnailUrl: null, waveformData: null,

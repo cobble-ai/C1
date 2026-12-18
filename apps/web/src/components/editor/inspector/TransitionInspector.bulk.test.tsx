@@ -1,4 +1,5 @@
 import "../../../test/install-local-storage-mock";
+import { withEditingTracks } from "../../../test/editing-tracks";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import type { Clip, Transition } from "@openreel/core";
@@ -12,7 +13,7 @@ const clip = (id: string, trackId: string, startTime: number): Clip => ({ id, tr
   volume: 1, effects: [], audioEffects: [], keyframes: [] });
 
 it("applies to every eligible cut as one real undoable operation, preserving locked tracks and gaps", async () => {
-  const project = createEmptyProject("Transition bulk QA", undefined, true);
+  const project = withEditingTracks(createEmptyProject("Transition bulk QA", undefined, true));
   const main = project.timeline.tracks.find(track => track.name === "Main")!;
   const locked = project.timeline.tracks.find(track => track.name === "B-roll")!;
   const clips = [clip("a", main.id, 0), clip("b", main.id, 4), clip("c", main.id, 8), clip("d", main.id, 12), clip("after-gap", main.id, 20)];

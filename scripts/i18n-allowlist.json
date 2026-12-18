@@ -72,7 +72,8 @@
     "kbps",
     "Mbps",
     "dB",
-    "N/A"
+    "N/A",
+    "Cobble"
   ],
   "patterns": [
     "^\\d",

@@ -31,7 +31,8 @@ const clips = (page: Page) => page.evaluate(async () => {
   return (useProjectStore.getState().project.timeline.tracks as any[]).flatMap((track) => track.clips).map((clip) => ({ id: clip.id as string, start: clip.startTime as number, duration: clip.duration as number }))
     .sort((a: { start: number }, b: { start: number }) => a.start - b.start);
 });
-const track = async (mcp: Mcp) => /Track (\S+) “[^”]*” \(text/.exec(await mcp.call("read_timeline"))![1];
+// A text track's id, or a new id: a new project has only Main, and edit_add_overlay makes the track it names.
+const track = async (mcp: Mcp) => /Track (\S+) “[^”]*” \(text/.exec(await mcp.call("read_timeline"))?.[1] ?? "titles";
 const cursor = (page: Page) => page.getByTestId("agent-cursor");
 
 test("clips slide, new things fade in, and a cursor goes to them, only for real calls", async ({ page }) => {
@@ -155,6 +156,7 @@ test("the off switch and the reduced-motion setting turn it off, and work on ano
     await expect(page.getByTestId("agent-status")).toContainText("Beta: Moved a clip.");
     await expect(page.getByTestId("agent-status")).not.toContainText("Undo");
     // On screen, only that version's own cursor.
+    await page.getByTestId("version-picker").click();
     await page.getByTestId("open-variations").click();
     await page.locator('[data-version-id="v3"]').getByRole("button", { name: "Play it all" }).click();
     await shift("v3");

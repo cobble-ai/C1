@@ -68,7 +68,7 @@ import { showOpenReelExtras } from "../../cobble-extras";
 import { CobbleClipInspector } from "./cobble/CobbleClipInspector";
 import { CobbleCaptionInspector } from "./cobble/CobbleCaptionInspector";
 import { CobbleOverlayInspector } from "./cobble/CobbleOverlayInspector";
-import { CobbleVersionInspector } from "./cobble/CobbleVersionInspector";
+import { CobbleProjectInspector } from "./cobble/CobbleProjectInspector";
 import { PanelState } from "./cobble/ui";
 
 const SubtitleInspector = lazyWithRetry(() =>
@@ -946,7 +946,7 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
           {cobbleKind === "overlay" && <CobbleOverlayInspector overlayId={overlaySelection!.id} />}
           {cobbleKind === "caption" && <CobbleCaptionInspector subtitleId={selectedSubtitle!.id} onMore={openAdvanced} />}
           {cobbleKind === "clip" && <CobbleClipInspector clipId={selectedClipIds[0]} onMore={openAdvanced} />}
-          {cobbleKind === "version" && <CobbleVersionInspector />}
+          {cobbleKind === "version" && <CobbleProjectInspector />}
         </div>
       );
     }

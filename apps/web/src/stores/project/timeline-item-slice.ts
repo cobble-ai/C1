@@ -57,7 +57,7 @@ export function createTimelineItemSlice(
   };
 
   return {
-    placeMediaClip: async (mediaId, targetTrackId, startTime) => {
+    placeMediaClip: async (mediaId, targetTrackId, startTime, newTrack) => {
       const { project } = get();
       const mediaItem = project.mediaLibrary.items.find(
         (item) => item.id === mediaId,
@@ -90,7 +90,7 @@ export function createTimelineItemSlice(
             startTime: Math.max(0, startTime),
             createdTrack: {
               id: newTrackId,
-              position: project.timeline.tracks.length,
+              position: newTrack?.position ?? project.timeline.tracks.length,
             },
           };
 
@@ -111,10 +111,12 @@ export function createTimelineItemSlice(
           id: uuidv4(),
           timestamp: Date.now(),
           params: {
-            trackType: "video",
+            trackType: !targetTrackId && newTrack ? newTrack.trackType : "video",
             trackId: placement.createdTrack.id,
             position: placement.createdTrack.position,
             mode: "standard",
+            ...(!targetTrackId && newTrack?.name ? { name: newTrack.name } : {}),
+            ...(!targetTrackId && newTrack?.role ? { role: newTrack.role } : {}),
           },
         });
       }

@@ -182,7 +182,7 @@ export const bridgeTools: BridgeTool[] = [
     inputSchema: z.object({
       versionId,
       mediaId: z.string().describe("Media id from read_media."),
-      trackId: z.string().describe("Track id from read_timeline."),
+      trackId: z.string().describe("Track id from read_timeline, or B-roll, Main, Dialogue or Music: that track, made if the project does not have it yet (a new project has only Main)."),
       startTime: z.number(),
       duration: z.number().optional().describe("Timeline length in seconds. Omit to use the media's own length."),
     }),

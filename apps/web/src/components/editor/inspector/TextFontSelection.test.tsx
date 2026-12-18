@@ -1,4 +1,5 @@
 import "../../../test/install-local-storage-mock";
+import { addEditingTracks } from "../../../test/editing-tracks";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TitleEngine, type TextClip } from "@openreel/core";
@@ -37,6 +38,7 @@ beforeEach(() => {
   vi.mocked(registerCustomFont).mockReset();
   useEngineStore.setState({ titleEngine: new TitleEngine() });
   useProjectStore.getState().createNewProject("Font request ownership");
+  addEditingTracks();
   const track = useProjectStore.getState().project.timeline.tracks.find((row) => row.type === "text")!;
   first = useProjectStore.getState().createTextClip(track.id, 0, "First", 4)!;
   second = useProjectStore.getState().createTextClip(track.id, 4, "Second", 4)!;

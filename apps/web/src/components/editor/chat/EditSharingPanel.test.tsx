@@ -1,4 +1,5 @@
 import "../../../test/install-local-storage-mock";
+import { addEditingTracks } from "../../../test/editing-tracks";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TitleEngine } from "@openreel/core";
@@ -10,6 +11,7 @@ import { useUIStore } from "../../../stores/ui-store";
 beforeEach(() => {
   useEngineStore.setState({ titleEngine: new TitleEngine() });
   useProjectStore.getState().createNewProject("Sharing QA");
+  addEditingTracks();
   useUIStore.setState({ selectedItems: [] });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });

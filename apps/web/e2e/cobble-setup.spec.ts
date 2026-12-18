@@ -51,6 +51,8 @@ test("the projects page opens on launch, and a project can be opened, renamed, d
   expect((await clips(page))[0].duration).toBeCloseTo(length, 2);
 
   // From the editor, back to the list. The open project cannot be deleted; the other one can, after asking.
+  // All projects is in the projects sidebar, folded by default.
+  await page.getByTestId("toggle-projects-nav").click();
   await page.getByTestId("open-projects").click();
   await expect(copy.getByRole("button", { name: "Delete" })).toHaveCount(0);
   const first = cards.filter({ hasNotText: "copy" });

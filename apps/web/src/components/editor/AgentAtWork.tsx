@@ -39,7 +39,7 @@ function pointOf(request: AgentRequest): { x: number; y: number } | null {
     timeline: scroll,
     preview: document.querySelector(PROGRAM),
     library: document.querySelector("#editor-panel-media"),
-    versions: document.querySelector('[data-testid="open-variations"]') ?? document.querySelector(PROGRAM),
+    versions: document.querySelector('[data-testid="open-variations"]') ?? document.querySelector('[data-testid="version-picker"]') ?? document.querySelector(PROGRAM),
   }[request.area];
   const box = area?.getBoundingClientRect();
   if (!box || box.width === 0) return null;
@@ -156,9 +156,9 @@ function Drawn() {
       style={{ transform: `translate(${at.x}px, ${at.y}px)`, transition: `transform 320ms ${EASE}`, willChange: "transform" }}
     >
       <svg width="20" height="22" viewBox="0 0 20 22" style={{ filter: "drop-shadow(0 1px 2px rgb(0 0 0 / .5))" }}>
-        <path d="M2 2 L17 10.5 L10 12 L6.5 18.5 Z" fill="#f2932e" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M2 2 L17 10.5 L10 12 L6.5 18.5 Z" fill="#fff" stroke="#111" strokeWidth="1.5" strokeLinejoin="round" />
       </svg>
-      <span className="mt-4 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ background: "#f2932e", color: "#1a1206", boxShadow: "0 1px 4px rgb(0 0 0 / .4)", transform: at.x > window.innerWidth - 200 ? "translateX(calc(-100% - 20px))" : undefined }}>
+      <span className="mt-4 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ background: "#fff", color: "#111", boxShadow: "0 1px 4px rgb(0 0 0 / .4)", transform: at.x > window.innerWidth - 200 ? "translateX(calc(-100% - 20px))" : undefined }}>
         {request.summary}
       </span>
     </div>

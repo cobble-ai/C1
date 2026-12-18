@@ -133,6 +133,11 @@ test("a scripted MCP client drives the headless editor", async ({ page }) => {
       const text = await mcp.call(name, args);
       expect(verdict(text), name).toMatch(/Done|Not done|Can't tell/);
     }
+    // A new project has only Main: naming B-roll makes that track, above Main, in the same undo step.
+    expect(await mcp.call("read_timeline")).not.toMatch(/“B-roll”/);
+    expect(verdict(await mcp.call("edit_add_clip", { mediaId: clipId![2], trackId: "B-roll", startTime: 0, duration: 1 }))).toBe("Done");
+    expect(await mcp.call("read_timeline")).toMatch(/Track \S+ “B-roll” \(video\)/);
+    expect(verdict(await mcp.call("edit_add_clip", { mediaId: clipId![2], trackId: "Music", startTime: 0, duration: 1 }))).toBe("Not done");
     const overlay = /Text (\S+)/.exec(await mcp.call("read_timeline"));
     if (overlay) {
       expect(verdict(await mcp.call("edit_text", { clipId: overlay[1], text: "Hello there" }))).toMatch(/Done|Not done/);

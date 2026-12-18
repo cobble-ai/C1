@@ -24,6 +24,7 @@ import {
   type TextClip,
   type TimeRange,
 } from "@openreel/core";
+import { ensureTrack, trackForClip } from "../stores/project/ensure-track";
 import {
   checkEdit,
   runAsOneUndoStep,
@@ -948,11 +949,11 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     if (!opening) return fail("Not done. Pass the opening line.");
     // Show it: a title over the first seconds of this version. The clips do not move.
     const project = theCut().project;
-    const textTrack = project.timeline.tracks.find((track) => track.type === "text");
-    const trackId = textTrack?.id ?? "titles";
+    const titles = ensureTrack(project.timeline.tracks, "titles", "titles");
+    const trackId = titles.trackId;
     const shown = Math.min(3, Math.max(1, project.timeline.duration || 3));
     const actions: Action[] = [];
-    if (!textTrack) actions.push(action("track/add", { trackId, trackType: "text", name: "Titles", position: 0 }));
+    if (titles.add) actions.push(action("track/add", titles.add));
     for (const clip of project.textClips ?? []) {
       if (clip.id.startsWith("opening-")) actions.push(action("text/remove", { clipId: clip.id }));
     }
@@ -1066,11 +1067,18 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     if (!mediaId || !trackId || startTime === undefined) {
       return fail("Not done. Pass mediaId, trackId, and startTime. The media must already be in the library.");
     }
+    // A new project has only "Main": a named editing track ("B-roll", "Music"…) is made in the same undo step.
+    const media = project.mediaLibrary.items.find((item) => item.id === mediaId);
+    const target = trackForClip(project.timeline.tracks, trackId, media?.type === "audio" || media?.type === "video" || media?.type === "image" ? media.type : undefined);
+    if ("error" in target) return fail(`Not done. ${target.error}`);
     const before = viewFrom(project);
     return editChecked(
       "Add clip",
-      [action("clip/add", { trackId, mediaId, startTime, ...(duration !== undefined ? { duration } : {}) })],
-      [{ kind: "added-clip", mediaId, trackId, startTime }],
+      [
+        ...(target.add ? [action("track/add", target.add)] : []),
+        action("clip/add", { trackId: target.trackId, mediaId, startTime, ...(duration !== undefined ? { duration } : {}) }),
+      ],
+      [{ kind: "added-clip", mediaId, trackId: target.trackId, startTime }],
       before,
     );
   }

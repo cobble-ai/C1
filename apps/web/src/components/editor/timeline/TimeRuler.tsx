@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import { useTimelineTouchGesture, listenTimelineGesture } from "./touch-gestures";
 import { formatTimecode } from "./utils";
+import { rulerLabel, rulerTicks } from "./ruler-ticks";
 import { TimelineRange } from "./TimelineRange";
 import { MarkerIndicator } from "./MarkerIndicator";
 import type { Marker } from "@openreel/core";
@@ -115,7 +116,8 @@ export const TimeRuler: React.FC<TimeRulerProps> = ({
   }
 
   const ticks: TickMark[] = [];
-  for (let t = startTick; t <= visibleEnd + tickConfig.minor; t += tickConfig.minor) {
+  // Phone: the labels only, as before.
+  if (phone) for (let t = startTick; t <= visibleEnd + tickConfig.minor; t += tickConfig.minor) {
     if (t < 0) continue;
     const roundedTime = Math.round(t * 10000) / 10000;
     if (!isFinite(roundedTime) || isNaN(roundedTime)) continue;
@@ -123,6 +125,9 @@ export const TimeRuler: React.FC<TimeRulerProps> = ({
     const showLabel = roundedTime === 0 || Math.abs(roundedTime % tickConfig.labelEvery) < 0.0001;
     ticks.push({ time: roundedTime, isMajor, showLabel });
   }
+
+  // Desktop: tick marks only, finer as the timeline zooms in, over the part on screen.
+  const scale = phone ? null : rulerTicks(safePixelsPerSecond, visibleStart - 1, visibleEnd + 1, frameRate);
 
   const getTimeFromEvent = useCallback(
     (e: MouseEvent | React.MouseEvent) => {
@@ -251,14 +256,33 @@ export const TimeRuler: React.FC<TimeRulerProps> = ({
       ref={rulerRef}
       data-timeline-ruler
       onPointerDown={(event) => touchGesture.start(event, handleMouseDown)}
-      className={`workspace-time-ruler h-[26px] border-b border-border relative bg-bg-1 select-none ${
+      data-major-step={scale ? scale.major : undefined}
+      className={`workspace-time-ruler h-[26px] relative select-none ${phone ? "border-b border-border bg-bg-1 " : ""}${
         isDragging ? "cursor-grabbing" : "cursor-pointer"
       }`}
       onMouseDown={handleMouseDown}
       style={{ cursor: isDragging ? "grabbing" : "pointer", touchAction: "none" }}
     >
       <TimelineRange duration={rangeDuration} frameRate={frameRate} pixelsPerSecond={safePixelsPerSecond} />
-      {ticks.map((tick) =>
+      {scale?.ticks.map((tick) => (
+        <React.Fragment key={`tick-${tick.time}`}>
+          <span
+            aria-hidden
+            data-ruler-tick={tick.major ? "major" : "minor"}
+            className="workspace-ruler-tick absolute bottom-0 w-px pointer-events-none"
+            style={{ left: `${Math.round(tick.time * safePixelsPerSecond)}px`, height: tick.major ? 11 : 5 }}
+          />
+          {tick.major ? (
+            <span
+              className="workspace-ruler-label absolute top-[3px] text-[10px] cb-num whitespace-nowrap pointer-events-none"
+              style={{ left: `${Math.round(tick.time * safePixelsPerSecond) + 4}px` }}
+            >
+              {rulerLabel(tick.time, scale.major, frameRate)}
+            </span>
+          ) : null}
+        </React.Fragment>
+      ))}
+      {phone && ticks.map((tick) =>
         tick.showLabel && tick.time >= 0 ? (
           <span
             key={`tick-${tick.time}`}
@@ -304,15 +328,15 @@ export const TimeRuler: React.FC<TimeRulerProps> = ({
           key={`beat-ruler-${marker.index}`}
           className={`absolute bottom-0 pointer-events-none ${
             marker.isDownbeat
-              ? "w-[2px] h-5 bg-orange-500"
-              : "w-px h-3 bg-orange-400/50"
+              ? "w-[2px] h-5 bg-fg-2"
+              : "w-px h-3 bg-fg-muted/50"
           }`}
           style={{ left: `${marker.time * safePixelsPerSecond}px` }}
         />
       ))}
 
       {beatState.beatAnalysis && (
-        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 bg-orange-500/20 px-2 py-0.5 rounded text-[9px] text-orange-400 font-medium pointer-events-none">
+        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 bg-bg-2 px-2 py-0.5 rounded text-[9px] text-fg-2 font-medium pointer-events-none">
           <span className="opacity-70">♪</span>
           <span>{beatState.beatAnalysis.bpm} BPM</span>
         </div>

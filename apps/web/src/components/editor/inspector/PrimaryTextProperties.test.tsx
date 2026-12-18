@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { addEditingTracks } from "../../../test/editing-tracks";
 import { afterEach, describe, expect, it } from "vitest";
 import { TitleEngine } from "@openreel/core";
 import { PrimaryTextProperties } from "./PrimaryTextProperties";
@@ -11,6 +12,7 @@ describe("primary text properties", () => {
   it("preserves text color alpha and the shader while editing its RGB value", async () => {
     useEngineStore.setState({ titleEngine: new TitleEngine() });
     useProjectStore.getState().createNewProject("Text alpha preservation");
+    addEditingTracks();
     const track = useProjectStore.getState().project.timeline.tracks.find((row) => row.type === "text")!;
     const shader = { shaderId: "paper-mesh-gradient", params: { color1: "#ee55aa" } };
     const clip = useProjectStore.getState().createTextClip(track.id, 0, "Translucent title", 4, {
@@ -31,6 +33,7 @@ describe("primary text properties", () => {
   it("edits exit preset and duration independently through the primary popover with separate Undos", async () => {
     useEngineStore.setState({ titleEngine: new TitleEngine() });
     useProjectStore.getState().createNewProject("Independent text animations");
+    addEditingTracks();
     const track = useProjectStore.getState().project.timeline.tracks.find(candidate => candidate.type === "text")!;
     const clip = useProjectStore.getState().createTextClip(track.id, 0, "Golden Hour", 4)!;
     const legacy = { preset: "rise" as const, inDuration: 0.6, outDuration: 0.4,
@@ -60,6 +63,7 @@ describe("primary text properties", () => {
   it("preserves precise values and project history when tabbing through rounded fields", () => {
     useEngineStore.setState({ titleEngine: new TitleEngine() });
     useProjectStore.getState().createNewProject("Precision QA");
+    addEditingTracks();
     const track = useProjectStore.getState().project.timeline.tracks.find((candidate) => candidate.type === "text")!;
     const clip = useProjectStore.getState().createTextClip(track.id, 0, "Precise tracking", 4, { fontSize: 96, letterSpacing: -1 })!;
     render(<PrimaryTextProperties clipId={clip.id}/>);
