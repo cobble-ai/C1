@@ -3,6 +3,7 @@ import { CAPTION_STYLE_NAMES } from "./protocol";
 import { colorAudioTools } from "./tools-color-audio";
 import { pictureTools } from "./tools-picture";
 import { planTools } from "./tools-plan";
+import { planMatchTools } from "./tools-plan-match";
 
 const timeRange = z.object({
   start: z.number().describe("Start, in timeline seconds."),
@@ -799,4 +800,5 @@ export const bridgeTools: BridgeTool[] = [
   ...colorAudioTools,
   ...pictureTools,
   ...planTools,
+  ...planMatchTools,
 ];

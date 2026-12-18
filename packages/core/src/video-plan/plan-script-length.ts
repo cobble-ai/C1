@@ -12,11 +12,8 @@ export const MIN_WORDS_FOR_RATE = 40;
 export const PAUSE_CAP_SECONDS = 0.35;
 const RATE_RANGE: readonly [number, number] = [1.2, 5];
 
-export interface TimedWord {
-  readonly text: string;
-  readonly start: number;
-  readonly end: number;
-}
+import type { TimedWord } from "./plan-match-normalise";
+export type { TimedWord };
 
 /** What one transcript says about speaking speed: its words and the time spent speaking them. */
 export interface RateSample {

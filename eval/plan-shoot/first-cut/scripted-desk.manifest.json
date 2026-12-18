@@ -1,0 +1,84 @@
+{
+  "id": "scripted-desk",
+  "duration": 23.641375999999998,
+  "pieces": [
+    {
+      "kind": "speech",
+      "line": "desk",
+      "attempt": "desk-1",
+      "text": "The desk is too small for, uh, for two monitors.",
+      "start": 0,
+      "end": 3.425188
+    },
+    {
+      "kind": "silence",
+      "start": 3.425188,
+      "end": 4.625188
+    },
+    {
+      "kind": "speech",
+      "line": "desk",
+      "attempt": "desk-2",
+      "text": "The desk is too small for two monitors.",
+      "start": 4.625188,
+      "end": 7.016750999999999
+    },
+    {
+      "kind": "silence",
+      "start": 7.016750999999999,
+      "end": 7.616750999999999
+    },
+    {
+      "kind": "silence",
+      "start": 7.616750999999999,
+      "end": 9.416751
+    },
+    {
+      "kind": "speech",
+      "line": "stand",
+      "attempt": "stand-1",
+      "text": "A laptop stand fixed the neck pain.",
+      "start": 9.416751,
+      "end": 11.649125999999999
+    },
+    {
+      "kind": "silence",
+      "start": 11.649125999999999,
+      "end": 13.049126
+    },
+    {
+      "kind": "speech",
+      "line": "stand",
+      "attempt": "stand-2",
+      "text": "A laptop stand fixed the",
+      "start": 13.049126,
+      "end": 14.666125999999998
+    },
+    {
+      "kind": "silence",
+      "start": 14.666125999999998,
+      "end": 15.366125999999998
+    },
+    {
+      "kind": "speech",
+      "line": "screen",
+      "attempt": "screen-1",
+      "text": "I film the screen, not my, I film the screen.",
+      "start": 15.366125999999998,
+      "end": 18.865375999999998
+    },
+    {
+      "kind": "silence",
+      "start": 18.865375999999998,
+      "end": 20.165376
+    },
+    {
+      "kind": "speech",
+      "line": "screen",
+      "attempt": "screen-2",
+      "text": "I film the screen, not my face, for this line.",
+      "start": 20.165376,
+      "end": 23.641375999999998
+    }
+  ]
+}

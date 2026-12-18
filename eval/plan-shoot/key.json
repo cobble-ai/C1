@@ -1,0 +1,78 @@
+{
+  "id": "plan-shoot",
+  "madeBy": "eval/make-plan-shoot.mjs",
+  "note": "A 6-line plan and the clips a person would film for it. Hook is said three times (cut short, then a false start right before a full attempt). Line 1 is said cleanly in clip 1, then again in clip 2 with a repeated word, so Cobble's rules disagree (cleaner vs last) and the person picks. Line 2 is never said. Line 3 needs the screen recording, line 4 the 9-second B-roll under a 4-second line. talk-03 is a second voice. talk-05 is about something else and must come out Unused.",
+  "plan": [
+    { "id": "hook", "role": "hook", "text": "I built a habit tracker in sixteen days without writing a backend.", "layout": "face-close" },
+    { "id": "one", "role": "line", "text": "Most habit apps ask for far too much on day one.", "layout": "face-close" },
+    { "id": "two", "role": "line", "text": "Mine asks a single question each morning, and that's it.", "layout": "face-full" },
+    { "id": "three", "role": "line", "text": "Here is the whole app running on my phone right now.", "layout": "face-top-screen-bottom", "shotNote": "habit app on screen" },
+    { "id": "four", "role": "line", "text": "Every single morning I check in with one tap while the coffee slowly brews.", "layout": "broll-over-voice", "shotNote": "coffee brewing" },
+    { "id": "end", "role": "end", "text": "Follow along and I'll share the code next week.", "layout": "face-close" }
+  ],
+  "clips": [
+    {
+      "file": "talk-01.mp4", "kind": "talking", "voice": "Daniel", "colour": "0x3a4a5a",
+      "pieces": [
+        { "silence": 400 },
+        { "line": "hook", "attempt": "hook-1", "text": "I built a habit tracker in" },
+        { "silence": 1600 },
+        { "line": "hook", "attempt": "hook-2-false-start", "text": "I built a," },
+        { "silence": 250 },
+        { "line": "hook", "attempt": "hook-2", "text": "I built a habit tracker in 16 days without writing a backend." },
+        { "silence": 1400 },
+        { "line": "one", "attempt": "one-1", "text": "Most habit apps ask for far too much on day one." },
+        { "silence": 600 }
+      ]
+    },
+    {
+      "file": "talk-02.mp4", "kind": "talking", "voice": "Daniel", "colour": "0x3a4a5a",
+      "pieces": [
+        { "silence": 300 },
+        { "line": "one", "attempt": "one-2", "text": "Most habit apps ask for, for far too much on day one." },
+        { "silence": 1800 },
+        { "line": "three", "attempt": "three-1", "text": "Um, here is the whole app running on my phone right now." },
+        { "silence": 500 }
+      ]
+    },
+    {
+      "file": "talk-03.mp4", "kind": "talking", "voice": "Samantha", "colour": "0x5a4a3a",
+      "pieces": [
+        { "silence": 300 },
+        { "line": "four", "attempt": "four-1", "text": "Every single morning I check in with one tap while the coffee slowly brews." },
+        { "silence": 1500 },
+        { "line": "four", "attempt": "four-2", "text": "Every single morning I check in with one tap while the coffee slowly brews." },
+        { "silence": 400 }
+      ]
+    },
+    {
+      "file": "talk-04.mp4", "kind": "talking", "voice": "Daniel", "colour": "0x3a4a5a",
+      "pieces": [
+        { "silence": 300 },
+        { "line": "end", "attempt": "end-1", "text": "Follow along and I will share the code next week." },
+        { "silence": 1200 },
+        { "line": "end", "attempt": "end-2", "text": "Follow along and I will" },
+        { "silence": 500 }
+      ]
+    },
+    {
+      "file": "talk-05.mp4", "kind": "talking", "voice": "Daniel", "colour": "0x4a3a5a",
+      "pieces": [
+        { "silence": 300 },
+        { "attempt": "aside", "text": "The weather has been cold and grey all week, so I stayed inside and read." },
+        { "silence": 500 }
+      ]
+    },
+    { "file": "Screen Recording 2026-12-18 habit app.mov", "kind": "screen", "seconds": 12 },
+    { "file": "coffee-brewing-broll.mp4", "kind": "broll", "seconds": 9 }
+  ],
+  "expected": [
+    { "line": "hook", "status": "matched", "keeper": "hook-2" },
+    { "line": "one", "status": "choose", "keeper": "one-1", "alternate": "one-2" },
+    { "line": "two", "status": "missing", "keeper": null },
+    { "line": "three", "status": "matched", "keeper": "three-1", "picture": "Screen Recording 2026-12-18 habit app.mov", "pictureStatus": "matched" },
+    { "line": "four", "status": "matched", "keeper": "four-2", "picture": "coffee-brewing-broll.mp4", "pictureStatus": "matched" },
+    { "line": "end", "status": "matched", "keeper": "end-1" }
+  ],
+  "unused": ["talk-05.mp4"]
+}

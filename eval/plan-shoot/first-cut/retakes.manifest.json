@@ -1,0 +1,162 @@
+{
+  "id": "retakes",
+  "duration": 36.805504,
+  "pieces": [
+    {
+      "kind": "speech",
+      "line": "screen",
+      "attempt": "screen-false-start",
+      "text": "the camera has a",
+      "start": 0,
+      "end": 0.798125
+    },
+    {
+      "kind": "silence",
+      "start": 0.798125,
+      "end": 1.198125
+    },
+    {
+      "kind": "speech",
+      "line": "screen",
+      "attempt": "screen-um",
+      "text": "Um,",
+      "start": 1.198125,
+      "end": 1.6691880000000001
+    },
+    {
+      "kind": "silence",
+      "start": 1.6691880000000001,
+      "end": 3.269188
+    },
+    {
+      "kind": "speech",
+      "line": "screen",
+      "attempt": "screen-1",
+      "text": "The camera has a very bright screen that you can read outside.",
+      "start": 3.269188,
+      "end": 6.038876
+    },
+    {
+      "kind": "silence",
+      "start": 6.038876,
+      "end": 8.238876000000001
+    },
+    {
+      "kind": "speech",
+      "line": "screen",
+      "attempt": "screen-2",
+      "text": "The camera has a very bright screen that you can read outside.",
+      "start": 8.238876000000001,
+      "end": 11.008564000000002
+    },
+    {
+      "kind": "silence",
+      "start": 11.008564000000002,
+      "end": 11.808564000000002
+    },
+    {
+      "kind": "speech",
+      "line": "battery",
+      "attempt": "battery-false-start",
+      "text": "the battery lasts for",
+      "start": 11.808564000000002,
+      "end": 12.895939000000002
+    },
+    {
+      "kind": "silence",
+      "start": 12.895939000000002,
+      "end": 13.295939000000002
+    },
+    {
+      "kind": "speech",
+      "line": "battery",
+      "attempt": "battery-um",
+      "text": "Um,",
+      "start": 13.295939000000002,
+      "end": 13.767002000000002
+    },
+    {
+      "kind": "silence",
+      "start": 13.767002000000002,
+      "end": 15.367002000000001
+    },
+    {
+      "kind": "speech",
+      "line": "battery",
+      "attempt": "battery-1",
+      "text": "The battery lasts for about nine hours of normal recording.",
+      "start": 15.367002000000001,
+      "end": 18.075315
+    },
+    {
+      "kind": "silence",
+      "start": 18.075315,
+      "end": 20.275315
+    },
+    {
+      "kind": "speech",
+      "line": "battery",
+      "attempt": "battery-2",
+      "text": "The battery lasts for about nine hours of normal recording.",
+      "start": 20.275315,
+      "end": 22.983628
+    },
+    {
+      "kind": "silence",
+      "start": 22.983628,
+      "end": 23.783628
+    },
+    {
+      "kind": "speech",
+      "line": "mic",
+      "attempt": "mic-false-start",
+      "text": "the microphone picks up",
+      "start": 23.783628,
+      "end": 24.963941
+    },
+    {
+      "kind": "silence",
+      "start": 24.963941,
+      "end": 25.363940999999997
+    },
+    {
+      "kind": "speech",
+      "line": "mic",
+      "attempt": "mic-um",
+      "text": "Um,",
+      "start": 25.363940999999997,
+      "end": 25.835003999999998
+    },
+    {
+      "kind": "silence",
+      "start": 25.835003999999998,
+      "end": 27.435004
+    },
+    {
+      "kind": "speech",
+      "line": "mic",
+      "attempt": "mic-1",
+      "text": "The microphone picks up my voice clearly even next to a busy road.",
+      "start": 27.435004,
+      "end": 30.620254
+    },
+    {
+      "kind": "silence",
+      "start": 30.620254,
+      "end": 32.820254
+    },
+    {
+      "kind": "speech",
+      "line": "mic",
+      "attempt": "mic-2",
+      "text": "The microphone picks up my voice clearly even next to a busy road.",
+      "start": 32.820254,
+      "end": 36.005504
+    },
+    {
+      "kind": "silence",
+      "start": 36.005504,
+      "end": 36.805504
+    }
+  ]
+}

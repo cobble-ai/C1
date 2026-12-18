@@ -1,0 +1,213 @@
+{
+  "id": "plan-shoot",
+  "clips": {
+    "talk-01.mp4": {
+      "kind": "talking",
+      "duration": 15.6,
+      "pieces": [
+        {
+          "kind": "silence",
+          "start": 0,
+          "end": 0.4
+        },
+        {
+          "kind": "speech",
+          "line": "hook",
+          "attempt": "hook-1",
+          "text": "I built a habit tracker in",
+          "start": 0.4,
+          "end": 2.053688
+        },
+        {
+          "kind": "silence",
+          "start": 2.053688,
+          "end": 3.6536880000000003
+        },
+        {
+          "kind": "speech",
+          "line": "hook",
+          "attempt": "hook-2-false-start",
+          "text": "I built a,",
+          "start": 3.6536880000000003,
+          "end": 4.496063
+        },
+        {
+          "kind": "silence",
+          "start": 4.496063,
+          "end": 4.746063
+        },
+        {
+          "kind": "speech",
+          "line": "hook",
+          "attempt": "hook-2",
+          "text": "I built a habit tracker in 16 days without writing a backend.",
+          "start": 4.746063,
+          "end": 8.535938
+        },
+        {
+          "kind": "silence",
+          "start": 8.535938,
+          "end": 9.935938
+        },
+        {
+          "kind": "speech",
+          "line": "one",
+          "attempt": "one-1",
+          "text": "Most habit apps ask for far too much on day one.",
+          "start": 9.935938,
+          "end": 13.015251
+        },
+        {
+          "kind": "silence",
+          "start": 13.015251,
+          "end": 13.615250999999999
+        }
+      ]
+    },
+    "talk-02.mp4": {
+      "kind": "talking",
+      "duration": 11.266667,
+      "pieces": [
+        {
+          "kind": "silence",
+          "start": 0,
+          "end": 0.3
+        },
+        {
+          "kind": "speech",
+          "line": "one",
+          "attempt": "one-2",
+          "text": "Most habit apps ask for, for far too much on day one.",
+          "start": 0.3,
+          "end": 4.06425
+        },
+        {
+          "kind": "silence",
+          "start": 4.06425,
+          "end": 5.86425
+        },
+        {
+          "kind": "speech",
+          "line": "three",
+          "attempt": "three-1",
+          "text": "Um, here is the whole app running on my phone right now.",
+          "start": 5.86425,
+          "end": 9.141438
+        },
+        {
+          "kind": "silence",
+          "start": 9.141438,
+          "end": 9.641438
+        }
+      ]
+    },
+    "talk-03.mp4": {
+      "kind": "talking",
+      "duration": 12.266667,
+      "pieces": [
+        {
+          "kind": "silence",
+          "start": 0,
+          "end": 0.3
+        },
+        {
+          "kind": "speech",
+          "line": "four",
+          "attempt": "four-1",
+          "text": "Every single morning I check in with one tap while the coffee slowly brews.",
+          "start": 0.3,
+          "end": 4.37175
+        },
+        {
+          "kind": "silence",
+          "start": 4.37175,
+          "end": 5.87175
+        },
+        {
+          "kind": "speech",
+          "line": "four",
+          "attempt": "four-2",
+          "text": "Every single morning I check in with one tap while the coffee slowly brews.",
+          "start": 5.87175,
+          "end": 9.9435
+        },
+        {
+          "kind": "silence",
+          "start": 9.9435,
+          "end": 10.3435
+        }
+      ]
+    },
+    "talk-04.mp4": {
+      "kind": "talking",
+      "duration": 7.9,
+      "pieces": [
+        {
+          "kind": "silence",
+          "start": 0,
+          "end": 0.3
+        },
+        {
+          "kind": "speech",
+          "line": "end",
+          "attempt": "end-1",
+          "text": "Follow along and I will share the code next week.",
+          "start": 0.3,
+          "end": 2.9214379999999998
+        },
+        {
+          "kind": "silence",
+          "start": 2.9214379999999998,
+          "end": 4.1214379999999995
+        },
+        {
+          "kind": "speech",
+          "line": "end",
+          "attempt": "end-2",
+          "text": "Follow along and I will",
+          "start": 4.1214379999999995,
+          "end": 5.489063
+        },
+        {
+          "kind": "silence",
+          "start": 5.489063,
+          "end": 5.989063
+        }
+      ]
+    },
+    "talk-05.mp4": {
+      "kind": "talking",
+      "duration": 6.8,
+      "pieces": [
+        {
+          "kind": "silence",
+          "start": 0,
+          "end": 0.3
+        },
+        {
+          "kind": "speech",
+          "line": null,
+          "attempt": "aside",
+          "text": "The weather has been cold and grey all week, so I stayed inside and read.",
+          "start": 0.3,
+          "end": 4.50275
+        },
+        {
+          "kind": "silence",
+          "start": 4.50275,
+          "end": 5.00275
+        }
+      ]
+    },
+    "Screen Recording 2026-12-18 habit app.mov": {
+      "kind": "screen",
+      "duration": 12,
+      "pieces": []
+    },
+    "coffee-brewing-broll.mp4": {
+      "kind": "broll",
+      "duration": 9,
+      "pieces": []
+    }
+  }
+}
