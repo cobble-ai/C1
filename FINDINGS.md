@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 12
+
+See [reference/p12-report.md](reference/p12-report.md): a private web version for early users: a production build with no upstream, models on R2, the bridge as one file with a hosted setup screen, the Cloudflare steps in DEPLOY-WEB.md, and a run as Sid will.
+
 ## Prompt 11
 
 See [reference/p11-report.md](reference/p11-report.md): the plan reaches the edit, from script or paste to clips matched, a cut built from the plan and the cut checked against it, with numbers on the generated shoot, the eval shoots and the real footage.
