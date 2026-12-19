@@ -2350,7 +2350,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                         </div>
                       )}
                       <p className="col-span-2 text-[10px] leading-snug text-fg-muted">
-                        {t("Target bitrate holds the average near the Bitrate above and keeps peaks under the max. The desktop app applies both; the browser applies the average only. Two-pass (desktop, H.264 / H.265) analyses the whole timeline first, keeps a lossless copy on disk, then encodes it to hit the target more precisely; it takes about twice as long and, on clips shorter than about 10 seconds, can overshoot the target by 6-7 %. Not available with Rec.2020 / HDR sequences. AV1 exports use constant quality.")}
+                        {t("Target bitrate holds the average near the Bitrate above and keeps peaks under the max. The desktop app applies both; the browser applies the average only. Two-pass (desktop, H.264 / H.265) analyses the whole timeline first, keeps a lossless copy on disk, then encodes it to hit the target more precisely; it needs about twice as long and, on clips shorter than about 10 seconds, can overshoot the target by 6-7 %. Not available with Rec.2020 / HDR sequences. AV1 exports use constant quality.")}
                       </p>
                     </div>
                   )}

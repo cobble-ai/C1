@@ -57,7 +57,7 @@ export function RecordingsPanel({
         </Button>
       </div>
       {takes.length ? (
-        <div className="workspace-recordings-list" aria-label={t("Recorded takes")}>
+        <div className="workspace-recordings-list" aria-label={t("Recorded clips")}>
           {takes.map((item) => (
             <div key={item.id} className="workspace-recording-row" onDoubleClick={() => onOpenInSource(item)}>
               <div className="thumb">
@@ -90,7 +90,7 @@ export function RecordingsPanel({
         <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-6 pb-8 text-center text-[12px] text-fg-muted">
           <Film size={20} aria-hidden />
           <strong className="text-fg-2">{t("No recordings yet")}</strong>
-          <span>{t("Voice-over, screen and camera takes appear here.")}</span>
+          <span>{t("Voice-over, screen and camera clips appear here.")}</span>
         </div>
       )}
     </div>

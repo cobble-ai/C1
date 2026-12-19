@@ -79,7 +79,7 @@ export function ScriptChat({ open, onToggle }: { open: boolean; onToggle: () => 
   return (
     <section className="cb-script-card" aria-label={t("Chat")} data-testid="script-chat">
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 6px 0 14px" }}>
-        <h2 style={{ padding: 0 }}>{t("Write with your agent")}</h2>
+        <h2 style={{ padding: 0 }}>{t("Write with Claude")}</h2>
         <button type="button" className="cb-script-btn" data-testid="script-chat-toggle" aria-label={t("Close the chat")} aria-expanded onClick={onToggle}><PanelLeftClose aria-hidden /></button>
       </div>
       {!paired ? (

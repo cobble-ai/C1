@@ -308,7 +308,7 @@ export default function RackPluginsPanel({ target, label }: RackPluginsPanelProp
       <p className="text-[11px] leading-relaxed text-fg-3">
         {target === MASTER_RACK_TARGET
           ? t("Plugins process the whole mix (every track and bus) before the master fader and effects, and before any export loudness normalisation or true-peak limiting. They run")
-          : t("Plugins process this track or bus as a whole, before its effects, fader and pan. They run")} {t("in a separate helper process; a plugin that crashes is blocked and never takes the editor down.")}
+          : t("Plugins process this track or bus as a whole, before its effects, fader and pan. They run")} {t("in a separate helper process; a plugin that crashes is blocked and never brings the editor down.")}
       </p>
       {host.available && (
         <>

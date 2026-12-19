@@ -219,7 +219,7 @@ export const NativePluginsSection: React.FC<NativePluginsSectionProps> = ({ clip
       {host.available && (
         <>
           <p className="text-[11px] leading-relaxed text-fg-3">
-            {t("Audio Units run in a separate helper process. A plugin that crashes or hangs is blocked and never takes the editor down.")}
+            {t("Audio Units run in a separate helper process. A plugin that crashes or hangs is blocked and never brings the editor down.")}
           </p>
           <div className="flex gap-1.5">
             <select

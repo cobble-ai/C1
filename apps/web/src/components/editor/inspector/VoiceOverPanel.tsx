@@ -347,8 +347,8 @@ export const VoiceOverPanel: React.FC = () => {
       </div>
 
       {takes.length > 0 && (
-        <section aria-label={t("Takes")} data-testid="voiceover-takes" className="space-y-1">
-          <h4 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-muted">{t("Takes ·")} {takes.length}</h4>
+        <section aria-label={t("Clips")} data-testid="voiceover-takes" className="space-y-1">
+          <h4 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-muted">{t("Clips ·")} {takes.length}</h4>
           {takes.map((take) => (
             <button
               key={take.clipId}

@@ -1038,7 +1038,7 @@ export const SpectralEditor: React.FC<SpectralEditorProps> = ({ clipId }) => {
       </div>
       {selection && healContinues && (
         <p role="status" className="flex flex-wrap items-center gap-2 text-[11px] text-amber-300" data-testid="spectral-heal-warning">
-          <span>{t("A steady tone in this band continues on both sides of the selection. Heal carries it through, so it would stay. Remove takes it out, or select its whole length.")}</span>
+          <span>{t("A steady tone in this band continues on both sides of the selection. Heal carries it through, so it would stay. Remove cuts it out, or select its whole length.")}</span>
           <Button type="button" size="sm" variant="outline" className="h-6 px-2 text-[11px]" onClick={() => void commit("remove")} data-testid="spectral-heal-use-remove">
             {t("Use Remove")}
           </Button>

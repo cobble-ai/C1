@@ -390,7 +390,8 @@ export function AgentPanel({ emptyState, after, placeholder }: AgentPanelProps =
   return (
     <section data-testid="agent-panel" aria-label={t("Chat")} className="cb-chat">
       <header className="cb-card-head">
-        <h3><MessageSquare aria-hidden />{t("Chat")}</h3>
+        {/* The chat is the person's own Claude: labelled so, never with the mascot. */}
+        <h3><MessageSquare aria-hidden />{t("Claude")}</h3>
         <span className="cb-sp" />
         <HistoryButton />
         <button type="button" className="cb-icon" data-testid="chat-new" aria-label={t("New chat")} title={t("New chat")} disabled={Boolean(running)} onClick={() => { panel.newChat(); setContinuing(null); }}>
