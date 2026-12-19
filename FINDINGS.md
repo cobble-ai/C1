@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 11
+
+See [reference/p11-report.md](reference/p11-report.md): the plan reaches the edit, from script or paste to clips matched, a cut built from the plan and the cut checked against it, with numbers on the generated shoot, the eval shoots and the real footage.
+
 ## Prompt 10
 
 See [reference/p10-report.md](reference/p10-report.md): the four failures of the real edit, the context ring, 30 new agent tools against the brief and Palmier, the brief rerun on real footage, and the new start of the app.
