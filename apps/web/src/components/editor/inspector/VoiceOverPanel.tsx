@@ -79,7 +79,7 @@ const Toggle: React.FC<{
       checked={checked}
       disabled={disabled}
       onChange={(event) => onChange(event.target.checked)}
-      className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--accent,#3b82f6)]"
+      className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--emph,#3b82f6)]"
     />
     <span className="min-w-0">
       <span className="block text-[11px] font-semibold text-fg">{title}</span>

@@ -347,7 +347,7 @@ export function SaveTemplateDialog({
                           className={cn(
                             "relative flex cursor-pointer items-center justify-center gap-2 rounded-[7px] border p-3 text-[12px] font-bold text-fg-2 transition-colors focus-within:ring-2 focus-within:ring-ring",
                             location === value
-                              ? "border-accent bg-selected shadow-[0_0_0_1px_var(--accent)]"
+                              ? "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]"
                               : "border-border bg-bg-1 hover:bg-bg-2",
                           )}
                         >

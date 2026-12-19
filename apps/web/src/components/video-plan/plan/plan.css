@@ -4,8 +4,8 @@
 [data-testid="plan-screen"] select:focus-visible,
 [data-testid="plan-screen"] a:focus-visible,
 [data-testid="clip-picker"] button:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--emph);
   outline-offset: 2px;
 }
-[data-testid="plan-screen"] textarea:focus-visible { border-color: var(--accent); }
+[data-testid="plan-screen"] textarea:focus-visible { border-color: var(--emph); }
 [data-testid="clip-picker"] button:focus-visible { background: var(--hover); }

@@ -31,7 +31,7 @@ export function AgentStatus() {
         </button>
       )}
       <label className="flex cursor-pointer items-center gap-1 text-fg-2" title={t("Show the agent's cursor and slide clips to where it puts them")}>
-        <input type="checkbox" data-testid="agent-animations" className="accent-[var(--accent)]" checked={activity.animate} onChange={(event) => activity.setAnimate(event.target.checked)} />
+        <input type="checkbox" data-testid="agent-animations" className="accent-[var(--emph)]" checked={activity.animate} onChange={(event) => activity.setAnimate(event.target.checked)} />
         {t("Show the agent's cursor")}
       </label>
     </div>

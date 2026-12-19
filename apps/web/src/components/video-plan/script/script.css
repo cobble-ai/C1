@@ -17,13 +17,13 @@
 .cb-script-btn:hover:not(:disabled) { background: var(--cb-hover); }
 /* A visible ring wherever the keyboard is. */
 .cb-script :is(a, button, select, summary, input[type="checkbox"]):focus-visible,
-.cb-script-text:focus-visible, .cb-script-note:focus-visible, .cb-script-rule input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cb-script-text:focus-visible, .cb-script-note:focus-visible, .cb-script-rule input[type="number"]:focus-visible { outline: 2px solid var(--emph); outline-offset: 1px; }
 .cb-script-text:focus-visible, .cb-script-note:focus-visible { outline-offset: -2px; }
-.cb-script-layout:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cb-script-layout:focus-within { outline: 2px solid var(--emph); outline-offset: 1px; }
 .cb-script-layout select:focus-visible { outline: none; }
 .cb-script-btn:disabled { opacity: 0.45; cursor: default; }
 .cb-script-btn[aria-pressed="true"] { background: var(--cb-hover); border-color: var(--cb-muted); }
-.cb-script-btn[data-solid] { background: var(--cb-text); border-color: var(--cb-text); color: #111; font-weight: 600; }
+.cb-script-btn[data-solid] { background: var(--cb-text); border-color: var(--cb-text); color: var(--bg); font-weight: 600; }
 .cb-script-btn svg { width: 16px; height: 16px; stroke-width: 1.7; }
 .cb-script-body { flex: 1; min-height: 0; display: grid; gap: 8px; padding: 0 8px 8px; grid-template-columns: var(--cb-script-cols); }
 .cb-script-card { background: var(--cb-panel); border: 1px solid var(--cb-line); border-radius: 10px; overflow: hidden; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -48,7 +48,7 @@
   background: transparent; color: var(--cb-text); font: inherit; line-height: 1.45;
 }
 .cb-script-text:hover { border-color: var(--cb-line); }
-.cb-script-text:focus { outline: none; border-color: var(--cb-muted); background: var(--bg, #0b0b0c); }
+.cb-script-text:focus { outline: none; border-color: var(--cb-muted); background: var(--bg, var(--bg)); }
 .cb-script-text::placeholder { color: var(--cb-muted); }
 .cb-script-row[data-role="hook"] .cb-script-text { font-weight: 600; }
 .cb-script-shot { display: flex; flex-direction: column; gap: 4px; }
@@ -58,14 +58,14 @@
 .cb-script-note { min-height: 44px; padding: 0 10px; border: 1px solid var(--cb-line); border-radius: 8px; background: transparent; color: var(--cb-text); font: inherit; font-size: 13px; width: 100%; }
 .cb-script-note::placeholder { color: var(--cb-muted); }
 .cb-script-note:focus, .cb-script-layout:focus-within { outline: none; border-color: var(--cb-muted); }
-.cb-script-warn { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 0 10px; font-size: 12px; color: #e8c15a; }
+.cb-script-warn { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 0 10px; font-size: 12px; color: var(--warning); }
 .cb-script-warn svg { width: 13px; height: 13px; }
 .cb-script-suggest { grid-column: 2; margin: 0 0 6px; padding: 8px 10px; border: 1px dashed var(--cb-muted); border-radius: 8px; font-size: 13px; }
 .cb-script-suggest p { margin: 0; }
 .cb-script-suggest .why { color: var(--cb-muted); font-size: 12px; margin-top: 2px; }
 .cb-script-suggest kbd { border: 1px solid var(--cb-line); border-radius: 4px; padding: 0 5px; font-size: 11px; color: var(--cb-muted); }
 .cb-script-suggest .keys { margin-top: 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; color: var(--cb-muted); font-size: 12px; }
-.cb-script-slash { position: absolute; z-index: 5; left: 108px; top: 52px; min-width: 200px; padding: 4px; border: 1px solid var(--cb-line); border-radius: 10px; background: var(--cb-panel); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; }
+.cb-script-slash { position: absolute; z-index: 5; left: 108px; top: 52px; min-width: 200px; padding: 4px; border: 1px solid var(--cb-line); border-radius: 10px; background: var(--cb-panel); box-shadow: 0 8px 24px color-mix(in srgb, var(--footage-bg) 45%, transparent); display: flex; flex-direction: column; }
 .cb-script-slash button { min-height: 44px; padding: 0 12px; text-align: left; border-radius: 6px; background: transparent; color: var(--cb-text); font-size: 13px; }
 .cb-script-slash button[aria-selected="true"], .cb-script-slash button:hover { background: var(--cb-hover); }
 

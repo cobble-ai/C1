@@ -294,7 +294,7 @@ const ALL_EFFECT_PREVIEWS: EditorEffectPreviewDef[] = [
     description: "Bright outer halo",
     category: "Stylize",
     previewStyle: (p) => ({
-      filter: `brightness(${lerp(1, 1.15, p)}) drop-shadow(0 0 ${lerp(0, 12, p)}px var(--accent))`,
+      filter: `brightness(${lerp(1, 1.15, p)}) drop-shadow(0 0 ${lerp(0, 12, p)}px var(--emph))`,
     }),
   },
   {

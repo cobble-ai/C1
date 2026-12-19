@@ -11,7 +11,7 @@ interface PlayheadProps {
 }
 
 // Mockup playhead: thin accent vertical line with a downward triangle at the
-// top. Color comes from --accent so it tracks the active theme.
+// top. Color comes from --emph so it tracks the active theme.
 export const Playhead: React.FC<PlayheadProps> = ({
   position: suppliedPosition,
   pixelsPerSecond,
@@ -44,7 +44,7 @@ export const Playhead: React.FC<PlayheadProps> = ({
           left: -7,
           width: 15,
           height: 13,
-          background: "var(--accent)",
+          background: "var(--emph)",
           borderRadius: "3px 3px 0 0",
           clipPath: "polygon(0 0,100% 0,100% 65%,50% 100%,0 65%)",
         }}
@@ -57,7 +57,7 @@ export const Playhead: React.FC<PlayheadProps> = ({
           bottom: 0,
           left: 0,
           width: "2px",
-          background: "var(--accent)",
+          background: "var(--emph)",
           boxShadow: "0 0 0 1px var(--tl-bg)",
         }}
       />

@@ -99,7 +99,7 @@ export function VariationsView({ onClose }: { onClose: () => void }) {
                 </button>
                 <div className="flex flex-1 flex-col gap-2 p-3 text-ui-xs">
                   <div className="flex items-center gap-2 text-ui-sm font-semibold">
-                    <input type="checkbox" className="size-4 accent-[var(--accent)]" aria-label={t("Export {name}", { name: version.name })} checked={chosen.includes(version.id)} onChange={(event) => setChosen((ids) => event.target.checked ? [...ids, version.id] : ids.filter((id) => id !== version.id))} />
+                    <input type="checkbox" className="size-4 accent-[var(--emph)]" aria-label={t("Export {name}", { name: version.name })} checked={chosen.includes(version.id)} onChange={(event) => setChosen((ids) => event.target.checked ? [...ids, version.id] : ids.filter((id) => id !== version.id))} />
                     <span className="min-w-0 flex-1 truncate" title={version.name}>{version.name}</span>
                     {isMain && <span className="text-ui-xs font-semibold text-accent">{t("Main")}</span>}
                   </div>

@@ -23,7 +23,7 @@ export const PlanHoverStyle: React.FC = () => {
   const line = usePlanCheck((s) => s.lines.find((l) => l.lineId === hovered));
   if (!line?.clipIds.length) return null;
   const selector = line.clipIds.map((id) => `[data-timeline-item-id="${CSS.escape(id)}"]`).join(",");
-  return <style data-testid="plan-hover-style">{`${selector}{outline:2px solid var(--accent);outline-offset:-2px;z-index:5}`}</style>;
+  return <style data-testid="plan-hover-style">{`${selector}{outline:2px solid var(--emph);outline-offset:-2px;z-index:5}`}</style>;
 };
 
 export const PlanRowHeader: React.FC<{ width: number }> = ({ width }) => {

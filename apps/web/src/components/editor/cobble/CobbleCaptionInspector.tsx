@@ -72,7 +72,7 @@ export function CobbleCaptionInspector({ subtitleId, onMore }: { subtitleId: str
                 className="cb-btn justify-start"
                 aria-pressed={look === name}
                 data-selected={look === name || undefined}
-                style={look === name ? { borderColor: "var(--accent)", background: "var(--selected)", fontWeight: "var(--weight-strong)" } : undefined}
+                style={look === name ? { borderColor: "var(--emph)", background: "var(--selected)", fontWeight: "var(--weight-strong)" } : undefined}
                 onClick={() => void runControl(CONTROL_TOOLS.captions, { style: name }, "Could not change the style.")}
               >
                 {t(label)}

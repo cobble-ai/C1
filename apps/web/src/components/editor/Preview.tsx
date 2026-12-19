@@ -9134,14 +9134,14 @@ export const Preview: React.FC = () => {
           {canvasSnapGuides.x !== null && !cropMode ? (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 z-30 w-px bg-accent shadow-[0_0_3px_var(--accent)]"
+              className="pointer-events-none absolute inset-y-0 z-30 w-px bg-accent shadow-[0_0_3px_var(--emph)]"
               style={{ left: `${canvasSnapGuides.x * 100}%` }}
             />
           ) : null}
           {canvasSnapGuides.y !== null && !cropMode ? (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 z-30 h-px bg-accent shadow-[0_0_3px_var(--accent)]"
+              className="pointer-events-none absolute inset-x-0 z-30 h-px bg-accent shadow-[0_0_3px_var(--emph)]"
               style={{ top: `${canvasSnapGuides.y * 100}%` }}
             />
           ) : null}

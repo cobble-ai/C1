@@ -391,7 +391,7 @@ export const ScreenRecorder: React.FC<ScreenRecorderProps> = ({
                         ? "border-status-success/25 bg-status-success/10 text-fg hover:bg-status-success/15"
                         : "border-transparent bg-bg-2 text-fg hover:bg-bg-3",
                       options.audio.systemAudio &&
-                        "border-accent bg-selected shadow-[0_0_0_1px_var(--accent)]",
+                        "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]",
                       "p-3",
                       "flex-1",
                     )}
@@ -425,7 +425,7 @@ export const ScreenRecorder: React.FC<ScreenRecorderProps> = ({
                         ? "border-status-success/25 bg-status-success/10 text-fg hover:bg-status-success/15"
                         : "border-transparent bg-bg-2 text-fg hover:bg-bg-3",
                       options.audio.microphone &&
-                        "border-accent bg-selected shadow-[0_0_0_1px_var(--accent)]",
+                        "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]",
                       "p-3",
                       "flex-1",
                     )}

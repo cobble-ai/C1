@@ -67,8 +67,8 @@ export function CobbleLanes({ pixelsPerSecond, width, frameRate }: { pixelsPerSe
                   left: cue.startTime * pixelsPerSecond,
                   width: Math.max(8, (cue.endTime - cue.startTime) * pixelsPerSecond - 2),
                   background: on ? "var(--selected)" : "var(--bg-2)",
-                  borderColor: on ? "var(--accent)" : "var(--border)",
-                  boxShadow: on ? "0 0 0 1px var(--accent)" : undefined,
+                  borderColor: on ? "var(--emph)" : "var(--border)",
+                  boxShadow: on ? "0 0 0 1px var(--emph)" : undefined,
                 }}
                 onClick={(event) => { event.stopPropagation(); select({ type: "subtitle", id: cue.id }); }}
               >

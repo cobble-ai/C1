@@ -87,7 +87,7 @@ export const BusStrip = memo(function BusStrip({ bus, buses, levels, anySolo }: 
         "flex w-[148px] min-w-[148px] shrink-0 flex-col items-center gap-2 rounded-lg border-t-2 bg-bg-2 p-3",
         dimmed && "opacity-60",
       )}
-      style={{ borderTopColor: bus.color ?? "var(--accent)" }}
+      style={{ borderTopColor: bus.color ?? "var(--emph)" }}
       data-testid={`bus-strip-${bus.id}`}
       data-bus-name={bus.name}
     >

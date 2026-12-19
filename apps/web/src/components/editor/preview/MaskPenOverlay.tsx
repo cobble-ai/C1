@@ -346,7 +346,7 @@ function MaskPenOverlayArmed({ disabled = false }: { disabled?: boolean }) {
   const editing = Boolean(maskId && mask && shownPath);
   const draftPath: BezierPath | null = draft.length >= 2 ? { closed: false, points: draft } : null;
   const sel = vertex !== null && shownPath ? shownPath.points[vertex] : undefined;
-  const ACCENT = "var(--accent, #4da3ff)";
+  const ACCENT = "var(--emph, #4da3ff)";
   const rubber =
     !editing && draft.length > 0 && hover && !dragRef.current
       ? { a: toPx(draft[draft.length - 1]), b: toPx(hover) }

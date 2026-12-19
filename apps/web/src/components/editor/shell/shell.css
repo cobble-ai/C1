@@ -5,15 +5,15 @@
  * Text is white, grey or a fainter grey: never a colour.
  */
 .editor-shell {
-  --cb-gutter: #0f0f10;
+  --cb-gutter: var(--bg);
   --cb-panel: var(--bg-1);
   --cb-line: var(--border);
   --cb-text: var(--fg);
   --cb-muted: var(--fg-2);
-  --cb-faint: #66666b;
+  --cb-faint: var(--text-muted);
   --cb-hover: var(--hover);
-  --cb-ok: #3fbf6a;
-  --cb-bad: #e0524c;
+  --cb-ok: var(--accent);
+  --cb-bad: var(--danger);
 }
 
 /* ---------- gutter and cards ---------- */
@@ -106,7 +106,7 @@
   font-size: 13px;
   font-weight: 600;
   background: var(--cb-text);
-  color: #111;
+  color: var(--bg);
 }
 .editor-shell[data-layout="cards"] .workspace-export svg { width: 14px; height: 14px; }
 
@@ -223,8 +223,8 @@
 }
 .cb-chip:hover:not(:disabled) { background: var(--cb-hover); }
 .cb-chip:disabled { opacity: 0.4; cursor: default; }
-.cb-chip[data-solid] { background: var(--cb-text); border-color: var(--cb-text); color: #111; font-weight: 600; }
-.cb-chip[data-solid]:hover:not(:disabled) { background: #fff; }
+.cb-chip[data-solid] { background: var(--cb-text); border-color: var(--cb-text); color: var(--bg); font-weight: 600; }
+.cb-chip[data-solid]:hover:not(:disabled) { background: var(--text); }
 
 /* ---------- chat ---------- */
 .cb-chat {
@@ -254,7 +254,7 @@
   color: var(--cb-text);
   background: transparent;
 }
-.cb-suggest:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.cb-suggest:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .cb-suggest svg { width: 15px; height: 15px; color: var(--cb-muted); stroke-width: 1.7; flex: none; }
 .cb-thread { display: flex; flex-direction: column; gap: 6px; list-style: none; margin: 0; padding: 0; }
 .cb-turn { display: flex; flex-direction: column; }
@@ -323,7 +323,7 @@
   height: 28px;
   border-radius: 50%;
   background: var(--cb-text);
-  color: #111;
+  color: var(--bg);
   flex: none;
 }
 .cb-send svg { width: 15px; height: 15px; stroke-width: 2; }
@@ -356,7 +356,7 @@
   border: 1px solid var(--cb-line);
   border-radius: 9px;
   background: var(--cb-panel);
-  box-shadow: 0 8px 30px #0008;
+  box-shadow: 0 8px 30px color-mix(in srgb, var(--footage-bg) 53%, transparent);
 }
 .cb-menu[data-below] { bottom: auto; top: 30px; left: auto; right: 0; }
 .cb-menu-item {
@@ -419,14 +419,14 @@
   border-color: transparent;
   border-radius: 6px 6px 3px 3px;
   box-shadow: none;
-  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 transparent;
 }
 .editor-shell[data-layout="cards"] .workspace-media-tile[data-kind="video"] .workspace-media-thumbnail { border-bottom-color: var(--c-video); }
 .editor-shell[data-layout="cards"] .workspace-media-tile[data-kind="audio"] .workspace-media-thumbnail { border-bottom-color: var(--c-audio); }
 .editor-shell[data-layout="cards"] .workspace-media-tile[data-kind="image"] .workspace-media-thumbnail { border-bottom-color: var(--cb-muted); }
 .editor-shell[data-layout="cards"] .workspace-media-thumbnail[aria-pressed="true"] { outline: 1px solid var(--cb-text); outline-offset: 1px; }
 .editor-shell[data-layout="cards"] .workspace-media-filename { margin-top: 5px; font-size: 12px; color: var(--cb-text); }
-.editor-shell[data-layout="cards"] .workspace-media-duration { background: transparent; font: 600 11px -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; text-shadow: 0 1px 2px #000; right: 6px; bottom: 5px; }
+.editor-shell[data-layout="cards"] .workspace-media-duration { background: transparent; font: 600 11px -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; text-shadow: 0 1px 2px var(--footage-bg); right: 6px; bottom: 5px; }
 .editor-shell[data-layout="cards"] .workspace-media-used { background: var(--cb-text); }
 .editor-shell[data-layout="cards"] .workspace-panel-footer { height: 30px; font-size: 12px; color: var(--cb-muted); border-top-color: var(--cb-line); }
 
@@ -501,10 +501,10 @@
   pointer-events: none;
   z-index: 5;
   background:
-    linear-gradient(#ddd, #ddd) left top / 7px 7px no-repeat,
-    linear-gradient(#ddd, #ddd) right top / 7px 7px no-repeat,
-    linear-gradient(#ddd, #ddd) left bottom / 7px 7px no-repeat,
-    linear-gradient(#ddd, #ddd) right bottom / 7px 7px no-repeat;
+    linear-gradient(var(--text), var(--text)) left top / 7px 7px no-repeat,
+    linear-gradient(var(--text), var(--text)) right top / 7px 7px no-repeat,
+    linear-gradient(var(--text), var(--text)) left bottom / 7px 7px no-repeat,
+    linear-gradient(var(--text), var(--text)) right bottom / 7px 7px no-repeat;
 }
 .editor-shell[data-layout="cards"] .workspace-preview-controls { background: var(--cb-panel); border-top: 0; padding: 4px 12px 8px; }
 .editor-shell[data-layout="cards"] .workspace-preview-scrub-row { height: 16px; padding: 0; }
@@ -592,7 +592,7 @@
 }
 .editor-shell[data-layout="cards"] #editor-panel-inspector .cb-select { width: auto; max-width: 150px; padding: 0 6px; }
 .editor-shell[data-layout="cards"] #editor-panel-inspector .cb-select option { background: var(--cb-panel); color: var(--cb-text); }
-.editor-shell[data-layout="cards"] #editor-panel-inspector .cb-range { width: 120px; accent-color: #ddd; }
+.editor-shell[data-layout="cards"] #editor-panel-inspector .cb-range { width: 120px; accent-color: var(--text); }
 .editor-shell[data-layout="cards"] #editor-panel-inspector .cb-btn { height: 26px; font-size: 12px; background: transparent; border-color: var(--cb-line); }
 .editor-shell[data-layout="cards"] #editor-panel-inspector .cb-btn[aria-pressed="true"],
 .editor-shell[data-layout="cards"] #editor-panel-inspector .cb-btn[data-selected],
@@ -618,9 +618,9 @@
 /* the ruler: tick marks only, no background or border of its own */
 .editor-shell[data-layout="cards"] .workspace-timeline-ruler-row > div:first-child { background: transparent; border-bottom: 0; border-right-color: var(--cb-line); }
 .editor-shell[data-layout="cards"] .workspace-time-ruler { background: transparent; border: 0; }
-.workspace-ruler-tick { background: #4a4a50; }
-.workspace-ruler-tick[data-ruler-tick="major"] { background: #6a6a70; }
-.workspace-ruler-label { color: var(--cb-muted, #9a9a9f); font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+.workspace-ruler-tick { background: var(--text-muted); }
+.workspace-ruler-tick[data-ruler-tick="major"] { background: var(--text-muted); }
+.workspace-ruler-label { color: var(--cb-muted, var(--text-muted)); font-family: var(--font-mono); }
 
 /* plain track headers: name, eye or speaker, lock */
 .editor-shell[data-layout="cards"] [data-testid="timeline-track-headers-scroll"] { background: var(--cb-panel); border-right-color: var(--cb-line); }
@@ -648,7 +648,7 @@
 .cb-ring circle { fill: none; stroke-width: 2; }
 .cb-ring-track { stroke: var(--cb-line); }
 .cb-ring-fill { stroke: var(--cb-muted); stroke-linecap: round; }
-.cb-ring[data-level="warn"] .cb-ring-fill { stroke: #e3a33b; }
+.cb-ring[data-level="warn"] .cb-ring-fill { stroke: var(--accent); }
 .cb-ring[data-level="full"] .cb-ring-fill { stroke: var(--cb-bad); }
 .cb-ring[data-level="unknown"] .cb-ring-track { stroke: var(--cb-faint); }
 .cb-ring-new { font-size: 11px; color: var(--cb-text); border: 1px solid var(--cb-line); border-radius: 6px; padding: 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

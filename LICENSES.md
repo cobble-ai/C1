@@ -113,3 +113,7 @@ Only in `packages/sync-server`, which runs only if someone deploys it. The edito
 | `hono` 4.12.23 | MIT | Bundled: used by `@modelcontextprotocol/node`'s HTTP transport. |
 | `@hono/node-server` 2.1.11 | MIT | Bundled: the same. |
 | `ws`, `zod`, `@modelcontextprotocol/server`, `@modelcontextprotocol/node` | see above | Bundled. `ws`'s optional native add-ons `bufferutil` and `utf-8-validate` are left out (external); `ws` works without them. |
+
+## Brand v2 fonts (apps/web/public/fonts/brand/)
+
+Nunito (Copyright 2014 The Nunito Project Authors), Geist and Geist Mono (Copyright 2024 The Geist Project Authors), self-hosted from Fontsource 5.3.1: SIL Open Font License 1.1. The licence texts are next to the files (`OFL-Nunito.txt`, `OFL-Geist.txt`).

@@ -260,7 +260,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
               const ids = selected.has(item.id) ? [...selected] : [item.id];
               void runOrganize("Good take", setGoodTake(ids, event.target.checked));
             }}
-            className="h-3 w-3 cursor-pointer accent-[var(--accent)]"
+            className="h-3 w-3 cursor-pointer accent-[var(--emph)]"
           />
         );
       default:

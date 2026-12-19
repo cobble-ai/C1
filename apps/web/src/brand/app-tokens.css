@@ -1,0 +1,29 @@
+/*
+ * Cobble Desktop's app tokens, derived from brand v2 (docs/brand/tokens.css, imported first in main.tsx).
+ * Every UI colour in the app resolves to one of the brand variables, or to a mix of them made here.
+ * The one value brand.md has no token for is the red for errors and destructive actions (--danger);
+ * it lives here and only here.
+ */
+:root {
+  /* Status. Checks and success are the brand orange; a warning is bone; errors are red. */
+  --danger: #E5484D;
+  --on-danger: var(--text);
+  --warning: var(--bone);
+  --success: var(--accent);
+  --info: var(--text-muted);
+
+  /* Steps between the brand surfaces. */
+  --line-strong: color-mix(in srgb, var(--line), var(--text) 10%);
+  --surface-3: color-mix(in srgb, var(--surface-2), var(--text) 8%);
+  --text-faint: color-mix(in srgb, var(--text-muted), var(--bg) 25%);
+
+  /* Scrims and shadows (black, for overlays on footage and the lift of menus). */
+  --scrim: color-mix(in srgb, var(--footage-bg) 60%, transparent);
+  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--footage-bg) 35%, transparent);
+  --shadow-md: 0 6px 20px color-mix(in srgb, var(--footage-bg) 40%, transparent);
+  --shadow-lg: 0 24px 60px color-mix(in srgb, var(--footage-bg) 50%, transparent);
+
+  /* The orange, small: rings, ticks and progress use it at full strength; a soft wash marks a selected row. */
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --accent-ring: 0 0 0 2px var(--accent);
+}

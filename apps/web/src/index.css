@@ -9,7 +9,7 @@
    ============================================================ */
 @layer base {
   :root {
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: var(--font-ui);
     line-height: 1.5;
     font-weight: 400;
     letter-spacing: -0.005em;
@@ -34,73 +34,67 @@
   :root,
   [data-theme="light"] {
     color-scheme: dark;
-    --control-bg: #222225;
-    --text-button-bg: #222225;
-    --bg: #18181a;
-    --bg-1: #18181a;
-    --bg-2: #222225;
-    --bg-3: #222225;
-    --bg-elev: #1c1c1f;
-    --border: #2a2a2d;
-    --border-strong: #34343a;
-    --fg: #ececec;
-    --fg-2: #9a9a9f;
-    --fg-3: #8a8a90;
-    --fg-muted: #9a9a9f;
-    --hover: #222225;
-    --selected: #2c2c31;
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-    --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.4);
-    --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.5);
-    --track-bg: #18181a;
-    --tl-bg: #18181a;
-    --waveform: #9a9a9f;
-    --stage-bg: #18181a;
-    --screen-bg: #0f0f10;
+    --control-bg: var(--surface-2);
+    --text-button-bg: var(--surface-2);
+    --bg-1: var(--surface-1);
+    --bg-2: var(--surface-2);
+    --bg-3: var(--surface-2);
+    --bg-elev: var(--surface-2);
+    --border: var(--line);
+    --border-strong: var(--line-strong);
+    --fg: var(--text);
+    --fg-2: var(--text-muted);
+    --fg-3: var(--text-muted);
+    --fg-muted: var(--text-muted);
+    --hover: var(--surface-2);
+    --selected: var(--surface-3);
+    
+    --track-bg: var(--bg);
+    --tl-bg: var(--bg);
+    --waveform: var(--text-muted);
+    --stage-bg: var(--bg);
+    --screen-bg: var(--footage-bg);
 
-    --accent: #ececec;
-    --accent-strong: #ffffff;
-    --accent-soft: rgb(236 236 236 / 0.12);
-    --accent-fg: #111111;
-    --accent-glow: rgb(255 255 255 / 0.25);
+    --emph: var(--text);
+    --emph-strong: var(--text);
+    --emph-soft: color-mix(in srgb, var(--text) 12%, transparent);
+    --emph-fg: var(--on-accent);
+    --emph-glow: color-mix(in srgb, var(--text) 25%, transparent);
 
     /* clip palette */
-    --c-video: #3d6fa8;
-    --c-text: #6e5aa6;
-    --c-audio: #3f8a5c;
-    --c-music: #3f8a5c;
+    --c-video: var(--surface-3);
+    --c-text: color-mix(in srgb, var(--surface-3), var(--bone) 14%);
+    --c-audio: color-mix(in srgb, var(--surface-3), var(--text) 6%);
+    --c-music: color-mix(in srgb, var(--surface-3), var(--text) 6%);
   }
 
   [data-theme="dark"],
   .dark {
     color-scheme: dark;
-    --control-bg: #222225;
-    --bg: #18181a;
-    --bg-1: #18181a;
-    --bg-2: #222225;
-    --bg-3: #222225;
-    --bg-elev: #1c1c1f;
-    --border: #2a2a2d;
-    --border-strong: #34343a;
-    --fg: #ececec;
-    --fg-2: #9a9a9f;
-    --fg-3: #8a8a90;
-    --fg-muted: #9a9a9f;
-    --hover: #222225;
-    --selected: #2c2c31;
-    --shadow-sm: 0 1px 0 rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
-    --shadow-md: 0 1px 0 rgb(0 0 0 / 0.5), 0 6px 24px rgb(0 0 0 / 0.4);
-    --shadow-lg: 0 1px 0 rgb(0 0 0 / 0.6), 0 24px 60px rgb(0 0 0 / 0.5);
-    --track-bg: #18181a;
-    --tl-bg: #18181a;
-    --waveform: #9a9a9f;
-    --stage-bg: #18181a;
-    --screen-bg: #0f0f10;
-    --accent: #ececec;
-    --accent-strong: #ffffff;
-    --accent-soft: rgb(236 236 236 / 0.12);
-    --accent-fg: #111111;
-    --accent-glow: rgb(255 255 255 / 0.25);
+    --control-bg: var(--surface-2);
+    --bg-1: var(--surface-1);
+    --bg-2: var(--surface-2);
+    --bg-3: var(--surface-2);
+    --bg-elev: var(--surface-2);
+    --border: var(--line);
+    --border-strong: var(--line-strong);
+    --fg: var(--text);
+    --fg-2: var(--text-muted);
+    --fg-3: var(--text-muted);
+    --fg-muted: var(--text-muted);
+    --hover: var(--surface-2);
+    --selected: var(--surface-3);
+    
+    --track-bg: var(--bg);
+    --tl-bg: var(--bg);
+    --waveform: var(--text-muted);
+    --stage-bg: var(--bg);
+    --screen-bg: var(--footage-bg);
+    --emph: var(--text);
+    --emph-strong: var(--text);
+    --emph-soft: color-mix(in srgb, var(--text) 12%, transparent);
+    --emph-fg: var(--on-accent);
+    --emph-glow: color-mix(in srgb, var(--text) 25%, transparent);
   }
 
   [data-density="compact"] {
@@ -117,47 +111,19 @@
      migrate to the new tokens. */
   :root,
   [data-theme="light"] {
-    --background: 240 4% 10%;
-    --foreground: 0 0% 93%;
-    --card: 240 4% 10%;
-    --card-foreground: 0 0% 93%;
-    --popover: 240 4% 11%;
-    --popover-foreground: 0 0% 93%;
-    --primary: 0 0% 93%;
-    --primary-foreground: 0 0% 7%;
-    --secondary: 240 3% 14%;
-    --secondary-foreground: 0 0% 93%;
-    --muted: 240 3% 14%;
-    --muted-foreground: 240 2% 61%;
-    --accent-hsl: 240 3% 14%;
-    --accent-foreground: 0 0% 93%;
-    --destructive: 0 62% 50%;
-    --destructive-foreground: 40 42% 86%;
-    --input: 240 3% 17%;
-    --ring: 0 0% 80%;
+    
+    
+    
+    
     --radius: 0.625rem;
   }
 
   [data-theme="dark"],
   .dark {
-    --background: 240 4% 10%;
-    --foreground: 0 0% 93%;
-    --card: 240 4% 10%;
-    --card-foreground: 0 0% 93%;
-    --popover: 240 4% 11%;
-    --popover-foreground: 0 0% 93%;
-    --primary: 0 0% 93%;
-    --primary-foreground: 0 0% 7%;
-    --secondary: 240 3% 14%;
-    --secondary-foreground: 0 0% 93%;
-    --muted: 240 3% 14%;
-    --muted-foreground: 240 2% 61%;
-    --accent-hsl: 240 3% 14%;
-    --accent-foreground: 0 0% 93%;
-    --destructive: 0 62% 50%;
-    --destructive-foreground: 40 42% 86%;
-    --input: 240 3% 17%;
-    --ring: 0 0% 80%;
+    
+    
+    
+    
   }
 
   html,
@@ -169,7 +135,7 @@
   }
 
   body {
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-family: var(--font-ui);
     font-size: var(--d-text);
     color: var(--fg);
     background: var(--bg);
@@ -248,18 +214,15 @@
 
 /* The Footage panel keeps the Cobble palette inside the editor workspace, whose own theme sets other colours. */
 .cobble-takes {
-  --bg: #18181a;
-  --bg-1: #18181a;
-  --bg-2: #222225;
-  --bg-3: #222225;
-  --border: #2a2a2d;
-  --fg: #ececec;
-  --fg-2: #9a9a9f;
-  --fg-3: #8a8a90;
-  --fg-muted: #9a9a9f;
-  --accent: #ececec;
-  --secondary: 240 3% 14%;
-  --secondary-foreground: 0 0% 93%;
-  --ring: 0 0% 80%;
+  --bg-1: var(--surface-1);
+  --bg-2: var(--surface-2);
+  --bg-3: var(--surface-2);
+  --border: var(--line);
+  --fg: var(--text);
+  --fg-2: var(--text-muted);
+  --fg-3: var(--text-muted);
+  --fg-muted: var(--text-muted);
+  --emph: var(--text);
+  
   background: var(--bg);
 }

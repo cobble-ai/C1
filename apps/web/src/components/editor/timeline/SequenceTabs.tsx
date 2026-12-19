@@ -228,7 +228,7 @@ export const SequenceTabs: React.FC = React.memo(function SequenceTabs() {
                 }}
                 className={`group flex max-w-[190px] shrink-0 cursor-pointer select-none items-center gap-1.5 border-x border-t px-2 text-[11.5px] transition-colors ${
                   active
-                    ? "border-border border-b-transparent bg-tl-bg text-fg shadow-[inset_0_2px_0_0_var(--accent,#10b981)]"
+                    ? "border-border border-b-transparent bg-tl-bg text-fg shadow-[inset_0_2px_0_0_var(--emph,#10b981)]"
                     : "border-transparent text-fg-3 hover:bg-bg-2 hover:text-fg"
                 } ${dragOver === sequence.id ? "ring-1 ring-inset ring-accent/70" : ""}`}
               >

@@ -96,7 +96,7 @@ export const EncoderPicker: React.FC<EncoderPickerProps> = ({ codec, width, heig
             className={cn(
               "relative block min-h-[58px] rounded-md border border-border bg-bg-1 px-3 py-2.5 text-left text-fg transition-colors focus-within:ring-2 focus-within:ring-ring",
               option.available ? "cursor-pointer hover:bg-bg-2" : "cursor-not-allowed opacity-60",
-              value === option.choice && "border-accent bg-selected shadow-[0_0_0_1px_var(--accent)]",
+              value === option.choice && "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]",
             )}
           >
             <RadioGroupItem id={`export-encoder-${option.choice}`} value={option.choice} disabled={!option.available} aria-label={t(option.label)} className="sr-only" />

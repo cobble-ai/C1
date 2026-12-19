@@ -1,6 +1,10 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+// Brand v2: the tokens (the source of truth, docs/brand/), the self-hosted fonts, then the app's derived tokens.
+import "../../../docs/brand/tokens.css";
+import "./brand/fonts.css";
+import "./brand/app-tokens.css";
 import "./index.css";
 import "./cobble-ui.css";
 import { AppProviders } from "./components/AppProviders";

@@ -3,8 +3,8 @@
  * connection dot. Cards are the editor's cards (1px line, 10px radius).
  */
 .cb-home {
-  --cb-ok: #3fbf6a;
-  --cb-bad: #e0524c;
+  --cb-ok: var(--accent);
+  --cb-bad: var(--danger);
   position: fixed;
   inset: 0;
   z-index: 40;
@@ -59,7 +59,7 @@
 .cb-home-drop[data-over] { border-color: var(--fg); background: var(--bg-1); color: var(--fg); }
 .cb-home-drop-title { margin: 0; font-size: 15px; color: var(--fg); }
 .cb-home-drop-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.cb-home-error { color: #e0524c; margin: 0 0 16px; }
+.cb-home-error { color: var(--danger); margin: 0 0 16px; }
 .cb-home-empty { color: var(--fg-2); margin: 0 0 16px; }
 .cb-home-grid {
   display: grid;
@@ -75,7 +75,7 @@
   place-items: center;
   width: 100%;
   aspect-ratio: 16 / 9;
-  background: #000;
+  background: var(--footage-bg);
   border-bottom: 1px solid var(--border);
   color: var(--fg-2);
   font-size: 12px;
@@ -98,7 +98,7 @@
 .cb-home-confirm p { flex-basis: 100%; margin: 0; }
 .cb-home-actions button:hover:not(:disabled),
 .cb-home-confirm button:hover:not(:disabled) { color: var(--fg); }
-.cb-home-danger { color: #e0524c; }
+.cb-home-danger { color: var(--danger); }
 @media (max-width: 640px) {
   .cb-home-inner { padding: 0 12px 32px; }
   .cb-home-bar { flex-wrap: wrap; padding: 8px 0; }

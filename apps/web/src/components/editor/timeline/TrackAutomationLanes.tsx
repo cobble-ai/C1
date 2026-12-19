@@ -184,7 +184,7 @@ function AutomationLaneImpl({ track, lane, pixelsPerSecond, width, locked, onCom
           data-automation-curve
           points={line}
           fill="none"
-          stroke={lane === "volume" ? "var(--c-audio-waveform, #4ade80)" : "var(--accent, #60a5fa)"}
+          stroke={lane === "volume" ? "var(--c-audio-waveform, #4ade80)" : "var(--emph, #60a5fa)"}
           strokeWidth={1.6}
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
@@ -199,7 +199,7 @@ function AutomationLaneImpl({ track, lane, pixelsPerSecond, width, locked, onCom
               cy={py(p.value)}
               r={3.4}
               fill="var(--c-bg, #111)"
-              stroke={lane === "volume" ? "var(--c-audio-waveform, #4ade80)" : "var(--accent, #60a5fa)"}
+              stroke={lane === "volume" ? "var(--c-audio-waveform, #4ade80)" : "var(--emph, #60a5fa)"}
               strokeWidth={1.6}
               vectorEffect="non-scaling-stroke"
             >

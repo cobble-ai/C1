@@ -262,7 +262,7 @@ function CompressionSession({
   const cardClass = (selected: boolean) =>
     cn(
       "relative flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-[7px] border bg-bg-1 p-3 text-center text-fg transition-colors hover:bg-bg-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-      selected && "border-accent bg-selected shadow-[0_0_0_1px_var(--accent)]",
+      selected && "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]",
     );
   return (
     <Dialog

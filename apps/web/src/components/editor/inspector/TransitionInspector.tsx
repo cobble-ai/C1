@@ -1258,7 +1258,7 @@ export const TransitionInspector: React.FC<TransitionInspectorProps> = ({
             >
               <path
                 d={curvePreview.path}
-                stroke="var(--accent)"
+                stroke="var(--emph)"
                 strokeWidth="2"
                 fill="none"
               />

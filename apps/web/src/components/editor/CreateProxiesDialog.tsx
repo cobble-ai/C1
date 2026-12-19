@@ -68,7 +68,7 @@ export const CreateProxiesDialog: React.FC<CreateProxiesDialogProps> = ({ open, 
               data-selected={choice === preset.id ? "true" : undefined}
               className={cn(
                 "block cursor-pointer rounded-md border border-border bg-bg-1 px-3 py-2 text-left transition-colors hover:bg-bg-2 focus-within:ring-2 focus-within:ring-ring",
-                choice === preset.id && "border-accent bg-selected shadow-[0_0_0_1px_var(--accent)]",
+                choice === preset.id && "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]",
               )}
             >
               <RadioGroupItem id={`proxy-preset-${preset.id}`} value={preset.id} aria-label={preset.name} className="sr-only" />

@@ -163,7 +163,7 @@ export const MoGraphTour: React.FC = () => {
               transition={{ type: "spring", stiffness: 300, damping: 30 }}
               style={{
                 boxShadow:
-                  "0 0 0 4px var(--accent-soft), 0 0 22px var(--accent-glow)",
+                  "0 0 0 4px var(--emph-soft), 0 0 22px var(--emph-glow)",
               }}
             />
           </>

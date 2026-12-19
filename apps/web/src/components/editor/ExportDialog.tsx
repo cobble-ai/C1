@@ -1430,7 +1430,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                 className={cn(
                   "relative block cursor-pointer rounded-md border border-transparent bg-transparent text-fg transition-colors hover:bg-bg-2 focus-within:ring-2 focus-within:ring-ring",
                   selectedPlatform === "recommended" &&
-                    "border-accent bg-selected shadow-[0_0_0_1px_var(--accent)]",
+                    "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]",
                   `mb-2 flex w-full flex-col items-start px-3 py-2.5 text-[12px] transition-colors ${
                     selectedPlatform === "recommended"
                       ? "border-accent/30 bg-selected text-fg shadow-none"
@@ -1465,7 +1465,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                     className={cn(
                       "relative block cursor-pointer rounded-md border border-transparent bg-transparent text-fg transition-colors hover:bg-bg-2 focus-within:ring-2 focus-within:ring-ring",
                       selectedPlatform === platform &&
-                        "border-accent bg-selected shadow-[0_0_0_1px_var(--accent)]",
+                        "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]",
                       `mb-1 flex w-full items-center gap-2.5 px-3 py-2 text-[12px] transition-colors ${
                         selectedPlatform === platform
                           ? "border-accent/30 bg-selected text-fg shadow-none"
@@ -1545,10 +1545,10 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                       className={cn(
                         "relative block cursor-pointer rounded-md border border-border bg-bg-1 text-fg transition-colors hover:bg-bg-2 focus-within:ring-2 focus-within:ring-ring",
                         selectedPreset?.id === preset.id &&
-                          "border-accent bg-selected shadow-[0_0_0_1px_var(--accent)]",
+                          "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]",
                         `rounded-[10px] p-2.5 text-left ${
                           isSelected
-                            ? "border-accent bg-selected shadow-[0_0_0_1px_var(--accent)]"
+                            ? "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]"
                             : "border-border bg-bg-1 hover:border-accent/40 hover:bg-bg-2"
                         }`,
                       )}
@@ -1665,7 +1665,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                       className={cn(
                         "relative block cursor-pointer rounded-md border border-border bg-bg-1 text-fg transition-colors hover:bg-bg-2 focus-within:ring-2 focus-within:ring-ring",
                         reduceMode === value &&
-                          "border-accent bg-selected shadow-[0_0_0_1px_var(--accent)]",
+                          "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]",
                         `flex-1 px-3 py-2 text-xs font-medium rounded-md border transition-colors ${
                           reduceMode === value
                             ? "border-primary bg-primary/10 text-primary"
@@ -1714,7 +1714,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                         className={cn(
                           "relative block cursor-pointer rounded-md border border-border bg-bg-1 text-fg transition-colors hover:bg-bg-2 focus-within:ring-2 focus-within:ring-ring",
                           reduceQuality === value &&
-                            "border-accent bg-selected shadow-[0_0_0_1px_var(--accent)]",
+                            "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]",
                           `px-3 py-2.5 text-left rounded-md border transition-colors ${
                             reduceQuality === value
                               ? "border-primary bg-primary/10"
@@ -1765,7 +1765,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                         className={cn(
                           "relative block cursor-pointer rounded-md border border-border bg-bg-1 text-fg transition-colors hover:bg-bg-2 focus-within:ring-2 focus-within:ring-ring",
                           reduceSizePresetId === preset.id &&
-                            "border-accent bg-selected shadow-[0_0_0_1px_var(--accent)]",
+                            "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]",
                           `px-3 py-2.5 rounded-md border text-xs font-medium capitalize transition-colors ${
                             reduceSizePresetId === preset.id
                               ? "border-primary bg-primary/10 text-primary"
@@ -2439,7 +2439,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                             className={cn(
                               "relative block cursor-pointer rounded-md border border-border bg-bg-1 text-fg transition-colors hover:bg-bg-2 focus-within:ring-2 focus-within:ring-ring",
                               customSettings.encodeMode === value &&
-                                "border-accent bg-selected shadow-[0_0_0_1px_var(--accent)]",
+                                "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]",
                               "min-h-[58px] px-3 py-2.5 text-left",
                             )}
                             htmlFor={`export-encoding-${value}`}
@@ -2907,7 +2907,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                               className={cn(
                                 "relative block cursor-pointer rounded-md border border-border bg-bg-1 text-fg transition-colors hover:bg-bg-2 focus-within:ring-2 focus-within:ring-ring",
                                 customSettings.upscaling?.quality === mode &&
-                                  "border-accent bg-selected shadow-[0_0_0_1px_var(--accent)]",
+                                  "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]",
                                 "px-3 py-2 text-center text-[10px] font-semibold",
                               )}
                               htmlFor={`export-upscaling-${mode}`}
