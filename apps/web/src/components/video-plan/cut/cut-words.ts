@@ -51,12 +51,12 @@ export function optionText(t: T, label: string): string {
  */
 export function errorText(t: T, message: string): string {
   const known: Record<string, string> = {
-    "That clip is no longer in the project. Pick another clip.": t("That clip is no longer in the project. Pick another clip."),
+    "That clip is no longer in the project. Pick another clip.": t("That clip is no longer in the video. Pick another clip."),
     "No sentences were found in the clips yet. Wait for them to be transcribed, then try again.": t("No sentences were found in the clips yet. Wait for them to be transcribed, then try again."),
     "A build is already running. Wait for it to finish, then try again.": t("A build is already running. Wait for it to finish, then try again."),
-    "Open a project first, then try again.": t("Open a project first, then try again."),
-    "This project has no plan yet. Make one on the Plan screen first.": t("This project has no plan yet. Make one on the Plan screen first."),
-    "This project has no plan. Make one on the Plan screen first.": t("This project has no plan. Make one on the Plan screen first."),
+    "Open a project first, then try again.": t("Open a video first, then try again."),
+    "This project has no plan yet. Make one on the Plan screen first.": t("This video has no plan yet. Make one on the Plan screen first."),
+    "This project has no plan. Make one on the Plan screen first.": t("This video has no plan. Make one on the Plan screen first."),
     "No clip matches a line of the plan yet. Add footage, or match clips on the Plan screen.": t("No clip matches a line of the plan yet. Add footage, or match clips on the Plan screen."),
     "That question is no longer open. Look at the cut to see what was used.": t("That question is no longer open. Look at the cut to see what was used."),
     "That is not one of the options. Pick one of the buttons.": t("That is not one of the options. Pick one of the buttons."),

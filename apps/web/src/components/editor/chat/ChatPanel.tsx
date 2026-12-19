@@ -25,7 +25,6 @@ import { usePhoneEditor } from "../../../hooks/usePhoneEditor";
 import { useUIStore } from "../../../stores/ui-store";
 import { MobileAIResultCard } from "../mobile/MobileAIResultCard";
 import { useChatStore, CONTINUE_NOTICE_PATTERN } from "../../../stores/chat-store";
-import { useOnboardingDraft } from "../../onboarding/ai/draft-store";
 import { useProjectStore } from "../../../stores/project-store";
 import { useSettingsStore } from "../../../stores/settings-store";
 import { ChatMessage } from "./ChatMessage";
@@ -40,11 +39,10 @@ import { useEditorWorkspaceStore } from "../../../stores/editor-workspace-store"
 import { useAIConnectionStore } from "../../../stores/ai-connection-store";
 import { aiModelLabel, aiProviderLabel, isConnectionReady } from "./ai-connection-labels";
 import { ConnectionStatus } from "../AIConnectionStatus";
-import { CHAT_STARTER_PROMPTS } from "../../onboarding/ai/starter-prompts";
+import { CHAT_STARTER_PROMPTS } from "./starter-prompts";
 
 const MobileAISheet = lazy(() => import("../mobile/MobileAISheet").then(module => ({ default: module.MobileAISheet })));
 
-const CoachMarks = lazy(() => import("../../onboarding/ai/CoachMarks"));
 
 /** Starter chips: every one is something the chat's tool catalog can do (see starter-prompts.ts). */
 const SUGGESTIONS: ReadonlyArray<string> = CHAT_STARTER_PROMPTS.map((p) => p.text);
@@ -115,12 +113,6 @@ export function ChatPanel({ onClose }: { onClose?: () => void }): JSX.Element {
   const connectionOpen = useEditorWorkspaceStore(s => s.aiConnectionOpen);
   const open = useUIStore(s => s.panels.agentChat?.visible ?? false);
   const [draft, setDraft] = useState("");
-  const onboardingDraft = useOnboardingDraft((s) => s.text);
-  useEffect(() => {
-    if (!onboardingDraft) return;
-    setDraft((current) => current || onboardingDraft);
-    useOnboardingDraft.getState().clear();
-  }, [onboardingDraft]);
   const [keptTurn, setKeptTurn] = useState<string | null>(null);
   const messages = useChatStore((s) => s.messages);
   const status = useChatStore((s) => s.status);
@@ -307,7 +299,6 @@ export function ChatPanel({ onClose }: { onClose?: () => void }): JSX.Element {
       </ScrollArea>
 
       <ChatComposer text={draft} onTextChange={setDraft}/>
-      <Suspense fallback={null}><CoachMarks/></Suspense>
     </div>
   );
 }

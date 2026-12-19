@@ -190,7 +190,7 @@ export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onPlanV
           <h1>Cobble</h1>
           <span className="cb-home-grow" />
           <ConnectionPill />
-          {onClose && <button type="button" className="cb-btn" disabled={locked} onClick={onClose} aria-label={t("Close projects")}>{t("Back to editor")}</button>}
+          {onClose && <button type="button" className="cb-btn" disabled={locked} onClick={onClose} aria-label={t("Close videos")}>{t("Back to editor")}</button>}
           <ProfileMenu />
         </header>
 

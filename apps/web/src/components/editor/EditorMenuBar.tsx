@@ -43,7 +43,6 @@ import { flattenMulticamCommand } from "../../services/multicam-controller";
 import { useRouter } from "../../hooks/use-router";
 import { launchEditorTour, launchMoGraphTour } from "./tour/tour-launch";
 import { DOCS_URL, ISSUES_URL } from "./about-links";
-import { useOnboardingStore } from "../../stores/onboarding-store";
 import { openAudioChannelsForSelection } from "../../services/audio-channels";
 import { runEnhanceSpeechCommand } from "../../services/enhance-speech";
 import { canResetClipTransform, resetClipTransform } from "../../services/reset-clip-transform";
@@ -425,28 +424,11 @@ export function EditorMenuBar({
       },
       { label: t("Editor tour"), action: launchEditorTour },
       { label: t("Animation & effects tour"), action: launchMoGraphTour },
-      // The lessons sheet is hosted by the desktop shell only; the web build has no host for it.
-      ...(window.openreel?.platform === "desktop"
-        ? [{ label: t("Learn OpenReel…"), action: () => useOnboardingStore.getState().showSheet("lessons") }]
-        : []),
       { label: t("Documentation"), action: () => { window.open(DOCS_URL, "_blank", "noopener,noreferrer"); } },
       { label: t("Report an issue"), action: () => { window.open(ISSUES_URL, "_blank", "noopener,noreferrer"); } },
       null,
       { label: t("About Cobble Desktop"), action: () => setAboutOpen(true) },
       { label: t("Set up Cobble…"), action: () => window.dispatchEvent(new Event(SHOW_SETUP)) },
-      ...(window.openreel?.platform === "desktop"
-        ? [
-            null,
-            { label: t("Connect an AI Agent…"), action: () => useOnboardingStore.getState().showSheet("agent") },
-            {
-              label: t("Reset onboarding"),
-              action: () => {
-                useOnboardingStore.getState().reset();
-                window.location.hash = "#/home";
-              },
-            },
-          ]
-        : []),
     ],
   };
   const compactParent = compactPath.length > 1

@@ -152,7 +152,7 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
 
       {noLines ? (
         <main className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-          <h2 className="text-[18px] font-semibold">{t("This project has no plan yet")}</h2>
+          <h2 className="text-[18px] font-semibold">{t("This video has no plan yet")}</h2>
           <p className="max-w-[440px] text-[13px] text-fg-2">
             {talkingReady ? t("Cobble can draft one from what your clips say. You can change every line after.") : t("Cobble drafts a plan once your clips are transcribed.")}
           </p>

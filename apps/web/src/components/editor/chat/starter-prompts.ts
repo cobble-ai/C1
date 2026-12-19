@@ -1,5 +1,5 @@
 /**
- * Starter prompts for the AI path and the chat panel's empty state.
+ * Starter prompts for the chat panel's empty state (the first three were also the old AI onboarding chips).
  *
  * Every chip must be something the chat's tool catalog can really do (services/agent/editing-tools.ts):
  * clips (add, trim, split, move), text overlays, transitions, volume and fades, supplied subtitles.

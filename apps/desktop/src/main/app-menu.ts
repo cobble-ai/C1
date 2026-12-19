@@ -82,7 +82,6 @@ export function buildMenuTemplate(platform: string, locale: Locale = "en"): Menu
     label: translate(locale, "Help"),
     submenu: [
       { label: translate(locale, "Welcome & Setup…"), actionId: "showWelcomeSetup" },
-      { label: translate(locale, "Learn OpenReel…"), actionId: "openLessons" },
       { label: translate(locale, "Connect an AI Agent…"), actionId: "connectAgent" },
       { label: translate(locale, "Open Source Licenses"), actionId: "openLicenses" },
     ],

@@ -7985,5 +7985,16 @@
   "Cobble matched each line to a clip. Pick one where it asks, then press Make the cut.": "Cobble đã ghép mỗi dòng với một clip. Chọn một clip ở chỗ nó hỏi, rồi bấm Dựng video.",
   "The cut is built from the plan. Open it in the editor when it's ready.": "Bản dựng được tạo từ kế hoạch. Mở nó trong trình chỉnh sửa khi xong.",
   "This is your cut. Check it against the plan, then Export.": "Đây là bản dựng của bạn. Kiểm tra theo kế hoạch, rồi Xuất.",
-  "That's a whole video. Plan your next one, or go back Home.": "Vậy là xong một video. Lên kế hoạch cho video tiếp theo, hoặc về Trang chủ."
+  "That's a whole video. Plan your next one, or go back Home.": "Vậy là xong một video. Lên kế hoạch cho video tiếp theo, hoặc về Trang chủ.",
+  "This video has no plan yet": "Video này chưa có kế hoạch",
+  "This video has no clips yet. Add footage in the editor.": "Video này chưa có clip. Thêm cảnh quay trong trình chỉnh sửa.",
+  "Close videos": "Đóng danh sách video",
+  "That video is not saved in this browser.": "Video này không được lưu trong trình duyệt này.",
+  "Opening video…": "Đang mở video…",
+  "This video has no plan yet. Make one first.": "Video này chưa có kế hoạch. Hãy tạo một kế hoạch trước.",
+  "This video has no plan yet.": "Video này chưa có kế hoạch.",
+  "That clip is no longer in the video. Pick another clip.": "Clip này không còn trong video. Hãy chọn clip khác.",
+  "Open a video first, then try again.": "Hãy mở một video trước, rồi thử lại.",
+  "This video has no plan yet. Make one on the Plan screen first.": "Video này chưa có kế hoạch. Hãy tạo một kế hoạch trên màn hình Kế hoạch trước.",
+  "This video has no plan. Make one on the Plan screen first.": "Video này không có kế hoạch. Hãy tạo một kế hoạch trên màn hình Kế hoạch trước."
 }

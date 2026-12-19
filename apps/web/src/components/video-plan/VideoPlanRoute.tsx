@@ -53,11 +53,11 @@ export const VideoPlanRoute: React.FC<{ route: VideoPlanScreen; projectId?: stri
       <Centered>
         {missing ? (
           <span>
-            {t("That project is not saved in this browser.")}{" "}
+            {t("That video is not saved in this browser.")}{" "}
             <a className="inline-flex min-h-[44px] items-center underline" href="#/home">{t("Go to Home")}</a>
           </span>
         ) : (
-          t("Opening project…")
+          t("Opening video…")
         )}
       </Centered>
     );

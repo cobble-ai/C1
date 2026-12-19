@@ -116,36 +116,12 @@ import * as sequenceCommands from "./services/sequence-commands";
 import { useGraphicTemplatesStore } from "./stores/graphic-templates-store";
 import { getBuiltInGraphicTemplate, parseGraphicTemplatePackage, serializeGraphicTemplate, fingerprintBlob, computeFingerprint, fingerprintMismatch } from "@openreel/core";
 import { getPluginHost, getPluginRegistry } from "@openreel/core";
-import { useOnboardingStore } from "./stores/onboarding-store";
-import { startLessons } from "./components/onboarding/learn/lesson-mount";
-import { useLessonSession } from "./components/onboarding/learn/lesson-session";
 
 /**
  * Handle on the live stores for the Playwright suite (apps/web/e2e). Only
  * installed when the dev server starts with VITE_OPENREEL_E2E=1, so normal
  * and production bundles never expose it.
  */
-/**
- * Mounts the lazy AI onboarding sheet into its own root, so the AI path can be driven end to end
- * without the onboarding host (the welcome band) being present.
- */
-async function mountAiOnboardingSheet(): Promise<void> {
-  const [{ createRoot }, { createElement }, sheet] = await Promise.all([
-    import("react-dom/client"),
-    import("react"),
-    import("./components/onboarding/ai"),
-  ]);
-  const host = document.createElement("div");
-  host.id = "e2e-ai-onboarding-host";
-  document.body.appendChild(host);
-  const root = createRoot(host);
-  const close = (): void => {
-    root.unmount();
-    host.remove();
-  };
-  root.render(createElement(sheet.default, { onClose: close }));
-}
-
 /**
  * The VR effects runtime, the VR effect CPU references and the spherical metadata reader are lazy chunks in the
  * product. The hook loads them before it installs, so the pixel-parity specs that drive them directly through
@@ -176,10 +152,9 @@ export function installE2EHook(): void {
     speech: () => import("./services/source-transcripts/browser-whisper"),
     /** Object mask tool and Remove Object UI state (tracking tolerance, running analysis). */
     objectMask: useObjectMaskStore,
-    /** AI onboarding path (WP-B): the chat and connection stores plus a stand-alone sheet mount. */
+    /** The chat and AI connection stores. */
     chat: useChatStore,
     aiConnection: useAIConnectionStore,
-    onboardingAi: { mount: mountAiOnboardingSheet },
     timeline: useTimelineStore,
     /** Voice-over recorder (pre-roll, punch, takes): phase, prefs and the last placed take. */
     voiceover: useVoiceOverStore,
@@ -240,14 +215,6 @@ export function installE2EHook(): void {
     /** Changed-source guard: the full-content fingerprint the renderer sends to the desktop copy path. */
     sourceFingerprint: { fingerprintBlob, computeFingerprint, fingerprintMismatch },
     autoSave: autoSaveManager,
-    /** Learn path (desktop onboarding): lesson stores and the real Learn sheet, opened through the host. */
-    learn: {
-      onboarding: useOnboardingStore,
-      session: useLessonSession,
-      startLessons,
-      /** Opens the real sheet through the onboarding host (DesktopApp mounts it), exactly like the Help menu. */
-      openSheet: (sheet: "learn" | "lessons") => useOnboardingStore.getState().showSheet(sheet),
-    },
     mixdownCache: getMixdownCache(),
     engine: useEngineStore,
     video: { getVideoEngine },

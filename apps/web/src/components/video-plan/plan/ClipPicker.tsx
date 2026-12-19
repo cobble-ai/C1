@@ -98,7 +98,7 @@ export const ClipPicker: React.FC<{
               <span className="text-[12px] text-fg-2">{seconds(clip.media.metadata.duration ?? 0)}</span>
             </button>
           ))}
-          {clips.length === 0 && <p className="text-[13px] text-fg-2">{t("This project has no clips yet. Add footage in the editor.")}</p>}
+          {clips.length === 0 && <p className="text-[13px] text-fg-2">{t("This video has no clips yet. Add footage in the editor.")}</p>}
         </section>
       </div>
     </div>,

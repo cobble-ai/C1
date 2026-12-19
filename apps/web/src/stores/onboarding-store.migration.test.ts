@@ -28,7 +28,6 @@ describe("onboarding store first-run decision", () => {
     const s = useOnboardingStore.getState();
     expect(s.status).toBe("unseen");
     expect(s.lessons).toEqual({});
-    expect(s.openSheet).toBeNull();
   });
 
   it("treats the legacy tour-complete key as done and persists it", async () => {
@@ -73,7 +72,6 @@ describe("onboarding store first-run decision", () => {
     s.start("learn", "learn");
     s.setLesson("split", "done");
     s.setCurrentLesson("delete");
-    s.showSheet("learn");
     s.markFormatChosen("p1");
     mod = await freshStore();
     const r = mod.useOnboardingStore.getState();
@@ -81,10 +79,8 @@ describe("onboarding store first-run decision", () => {
     expect(r.persona).toBe("learn");
     expect(r.lessons).toEqual({ split: "done" });
     expect(r.currentLesson).toBe("delete");
-    expect(r.openSheet).toBeNull();
     expect(r.formatChosenProjectId).toBeUndefined();
     const raw = JSON.parse(localStorage.getItem(mod.ONBOARDING_STORAGE_KEY) ?? "{}");
-    expect(raw.state).not.toHaveProperty("openSheet");
     expect(raw.state).not.toHaveProperty("formatChosenProjectId");
   });
 
@@ -139,10 +135,9 @@ describe("onboarding store first-run decision", () => {
     const s = useOnboardingStore.getState();
     s.start("ai", "ai");
     s.setStep("describe");
-    s.showSheet("ai");
     s.skip("agent");
     let r = useOnboardingStore.getState();
-    expect(r).toMatchObject({ status: "skipped", skippedBy: "agent", step: "describe", openSheet: null });
+    expect(r).toMatchObject({ status: "skipped", skippedBy: "agent", step: "describe" });
     s.markDone();
     s.skip("user");
     r = useOnboardingStore.getState();

@@ -32,7 +32,7 @@ export const PlanTab: React.FC = () => {
   if (!state) {
     return (
       <div className="cb-plan-tab" data-testid="plan-tab">
-        <p className="cb-plan-empty">{t("This project has no plan yet.")}</p>
+        <p className="cb-plan-empty">{t("This video has no plan yet.")}</p>
         <button type="button" className="cb-btn" onClick={() => navigate("plan", { projectId })}>{t("Make a plan")}</button>
       </div>
     );

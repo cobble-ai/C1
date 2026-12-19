@@ -241,12 +241,11 @@ describe("LiveEditorHost get_app_state / dismiss_onboarding", () => {
     expect(state.data).toMatchObject({ onboarding: { status: "skipped", skippedBy: "agent" } });
   });
 
-  it("closes an open sheet and counts that as a change", async () => {
+  it("is not a change when onboarding is already done", async () => {
     installFakeDesktop({});
-    useOnboardingStore.setState({ status: "done", openSheet: "agent" });
+    useOnboardingStore.setState({ status: "done" });
     const result = await executeTool("dismiss_onboarding", {}, new LiveEditorHost());
-    expect(result.data).toEqual({ status: "done", changed: true });
-    expect(useOnboardingStore.getState().openSheet).toBeNull();
+    expect(result.data).toEqual({ status: "done", changed: false });
   });
 
   it("maps hashes to route names", () => {

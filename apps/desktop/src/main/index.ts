@@ -283,7 +283,7 @@ function createWindow(options: { hidden?: boolean } = {}): BrowserWindow {
 
 /** Brings the editor window forward, un-hiding the on-demand one an agent may have created. */
 /** Menu actions that open UI in the editor window rather than act on the focused field. */
-const WINDOW_LEVEL_MENU_ACTIONS = new Set(["showWelcomeSetup", "openLessons", "connectAgent"]);
+const WINDOW_LEVEL_MENU_ACTIONS = new Set(["showWelcomeSetup", "connectAgent"]);
 
 function showEditorWindow(): void {
   const win = getEditorWindow() ?? BrowserWindow.getAllWindows().find((w) => !w.isDestroyed()) ?? null;

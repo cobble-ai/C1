@@ -7985,5 +7985,16 @@
   "Cobble matched each line to a clip. Pick one where it asks, then press Make the cut.": "Cobble 已把每一行匹配到一个片段。在它询问的地方选一个，然后按“剪辑”。",
   "The cut is built from the plan. Open it in the editor when it's ready.": "剪辑按计划生成。完成后在编辑器中打开。",
   "This is your cut. Check it against the plan, then Export.": "这是你的剪辑。对照计划检查，然后导出。",
-  "That's a whole video. Plan your next one, or go back Home.": "这就是一个完整的视频。规划下一个，或回到主页。"
+  "That's a whole video. Plan your next one, or go back Home.": "这就是一个完整的视频。规划下一个，或回到主页。",
+  "This video has no plan yet": "这个视频还没有计划",
+  "This video has no clips yet. Add footage in the editor.": "这个视频还没有片段。请在编辑器中添加素材。",
+  "Close videos": "关闭视频列表",
+  "That video is not saved in this browser.": "这个视频没有保存在此浏览器中。",
+  "Opening video…": "正在打开视频…",
+  "This video has no plan yet. Make one first.": "这个视频还没有计划。先做一个。",
+  "This video has no plan yet.": "这个视频还没有计划。",
+  "That clip is no longer in the video. Pick another clip.": "该片段已不在视频中。请选另一个片段。",
+  "Open a video first, then try again.": "请先打开一个视频,然后再试。",
+  "This video has no plan yet. Make one on the Plan screen first.": "这个视频还没有计划。请先在计划页面创建一个。",
+  "This video has no plan. Make one on the Plan screen first.": "这个视频没有计划。请先在计划页面创建一个。"
 }

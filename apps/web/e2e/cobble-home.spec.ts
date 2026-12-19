@@ -224,7 +224,7 @@ test.describe("Home", () => {
     await expect(page.getByTestId("home-agent")).toBeVisible();
     // One project: no search box. And a way back to the editor.
     await expect(page.getByTestId("home-search")).toHaveCount(0);
-    await page.getByRole("button", { name: "Close projects" }).click();
+    await page.getByRole("button", { name: "Close videos" }).click();
     await expect(page.locator('canvas[aria-label^="Program frame"]')).toBeVisible({ timeout: 30_000 });
   });
 
