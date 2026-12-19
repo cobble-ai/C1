@@ -119,7 +119,7 @@ export async function openEditor(page: Page, fixturePath = FIXTURE_PATH, entry =
     page.on("load", onLoad);
     try {
       await page.goto(entry);
-      await page.getByRole("button", { name: "New project" }).click();
+      await page.getByTestId("home-new").click();
       entered = true;
       await openEditorBody(page, fixturePath);
       return;

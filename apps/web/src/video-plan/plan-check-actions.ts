@@ -3,6 +3,7 @@
  * timeline; each change here is one undo step, and nothing is changed without being asked.
  */
 import type { CheckItem } from "@openreel/core";
+import { create } from "zustand";
 import { useProjectStore } from "../stores/project-store";
 import { useTimelineStore } from "../stores/timeline-store";
 import { getPlaybackBridge } from "../bridges/playback-bridge";
@@ -134,3 +135,7 @@ export async function recutChangedLines(): Promise<Done & { lines?: number }> {
 
 /** Opens the plan check panel over the editor. */
 export const openPlanCheck = () => window.dispatchEvent(new Event("cobble:plan-check"));
+
+/** Whether the plan check panel is open (the path bar's Check the cut step). */
+export const usePlanCheckOpen = create<{ open: boolean }>(() => ({ open: false }));
+export const usePlanCheckPanelOpen = () => usePlanCheckOpen((s) => s.open);

@@ -90,7 +90,8 @@ function CopyLine({ text, label, testId }: { text: string; label: string; testId
  * Claude Code (installed and signed in on their own computer, never in Cobble), the download, and the command.
  * Then it waits for the bridge, and explains Chrome's permission prompt for reaching this computer.
  */
-export function HostedSetup() {
+/** `embedded`: only the steps, inside the first run's Connect screen (no overlay, no close button of its own). */
+export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   const t = useT();
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
   const cli = usePanel((state) => state.cli);
@@ -136,7 +137,7 @@ export function HostedSetup() {
     return () => window.clearTimeout(timer);
   }, [allDone]);
 
-  if (hidden) return null;
+  if (hidden && !embedded) return null;
 
   const origin = window.location.origin;
   const commands = bridgeCommands({ token: bridge.token, origin, port: bridge.port });
@@ -162,11 +163,7 @@ export function HostedSetup() {
   else if (paired && cli?.state === "missing") agentLine = t("The bridge did not find Claude Code on this computer. Install it, open a new terminal, run the command again.");
 
   let n = 0;
-  return (
-    <div data-testid="hosted-setup" data-done={allDone} role="dialog" aria-label={t("Set up Cobble")} className="fixed inset-0 z-[55] overflow-y-auto bg-background text-fg">
-      <div className="mx-auto w-full max-w-xl px-6 py-10">
-        <h1 className="text-2xl font-semibold">{t("Set up Cobble")}</h1>
-        <p className="mb-6 mt-1 text-sm text-fg-2">{closing ? t("Everything is set up.") : t("Cobble's agent runs on your computer, with your own Claude Code. Each step turns green by itself.")}</p>
+  const steps = (
         <ol className="space-y-3">
           {!browserOk && (
             <Step id="browser" n={++n} done={false} title={t("Use Chrome or Edge")}>
@@ -218,6 +215,14 @@ export function HostedSetup() {
             <p role="status" data-testid="hosted-status" data-state={bridge.status} data-permission={permission}>{waiting}</p>
           </Step>
         </ol>
+  );
+  if (embedded) return <div data-testid="hosted-setup" data-done={allDone} className="text-fg">{steps}</div>;
+  return (
+    <div data-testid="hosted-setup" data-done={allDone} role="dialog" aria-label={t("Set up Cobble")} className="fixed inset-0 z-[55] overflow-y-auto bg-background text-fg">
+      <div className="mx-auto w-full max-w-xl px-6 py-10">
+        <h1 className="text-2xl font-semibold">{t("Set up Cobble")}</h1>
+        <p className="mb-6 mt-1 text-sm text-fg-2">{closing ? t("Everything is set up.") : t("Cobble's agent runs on your computer, with your own Claude Code. Each step turns green by itself.")}</p>
+        {steps}
         <Button
           type="button"
           variant="secondary"

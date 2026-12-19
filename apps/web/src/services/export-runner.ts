@@ -1,3 +1,4 @@
+import { EXPORTED_FILE_EVENT, type ExportedFileDetail } from "./last-export-file";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { prepareObjectRemovalForExport } from "./export-object-removal";
 import { ensureProjectFonts } from "./project-fonts";
@@ -137,6 +138,14 @@ function progressPhaseLabel(phase: string): string {
   return phase === "complete" ? "Complete!" : `${phase}...`;
 }
 
+/** The end screen (prompt 13) shows the file that was just saved: say which, once per download. */
+const announced = new WeakSet<Blob>();
+function announceExportedFile(blob: Blob, name: string, release?: () => void): void {
+  if (typeof window === "undefined" || announced.has(blob)) return;
+  announced.add(blob);
+  window.dispatchEvent(new CustomEvent<ExportedFileDetail>(EXPORTED_FILE_EVENT, { detail: { blob, name, release } }));
+}
+
 function triggerAnchorDownload(data: Blob, filename: string, onRelease?: () => void): void {
   const url = URL.createObjectURL(data);
   const anchor = document.createElement("a");
@@ -157,6 +166,7 @@ function triggerAnchorDownload(data: Blob, filename: string, onRelease?: () => v
     document.body.appendChild(anchor);
     anchor.click();
     window.addEventListener("pagehide", release, { once: true });
+    announceExportedFile(data, filename);
   } catch (error) {
     release();
     throw error;
@@ -247,9 +257,11 @@ async function createOpfsDownloadWritable(
         await root.removeEntry(tmpName).catch(() => undefined);
         throw new Error("Export produced an empty file");
       }
-      triggerAnchorDownload(file, filename, () => {
+      // The end screen plays this file, so the temporary copy stays until the next export replaces it (or an hour's sweep).
+      announceExportedFile(file, filename, () => {
         root.removeEntry(tmpName).catch(() => undefined);
       });
+      triggerAnchorDownload(file, filename);
     },
     async abort() {
       try {

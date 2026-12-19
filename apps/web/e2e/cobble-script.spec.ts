@@ -26,7 +26,7 @@ async function openScript(page: Page): Promise<string> {
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByRole("button", { name: "New project", exact: true }).first().click();
+  await page.getByTestId("home-new").first().click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   const id = await page.evaluate(async () => {
     const store = (window as unknown as Hook).__openreelE2E.project.getState();

@@ -1,0 +1,72 @@
+/**
+ * Home's one connection pill, in plain words: "Claude Code connected", "Claude Code not connected · Connect" or
+ * "Connecting…". Every state the bridge and the agent check can be in maps to one of these (pillState).
+ */
+import { useEffect, useState, useSyncExternalStore } from "react";
+import type { AgentCliStatus } from "@openreel/agent-bridge/protocol";
+import { useT } from "@openreel/i18n/react";
+import { getBridgeSnapshot, startAgentBridge, subscribeBridge, type BridgeSnapshot } from "../../agent-bridge/client";
+import { installAgentPanel, usePanel } from "../../agent-bridge/agent-panel";
+import { SHOW_SETUP } from "../../services/first-run";
+
+export type PillState = "connected" | "connecting" | "not-connected";
+
+/** After pairing, how long the agent check gets before "Connecting…" becomes "not connected". */
+export const AGENT_CHECK_GRACE_MS = 6_000;
+
+/**
+ * offline, refused (another tab), impostor (something else on the port) → not connected.
+ * connecting → Connecting…, the first time; the quiet retries after the bridge was not found stay "not connected", so
+ * the pill does not flicker every few seconds.
+ * paired: an agent checked in, or Claude Code is ready → connected; Claude Code is being looked for (checking, or no
+ * answer yet within the grace time) → Connecting…; missing, signed out, or no answer after the grace time → not connected.
+ */
+export function pillState(snapshot: Pick<BridgeSnapshot, "status" | "agents">, cli: AgentCliStatus | null, pairedForMs: number, retrying = false): PillState {
+  if (snapshot.status === "connecting") return retrying ? "not-connected" : "connecting";
+  if (snapshot.status !== "paired") return "not-connected";
+  if (snapshot.agents.length > 0 || cli?.state === "ready") return "connected";
+  if (cli?.state === "checking") return "connecting";
+  if (!cli && pairedForMs < AGENT_CHECK_GRACE_MS) return "connecting";
+  return "not-connected";
+}
+
+export function openSetup(): void {
+  window.dispatchEvent(new Event(SHOW_SETUP));
+}
+
+export function ConnectionPill() {
+  const t = useT();
+  const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
+  const cli = usePanel((state) => state.cli);
+  const [pairedAt, setPairedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now);
+  const [retrying, setRetrying] = useState(false);
+  useEffect(() => startAgentBridge(), []);
+  // The panel's store hears which agent the bridge found; on Home the editor's panel is not there to listen yet.
+  useEffect(() => installAgentPanel(), []);
+  useEffect(() => {
+    setPairedAt(bridge.status === "paired" ? Date.now() : null);
+    if (bridge.status === "paired") setRetrying(false);
+    else if (bridge.status !== "connecting") setRetrying(true);
+  }, [bridge.status]);
+  useEffect(() => {
+    if (pairedAt === null) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), AGENT_CHECK_GRACE_MS + 50);
+    return () => window.clearTimeout(timer);
+  }, [pairedAt]);
+  const state = pillState(bridge, cli, pairedAt === null ? 0 : Math.max(0, now - pairedAt), retrying);
+  return (
+    <div className="cb-pill" data-testid="home-agent" data-state={state} data-bridge={bridge.status} data-connected={state === "connected"} role="status">
+      <span className="cb-pill-dot" aria-hidden />
+      {state === "connected" && <span>✓ {t("Claude Code connected")}</span>}
+      {state === "connecting" && <span>{t("Connecting…")}</span>}
+      {state === "not-connected" && (
+        <>
+          <span>{t("Claude Code not connected")}</span>
+          <span aria-hidden>·</span>
+          <button type="button" data-testid="home-connect" onClick={openSetup}>{t("Connect")}</button>
+        </>
+      )}
+    </div>
+  );
+}

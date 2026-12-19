@@ -389,7 +389,7 @@ test("the whole flow started from scripting: script doc → shot checklist → A
   page.on("pageerror", (error) => errors.push(error.message));
   const port = await freePort();
   await home(page, port);
-  await page.getByRole("button", { name: "New project", exact: true }).first().click();
+  await page.getByTestId("home-new").first().click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   const projectId = await page.evaluate(async () => {
     const store = (window as unknown as { __openreelE2E: { project: { getState(): any } } }).__openreelE2E.project.getState();
@@ -445,9 +445,9 @@ test("the whole flow started from scripting: script doc → shot checklist → A
 
   // ---- Home: the project with a script and no clips says Add clips; New video opens on My script -----------------------
   await page.evaluate(() => { location.hash = "#/home"; });
-  const projectCard = page.getByTestId("project-card").filter({ has: page.getByTestId("project-add-clips") }).first();
-  await expect(projectCard.getByTestId("project-add-clips")).toBeVisible({ timeout: 30_000 });
-  await projectCard.getByTestId("project-add-clips").click();
+  const addClips = page.locator('[data-testid="project-next"][data-action="add-clips"]').first();
+  await expect(addClips).toBeVisible({ timeout: 30_000 });
+  await addClips.click();
   await expect(page.getByTestId("new-video-screen")).toBeVisible({ timeout: 30_000 });
   expect(new URL(page.url()).hash).toBe(`#/new-video?projectId=${projectId}`);
   await expect(page.getByTestId("nv-tab-script")).toHaveAttribute("aria-selected", "true");

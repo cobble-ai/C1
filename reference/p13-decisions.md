@@ -1,0 +1,45 @@
+# Prompt 13 decisions
+
+One line each, in the order they were made.
+
+- Step 0's screenshot walk ran in a helper in its own worktree, on the code as it arrived, while Parts 1–3 were built on main.
+- The style step is in the first run: learning a style from the person's own videos already exists (`analyseVideos`, the Style screen), so screen 4 uses it.
+- The logo on Welcome is the app's own `favicon.svg`; there is no other Cobble logo file.
+- The profile is its own small store, `cobble-profile`, next to `cobble-styles` in this browser (name, what they make, how often they post, `firstRunDone`, the first-run step to resume, whether Connect was put off).
+- Test builds (`VITE_OPENREEL_E2E=1`) show the first run only when the address has `?welcome`, so the 68 older Cobble specs keep starting at Home; the real build always shows it once.
+- "Skip setup" (top right of screens 2–4) ends the whole first run; each screen also has its own Skip or "Do this later". Welcome has only Start, as specified.
+- "Do this later" on Connect also marks the setup screen's items as skipped, so the old setup overlay does not come back over Home by itself; the "scripting help needs it" line is said once, on the next screen.
+- On localhost the Connect step embeds the local setup steps (agent command, editing skill); on a web address it embeds prompt 12's hosted steps. Both are the same components as the setup screen, with an `embedded` prop.
+- The connection pill's Connect opens the existing setup screen (the same event Help > Set up Cobble sends).
+- Bridge state → pill: connecting (first try) → Connecting…; offline, refused, impostor → not connected; paired with an agent checked in or Claude Code ready → connected; paired with the check running, or no answer in the first 6 s → Connecting…; paired with Claude Code missing or signed out, or no answer after 6 s → not connected. Retries after a failed try stay "not connected", so the pill does not flicker.
+- The profile menu shows the initial of the given name (a dot when none); Settings is a small sheet on Home with Run setup again and Export my numbers. "Setup" opens the setup screen. Sign in to sync appears in the menu only when `VITE_COBBLE_SYNC_URL` is set, as prompt 9's own control, unchanged.
+- The "I've filmed it" card is the drop zone (its own testid stays `home-drop`); footage dropped anywhere on Home starts a new video, as before.
+- `projectStage` lives in `apps/web/src/video-plan/project-stage.ts` and takes plain facts, so Home (from the save's summary) and the open project (path bar, end screen) give it the same input.
+- How a video started, when its script was done, when New video first opened and each export are kept per video in `cobble-journey` (this browser). The save's summary now also records matched lines, plan-tagged clips and timeline clips, so Home needs no project opened.
+- Stage rules: an export → Exported; any clip on the timeline → Editing; clips and no timeline → Ready to cut; a plan and no clips → Needs clips, except a plan-first video whose script is not yet marked ready → Planning; nothing at all → Planning for a plan-first video, Editing for a blank editor.
+- Saves made before prompt 13 have no cut counts: a timeline with a length counts as Editing.
+- Exported stays Exported after later edits (until a person deletes the video); the button is then "Plan the next video". Simpler than tracking edits after the export.
+- Planning becomes Needs clips when the person presses "Ready to film" on the script (or "I've filmed it: add clips" on Film). A plan pasted or written in a blank editor counts as ready.
+- The path bar's Check the plan step is the Plan screen; Cut is Making the cut and the editor; Check the cut is the editor with the plan check open; Export is the editor with the export dialog open. The end screen has no path bar (it is the end).
+- Finished steps go back with a click; the current and later steps are not links. Check the cut and Export go to the editor and open the panel or dialog.
+- "I've filmed it" and sample videos show Plan and Film as optional (italic, "(optional)" for screen readers) until they are done; a pasted plan ticks Plan.
+- A blank editor gets no path bar until it has a plan (`showsPath`).
+- The path bar replaces the Plan screen's step pills (removed). The cut screen's own stage list (match, pick, layouts…) stays: it is the build's progress, not the video's path.
+- Film is `#/project/<id>/film`: the script's shot checklist (without its own copy button), "I've filmed it: add clips" and "Copy shot list". The script screen gets a "Ready to film" button in its top bar that leads there.
+- "Plan a video" makes the project at once (named "Untitled video", 1920×1080 until the first clip sets the canvas) and opens its script, so a reload comes back to it.
+- The end screen is `#/project/<id>/done`. It opens after any finished video export of a video on the path (a plan, or started from Plan a video, I've filmed it or the sample). A blank editor's export stays in the editor, as before, so the older export specs are unchanged.
+- The end screen plays the file the export just saved: the export runner announces each downloaded file, and a small in-memory store keeps the newest one for this tab. After a reload it says where the file went instead of playing it.
+- The OPFS temporary copy of a download is now kept until the next export replaces it (or the existing one-hour sweep), so the end screen can play it.
+- Download on the end screen saves the same file again (web); Reveal in folder shows only in the desktop app, where the export has a path.
+- "N plan items still open" uses the plan check's own open count, the number the editor's Check against plan button shows.
+- My numbers are saved in `cobble-numbers`: the date, the video id, its length, the minutes from New video first opening to the export finishing, and the answer. No names or footage. Answering again for the same export replaces the answer. Export my numbers saves `cobble-my-numbers.json`.
+- "Plan your next video" starts a new plan-first video; the style is the person's active style, which is already shared by every video, so nothing is copied.
+- The web build no longer starts upstream's "Welcome to OpenReel" editor tour by itself (it covered a fresh person's first cut); Cobble's first run replaces it. Help > Editor tour still opens it.
+- Older e2e specs that clicked "New project" now click `home-new` ("Open a blank editor"); the specs that used Home's "Add clips" use the card's next-step button.
+- Parts 1–5 went into one commit, not one each: they share HomePage, App, the stage facts and the path bar, and splitting the edits by hand risked a broken middle commit.
+- The sample shoot's coach marks are a small new TourMark card (bottom centre, "Got it" and "Skip the tour"), not upstream's CoachMarks: that one is tied to its AI steps (watch, undo, export) and its own store.
+- Five coach marks, one each on New video, Plan, Making the cut, the editor and the end screen; none on Script or Film, which the sample skips (it starts as "I've filmed it").
+- The sample's plan makes its Pick one from the end line, which has words the speaker never said, so the matcher offers both clips; line 1 uses face-top-screen-bottom.
+- "Try the sample shoot" now opens New video with the plan pasted instead of dropping straight into the editor; cobble-listen.spec.ts calls openSampleShoot directly to keep its old path.
+- The end screen's question was "How long did this take compared with usual?", which broke the no-"take" copy rule; it is now "Compared with how you usually make a video, this was…".
+- packages/core typecheck fails on arrival (code-overlay.test.ts, plan-clip-kind.test.ts; core is untouched here); left as found and listed in the report.

@@ -74,7 +74,7 @@ async function openProjectWithFootage(
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByTestId("home-new").click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await importInput(page).setInputFiles(file);
   const name = file.split("/").pop() as string;
@@ -327,7 +327,7 @@ export function registerOverlayTemplateTests(): void {
       localStorage.setItem("openreel-mograph-tour-complete", "true");
     });
     await page.goto("/");
-    await page.getByRole("button", { name: "New project" }).click();
+    await page.getByTestId("home-new").click();
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     await page.getByRole("button", { name: /^Graphics/ }).first().click();
     await page.getByRole("tab", { name: "Overlays" }).click();
@@ -345,7 +345,7 @@ export function registerOverlayTemplateTests(): void {
       localStorage.setItem("openreel-mograph-tour-complete", "true");
     });
     await page.goto("/");
-    await page.getByRole("button", { name: "New project" }).click();
+    await page.getByTestId("home-new").click();
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     // An empty vertical project: pick 9:16 from the ratio menu.
     await page.evaluate(async () => { await (window as any).__openreelE2E.project.getState().updateSettings({ width: 1080, height: 1920 }); });
@@ -503,7 +503,7 @@ export function registerOverlayTemplateTests(): void {
       localStorage.setItem("openreel-mograph-tour-complete", "true");
     });
     await page.goto("/");
-    await page.getByRole("button", { name: "New project" }).click();
+    await page.getByTestId("home-new").click();
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     await importInput(page).setInputFiles(FIXTURE_PATH);
     await page.getByLabel("Select media three-scenes.mp4").waitFor({ timeout: 30_000 });

@@ -19,7 +19,7 @@ async function openBlankEditor(page: Page): Promise<void> {
     }
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByTestId("home-new").click();
   await page.locator(PROGRAM).waitFor({ timeout: 60_000 });
 }
 

@@ -40,7 +40,7 @@ export function scriptContext(firstMessage: boolean): string {
       ? `The script is empty. If their message does not already say what the video is about, ask in plain text: "${SCRIPT_OPENING_QUESTION}"`
       : "The script already has lines: start with plan_read and work with what is there.",
     "How to work:",
-    "1. Use what a plain chat does not have: read_style (their style and what trial reels taught), read_past_videos (their earlier videos: hooks, lengths, results), list_inspiration (reels they keep) and read_trial_results. If the results show one kind of hook beats another (question over bold claim, say), offer that kind first and say why in one line.",
+    "1. Use what a plain chat does not have: read_profile (what they make and how often they post), read_style (their style and what trial reels taught), read_past_videos (their earlier videos: hooks, lengths, results), list_inspiration (reels they keep) and read_trial_results. If the results show one kind of hook beats another (question over bold claim, say), offer that kind first and say why in one line.",
     "2. Ask only what you cannot work out, with script_offer_choices (2 to 4 buttons; the person can also type): the hook (offer 3 options), the main points, the ending. At most 3 questions in all before you start writing. After a question, stop and wait: the tap comes back as their next message.",
     "3. As they answer, write lines with plan_set (first draft) or plan_insert_line and plan_edit_line. Aim for 5 to 7 lines: a hook, the points, an end. Give each line a layout and a shot note where the shot matters (screen recordings and B-roll); face-close otherwise.",
     "4. Write in their words: wherever they typed or said something, keep their phrasing and only tighten it.",

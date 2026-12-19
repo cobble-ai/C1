@@ -76,7 +76,7 @@ async function openTwoVoices(page: Page) {
     }
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByTestId("home-new").click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await importInput(page).setInputFiles(TWO_VOICES);
   await page.getByLabel(`Select media ${basename(TWO_VOICES)}`).waitFor({ timeout: 90_000 });

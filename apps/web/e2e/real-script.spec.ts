@@ -69,7 +69,7 @@ test("one sentence in, at most 3 questions, 5 to 7 lines; a hand-typed line is n
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByRole("button", { name: "New project", exact: true }).first().click({ timeout: 30_000 });
+  await page.getByTestId("home-new").first().click({ timeout: 30_000 });
   // Open the Script screen for this project first: leaving the editor lets go of the companion, and a companion
   // started by hand pairs once per token, so the pairing starts from the screen under test.
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });

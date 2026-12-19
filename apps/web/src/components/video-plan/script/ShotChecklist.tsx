@@ -4,7 +4,8 @@ import { checklistText, groupByShot, type ProjectVideoPlan } from "@openreel/cor
 import { useT } from "@openreel/i18n/react";
 import { tickShot } from "../../../video-plan/script-actions";
 
-export function ShotChecklist({ state }: { state: ProjectVideoPlan | undefined }) {
+/** `hideCopy`: the Film screen has its own Copy shot list beside its main button. */
+export function ShotChecklist({ state, hideCopy = false }: { state: ProjectVideoPlan | undefined; hideCopy?: boolean }) {
   const t = useT();
   const groups = useMemo(() => groupByShot(state?.plan.lines ?? []), [state?.plan.lines]);
   const ticks = state?.checklist ?? {};
@@ -31,11 +32,11 @@ export function ShotChecklist({ state }: { state: ProjectVideoPlan | undefined }
           </li>
         ))}
       </ul>
-      <p style={{ marginTop: 12 }}>
+      {!hideCopy && <p style={{ marginTop: 12 }}>
         <button type="button" className="cb-script-btn" data-testid="shot-copy" onClick={() => void copy()}>
           <Copy aria-hidden /> {copied ? t("Copied") : t("Copy as text")}
         </button>
-      </p>
+      </p>}
     </div>
   );
 }

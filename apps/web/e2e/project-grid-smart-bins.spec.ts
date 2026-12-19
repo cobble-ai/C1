@@ -24,7 +24,7 @@ async function openBlankEditor(page: Page): Promise<void> {
     }
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByTestId("home-new").click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await settle(page);
 }

@@ -14,10 +14,23 @@ export interface PlanSummary {
   lines: number;
   /** Media items in the library. */
   clips: number;
+  /** Plan lines with a clip that says them (absent in saves made before prompt 13). */
+  matched?: number;
+  /** Clips on the timeline that carry a plan line: a cut was built from the plan. */
+  tagged?: number;
+  /** Clips on the timeline. */
+  timelineClips?: number;
 }
 
-export function summarisePlan(project: Pick<Project, "videoPlan" | "mediaLibrary">): PlanSummary {
-  return { lines: project.videoPlan?.plan.lines.length ?? 0, clips: project.mediaLibrary.items.length };
+export function summarisePlan(project: Pick<Project, "videoPlan" | "mediaLibrary"> & { timeline?: Pick<Project["timeline"], "tracks"> }): PlanSummary {
+  const clips = (project.timeline?.tracks ?? []).flatMap((track) => track.clips ?? []);
+  return {
+    lines: project.videoPlan?.plan.lines.length ?? 0,
+    clips: project.mediaLibrary.items.length,
+    matched: (project.videoPlan?.matches ?? []).filter((match) => match.status !== "missing").length,
+    tagged: clips.filter((clip) => typeof (clip as { metadata?: Record<string, unknown> }).metadata?.planLineId === "string").length,
+    timelineClips: clips.length,
+  };
 }
 
 export interface AutoSaveMetadata {

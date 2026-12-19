@@ -1,4 +1,5 @@
 import { phoneLinkEnabled } from "../../cobble-extras";
+import { EditorPathBar } from "../video-plan/EditorPathBar";
 import { TimelineImportDialog } from "./TimelineImportDialog";
 import { InterchangeExportReportDialog } from "./InterchangeExportReportDialog";
 import { InterchangeExportDialog } from "./InterchangeExportDialog";
@@ -186,7 +187,9 @@ export const EditorInterface: React.FC = () => {
   const compact = useCompactEditor();
   const phone = usePhoneEditor();
   const tourRequested = useTourHostRequested();
-  const tourHostWanted = tourRequested || (typeof window !== "undefined" && window.openreel?.platform !== "desktop");
+  // Prompt 13: Cobble's first run (Home) replaces upstream's passive "Welcome to OpenReel" tour, which used to start by
+  // itself on the web over a person's first cut. The tours still open from Help.
+  const tourHostWanted = tourRequested;
   const [compactPanel, setCompactPanel] = useState<"timeline" | "media" | "inspector" | "chat">("timeline");
   const [phoneImportOpen, setPhoneImportOpen] = useState(false);
   const [hasOpenedChat, setHasOpenedChat] = useState(false);
@@ -594,6 +597,7 @@ export const EditorInterface: React.FC = () => {
       className={`editor-shell w-full h-full bg-bg text-fg overflow-hidden font-sans select-none relative z-20 flex flex-col ${compact ? "editor-compact" : ""} ${phone ? "editor-phone" : ""}`}
     >
       <Toolbar />
+      <EditorPathBar />
       <VariationsHost />
       <CobbleViewsHost />
       <StyleHost />

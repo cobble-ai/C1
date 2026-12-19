@@ -1,6 +1,6 @@
 /**
  * The Plan screen (#/project/<id>/plan): each line of the video plan with the clip that says it, the picture its
- * layout needs, and what is left over. Step 2 of 3: Clips and plan → Check the plan → The cut.
+ * layout needs, and what is left over. The path bar's Check the plan step.
  */
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Sparkles } from "lucide-react";
@@ -19,25 +19,14 @@ import { ClipPicker, type PickerTarget } from "./plan/ClipPicker";
 import { ClipThumb } from "./plan/ClipThumb";
 import { CLIP_DRAG, PlanRow, type RowActions } from "./plan/PlanRow";
 import "./plan/plan.css";
+import { PathBar } from "./PathBar";
+import { TourMark } from "./TourMark";
 
 const StyleHost = lazy(() => import("../editor/StyleView").then((m) => ({ default: m.StyleHost })));
 
 const KIND_WORD = (t: (s: string) => string, kind: ClipState["kind"]) =>
   kind === "talking" ? t("Talking") : kind === "screen" ? t("Screen") : kind === "broll" ? t("B-roll") : t("Transcribing");
 
-const StepPills: React.FC = () => {
-  const t = useT();
-  const steps = [t("Clips and plan"), t("Check the plan"), t("The cut")];
-  return (
-    <ol className="flex flex-wrap items-center gap-2" aria-label={t("Steps")}>
-      {steps.map((step, i) => (
-        <li key={step} aria-current={i === 1 ? "step" : undefined} className={`rounded-full border px-3 py-1 text-[12px] ${i === 1 ? "border-accent text-fg" : "border-border text-fg-2"}`}>
-          {i + 1} {step}
-        </li>
-      ))}
-    </ol>
-  );
-};
 
 export const PlanScreen: React.FC<{ projectId?: string }> = () => {
   const t = useT();
@@ -142,7 +131,6 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
     <div data-testid="plan-screen" className="flex h-full w-full flex-col bg-bg text-fg">
       <header className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
         <h1 className="min-w-0 truncate text-[18px] font-semibold" data-testid="plan-project-name">{project.name}</h1>
-        <StepPills />
         {state && (
           <span data-testid="plan-source" className="rounded-full bg-bg-2 px-3 py-1 text-[12px] text-fg-2">{sourceBadge}</span>
         )}
@@ -151,6 +139,8 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
           <button type="button" aria-label={t("Change style")} className="min-h-[44px] min-w-[44px] text-accent underline" onClick={() => window.dispatchEvent(new Event("cobble:style"))}>{t("Change")}</button>
         </span>
       </header>
+      <PathBar current="check-plan" />
+      <TourMark mark="plan" />
 
       <p className="sr-only" role="status" data-testid="plan-announce">{announce}</p>
       {message && (

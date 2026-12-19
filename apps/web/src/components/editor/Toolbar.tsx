@@ -1,5 +1,6 @@
 import { useLatch } from "./use-latch";
 import { SyncControl } from "../sync/SyncControl";
+import { exportFinished } from "../../services/export-finished";
 import { usePhoneEditor } from "../../hooks/usePhoneEditor";
 import { MobileEditorHeader } from "./mobile/MobileEditorHeader";
 import "./mobile/mobile-editor.css";
@@ -166,6 +167,7 @@ export const Toolbar: React.FC = () => {
         track(AnalyticsEvents.PROJECT_EXPORTED, { format: preset.extension, duration: project.timeline.duration });
       } else {
         await runExport(preset.settings, ext, writable);
+        exportFinished(exportFilename(project.name, ext), "download");
       }
       finishExportSoon();
     } catch (error) {
@@ -202,6 +204,7 @@ export const Toolbar: React.FC = () => {
         };
 
         await runExport(exportSettings, ext, writable);
+        exportFinished(delivery === "file" ? ((window as { __openreelExportPath?: string }).__openreelExportPath ?? exportFilename(project.name, ext)) : exportFilename(project.name, ext), delivery);
 
         track(AnalyticsEvents.PROJECT_EXPORTED, {
           format: settings.format,

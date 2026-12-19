@@ -187,7 +187,7 @@ test.describe("Audio output device", () => {
 
     // A fresh session applies the remembered device without opening Preferences.
     await page.reload();
-    await page.getByRole("button", { name: "New project" }).click();
+    await page.getByTestId("home-new").click();
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     await openMixer(page);
     await expect.poll(async () => (await sinkCalls(page)).at(-1)).toBe("headset-id");

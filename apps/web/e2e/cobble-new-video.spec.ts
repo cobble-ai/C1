@@ -245,7 +245,7 @@ test.describe("New video", () => {
   test("a project with a script and no clips says Add clips; the script is filled in on My script; kinds keep the script", async ({ page }) => {
     test.setTimeout(240_000);
     await toHome(page);
-    await page.getByRole("button", { name: "New project", exact: true }).click();
+    await page.getByTestId("home-new").click();
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     const id = await page.evaluate(async () => {
       const s = (window as unknown as Hook).__openreelE2E.project.getState();
@@ -257,8 +257,9 @@ test.describe("New video", () => {
     });
     await page.evaluate(() => { location.hash = "#/home"; });
     const card = page.getByTestId("project-card").first();
-    await expect(card.getByTestId("project-add-clips")).toHaveText("Add clips");
-    await card.getByTestId("project-add-clips").click();
+    await expect(card.getByTestId("project-stage")).toHaveText("Needs clips");
+    await expect(card.getByTestId("project-next")).toHaveText("Add clips");
+    await card.getByTestId("project-next").click();
     await expect(page.getByTestId("new-video-screen")).toBeVisible({ timeout: 30_000 });
     expect(new URL(page.url()).hash).toBe(`#/new-video?projectId=${id}`);
     await expect(page.getByTestId("nv-tab-script")).toHaveAttribute("aria-selected", "true");
@@ -275,6 +276,6 @@ test.describe("New video", () => {
     // Once it has a clip the card stops offering Add clips.
     await page.evaluate(async () => { await (window as unknown as Hook).__openreelE2E.project.getState().forceSave(); location.hash = "#/home"; });
     await expect(page.getByTestId("project-card").first()).toBeVisible();
-    await expect(page.getByTestId("project-add-clips")).toHaveCount(0);
+    await expect(page.locator('[data-testid="project-next"][data-action="add-clips"]')).toHaveCount(0);
   });
 });

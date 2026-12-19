@@ -1,0 +1,120 @@
+/**
+ * The end (#/project/<id>/done), after an export finishes: the video playing with the sound off, "Your video is
+ * ready", where the file went (Download again on the web, Reveal in folder in the app), the plan items still open, one
+ * optional question for "my numbers", and the main button, "Plan your next video", which starts a new plan-first video
+ * with the same style on its script screen.
+ */
+import React, { useEffect, useState } from "react";
+import { useT } from "@openreel/i18n/react";
+import { useProjectStore } from "../../stores/project-store";
+import { lastExport, saveNumber, SPEEDS, type Speed } from "../../services/journey";
+import { lastExportFile } from "../../services/last-export-file";
+import { startPlanCheck, usePlanCheck } from "../../video-plan/plan-check-store";
+import { startPlanVideo } from "../../video-plan/journey-actions";
+import { useJourneys } from "../../video-plan/stage-facts";
+import { goToStep } from "./PathBar";
+import { TourMark } from "./TourMark";
+import "../first-run/journey.css";
+
+const SPEED_LABEL: Record<Speed, string> = {
+  "much-faster": "Much faster",
+  "a-bit-faster": "A bit faster",
+  "about-the-same": "About the same",
+  slower: "Slower",
+};
+
+function baseName(file: string): string {
+  return file.split(/[\\/]/).pop() ?? file;
+}
+
+export const DoneScreen: React.FC = () => {
+  const t = useT();
+  const projectId = useProjectStore((s) => s.project.id);
+  const projectName = useProjectStore((s) => s.project.name);
+  const hasPlan = useProjectStore((s) => (s.project.videoPlan?.plan.lines.length ?? 0) > 0);
+  useJourneys();
+  const record = lastExport(projectId);
+  const file = lastExportFile(record?.at ?? 0);
+  const open = usePlanCheck((s) => (s.projectId === projectId ? s.summary?.open ?? 0 : 0));
+  const [answer, setAnswer] = useState<Speed | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => (hasPlan ? startPlanCheck() : undefined), [hasPlan]);
+
+  const revealable = record?.delivery === "file" && typeof window.openreel?.fs?.revealInFolder === "function";
+  const download = () => {
+    if (!file) return;
+    const anchor = document.createElement("a");
+    anchor.href = file.url;
+    anchor.download = file.name;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  };
+  const next = async () => {
+    setStarting(true);
+    setError("");
+    try { await startPlanVideo(); } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("That did not work. Try again."));
+      setStarting(false);
+    }
+  };
+
+  return (
+    <div className="cb-done" data-testid="done-screen">
+      <TourMark mark="done" projectId={projectId} />
+      <header className="cb-done-bar">
+        <a href="#/home">{t("Home")}</a>
+        <h1>{projectName}</h1>
+      </header>
+      <div className="cb-done-body">
+        <div className="cb-done-inner">
+          <div>
+            {file ? (
+              <video className="cb-done-video" data-testid="done-video" src={file.url} autoPlay muted loop playsInline controls />
+            ) : (
+              <div className="cb-done-none" data-testid="done-no-video">{record ? t("The video is saved. Open it from where it went to watch it.") : t("This video has not been exported yet.")}</div>
+            )}
+          </div>
+          <div className="cb-done-side">
+            <h2>{t("Your video is ready")}</h2>
+            {record && (
+              <>
+                <p data-testid="done-where">{record.delivery === "file" ? t("Saved to {file}", { file: record.file }) : t("Saved to your Downloads folder as {file}", { file: baseName(record.file) })}</p>
+                <div className="cb-done-row">
+                  {revealable && <button type="button" className="cb-btn" data-testid="done-reveal" onClick={() => void window.openreel!.fs.revealInFolder(record.file)}>{t("Reveal in folder")}</button>}
+                  {!revealable && file && <button type="button" className="cb-btn" data-testid="done-download" onClick={download}>{t("Download")}</button>}
+                </div>
+              </>
+            )}
+            {open > 0 && (
+              <div className="cb-done-row" data-testid="done-open-items">
+                <p style={{ margin: 0 }}>{open === 1 ? t("1 plan item still open") : t("{count} plan items still open", { count: open })}</p>
+                <button type="button" className="cb-btn" data-testid="done-review" onClick={() => goToStep("check-cut", projectId)}>{t("Review")}</button>
+              </div>
+            )}
+            {record && (
+              <section className="cb-done-ask" aria-labelledby="done-ask" data-testid="done-ask">
+                <h3 id="done-ask">{t("Compared with how you usually make a video, this was…")} <span className="text-fg-2">{t("(optional)")}</span></h3>
+                {answer ? (
+                  <p role="status" data-testid="done-thanks" style={{ margin: 0 }}>{t("Thanks. Saved in this browser; Settings > Export my numbers shares it.")}</p>
+                ) : (
+                  <div className="cb-chips" role="group" aria-labelledby="done-ask">
+                    {SPEEDS.map((speed) => (
+                      <button key={speed} type="button" className="cb-chip-pick" data-testid={`done-speed-${speed}`} onClick={() => { saveNumber(projectId, speed); setAnswer(speed); }}>{t(SPEED_LABEL[speed])}</button>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+            <div className="cb-done-next">
+              <button type="button" className="cb-btn" data-primary data-testid="done-plan-next" disabled={starting} onClick={() => void next()}>{starting ? t("Starting…") : t("Plan your next video")}</button>
+              <a className="cb-fr-link inline-flex items-center" href="#/home" data-testid="done-home">{t("Back to Home")}</a>
+              {error && <p role="alert" className="cb-home-error">{error}</p>}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -42,7 +42,7 @@ async function openWithClip(page: Page): Promise<void> {
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByTestId("home-new").click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await importInput(page).setInputFiles(CLIP);
   await page.getByLabel("Select media portrait-phone.mp4").waitFor({ timeout: 30_000 });

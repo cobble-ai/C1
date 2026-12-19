@@ -14,9 +14,12 @@ import { segmentWorkerFromHash } from "./services/export-queue/segment-worker-pr
 import { initWebI18n } from "./i18n/init";
 import { followLanguageDictionary } from "@openreel/i18n/translate";
 import { installOverlayPainter } from "./agent-bridge/overlay-renderer";
+import { installLastExportFile } from "./services/last-export-file";
 
 // Code overlays are drawn by one painter for the preview, playback and export.
 installOverlayPainter();
+// The end screen plays the file an export just saved.
+installLastExportFile();
 
 performance.mark("openreel:entry");
 initWebI18n();

@@ -139,7 +139,7 @@ test("transcribes with the companion's engine, shows progress with an estimate, 
       localStorage.setItem("openreel-mograph-tour-complete", "true");
     });
     await page.goto(`/?bridgePort=${port}`);
-    await page.getByRole("button", { name: "New project" }).click();
+    await page.getByTestId("home-new").click();
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     await importInput(page).setInputFiles([good, bad]);
     await page.getByLabel("Select media interview.wav").waitFor({ timeout: 60_000 });

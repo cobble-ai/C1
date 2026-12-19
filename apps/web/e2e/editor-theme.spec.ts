@@ -45,7 +45,7 @@ async function checkControls(page: Page, theme: "light" | "dark", selectors: str
 test("editor controls follow manual and system themes", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("openreel-onboarding-complete", "true"));
   await page.goto("/");
-  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByTestId("home-new").click();
   const toolbarControls = [
     ".workspace-mode button[aria-pressed=true]",
     ".workspace-media-toolbar .workspace-search",

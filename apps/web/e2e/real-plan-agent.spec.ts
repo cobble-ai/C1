@@ -94,7 +94,7 @@ test("the plan flow with the real in-editor agent: write the script, make the cu
     localStorage.setItem("cobble-transcribe-engine", "companion");
   });
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByRole("button", { name: "New project", exact: true }).first().click({ timeout: 30_000 });
+  await page.getByTestId("home-new").first().click({ timeout: 30_000 });
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   const projectId = await page.evaluate(async () => {
     const store = (window as unknown as { __openreelE2E: { project: { getState(): any } } }).__openreelE2E.project.getState();

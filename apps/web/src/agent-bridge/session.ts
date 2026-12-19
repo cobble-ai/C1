@@ -1,4 +1,5 @@
 import { hasSound } from "../services/auto-transcribe";
+import { profileText, useProfileStore } from "../stores/profile-store";
 import { useProjectStore } from "../stores/project-store";
 import { detachAudioActions } from "../services/audio-only";
 import {
@@ -979,6 +980,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     return handleInterchangeTool(tool, input);
   }
   if (tool === "read_style") return readStyle();
+  if (tool === "read_profile") return { text: profileText(useProfileStore.getState()) };
   if (tool === "update_style") return updateStyle(input);
   if (tool === "list_overlay_examples") {
     return {

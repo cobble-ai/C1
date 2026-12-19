@@ -14,3 +14,19 @@ export function takeClipsForNewVideo(): File[] {
   waiting = [];
   return files;
 }
+
+/** A plan to paste, left by the sample shoot for the New video screen (taken once). */
+let waitingPlan = "";
+
+export function leavePlanTextForNewVideo(text: string): void {
+  waitingPlan = text;
+}
+
+/** Read without clearing (a state initialiser may run twice); clear it with forgetPlanTextForNewVideo once shown. */
+export function peekPlanTextForNewVideo(): string {
+  return waitingPlan;
+}
+
+export function forgetPlanTextForNewVideo(): void {
+  waitingPlan = "";
+}

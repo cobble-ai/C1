@@ -59,7 +59,7 @@ export async function openWithClips(page: Page, names: string[]): Promise<string
     }
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByTestId("home-new").click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   // Match the 640x360 sources so one source pixel is one preview pixel.
   await page.evaluate(async () => {

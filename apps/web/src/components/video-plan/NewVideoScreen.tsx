@@ -12,7 +12,7 @@ import { FolderOpen } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { startAgentBridge } from "../../agent-bridge/client";
 import { startAutoTranscribe } from "../../services/auto-transcribe";
-import { takeClipsForNewVideo } from "../../services/new-video-handoff";
+import { forgetPlanTextForNewVideo, peekPlanTextForNewVideo, takeClipsForNewVideo } from "../../services/new-video-handoff";
 import { useRouter } from "../../hooks/use-router";
 import { useProjectStore } from "../../stores/project-store";
 import { useSourceTranscripts } from "../../stores/source-transcript-store";
@@ -24,6 +24,10 @@ import "../editor/shell/shell.css";
 import "./new-video/new-video.css";
 import { BrokenRow, ClipRow, PendingRow } from "./new-video/ClipRow";
 import { PlanPanel, usePastedPlan, type PlanTab } from "./new-video/PlanPanel";
+import { PathBar } from "./PathBar";
+import { TourMark } from "./TourMark";
+import { noteNewVideo, noteStart } from "../../services/journey";
+import { EMPTY_FACTS } from "../../video-plan/project-stage";
 
 const NEW_VIDEO_PATH = "#/new-video";
 
@@ -39,7 +43,9 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
   const [broken, setBroken] = useState<BrokenClip[]>([]);
   const [error, setError] = useState("");
   const [leaving, setLeaving] = useState<"" | "skip" | "continue">("");
-  const [pasted, setPasted] = useState("");
+  // The sample shoot leaves its plan here, already pasted.
+  const [pasted, setPasted] = useState(peekPlanTextForNewVideo);
+  useEffect(() => forgetPlanTextForNewVideo(), []);
   const [tidied, setTidied] = useState(false);
   const [chosenTab, setChosenTab] = useState<PlanTab | null>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -66,11 +72,15 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
 
   useEffect(() => startAgentBridge(), []);
   useEffect(() => { startAutoTranscribe(); }, []);
+  // A plan-first video reaches New video here: the time to its export is measured from now.
+  useEffect(() => { if (projectId) noteNewVideo(projectId); }, [projectId]);
 
   /** The project this video lives in: the one named in the address, or a new one made now. */
   const ensureProject = useCallback(async (name: string): Promise<string> => {
     if (ownRef.current) return ownRef.current;
     const id = await createVideoProject(name);
+    noteStart(id, "filmed");
+    noteNewVideo(id);
     ownRef.current = id;
     setOwnId(id);
     // The address now names the project, so a reload comes back to it. No hashchange: this screen stays mounted.
@@ -163,6 +173,8 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
         <a href="#/home">{t("Home")}</a>
         <h1>{t("New video")}</h1>
       </header>
+      {mine ? <PathBar current="clips" /> : <PathBar current="clips" facts={{ ...EMPTY_FACTS, start: "filmed" }} />}
+      <TourMark mark="new-video" projectId={ownId} />
       <div className="cb-nv-body">
         <section
           className="cb-nv-card"

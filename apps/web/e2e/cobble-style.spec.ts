@@ -381,7 +381,7 @@ test("a style is found from a finished video in the browser, with what was measu
   const port = await freePort();
   await page.addInitScript(() => localStorage.setItem("openreel-onboarding-complete", "true"));
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByTestId("home-new").click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
 
   // The pixels and the picture changes are read here, with the words given (the speech model needs its download).

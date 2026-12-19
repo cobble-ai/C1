@@ -95,7 +95,12 @@ export function SetupScreen({ requested = false }: { requested?: boolean }) {
   return hostedEditor() ? <HostedSetup /> : <LocalSetup requested={requested} />;
 }
 
-function LocalSetup({ requested = false }: { requested?: boolean }) {
+/** The same steps, inside the first run's Connect Claude Code screen. */
+export function SetupSteps() {
+  return hostedEditor() ? <HostedSetup embedded /> : <LocalSetup embedded />;
+}
+
+function LocalSetup({ requested = false, embedded = false }: { requested?: boolean; embedded?: boolean }) {
   const t = useT();
   const wanted = setupWanted();
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
@@ -105,7 +110,7 @@ function LocalSetup({ requested = false }: { requested?: boolean }) {
   const [hidden, setHidden] = useState(false);
   const [agent, setAgent] = useState<Agent>("claude");
 
-  const active = wanted || forced;
+  const active = wanted || forced || embedded;
   useEffect(() => (active ? startAgentBridge() : undefined), [active]);
   useEffect(() => (active ? startAutoTranscribe() : undefined), [active]);
   useEffect(() => {
@@ -147,7 +152,7 @@ function LocalSetup({ requested = false }: { requested?: boolean }) {
     return () => window.clearTimeout(timer);
   }, [shown, allDone, forced]);
 
-  if (!active || hidden || !shown) return null;
+  if (!embedded && (!active || hidden || !shown)) return null;
   const close = () => {
     if (!allDone) skipSetup(missing);
     setHidden(true);
@@ -158,12 +163,8 @@ function LocalSetup({ requested = false }: { requested?: boolean }) {
   const agentName = bridge.agents[0] ?? cli?.name;
   const agentDone = !missing.includes("agent");
   const skillDone = !missing.includes("skill");
-
-  return (
-    <div data-testid="setup-screen" data-missing={missing.join(",")} role="dialog" aria-label={t("Set up Cobble")} className="fixed inset-0 z-[55] overflow-y-auto bg-background text-fg">
-      <div className="mx-auto w-full max-w-xl px-6 py-10">
-        <h1 className="text-2xl font-semibold">{t("Set up Cobble")}</h1>
-        <p className="mb-6 mt-1 text-sm text-fg-2">{allDone ? t("Everything is set up.") : t("Each one turns green by itself.")}</p>
+  const steps = (
+    <>
         <ol className="space-y-3">
           <Step id="agent" done={agentDone} title={agentDone ? (agentName ? t("Your agent is connected ({name})", { name: agentName }) : t("Your agent is connected")) : t("Connect your agent")}>
             <div role="group" aria-label={t("Agent")} className="mt-3 flex gap-3 text-xs">
@@ -181,6 +182,16 @@ function LocalSetup({ requested = false }: { requested?: boolean }) {
           </Step>
         </ol>
         <SpeechModelLine />
+    </>
+  );
+  if (embedded) return <div data-testid="setup-screen" data-missing={missing.join(",")} className="text-fg">{steps}</div>;
+
+  return (
+    <div data-testid="setup-screen" data-missing={missing.join(",")} role="dialog" aria-label={t("Set up Cobble")} className="fixed inset-0 z-[55] overflow-y-auto bg-background text-fg">
+      <div className="mx-auto w-full max-w-xl px-6 py-10">
+        <h1 className="text-2xl font-semibold">{t("Set up Cobble")}</h1>
+        <p className="mb-6 mt-1 text-sm text-fg-2">{allDone ? t("Everything is set up.") : t("Each one turns green by itself.")}</p>
+        {steps}
         <Button type="button" variant="secondary" className="mt-6" onClick={close}>{allDone ? t("Continue") : t("Skip for now")}</Button>
       </div>
     </div>

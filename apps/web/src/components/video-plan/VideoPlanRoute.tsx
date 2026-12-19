@@ -12,8 +12,10 @@ const ScriptScreen = lazy(() => import("./ScriptScreen").then((m) => ({ default:
 const NewVideoScreen = lazy(() => import("./NewVideoScreen").then((m) => ({ default: m.NewVideoScreen })));
 const PlanScreen = lazy(() => import("./PlanScreen").then((m) => ({ default: m.PlanScreen })));
 const CutScreen = lazy(() => import("./CutScreen").then((m) => ({ default: m.CutScreen })));
+const FilmScreen = lazy(() => import("./FilmScreen").then((m) => ({ default: m.FilmScreen })));
+const DoneScreen = lazy(() => import("./DoneScreen").then((m) => ({ default: m.DoneScreen })));
 
-export type VideoPlanScreen = "script" | "new-video" | "plan" | "cut";
+export type VideoPlanScreen = "script" | "film" | "new-video" | "plan" | "cut" | "done";
 
 /** Opens the saved project with this id if another one (or none) is open. */
 export async function ensureProjectOpen(projectId: string): Promise<boolean> {
@@ -67,6 +69,8 @@ export const VideoPlanRoute: React.FC<{ route: VideoPlanScreen; projectId?: stri
       {route === "new-video" && <NewVideoScreen projectId={projectId} />}
       {route === "plan" && <PlanScreen />}
       {route === "cut" && <CutScreen />}
+      {route === "film" && <FilmScreen />}
+      {route === "done" && <DoneScreen />}
     </Suspense>
   );
 };

@@ -16,8 +16,11 @@ import { useRouter, VIDEO_PLAN_ROUTES } from "./hooks/use-router";
 import { useCollabInvite } from "./hooks/useCollabInvite";
 import { useProjectRecovery } from "./hooks/useProjectRecovery";
 import { SHOW_SETUP, setupWanted } from "./services/first-run";
-import { openSampleShoot } from "./services/footage";
+import { startSampleTour } from "./services/sample-tour";
 import { leaveClipsForNewVideo } from "./services/new-video-handoff";
+import { noteStart } from "./services/journey";
+import { firstRunDue, SHOW_FIRST_RUN } from "./components/first-run/first-run-gate";
+import { startPlanVideo } from "./video-plan/journey-actions";
 import { SOCIAL_MEDIA_PRESETS, type SocialMediaCategory } from "@openreel/core";
 
 import { getLoadedEditor, loadEditorModule } from "./editor-loader";
@@ -60,8 +63,12 @@ const SearchModal = lazy(() =>
     default: m.SearchModal,
   })),
 );
+type VideoPlanScreen = "script" | "film" | "new-video" | "plan" | "cut" | "done";
 const VideoPlanRoute = lazy(() =>
   import("./components/video-plan/VideoPlanRoute").then((m) => ({ default: m.VideoPlanRoute })),
+);
+const FirstRun = lazy(() =>
+  import("./components/first-run/FirstRun").then((m) => ({ default: m.FirstRun })),
 );
 const SharePage = lazy(() =>
   import("./pages/SharePage").then((m) => ({ default: m.SharePage })),
@@ -94,6 +101,7 @@ function App() {
   const { isChecking, showDialog, availableSaves, recover, dismiss, refresh } =
     useProjectRecovery();
   const [setupAsked, setSetupAsked] = useState(false);
+  const [firstRun, setFirstRun] = useState(firstRunDue);
 
   const { route, params, navigate, parsedDimensions, fps } = useRouter();
   const hasHandledNewRoute = useRef(false);
@@ -174,7 +182,7 @@ function App() {
 
       void (async () => {
         try {
-          await createEditorProject({
+          const created = await createEditorProject({
             name: projectName,
             settings: { width, height, frameRate },
             isCurrent: () =>
@@ -188,6 +196,7 @@ function App() {
             window.location.hash !== requestedHash
           )
             return;
+          noteStart(created.id, "blank");
           // The New project flow finished: retire onboarding now, not before it could be cancelled.
           if (isDesktopRuntime()) useOnboardingStore.getState().skip("user");
           navigate("editor");
@@ -232,6 +241,12 @@ function App() {
   useEffect(() => {
     if (route === "home" && !isChecking) void refresh();
   }, [route, isChecking, refresh]);
+
+  useEffect(() => {
+    const again = () => { setFirstRun(true); navigate("home"); };
+    window.addEventListener(SHOW_FIRST_RUN, again);
+    return () => window.removeEventListener(SHOW_FIRST_RUN, again);
+  }, [navigate]);
 
   useEffect(() => {
     const ask = () => setSetupAsked(true);
@@ -306,7 +321,7 @@ function App() {
         </Suspense>
       ) : isVideoPlanRoute && !isChecking ? (
         <Suspense fallback={<LoadingSpinner message="Opening project..." />}>
-          <VideoPlanRoute route={route as "script" | "new-video" | "plan" | "cut"} projectId={params.projectId} />
+          <VideoPlanRoute route={route as VideoPlanScreen} projectId={params.projectId} />
         </Suspense>
       ) : showHome ? (
         isChecking ? (
@@ -330,6 +345,12 @@ function App() {
               onNew={() => navigate("new")}
               onNewVideo={() => navigate("new-video")}
               onAddClips={(project) => navigate("new-video", { projectId: project.id })}
+              onPlanVideo={async () => { await startPlanVideo(); }}
+              onNext={async (project, action) => {
+                if (action === "plan-next") await startPlanVideo();
+                else if (action === "script") navigate("script", { projectId: project.id });
+                else if (action === "make-cut") navigate("plan", { projectId: project.id });
+              }}
               onClose={hasOpenProject ? () => navigate("editor") : undefined}
               onFootage={async (files) => {
                 // New video takes them and starts the project; they arrive already added.
@@ -337,8 +358,8 @@ function App() {
                 navigate("new-video");
               }}
               onSample={async () => {
-                await openSampleShoot();
-                navigate("editor");
+                // The guided first video: New video with the sample's clips and plan, then the real flow.
+                await startSampleTour();
               }}
             />
           </Suspense>
@@ -373,7 +394,12 @@ function App() {
           <SearchModal isOpen onClose={closeModal} />
         )}
       </Suspense>
-      {!isSharePage && (setupWanted() || setupAsked) && (
+      {!isSharePage && firstRun && (
+        <Suspense fallback={null}>
+          <FirstRun onFinish={() => { setFirstRun(false); navigate("home"); }} />
+        </Suspense>
+      )}
+      {!isSharePage && !firstRun && (setupWanted() || setupAsked) && (
         <Suspense fallback={null}>
           <SetupScreen requested={setupAsked && !setupWanted()} />
         </Suspense>

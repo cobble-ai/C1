@@ -58,18 +58,32 @@ describe("HomePage", () => {
     expect(openedTimes().b).toBeUndefined();
   });
 
-  it("starts a new project", () => {
+  it("opens a blank editor from the small entry under the cards", () => {
     const onNew = vi.fn();
     render(<HomePage saves={saves} onOpen={vi.fn()} onNew={onNew} />);
-    fireEvent.click(screen.getByRole("button", { name: "New project" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open a blank editor" }));
     expect(onNew).toHaveBeenCalled();
+  });
+
+  it("Plan a video starts a plan-first video", async () => {
+    const onPlanVideo = vi.fn().mockResolvedValue(undefined);
+    render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} onPlanVideo={onPlanVideo} />);
+    fireEvent.click(screen.getByTestId("home-plan-video"));
+    await waitFor(() => expect(onPlanVideo).toHaveBeenCalledTimes(1));
+  });
+
+  it("greets by name, or without one", () => {
+    localStorage.setItem("cobble-profile", JSON.stringify({ state: { name: "Peter Smith" }, version: 1 }));
+    render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} />);
+    expect(screen.getByTestId("home-greeting")).toHaveTextContent(/^Hi( Peter)?$/);
+    expect(screen.getByText("What are you making today?")).toBeInTheDocument();
   });
 
   it("renames a project", async () => {
     services.rename.mockResolvedValue(undefined);
     render(<HomePage saves={saves} onOpen={vi.fn()} onNew={vi.fn()} />);
     fireEvent.click(within(card("Interview")).getByRole("button", { name: "Rename" }));
-    const field = screen.getByLabelText("Project name");
+    const field = screen.getByLabelText("Video name");
     fireEvent.change(field, { target: { value: "Interview cut" } });
     fireEvent.submit(field.closest("form")!);
     await waitFor(() => expect(services.rename).toHaveBeenCalledWith(expect.objectContaining({ id: "b" }), "Interview cut"));
@@ -96,7 +110,8 @@ describe("HomePage", () => {
 
   it("shows an empty list in plain words", () => {
     render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} />);
-    expect(screen.getByText("No projects yet. Start a new one.")).toBeInTheDocument();
+    expect(screen.getByTestId("home-empty")).toHaveTextContent("Your videos will show up here");
+    expect(screen.queryByText(/No projects yet/)).toBeNull();
   });
 });
 
@@ -149,7 +164,7 @@ describe("Home", () => {
     expect(screen.getAllByTestId("project-card")).toHaveLength(1);
     expect(screen.getByTestId("project-card")).toHaveTextContent("Interview");
     fireEvent.change(screen.getByTestId("home-search"), { target: { value: "zzz" } });
-    expect(screen.getByText("No project matches that.")).toBeInTheDocument();
+    expect(screen.getByText("No video matches that.")).toBeInTheDocument();
   });
 
   it("starts a project from dropped footage, and says when that fails", async () => {
@@ -168,27 +183,44 @@ describe("Home", () => {
     expect(onNewVideo).toHaveBeenCalledTimes(1);
   });
 
-  it("offers Add clips only for a project that has a plan and no clips", () => {
-    const withPlan = (id: string, name: string, plan: { lines: number; clips: number } | undefined): AutoSaveMetadata => ({ ...save(id, name, 5), ...(plan ? { plan } : {}) });
+  it("shows each video's stage and the one next-step button that matches it", () => {
+    const withPlan = (id: string, name: string, plan: AutoSaveMetadata["plan"] | undefined): AutoSaveMetadata => ({ ...save(id, name, 5), ...(plan ? { plan } : {}) });
+    localStorage.setItem("cobble-journey", JSON.stringify({
+      a: { start: "plan" },
+      b: { start: "plan", scriptDoneAt: 1 },
+      e: { start: "plan", scriptDoneAt: 1, exports: [{ at: 2, file: "e.mp4", delivery: "download", seconds: 30 }] },
+    }));
     const onAddClips = vi.fn();
+    const onNext = vi.fn();
     render(
       <HomePage
-        saves={[withPlan("a", "Script only", { lines: 6, clips: 0 }), withPlan("b", "Filmed", { lines: 6, clips: 4 }), withPlan("c", "No plan", { lines: 0, clips: 0 }), withPlan("d", "Old save", undefined)]}
+        saves={[
+          withPlan("a", "Writing", { lines: 6, clips: 0 }),
+          withPlan("b", "Script only", { lines: 6, clips: 0 }),
+          withPlan("c", "Filmed", { lines: 6, clips: 4, matched: 5, tagged: 0, timelineClips: 0 }),
+          withPlan("d", "Cut", { lines: 6, clips: 4, matched: 5, tagged: 6, timelineClips: 7 }),
+          withPlan("e", "Done", { lines: 6, clips: 4, matched: 5, tagged: 6, timelineClips: 7 }),
+        ]}
         onOpen={vi.fn()}
         onNew={vi.fn()}
         onAddClips={onAddClips}
+        onNext={onNext}
       />,
     );
-    expect(screen.getAllByTestId("project-add-clips")).toHaveLength(1);
-    fireEvent.click(within(card("Script only")).getByTestId("project-add-clips"));
-    expect(onAddClips).toHaveBeenCalledWith(expect.objectContaining({ id: "a", planLines: 6, clipCount: 0 }));
-    expect(within(card("Filmed")).queryByTestId("project-add-clips")).toBeNull();
-    expect(within(card("No plan")).queryByTestId("project-add-clips")).toBeNull();
-    expect(within(card("Old save")).queryByTestId("project-add-clips")).toBeNull();
+    const shown = (name: string) => [within(card(name)).getByTestId("project-stage").textContent, within(card(name)).getByTestId("project-next").textContent];
+    expect(shown("Writing")).toEqual(["Planning", "Continue the script"]);
+    expect(shown("Script only")).toEqual(["Needs clips", "Add clips"]);
+    expect(shown("Filmed")).toEqual(["Ready to cut", "Make the cut"]);
+    expect(shown("Cut")).toEqual(["Editing", "Open"]);
+    expect(shown("Done")).toEqual(["Exported", "Plan the next video"]);
+    fireEvent.click(within(card("Script only")).getByTestId("project-next"));
+    expect(onAddClips).toHaveBeenCalledWith(expect.objectContaining({ id: "b", planLines: 6, clipCount: 0 }));
+    fireEvent.click(within(card("Filmed")).getByTestId("project-next"));
+    expect(onNext).toHaveBeenCalledWith(expect.objectContaining({ id: "c" }), "make-cut");
   });
 
-  it("has no drop zone where nothing can start from footage", () => {
+  it("has no file picker where nothing can start from footage", () => {
     render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} />);
-    expect(screen.queryByTestId("home-drop")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Choose files" })).toBeNull();
   });
 });

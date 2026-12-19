@@ -1,0 +1,70 @@
+/**
+ * The path bar: one slim row under the top bar of every screen a video goes through,
+ * Plan → Film → Clips → Check the plan → Cut → Check the cut → Export. The current step is highlighted, finished steps
+ * are ticked and go back to their screen (the screens keep their state, so nothing is lost). A video that started with
+ * "I've filmed it" shows Plan and Film as optional; a blank editor shows no path bar until it has a plan.
+ * It replaces prompt 11's step pills, so there is one way to show progress.
+ */
+import React from "react";
+import { useT } from "@openreel/i18n/react";
+import { useProjectStore } from "../../stores/project-store";
+import { useUIStore } from "../../stores/ui-store";
+import { openPlanCheck } from "../../video-plan/plan-check-actions";
+import { pathSteps, showsPath, STEP_LABEL, type StageFacts, type StepId } from "../../video-plan/project-stage";
+import { useOpenProjectFacts } from "../../video-plan/stage-facts";
+import "../first-run/journey.css";
+
+/** Where a finished step goes back to. */
+export function goToStep(step: StepId, projectId: string): void {
+  const id = encodeURIComponent(projectId);
+  const hash: Record<StepId, string> = {
+    plan: `#/project/${id}/script`,
+    film: `#/project/${id}/film`,
+    clips: `#/new-video?projectId=${id}`,
+    "check-plan": `#/project/${id}/plan`,
+    cut: "#/editor",
+    "check-cut": "#/editor",
+    export: "#/editor",
+  };
+  window.location.hash = hash[step];
+  if (step === "check-cut") window.setTimeout(() => openPlanCheck(), 300);
+  if (step === "export") window.setTimeout(() => useUIStore.getState().openModal("export"), 300);
+}
+
+export const PathBarView: React.FC<{ facts: StageFacts; current: StepId; projectId?: string }> = ({ facts, current, projectId }) => {
+  const t = useT();
+  if (!showsPath(facts)) return null;
+  const steps = pathSteps(facts, current);
+  return (
+    <nav className="cb-path" aria-label={t("Where this video is")} data-testid="path-bar" data-current={current}>
+      <ol>
+        {steps.map((step) => {
+          const label = t(STEP_LABEL[step.id]);
+          const inner = (
+            <>
+              {step.state === "done" && <span className="cb-path-tick" aria-hidden>✓</span>}
+              {label}
+              {step.state === "optional" && <span className="sr-only"> {t("(optional)")}</span>}
+            </>
+          );
+          return (
+            <li key={step.id} data-testid={`path-${step.id}`} data-state={step.state}>
+              {step.state === "done" && projectId ? (
+                <button type="button" className="cb-path-step" data-state="done" aria-label={t("{step}: done. Go back to it", { step: label })} onClick={() => goToStep(step.id, projectId)}>{inner}</button>
+              ) : (
+                <span className="cb-path-step" data-state={step.state} aria-current={step.state === "current" ? "step" : undefined} title={step.state === "optional" ? t("Optional: you filmed first") : undefined}>{inner}</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+};
+
+/** The path bar for the open project. `facts` overrides it (New video before its project exists). */
+export const PathBar: React.FC<{ current: StepId; facts?: StageFacts }> = ({ current, facts }) => {
+  const open = useOpenProjectFacts();
+  const projectId = useProjectStore((s) => (s.hasOpenProject ? s.project.id : undefined));
+  return <PathBarView facts={facts ?? open} current={current} projectId={facts ? undefined : projectId} />;
+};

@@ -56,7 +56,7 @@ async function openWith(page: Page, clip: string): Promise<void> {
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByTestId("home-new").click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await importInput(page).setInputFiles(clip);
   await page.getByLabel(/^Select media long-/).waitFor({ timeout: 120_000 });

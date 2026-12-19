@@ -13,7 +13,7 @@ import { useProjectStore } from "../../../stores/project-store";
 import { getSourceTranscriptStore } from "../../../stores/source-transcript-store";
 import { useVideoPlan } from "../../../video-plan/plan-commands";
 import { startPlanCheck, usePlanCheck } from "../../../video-plan/plan-check-store";
-import { keepCut, markFine, previewLine, removeFromPlan, undoChange, useThePlan, type Done } from "../../../video-plan/plan-check-actions";
+import { keepCut, markFine, previewLine, removeFromPlan, undoChange, usePlanCheckOpen, useThePlan, type Done } from "../../../video-plan/plan-check-actions";
 import { answerDecision } from "../../../video-plan/plan-build-apply";
 import { chooseSpeech, assignClip } from "../../../video-plan/plan-choices";
 import { clipStates } from "../../../video-plan/plan-matching";
@@ -215,5 +215,9 @@ export const PlanCheckHost: React.FC = () => {
     return () => window.removeEventListener("cobble:plan-check", show);
   }, []);
   const close = useCallback(() => setOpen(false), []);
+  useEffect(() => {
+    usePlanCheckOpen.setState({ open });
+    return () => usePlanCheckOpen.setState({ open: false });
+  }, [open]);
   return open ? <PlanCheckPanel onClose={close} /> : null;
 };

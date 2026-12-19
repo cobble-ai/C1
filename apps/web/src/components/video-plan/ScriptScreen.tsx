@@ -23,6 +23,8 @@ import { ScriptChat } from "./script/ScriptChat";
 import { ScriptCheckPanel } from "./script/ScriptCheckPanel";
 import { ScriptDoc, type DocApi } from "./script/ScriptDoc";
 import { ShotChecklist } from "./script/ShotChecklist";
+import { PathBar } from "./PathBar";
+import { goFilm } from "../../video-plan/journey-actions";
 
 /** A line this long is worth a tighter version even when no rule is broken. */
 const LONG_LINE_WORDS = 18;
@@ -94,7 +96,9 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
         <button type="button" className="cb-script-btn" data-testid="script-undo" onClick={undo} aria-label={t("Undo")} title={t("Undo")}><Undo2 aria-hidden /></button>
         <button type="button" className="cb-script-btn" data-testid="script-redo" onClick={redo} aria-label={t("Redo")} title={t("Redo")}><Redo2 aria-hidden /></button>
         <button type="button" className="cb-script-btn" data-testid="script-shots-toggle" aria-pressed={shots} onClick={() => setShots((on) => !on)}><ListChecks aria-hidden /> {t("Shot checklist")}</button>
+        <button type="button" className="cb-script-btn" data-solid data-testid="script-to-film" disabled={!lines.length} title={lines.length ? undefined : t("Write a line first.")} onClick={() => void flushAll().then(() => goFilm(projectId))}>{t("Ready to film")}</button>
       </header>
+      <PathBar current="plan" />
       <div className="cb-script-body">
         <ScriptChat open={chatOpen} onToggle={() => setChatOpen((open) => !open)} />
         <section className="cb-script-card" aria-label={shots ? t("Shot checklist") : t("Script")}>

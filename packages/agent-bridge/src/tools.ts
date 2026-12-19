@@ -747,6 +747,14 @@ export const bridgeTools: BridgeTool[] = [
     inputSchema: z.object({}),
   },
   {
+    name: "read_profile",
+    title: "Read the person's profile",
+    description: "What the person told Cobble about themselves when they set it up: what to call them, what they make (talking to camera, build in public, tutorials, vlogs, something else) and how often they post. Each part may be missing. Call it before scripting, to pitch the script to them; never read it back to them. It does not change the project.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({}),
+  },
+  {
     name: "apply_style",
     title: "Apply the person's style",
     description: `Put a saved style on the cut: no pause longer than the style's is left in (each long pause is tightened to it, and captions follow the words), then the captions are regrouped to the style's words per caption and given its look (weight, colour, edge, size, position). Leave name out for the style first cuts use. How the video opens, the cuts a minute and the footage that is not the speaker are not done here; follow them when you cut. It remembers the result as the first cut. One undo. ${checkNote}`,

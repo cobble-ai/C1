@@ -11,12 +11,15 @@ type AppRoute =
   | "script"
   | "new-video"
   | "plan"
-  | "cut";
+  | "cut"
+  // Prompt 13: Film (#/project/<id>/film) and the end screen (#/project/<id>/done)
+  | "film"
+  | "done";
 
 /** Screens that belong to one project: #/project/<projectId>/<screen>. */
-export const PROJECT_SCREENS: readonly AppRoute[] = ["script", "plan", "cut"];
+export const PROJECT_SCREENS: readonly AppRoute[] = ["script", "film", "plan", "cut", "done"];
 /** Every video-plan screen (they render outside the editor). */
-export const VIDEO_PLAN_ROUTES: readonly string[] = ["script", "new-video", "plan", "cut"];
+export const VIDEO_PLAN_ROUTES: readonly string[] = ["script", "film", "new-video", "plan", "cut", "done"];
 
 export type { AppRoute };
 

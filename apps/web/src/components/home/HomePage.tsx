@@ -1,12 +1,19 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Clapperboard, PenLine } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
-import { connectionLine } from "../../agent-bridge/AgentBridgeChip";
-import { getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../agent-bridge/client";
-import { usePanel } from "../../agent-bridge/agent-panel";
 import "./home.css";
+import "../first-run/journey.css";
 import { BuildCardLine } from "../video-plan/cut/BuildCardLine";
 import type { AutoSaveMetadata } from "../../services/auto-save";
-import { deleteProject, duplicateProject, groupSaves, listProjects, needsClips, noteOpened, openedTimes, renameProject, type SavedProject } from "../../services/projects";
+import { deleteProject, duplicateProject, groupSaves, listProjects, noteOpened, openedTimes, renameProject, type SavedProject } from "../../services/projects";
+import { journeyOf } from "../../services/journey";
+import { greetingName, useProfileStore } from "../../stores/profile-store";
+import { NEXT_ACTION, NEXT_LABEL, projectStage, STAGE_LABEL, type NextAction } from "../../video-plan/project-stage";
+import { savedFacts, useJourneys } from "../../video-plan/stage-facts";
+import { ConnectionPill } from "./ConnectionPill";
+import { ProfileMenu } from "./ProfileMenu";
+
+const StyleHost = lazy(() => import("../editor/StyleView").then((m) => ({ default: m.StyleHost })));
 
 interface Props {
   saves: readonly AutoSaveMetadata[];
@@ -17,6 +24,10 @@ interface Props {
   onNewVideo?: () => void;
   /** A project that has a plan and no clips: add the clips to it. */
   onAddClips?: (project: SavedProject) => void;
+  /** Plan a video: a new plan-first project, on the script screen. */
+  onPlanVideo?: () => Promise<void>;
+  /** A project's one next-step button (Continue the script, Make the cut, Plan the next video); Open and Add clips have their own. */
+  onNext?: (project: SavedProject, action: NextAction) => Promise<void> | void;
   /** Back to the project that is open. Absent when none is. */
   onClose?: () => void;
   /** The open project, which cannot be deleted from here. */
@@ -74,10 +85,11 @@ export function sortProjects(projects: readonly SavedProject[], opened: Record<s
 }
 
 /**
- * Home: the projects kept in this browser as a grid of pictures (name, length, when last edited), a big drop zone that
- * starts a new project from footage, New project, and one line about the agent. Search shows with more than 8 projects.
+ * Home, the real start: Cobble and one connection pill, a greeting, two large cards (Plan a video, I've filmed it: the
+ * drop zone is part of it, and footage dropped anywhere on Home starts a new video), two small entries (a blank editor,
+ * the sample shoot), then the videos kept in this browser, each with its stage and one next-step button.
  */
-export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onClose, openId, onFootage, onSample }: Props) {
+export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onPlanVideo, onNext, onClose, openId, onFootage, onSample }: Props) {
   const t = useT();
   const [projects, setProjects] = useState<SavedProject[]>(() => groupSaves(saves));
   const [opened, setOpened] = useState(openedTimes);
@@ -91,15 +103,14 @@ export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onClose
   const [starting, setStarting] = useState("");
   const working = useRef(false);
   const picker = useRef<HTMLInputElement>(null);
-  const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
-  const cli = usePanel((state) => state.cli);
+  const name = useProfileStore((state) => greetingName(state.name));
+  const journeys = useJourneys();
 
   useEffect(() => setProjects(groupSaves(saves)), [saves]);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  useEffect(() => startAgentBridge(), []);
 
   const run = async (id: string, work: () => Promise<unknown>, refresh = true) => {
     if (working.current) return;
@@ -147,104 +158,154 @@ export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onClose
     void begin(t("Starting…"), () => onFootage(files));
   };
 
+  const next = (project: SavedProject, action: NextAction) => {
+    if (action === "open") return void open(project);
+    if (action === "add-clips" && onAddClips) return onAddClips(project);
+    noteOpened(project.id);
+    void run(project.id, async () => { await onNext?.(project, action); }, false);
+  };
+
   const text = query.trim().toLowerCase();
   const shown = sortProjects(projects, opened).filter((project) => !text || project.name.toLowerCase().includes(text));
-  const line = connectionLine(bridge, cli);
+  const stages = useMemo(() => new Map(projects.map((project) => [project.id, projectStage(savedFacts(project))])), [projects, journeys]); // eslint-disable-line react-hooks/exhaustive-deps
   const locked = busy !== "" || starting !== "";
 
   return (
-    <div data-testid="projects-page" aria-label={t("Your projects")} role="main" className="cb-home">
+    <div
+      data-testid="projects-page"
+      aria-label={t("Your videos")}
+      role="main"
+      className="cb-home"
+      onDragOver={(event) => { if (onFootage && event.dataTransfer.types.includes("Files")) { event.preventDefault(); setOver(true); } }}
+      onDragLeave={(event) => { if (event.currentTarget === event.target) setOver(false); }}
+      onDrop={(event) => {
+        if (!onFootage) return;
+        event.preventDefault();
+        setOver(false);
+        startFrom([...event.dataTransfer.files]);
+      }}
+    >
       <div className="cb-home-inner">
         <header className="cb-home-bar">
           <h1>Cobble</h1>
-          {projects.length > SEARCH_AFTER && (
-            <input type="search" className="cb-home-search" data-testid="home-search" aria-label={t("Search projects")} placeholder={t("Search projects")} value={query} onChange={(event) => setQuery(event.target.value)} />
-          )}
           <span className="cb-home-grow" />
-          <div className="cb-conn" data-testid="home-agent" data-connected={line.ok} role="status">
-            <span className="cb-dot" data-ok={line.ok} aria-hidden />
-            <span className="truncate" title={line.text}>{line.text}</span>
-          </div>
+          <ConnectionPill />
           {onClose && <button type="button" className="cb-btn" disabled={locked} onClick={onClose} aria-label={t("Close projects")}>{t("Back to editor")}</button>}
-          <button type="button" className="cb-btn" data-testid="home-new" disabled={locked} onClick={onNew}>{t("New project")}</button>
-          {onNewVideo && <button type="button" className="cb-btn" data-primary data-testid="home-new-video" disabled={locked} onClick={onNewVideo}>{t("New video")}</button>}
+          <ProfileMenu />
         </header>
 
-        {onFootage && (
-          <section
-            className="cb-home-drop"
+        <section className="cb-home-hello" aria-labelledby="home-hello">
+          <h2 id="home-hello" data-testid="home-greeting">{name ? t("Hi {name}", { name }) : t("Hi")}</h2>
+          <p>{t("What are you making today?")}</p>
+        </section>
+
+        <div className="cb-start">
+          <button type="button" className="cb-start-card" data-testid="home-plan-video" disabled={locked || !onPlanVideo} onClick={() => onPlanVideo && void begin(t("Starting…"), onPlanVideo)}>
+            <PenLine aria-hidden />
+            <div>
+              <h3>{t("Plan a video")}</h3>
+              <p>{t("Write the script and shot list, then film")}</p>
+            </div>
+          </button>
+          <div
+            className="cb-start-card"
             data-testid="home-drop"
             data-over={over || undefined}
-            aria-label={t("Drop footage to start a new video")}
-            onDragOver={(event) => { event.preventDefault(); setOver(true); }}
-            onDragLeave={() => setOver(false)}
-            onDrop={(event) => {
-              event.preventDefault();
-              setOver(false);
-              startFrom([...event.dataTransfer.files]);
-            }}
+            role="group"
+            aria-label={t("I've filmed it")}
           >
-            {starting ? <p role="status">{starting}</p> : (
-              <>
-                <p className="cb-home-drop-title">{t("Drop footage here to start a new video")}</p>
-                <div className="cb-home-drop-actions">
+            <button type="button" className="text-left" data-testid="home-new-video" disabled={locked || !onNewVideo} onClick={onNewVideo} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <Clapperboard aria-hidden />
+              <div>
+                <h3>{t("I've filmed it")}</h3>
+                <p>{t("Drop your clips, add your plan if you have one")}</p>
+              </div>
+            </button>
+            {onFootage && (
+              <div className="cb-start-foot">
+                {starting ? <span role="status">{starting}</span> : <>
+                  <span>{t("Drop footage anywhere here, or")}</span>
                   <button type="button" className="cb-btn" disabled={locked} onClick={() => picker.current?.click()}>{t("Choose files")}</button>
-                  {onSample && <button type="button" className="cb-btn" disabled={locked} onClick={() => void begin(t("Opening the sample…"), onSample)}>{t("Open the sample shoot")}</button>}
-                </div>
-              </>
+                </>}
+              </div>
             )}
             <input ref={picker} data-testid="home-files" type="file" multiple accept="video/*,audio/*,image/*" hidden onChange={(event) => { startFrom([...(event.target.files ?? [])]); event.target.value = ""; }} />
-          </section>
-        )}
+          </div>
+        </div>
+        <div className="cb-start-small">
+          <button type="button" data-testid="home-new" disabled={locked} onClick={onNew}>{t("Open a blank editor")}</button>
+          {onSample && <button type="button" data-testid="home-sample" disabled={locked} onClick={() => void begin(t("Opening the sample…"), onSample)}>{t("Try the sample shoot (about 2 minutes)")}</button>}
+        </div>
 
         {error && <p role="alert" className="cb-home-error">{error}</p>}
-        {!projects.length && <p className="cb-home-empty">{t("No projects yet. Start a new one.")}</p>}
-        {!!projects.length && !shown.length && <p className="cb-home-empty">{t("No project matches that.")}</p>}
+        {!projects.length ? (
+          <p className="cb-home-empty" data-testid="home-empty">{t("Your videos will show up here")}</p>
+        ) : (
+          <div className="cb-home-section">
+            <h2>{t("Your videos")}</h2>
+            <span className="cb-home-grow" />
+            {projects.length > SEARCH_AFTER && (
+              <input type="search" className="cb-home-search" data-testid="home-search" aria-label={t("Search videos")} placeholder={t("Search videos")} value={query} onChange={(event) => setQuery(event.target.value)} />
+            )}
+          </div>
+        )}
+        {!!projects.length && !shown.length && <p className="cb-home-empty">{t("No video matches that.")}</p>}
         <ul className="cb-home-grid">
-          {shown.map((project) => (
-            <li key={project.id} data-testid="project-card" className="cb-home-card">
-              <button type="button" aria-label={t("Open {name}", { name: project.name })} disabled={locked} onClick={() => void open(project)} className="cb-home-thumb">
-                {project.thumbnailUrl
-                  ? <img src={project.thumbnailUrl} alt="" />
-                  : <span>{t("No picture yet")}</span>}
-              </button>
-              <div className="cb-home-meta">
-                {renaming === project.id ? (
-                  <form
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      const name = new FormData(event.currentTarget).get("name");
-                      void run(project.id, () => renameProject(project, String(name ?? ""))).then(() => setRenaming(""));
-                    }}
-                  >
-                    <input name="name" aria-label={t("Project name")} defaultValue={project.name} autoFocus onKeyDown={(event) => { if (event.key === "Escape") setRenaming(""); }} className="cb-home-rename" />
-                  </form>
-                ) : <div className="cb-home-name" title={project.name}>{project.name}</div>}
-                <div className="cb-home-sub">
-                  {lengthLabel(project.duration) && <span data-testid="project-length">{lengthLabel(project.duration)}</span>}
-                  <span>{busy === project.id ? t("Working…") : whenLabel(project, opened[project.id], now, t)}</span>
+          {shown.map((project) => {
+            const stage = stages.get(project.id) ?? "editing";
+            const action = NEXT_ACTION[stage];
+            return (
+              <li key={project.id} data-testid="project-card" data-stage={stage} className="cb-home-card">
+                <button type="button" aria-label={t("Open {name}", { name: project.name })} disabled={locked} onClick={() => void open(project)} className="cb-home-thumb">
+                  {project.thumbnailUrl
+                    ? <img src={project.thumbnailUrl} alt="" />
+                    : <span>{t("No picture yet")}</span>}
+                </button>
+                <div className="cb-home-meta">
+                  {renaming === project.id ? (
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const value = new FormData(event.currentTarget).get("name");
+                        void run(project.id, () => renameProject(project, String(value ?? ""))).then(() => setRenaming(""));
+                      }}
+                    >
+                      <input name="name" aria-label={t("Video name")} defaultValue={project.name} autoFocus onKeyDown={(event) => { if (event.key === "Escape") setRenaming(""); }} className="cb-home-rename" />
+                    </form>
+                  ) : <div className="cb-home-name" title={project.name}>{project.name}</div>}
+                  <div className="cb-home-sub">
+                    <span className="cb-stage" data-testid="project-stage" data-stage={stage}>{t(STAGE_LABEL[stage])}</span>
+                    {lengthLabel(project.duration) && <span data-testid="project-length">{lengthLabel(project.duration)}</span>}
+                    <span>{busy === project.id ? t("Working…") : whenLabel(project, opened[project.id], now, t)}</span>
+                  </div>
+                  <BuildCardLine projectId={project.id} />
+                  <button type="button" className="cb-btn cb-next" data-primary={action !== "open" || undefined} data-testid="project-next" data-action={action} disabled={locked} onClick={() => next(project, action)}>{t(NEXT_LABEL[action])}</button>
+                  {deleting === project.id ? (
+                    <div className="cb-home-confirm">
+                      <p>{t("Delete this video and its media from this browser? Your original files stay. This cannot be undone.")}</p>
+                      <button type="button" data-testid="project-delete-confirm" className="cb-home-danger" disabled={locked} onClick={() => void run(project.id, () => deleteProject(project)).then(() => setDeleting(""))}>{t("Delete")}</button>
+                      <button type="button" onClick={() => setDeleting("")}>{t("Keep it")}</button>
+                    </div>
+                  ) : (
+                    <div className="cb-home-actions">
+                      {action !== "open" && <button type="button" disabled={locked} onClick={() => void open(project)}>{t("Open")}</button>}
+                      <button type="button" disabled={locked} onClick={() => setRenaming(project.id)}>{t("Rename")}</button>
+                      <button type="button" disabled={locked} onClick={() => void run(project.id, () => duplicateProject(project))}>{t("Duplicate")}</button>
+                      {project.id !== openId && <button type="button" disabled={locked} onClick={() => setDeleting(project.id)}>{t("Delete")}</button>}
+                    </div>
+                  )}
                 </div>
-                <BuildCardLine projectId={project.id} />
-                {deleting === project.id ? (
-                  <div className="cb-home-confirm">
-                    <p>{t("Delete this project and its media from this browser? Your original files stay. This cannot be undone.")}</p>
-                    <button type="button" data-testid="project-delete-confirm" className="cb-home-danger" disabled={locked} onClick={() => void run(project.id, () => deleteProject(project)).then(() => setDeleting(""))}>{t("Delete")}</button>
-                    <button type="button" onClick={() => setDeleting("")}>{t("Keep it")}</button>
-                  </div>
-                ) : (
-                  <div className="cb-home-actions">
-                    {onAddClips && needsClips(project) && <button type="button" data-testid="project-add-clips" disabled={locked} onClick={() => onAddClips(project)}>{t("Add clips")}</button>}
-                    <button type="button" disabled={locked} onClick={() => void open(project)}>{t("Open")}</button>
-                    <button type="button" disabled={locked} onClick={() => setRenaming(project.id)}>{t("Rename")}</button>
-                    <button type="button" disabled={locked} onClick={() => void run(project.id, () => duplicateProject(project))}>{t("Duplicate")}</button>
-                    {project.id !== openId && <button type="button" disabled={locked} onClick={() => setDeleting(project.id)}>{t("Delete")}</button>}
-                  </div>
-                )}
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       </div>
+      <Suspense fallback={null}><StyleHost /></Suspense>
     </div>
   );
 }
+
+/** Kept for the cards made before stages: a plan and no clips. */
+export { needsClips } from "../../services/projects";
+/** The stage a saved project is at (Home's label and button). */
+export const stageOfSaved = (project: SavedProject) => projectStage(savedFacts(project, journeyOf(project.id)));

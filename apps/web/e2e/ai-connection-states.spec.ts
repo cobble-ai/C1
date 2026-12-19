@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
     }
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByTestId("home-new").click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
 });
 

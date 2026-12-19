@@ -52,7 +52,7 @@ test("limit test: the brief's actions on the real footage", async ({ page }) => 
   });
   await page.goto(`/?bridgePort=${port}`);
   // Home: start a new project (prompt 10, part 4 removed the format picker).
-  const fresh = page.getByRole("button", { name: "New project", exact: true }).first();
+  const fresh = page.getByTestId("home-new").first();
   if (await fresh.waitFor({ timeout: 30_000 }).then(() => true, () => false)) await fresh.click();
   const token = (await page.getByTestId("agent-bridge-token").first().textContent({ timeout: 60_000 }) ?? "").trim();
   const gate = new PairingGate();

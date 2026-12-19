@@ -3,6 +3,7 @@ import { useProjectStore } from "../stores/project-store";
 import { autoSaveManager, type AutoSaveMetadata } from "./auto-save";
 import { deleteMediaBlob, loadProjectMedia, saveMediaBlob } from "./media-storage";
 import { deleteVersions, listVersions } from "./project-versions";
+import { forgetJourney } from "./journey";
 
 /** The projects kept in this browser. Each one is its newest automatic save. */
 export interface SavedProject {
@@ -17,6 +18,10 @@ export interface SavedProject {
   planLines?: number;
   /** Media items in its library, when the newest save says. */
   clipCount?: number;
+  /** Plan lines with a clip, clips tagged with a plan line, and clips on the timeline (saves from prompt 13 on). */
+  matched?: number;
+  tagged?: number;
+  timelineClips?: number;
 }
 
 /** One entry per project, newest first. The picture may come from an older save when the newest has none. */
@@ -32,7 +37,7 @@ export function groupSaves(saves: readonly AutoSaveMetadata[]): SavedProject[] {
         editedAt: save.timestamp,
         thumbnailUrl: save.preview?.thumbnailUrl,
         duration: save.preview?.duration,
-        ...(save.plan ? { planLines: save.plan.lines, clipCount: save.plan.clips } : {}),
+        ...(save.plan ? { planLines: save.plan.lines, clipCount: save.plan.clips, matched: save.plan.matched, tagged: save.plan.tagged, timelineClips: save.plan.timelineClips } : {}),
       });
     } else known.thumbnailUrl ??= save.preview?.thumbnailUrl;
   }
@@ -99,6 +104,7 @@ export async function deleteProject(project: SavedProject): Promise<void> {
   for (const item of await loadProjectMedia(project.id)) await deleteMediaBlob(item.id);
   await deleteVersions((await listVersions(project.id)).map((version) => version.id)).catch(() => undefined);
   forgetOpened(project.id);
+  forgetJourney(project.id);
 }
 
 const OPENED_KEY = "cobble-projects-opened";

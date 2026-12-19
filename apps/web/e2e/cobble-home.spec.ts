@@ -230,7 +230,7 @@ test.describe("Home", () => {
 
   test("New project opens the editor straight away", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "New project" }).click();
+    await page.getByTestId("home-new").click();
     await expect(page.locator('canvas[aria-label^="Program frame"]')).toBeVisible({ timeout: 60_000 });
     expect(new URL(page.url()).hash).toBe("#/editor");
     // Nothing asks about a format.
