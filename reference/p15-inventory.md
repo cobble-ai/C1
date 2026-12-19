@@ -155,3 +155,24 @@ Totals: 1182 colour literals in 132 files (654 UI chrome, 528 content); 173 font
 | `apps/web/src/components/editor/timeline/KeyframeMarker.tsx` | 0 | 0 | 0 | 1 |  |
 | `apps/web/src/components/editor/timeline/TextClipComponent.tsx` | 0 | 0 | 2 | 0 |  |
 | `apps/web/src/services/project-fonts.ts` | 0 | 1 | 0 | 0 |  |
+
+---
+
+## After the restyle (brand-v2)
+
+Same script, run again at the end: **584 colour literals in 124 files (58 UI chrome, 526 content)**, down from 1182 (654 UI chrome). Every app variable, CSS file, shadcn colour and Tailwind palette now resolves to `docs/brand/tokens.css` or `apps/web/src/brand/app-tokens.css`. Canvas code reads the tokens with `cssVar()` (`apps/web/src/brand/css-var.ts`).
+
+The 58 that remain are left on purpose:
+
+| Where | What | Why it stays |
+|---|---|---|
+| `settings/GeneralPanel.tsx`, `WorkspaceSettingsPanel.tsx`, `TranscriptPanel.tsx`, `CobbleOverlayInspector.tsx`, `packages/ui/.../color-picker.tsx` | background and chroma swatches (black, white, green), colour-input defaults | They are colours a person picks for their video, so they are content. Exports carry no brand colour. |
+| `stores/project/marker-slice.ts` | default marker blue `#3b82f6` | Saved into the project data; changing it changes saved projects. |
+| `bridges/media-bridge.ts`, `playhead-backdrop.ts` | `#000` | The black behind footage in frames that are rendered or exported. |
+| `Preview.tsx`, `ClipMarkerFlags.tsx`, `ProgramMonitorOverlays.tsx`, `ClipGainLine.tsx`, `burnInPreviews.ts`, `AgentAtWork.tsx`, `AssetsPanel.tsx` (text style presets), `SpectrogramCanvas.tsx`, `template-thumbnail.ts` | translucent black or white (`rgba(0,0,0,.5)` and similar) | Shadows and outlines drawn over footage, so they show on any picture. The text style presets in AssetsPanel are content. |
+| `WhiteBalanceEyedropperLayer.tsx`, `ProgramMonitorOverlays.tsx` | `rgb(${…})` | They show a colour read from the picture. |
+| `src/brand/app-tokens.css` | `--danger: #FF6369` | The one colour brand.md has no token for (errors and destructive actions). |
+| `index.html` | `<meta name="theme-color" content="#121110">` | A meta tag can't read a CSS variable; it is the brand `bg`. |
+| `src/test/template-fixture.ts` | `#ee44aa` | Test data. |
+
+The remaining 526 content colours (effects, looks, text and caption styles, background generators, keyframe and audio meters, the comment-marker amber saved into projects) are unchanged: they are what people put in their videos or saved project data.

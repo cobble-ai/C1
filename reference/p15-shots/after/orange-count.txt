@@ -1,0 +1,44 @@
+01-first-run-welcome: 1
+  button[first-run-start].cb-btn "Start" 57x44
+02-first-run-about: 1
+  button[first-run-next].cb-btn "Next" 55x44
+03-first-run-connect: 0
+
+04-home-empty: 1
+  span.cb-main-tile "" 44x44
+04b-home-empty-1280: 1
+  span.cb-main-tile "" 44x44
+14-settings: 0
+
+05-script-with-chat: 2
+  button[script-to-film].cb-script-btn "Ready to film" 108x44
+  span.cb-path-step "Plan" 49x28
+06-clips: 2
+  span.cb-path-step "Clips" 53x28
+  button[nv-continue].cb-nv-btn "Continue" 86x44
+07-plan: 2
+  span.cb-path-step "Check the plan" 110x28
+  button[plan-make-cut].min-h-[44px] "Make the cut" 119x44
+08b-cut-ready: 3
+  span.cb-path-step "Cut" 44x28
+  span.cb-cut-bar-fill "" 512x6
+  button[cut-open].cb-btn "Open the cut" 110x44
+09-editor: 2
+  button[plan-check-button].cb-tb-btn "Check against plan3" 183x26
+  span.cb-path-step "Cut" 44x28
+09b-editor-1280: 2
+  button[plan-check-button].cb-tb-btn "Check against plan3" 183x26
+  span.cb-path-step "Cut" 44x28
+10-check-open-items: 2
+  button[plan-check-button].cb-tb-btn "Check against plan3" 183x26
+  span.cb-path-step "Check the cut" 102x28
+10b-check-all-matched: 2
+  button[plan-check-button].cb-tb-btn "Matches your plan" 154x26
+  span.cb-path-step "Check the cut" 102x28
+12-end-screen: 1
+  button[done-plan-next].cb-btn "Plan your next video" 177x48
+13-home-with-a-video: 1
+  span.cb-main-tile "" 44x44
+11-check-missing-clip: 2
+  button[plan-check-button].cb-tb-btn "Check against plan4" 183x26
+  span.cb-path-step "Check the cut" 102x28

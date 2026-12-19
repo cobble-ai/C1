@@ -4,8 +4,8 @@
   "description": "A talking-head editor your own agent can drive. Based on OpenReel Video.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#120C0E",
-  "theme_color": "#EC8E2D",
+  "background_color": "#121110",
+  "theme_color": "#121110",
   "orientation": "landscape",
   "icons": [
     {

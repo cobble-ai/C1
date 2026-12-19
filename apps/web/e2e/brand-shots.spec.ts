@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { freePort } from "./cobble-bridge";
@@ -19,6 +19,22 @@ async function shot(page: Page, name: string) {
   mkdirSync(dir, { recursive: true });
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${dir}${name}.png` });
+  // The orange budget: visible elements with a solid brand-orange fill, listed next to the shots.
+  const solid = await page.evaluate(() => {
+    // Colours are compared as pixels, so rgb() and the color(srgb …) Tailwind's color-mix gives compare the same.
+    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const pixel = (css: string) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = "transparent"; ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1); return ctx.getImageData(0, 0, 1, 1).data.join(","); };
+    const orange = pixel(getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
+    const covered = (el: Element, r: DOMRect) => { const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !hit || !(el === hit || el.contains(hit) || hit.contains(el)); };
+    return [...document.querySelectorAll<HTMLElement>("body *")]
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        const bg = getComputedStyle(el).backgroundColor;
+        return r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && bg !== "rgba(0, 0, 0, 0)" && pixel(bg) === orange && !covered(el, r);
+      })
+      .map((el) => `${el.tagName.toLowerCase()}${el.dataset.testid ? `[${el.dataset.testid}]` : ""}.${String(el.className).split(" ")[0]} "${(el.textContent ?? "").trim().slice(0, 30)}" ${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}`);
+  });
+  appendFileSync(`${dir}orange-count.txt`, `${name}: ${solid.length}\n${solid.map((s) => `  ${s}`).join("\n")}\n`);
 }
 
 async function fresh(page: Page, welcome = false) {
