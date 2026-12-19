@@ -29,7 +29,7 @@ describe("agent runs", () => {
   };
   const events = (runId: string) => editor.received.filter((message) => message.type === "run" && message.runId === runId).map((message) => message.event as Record<string, unknown>);
   const ended = (runId: string, ms = 30_000) => editor.waitFor((message) => message.type === "run" && message.runId === runId && (message.event as { kind: string }).kind === "end", ms).then((message) => message.event as Record<string, unknown>);
-  const logged = () => readFileSync(log, "utf8").trim().split("\n").map((line) => JSON.parse(line) as { argv: string[]; prompt: string });
+  const logged = () => readFileSync(log, "utf8").trim().split("\n").map((line) => JSON.parse(line) as { argv: string[]; prompt: string; system: string });
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "cobble-runs-test-"));
@@ -74,12 +74,28 @@ describe("agent runs", () => {
     expect(argv).toEqual(expect.arrayContaining(["-p", "--output-format", "stream-json", "--verbose", "--strict-mcp-config", "--permission-mode", "dontAsk"]));
     expect(argv[argv.indexOf("--tools") + 1]).toBe("");
     expect(argv.find((arg) => arg.startsWith("--allowedTools="))).toMatch(/^--allowedTools=mcp__cobble__read_project,.*mcp__cobble__propose_plan/);
-    expect(argv[argv.indexOf("--append-system-prompt") + 1]).toMatch(/Mode: Agent\.[\s\S]*PLAYBOOK TEXT/);
+    // The instructions come from a file in the run's folder, never as a long argument.
+    expect(argv).not.toContain("--append-system-prompt");
+    expect(argv[argv.indexOf("--append-system-prompt-file") + 1]).toMatch(/system-prompt\.md$/);
+    expect(logged()[0].system).toMatch(/Mode: Agent\.[\s\S]*PLAYBOOK TEXT/);
+    expect(existsSync(argv[argv.indexOf("--append-system-prompt-file") + 1])).toBe(false);
     expect(argv).not.toContain("--resume");
     expect(prompt).toMatch(/^\(Mode: Agent\./);
     // The run's MCP config is gone once it ends.
     const config = argv[argv.indexOf("--mcp-config") + 1];
     expect(existsSync(config)).toBe(false);
+  });
+
+  it("starts the connector with its own arguments (the one-file bridge passes connector)", async () => {
+    const configLog = join(dir, "config.log");
+    editor = await pairedEditor(() => "Done.");
+    const sessionFile = join(dir, "session.json");
+    writeSession(sessionFile, { token: TEST_TOKEN, bridgePort: editor.http.port, editorUrl: "http://localhost:1/", pid: process.pid });
+    runs = new AgentRuns({ relay: editor.relay, sessionFile, connector: CONNECTOR, connectorArgs: ["connector"], workDir: join(dir, "work"), env: { ...process.env, COBBLE_AGENT_CLI: FAKE, FAKE_AGENT_LOG: log, FAKE_AGENT_CONFIG_LOG: configLog } });
+    editor.send({ type: "run-start", runId: "run-args-1", prompt: "call read_project {}", mode: "agent" });
+    expect((await ended("run-args-1")).ok).toBe(true);
+    expect(JSON.parse(readFileSync(configLog, "utf8").trim())).toEqual({ command: process.execPath, args: [CONNECTOR, "connector"] });
+    expect(editor.calls.map((call) => call.tool)).toEqual(["read_project"]);
   });
 
   it("passes a long brief to the agent whole, on stdin, and refuses one past the limit instead of cutting it", async () => {
@@ -111,7 +127,7 @@ describe("agent runs", () => {
     expect((await ended("run-ask-1")).ok).toBe(true);
     expect(events("run-ask-1").find((event) => event.kind === "step-end")).toEqual({ kind: "step-end", id: "toolu_fake_1", ok: false, refused: "ask", text: "Ask mode: this would change the edit, so it was not done. Switch to Agent or Plan." });
     expect(editor.calls).toEqual([]);
-    expect(logged()[0].argv[logged()[0].argv.indexOf("--append-system-prompt") + 1]).toMatch(/Mode: Ask\./);
+    expect(logged()[0].system).toMatch(/Mode: Ask\./);
   });
 
   it("applies a plan in Plan mode as one request, in its own version", async () => {

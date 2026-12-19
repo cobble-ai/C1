@@ -10,7 +10,8 @@
 //   signedout            end the way a signed-out CLI does
 //
 // In <json>, $clip0, $clip1 … are clip ids from read_timeline and $textTrack is the text track.
-// FAKE_AGENT_LOG=<file> appends each run's argv and prompt as one JSON line.
+// FAKE_AGENT_LOG=<file> appends each run's argv, prompt and system prompt (from --append-system-prompt-file) as one JSON line.
+// FAKE_AGENT_CONFIG_LOG=<file> appends the connector command from --mcp-config.
 // FAKE_AGENT_SIGNED_OUT=1 makes `auth status` say nobody is signed in.
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -39,10 +40,13 @@ if (!argv.includes("-p")) {
 
 let prompt = "";
 for await (const chunk of process.stdin) prompt += chunk;
-if (process.env.FAKE_AGENT_LOG) appendFileSync(process.env.FAKE_AGENT_LOG, `${JSON.stringify({ argv, prompt })}\n`);
+const systemFile = flag("--append-system-prompt-file");
+const system = systemFile ? readFileSync(systemFile, "utf8") : flag("--append-system-prompt");
+if (process.env.FAKE_AGENT_LOG) appendFileSync(process.env.FAKE_AGENT_LOG, `${JSON.stringify({ argv, prompt, system })}\n`);
 
 const sessionId = flag("--resume") ?? randomUUID();
 const config = JSON.parse(readFileSync(flag("--mcp-config"), "utf8")).mcpServers.cobble;
+if (process.env.FAKE_AGENT_CONFIG_LOG) appendFileSync(process.env.FAKE_AGENT_CONFIG_LOG, `${JSON.stringify({ command: config.command, args: config.args })}\n`);
 
 /** A minimal MCP client over stdio, the way the real CLI talks to the connector. */
 function mcpClient() {

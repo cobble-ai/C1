@@ -109,7 +109,8 @@ describe("the whisper-cli command", () => {
   });
 });
 
-describe("finding whisper-cli", () => {
+// The on-device engine is Mac only; finding it uses executable shell stubs.
+describe.skipIf(process.platform === "win32")("finding whisper-cli", () => {
   it("prefers COBBLE_WHISPER_CLI, then the built one, then PATH", () => {
     const root = temp();
     const built = join(root, ".cobble/engine", ENGINE_DIR, "build/bin");

@@ -101,3 +101,15 @@ Only in `packages/sync-server`, which runs only if someone deploys it. The edito
 | `nodemailer` 10.6.7 | MIT-0 | Sends the sign-in code over SMTP. |
 | `smtp-server` 3.22.0 | MIT-0 | Tests only: an in-process mail catcher. |
 | `@types/nodemailer`, `@types/smtp-server`, `@types/pg` | MIT | Tests and type checking only. |
+
+## One-file bridge (prompt 12, part 2)
+
+`pnpm build:bridge` bundles the companion into `cobble-bridge.mjs` with esbuild. The bundle carries the packages below (the agent bridge's own dependencies and theirs); their licence comments are kept at the end of the file (`legalComments: "eof"`). Licences read from each package's installed manifest.
+
+| Name | Licence | Purpose |
+| --- | --- | --- |
+| `esbuild` 0.27.7 | MIT | Build only: bundles the bridge. A devDependency of `packages/agent-bridge`, the version already in the lockfile. Not in the bundle. |
+| `@modelcontextprotocol/core` 2.4.0 | Apache-2.0 | Bundled: comes with `@modelcontextprotocol/server`. |
+| `hono` 4.12.23 | MIT | Bundled: used by `@modelcontextprotocol/node`'s HTTP transport. |
+| `@hono/node-server` 2.1.11 | MIT | Bundled: the same. |
+| `ws`, `zod`, `@modelcontextprotocol/server`, `@modelcontextprotocol/node` | see above | Bundled. `ws`'s optional native add-ons `bufferutil` and `utf-8-validate` are left out (external); `ws` works without them. |
