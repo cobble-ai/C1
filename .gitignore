@@ -56,6 +56,10 @@ docs/*
 !docs/openreel/
 !docs/openreel/**
 !docs/plan-format.md
+!docs/early-access-setup.md
+!docs/early-access-message.md
+!docs/early-access/
+!docs/early-access/**
 .worktrees/
 # Project-specific
 /public/projects/
