@@ -43,6 +43,8 @@ function desktopHtmlPlugin() {
 
 export default defineConfig({
   base: isDesktop ? "./" : "/",
+  // The desktop app keeps Hugging Face as its model host when VITE_COBBLE_MODEL_BASE is not set (src/workers/model-base.ts).
+  define: { "import.meta.env.VITE_COBBLE_DESKTOP_BUILD": JSON.stringify(isDesktop ? "1" : "") },
   plugins: [cobbleSessionPlugin(), react(), desktopHtmlPlugin(), stripFfmpegPlugin(isDesktop), pruneFontsPlugin(isDesktop), desktopPreloadPlugin(isDesktop), ortRuntimePlugin()],
   assetsInclude: ["**/*.wasm"],
   resolve: {

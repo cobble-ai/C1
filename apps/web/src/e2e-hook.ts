@@ -172,6 +172,8 @@ export async function prepareE2EHook(): Promise<void> {
 export function installE2EHook(): void {
   (window as unknown as { __openreelE2E?: unknown }).__openreelE2E = {
     project: useProjectStore,
+    /** The browser's speech model, loaded from this build's model host (VITE_COBBLE_MODEL_BASE). */
+    speech: () => import("./services/source-transcripts/browser-whisper"),
     /** Object mask tool and Remove Object UI state (tracking tolerance, running analysis). */
     objectMask: useObjectMaskStore,
     /** AI onboarding path (WP-B): the chat and connection stores plus a stand-alone sheet mount. */

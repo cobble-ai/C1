@@ -2,13 +2,9 @@
   "rules": [
     {
       "allowed": {
-        "origins": [
-          "https://app.openreel.video",
-          "http://localhost:5173",
-          "http://localhost:3000"
-        ],
+        "origins": ["https://cobble.pages.dev"],
         "methods": ["GET", "HEAD"],
-        "headers": ["*"]
+        "headers": ["range"]
       },
       "exposeHeaders": ["Accept-Ranges", "Content-Length", "Content-Range", "ETag"],
       "maxAgeSeconds": 86400

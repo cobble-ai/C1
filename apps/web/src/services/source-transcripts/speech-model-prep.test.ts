@@ -96,7 +96,7 @@ describe("speech model on the first-run screen", () => {
     await startSpeechModelPrep(deps);
     expect(companion.calls).toEqual(["GET /speech"]);
     expect(getSpeechPrep().phase).toBe("ask");
-    expect(speechPrepMessage(getSpeechPrep())).toBe("Speech model: not on this computer yet. Transcripts need it: 547 MB, downloaded once from Hugging Face. Your audio stays here.");
+    expect(speechPrepMessage(getSpeechPrep())).toBe("Speech model: not on this computer yet. Transcripts need it: 547 MB, downloaded once. Your audio stays here.");
 
     await agreeAndStartSpeechModelPrep(deps);
     expect(companion.calls).toContain("POST /speech/prepare");
@@ -110,5 +110,13 @@ describe("speech model on the first-run screen", () => {
     await startSpeechModelPrep({ companion: companionAnswering(["down"]).deps, browser: web.deps });
     expect(web.preload).not.toHaveBeenCalled();
     expect(getSpeechPrep()).toMatchObject({ phase: "ask", where: "browser" });
+  });
+
+  it("says the site has no speech models instead of fetching from nowhere", async () => {
+    const web = browser(async () => undefined);
+    await startSpeechModelPrep({ companion: companionAnswering(["down"]).deps, browser: web.deps, mayDownload: () => true, modelsSetUp: () => false });
+    expect(web.preload).not.toHaveBeenCalled();
+    expect(getSpeechPrep()).toMatchObject({ phase: "failed", where: "browser" });
+    expect(speechPrepMessage(getSpeechPrep())).toBe("Speech models aren't set up on this site.");
   });
 });

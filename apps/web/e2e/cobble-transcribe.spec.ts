@@ -206,7 +206,7 @@ test("the setup screen gets the speech model in the background and shows how far
     await expect(page.getByRole("dialog", { name: "Set up Cobble" })).toBeVisible({ timeout: 30_000 });
     const line = page.getByTestId("setup-speech");
     // Nothing is downloaded until the person says yes.
-    await expect(line).toHaveText(/^Speech model: not on this computer yet\. Transcripts need it: 547 MB, downloaded once from Hugging Face\./, { timeout: 15_000 });
+    await expect(line).toHaveText(/^Speech model: not on this computer yet\. Transcripts need it: 547 MB, downloaded once\. Your audio stays here\./, { timeout: 15_000 });
     expect(fake.download?.asked).toBe(false);
     await page.getByRole("button", { name: "Get it now" }).click();
     await expect(line).toHaveText(/^Speech model: \d+ of 547 MB, about \d+ s left$/, { timeout: 15_000 });

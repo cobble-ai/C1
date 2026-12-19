@@ -20,6 +20,7 @@ export class TemplateCloudService {
   }
 
   async listTemplates(): Promise<CloudTemplate[]> {
+    if (!this.apiUrl) return [];
     try {
       const response = await fetch(`${this.apiUrl}/templates`);
       if (!response.ok) {
@@ -34,6 +35,7 @@ export class TemplateCloudService {
   }
 
   async getTemplate(id: string): Promise<Template | null> {
+    if (!this.apiUrl) return null;
     try {
       const response = await fetch(`${this.apiUrl}/templates/${id}`);
       if (!response.ok) {
@@ -51,6 +53,7 @@ export class TemplateCloudService {
     template: Template,
     options: { signal?: AbortSignal } = {},
   ): Promise<{ success: boolean; error?: string }> {
+    if (!this.apiUrl) return { success: false, error: "Cloud templates aren't available on this site." };
     try {
       // Cloud templates carry edits and relinkable references; original bytes stay local.
       const content = template.projectContent;

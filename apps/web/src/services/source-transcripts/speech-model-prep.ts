@@ -8,12 +8,13 @@ import {
   type EngineSetting,
   type SpeechStatus,
 } from "./speech-companion";
+import { MODELS_NOT_SET_UP, modelsSetUp } from "../../workers/model-base";
 
 /**
  * Getting the speech model in the background from the first-run screen, so the first clip does not wait for it: the
  * companion's model when Cobble's companion answers, otherwise the browser's. Nothing here blocks setup.
  *
- * Local by default: the model comes from the internet (Hugging Face), so it is downloaded only once the person has
+ * Local by default: the model comes from the internet (the site's model host), so it is downloaded only once the person has
  * said yes (the button on the first-run screen, or transcribing a clip). Until then this only checks what is here.
  */
 export interface SpeechPrepState {
@@ -41,6 +42,8 @@ export interface SpeechPrepDeps {
   allowBrowserDownload?: () => boolean;
   /** Whether the person has said yes to downloading the model. Default: the saved answer. */
   mayDownload?: () => boolean;
+  /** Whether this site has a model host (VITE_COBBLE_MODEL_BASE). Default: the build's setting. */
+  modelsSetUp?: () => boolean;
 }
 
 export const DOWNLOAD_OK_KEY = "cobble-speech-download-ok";
@@ -95,7 +98,7 @@ export function speechPrepMessage(prep: SpeechPrepState): string {
     case "failed":
       return prep.problem ?? "The speech model could not be downloaded. Cobble will try again when you transcribe a clip.";
     case "ask":
-      return `Speech model: not on this computer yet. Transcripts need it: ${prep.total > 0 ? `${megabytes(prep.total)} MB` : "about 1 GB"}, downloaded once from Hugging Face. Your audio stays here.`;
+      return `Speech model: not on this computer yet. Transcripts need it: ${prep.total > 0 ? `${megabytes(prep.total)} MB` : "about 1 GB"}, downloaded once. Your audio stays here.`;
     case "skipped":
       return "Speech model: it downloads when you transcribe your first clip.";
     default:
@@ -183,6 +186,10 @@ async function run(deps: SpeechPrepDeps): Promise<void> {
       setState({ phase: "skipped" });
       return;
     }
+  }
+  if (!(deps.modelsSetUp ?? modelsSetUp)()) {
+    setState({ phase: "failed", where: "browser", problem: MODELS_NOT_SET_UP });
+    return;
   }
   if (deps.allowBrowserDownload && !deps.allowBrowserDownload()) {
     setState({ phase: "skipped", where: "browser" });

@@ -10,13 +10,12 @@ import {
 } from "./whisper-models";
 import { ortWasmPathsFor, pickOnnxThreads } from "./whisper-threads";
 import { transcribeSpans, type WhisperOutput } from "./whisper-spans";
+import { MODEL_BASE, MODELS_NOT_SET_UP } from "./model-base";
 import type { SpeechSpan } from "../utils/speech-spans";
 
-const MODEL_HOST = "https://huggingface.co/";
-
 env.allowLocalModels = false;
-env.allowRemoteModels = true;
-env.remoteHost = MODEL_HOST;
+env.allowRemoteModels = MODEL_BASE !== "";
+env.remoteHost = MODEL_BASE;
 env.remotePathTemplate = "{model}/resolve/{revision}/";
 env.useBrowserCache = true;
 // transformers.js defaults to fetching the onnxruntime WASM from a CDN; use the one set the app ships instead (works offline).
@@ -87,6 +86,8 @@ async function createWhisperModel(
   requestId: string,
   modelKey: WhisperModelKey,
 ): Promise<LoadedWhisperModel> {
+  // No model host on this site: say so in plain words instead of failing on a fetch nobody can read.
+  if (!MODEL_BASE) throw new Error(MODELS_NOT_SET_UP);
   const modelId = WHISPER_MODELS[modelKey].id;
   const canUseWebGPU = modelKey === "accurate" && "gpu" in navigator;
 

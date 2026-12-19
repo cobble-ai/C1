@@ -1,5 +1,6 @@
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { createHash } from "node:crypto";
+import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
@@ -8,6 +9,7 @@ import { startBridgeHttp } from "../../../packages/agent-bridge/src/http";
 import { PairingGate } from "../../../packages/agent-bridge/src/pairing";
 import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
 import { freePort } from "./cobble-bridge";
+import { checkHosts, recordHosts } from "./host-audit";
 import { adoptManifestWords, checkLayout, frameShares, HEARD_KEYS, placedLines, planShoot, REPO, transcriptStates, type PlanShoot } from "./plan-flow-lib";
 
 /**
@@ -121,6 +123,10 @@ async function fromContinue(page: Page, shoot: PlanShoot, info: TestInfo, label:
   // ---- The plan view: the key's statuses, pictures and unused clip ------------------------------------------------
   await page.getByTestId("nv-continue").click();
   await expect(page.getByTestId("plan-screen")).toBeVisible({ timeout: 30_000 });
+  if (label === "sid" && process.env.COBBLE_SID_SHOTS) {
+    await expect.poll(() => rowStatuses(page), { timeout: 60_000 }).toHaveLength(key.plan.length);
+    await page.screenshot({ path: join(process.env.COBBLE_SID_SHOTS, "plan.png") });
+  }
   // The plan's own line ids (made when it was pasted or written), by the key's: the lines are in the key's order.
   const actual = await page.evaluate(() => (window as unknown as { __openreelE2E: { project: { getState(): any } } }).__openreelE2E.project.getState().project.videoPlan.plan.lines.map((l: { id: string; text: string }) => ({ id: l.id, text: l.text })) as Array<{ id: string; text: string }>);
   expect(actual.map((l) => l.text)).toEqual(key.plan.map((l) => l.text));
@@ -354,6 +360,16 @@ async function flowFromPaste(page: Page, info: TestInfo, words: Words): Promise<
 
 test.describe.configure({ mode: "serial" });
 
+// Which hosts the whole flow contacts. Against the hosted build (wrangler pages dev) only ours may appear.
+let hosts = new Set<string>();
+test.beforeEach(({ page }) => {
+  hosts = recordHosts(page);
+});
+test.afterEach(({ baseURL }, info) => {
+  if (info.status === "skipped") return;
+  checkHosts(hosts, new URL(baseURL!).origin, info);
+});
+
 test("the whole flow from a pasted plan: New video → plan view → Pick one → Make the cut → editor → check → export", async ({ page }, info) => {
   test.setTimeout(900_000);
   await flowFromPaste(page, info, "manifest");
@@ -442,4 +458,133 @@ test("the whole flow started from scripting: script doc → shot checklist → A
   const plan = await page.evaluate(() => (window as unknown as { __openreelE2E: { project: { getState(): any } } }).__openreelE2E.project.getState().project.videoPlan.plan);
   expect(plan.source).toBe("written");
   expect(errors).toEqual([]);
+});
+
+/**
+ * Prompt 12, part 5: the way Sid will use it. Against the hosted build (OPENREEL_E2E_PAGES_DIST, built with
+ * VITE_COBBLE_HOSTED=1 and the bridge in dist/bridge) in a fresh browser profile: the setup screen, the bridge
+ * downloaded from the site into an empty folder (no repo, no node_modules) and started with the command the screen
+ * shows, under Node 22; Connect; the whole plan flow on the generated shoot; then the in-editor agent (the real
+ * headless Claude Code on this computer) asked "What doesn't match my plan?". Each step is timed.
+ * Opt-in: COBBLE_SID_RUN=1. COBBLE_SID_NODE picks the node (default /usr/local/bin/node, v22 here).
+ */
+test("as Sid will: setup screen, the bridge from the site, pair, the plan flow, and the real agent", async ({ page }, info) => {
+  test.skip(process.env.COBBLE_SID_RUN !== "1" || !process.env.OPENREEL_E2E_PAGES_DIST, "opt-in: COBBLE_SID_RUN=1 against the hosted build");
+  test.setTimeout(1_800_000);
+  const node = process.env.COBBLE_SID_NODE ?? "/usr/local/bin/node";
+  const nodeVersion = execFileSync(node, ["--version"]).toString().trim();
+  const times: Record<string, number> = {};
+  const stuck: string[] = [];
+  let mark = Date.now();
+  const step = (name: string) => { times[name] = Number(((Date.now() - mark) / 1000).toFixed(1)); mark = Date.now(); };
+  const folder = mkdtempSync(join(tmpdir(), "cobble-sid-"));
+  const runLog = join(folder, "..", `${folder.split("/").pop()}-runs.jsonl`);
+  let bridge: ChildProcess | null = null;
+  let bridgeOut = "";
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  try {
+    // ---- 1. Open the site: the setup screen, with the steps for a hosted editor --------------------------------------
+    const port = await freePort();
+    await page.addInitScript(() => {
+      localStorage.setItem("openreel-onboarding-complete", "true");
+      localStorage.setItem("openreel-mograph-tour-complete", "true");
+      localStorage.setItem("cobble-transcribe-engine", "companion");
+    });
+    await page.goto(`/?bridgePort=${port}`);
+    const setup = page.getByTestId("hosted-setup");
+    await expect(setup).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByTestId("hosted-step-browser")).toHaveCount(0);
+    await expect(page.getByTestId("hosted-step-claude")).toHaveAttribute("data-done", "false");
+    step("open the site");
+    const shots = process.env.COBBLE_SID_SHOTS;
+    if (shots) await page.screenshot({ path: join(shots, "setup.png") });
+
+    // ---- 2. Download the bridge from the site, into an empty folder, and check its SHA-256 ---------------------------
+    await expect(page.getByTestId("hosted-sha")).toHaveText(/^SHA-256 [0-9a-f]{64}$/);
+    const shown = (await page.getByTestId("hosted-sha").textContent())!.replace("SHA-256 ", "");
+    const downloading = page.waitForEvent("download");
+    await page.getByTestId("hosted-download").click();
+    const download = await downloading;
+    expect(download.suggestedFilename()).toBe("cobble-bridge.mjs");
+    const file = join(folder, "cobble-bridge.mjs");
+    await download.saveAs(file);
+    expect(createHash("sha256").update(readFileSync(file)).digest("hex")).toBe(shown);
+    expect(readdirSync(folder)).toEqual(["cobble-bridge.mjs"]);
+    await expect(page.getByTestId("hosted-step-download")).toHaveAttribute("data-done", "true");
+    step("download the bridge");
+
+    // ---- 3. The one command, as shown (its `cd ~/Downloads` is this folder here), with Node 22 -------------------------
+    await page.getByRole("button", { name: "Mac or Linux (Terminal)" }).click();
+    const command = (await page.getByTestId("hosted-command-unix").textContent())!;
+    expect(command).toMatch(new RegExp(`^cd ~/Downloads && COBBLE_BRIDGE_TOKEN=[0-9a-f]{48} node cobble-bridge.mjs --editor-origin ${new URL(page.url()).origin.replace(/[.]/g, "\\.")} --port ${port}$`));
+    if (shots) {
+      // The picture never shows a real token.
+      await page.getByTestId("hosted-command-unix").evaluate((el) => { el.textContent = (el.textContent ?? "").replace(/COBBLE_BRIDGE_TOKEN=[0-9a-f]+/, "COBBLE_BRIDGE_TOKEN=<your token>"); });
+      await page.getByTestId("hosted-step-run").scrollIntoViewIfNeeded();
+      await page.screenshot({ path: join(shots, "command.png") });
+    }
+    const run = command.replace(/^cd ~\/Downloads && /, "");
+    const path = `${node.replace(/\/node$/, "")}:${process.env.PATH ?? ""}`;
+    bridge = spawn("/bin/sh", ["-c", run], { cwd: folder, env: { ...process.env, PATH: path, COBBLE_RUN_LOG: runLog }, stdio: ["ignore", "pipe", "pipe"] });
+    bridge.stdout!.on("data", (chunk) => { bridgeOut += chunk; });
+    bridge.stderr!.on("data", (chunk) => { bridgeOut += chunk; });
+    await expect.poll(() => bridgeOut, { timeout: 30_000 }).toMatch(/running/i);
+    expect(existsSync(join(folder, "node_modules"))).toBe(false);
+    step("run the command");
+
+    // ---- 4. Connect: paired, and Claude Code found and signed in -----------------------------------------------------
+    await page.getByTestId("hosted-connect").click();
+    await expect(page.getByTestId("hosted-status")).toHaveAttribute("data-state", "paired", { timeout: 60_000 });
+    const permission = await page.getByTestId("hosted-status").getAttribute("data-permission");
+    await expect(page.getByTestId("hosted-step-claude")).toHaveAttribute("data-done", "true", { timeout: 60_000 });
+    await expect(setup).toHaveCount(0, { timeout: 30_000 });
+    step("connect");
+
+    // ---- 5. The plan flow on the generated shoot -----------------------------------------------------------------------
+    const shoot = planShoot();
+    await page.getByTestId("home-new-video").click();
+    await expect(page.getByTestId("new-video-screen")).toBeVisible({ timeout: 30_000 });
+    await addClips(page, shoot, "manifest");
+    const kinds = await settleKinds(page, shoot);
+    await page.getByTestId("nv-paste").fill(shoot.planText);
+    await expect(page.getByTestId("nv-parse").getByRole("status")).toContainText("Found 6 lines");
+    step("drop clips and paste the plan");
+    await fromContinue(page, shoot, info, "sid", kinds);
+    step("continue to an exported, checked cut");
+
+    // ---- 6. The real agent, from the panel ------------------------------------------------------------------------------
+    const panel = page.getByTestId("agent-panel");
+    await expect(panel).toBeVisible({ timeout: 60_000 });
+    await expect(panel.getByTestId("agent-panel-input")).toBeEnabled({ timeout: 60_000 });
+    const cards = await panel.getByTestId("agent-card").count();
+    await panel.getByTestId("agent-panel-input").fill("What doesn't match my plan?");
+    await panel.getByTestId("agent-panel-send").click();
+    await expect(panel.getByTestId("agent-card")).toHaveCount(cards + 1);
+    const card = panel.getByTestId("agent-card").last();
+    await expect.poll(async () => card.getAttribute("data-state"), { timeout: 600_000, intervals: [1_000] }).not.toMatch(/^(starting|running)$/);
+    const reply = (await card.innerText()).trim();
+    const tools = existsSync(runLog) ? readFileSync(runLog, "utf8").split("\n").filter(Boolean).flatMap((raw) => {
+      try {
+        const line = JSON.parse((JSON.parse(raw) as { line: string }).line) as { type?: string; message?: { content?: Array<{ type: string; name?: string }> } };
+        return line.type === "assistant" ? (line.message?.content ?? []).filter((p) => p.type === "tool_use").map((p) => String(p.name).replace(/^mcp__cobble__/, "")) : [];
+      } catch {
+        return [];
+      }
+    }) : [];
+    step("ask the agent what doesn't match");
+    expect(await card.getAttribute("data-state")).toBe("done");
+    expect(tools).toContain("plan_check");
+    const report = { node: nodeVersion, permission, times, tools, reply: reply.slice(0, 600), stuck };
+    const out = info.outputPath("sid.json");
+    writeFileSync(out, JSON.stringify(report, null, 2));
+    if (process.env.COBBLE_SID_OUT) appendFileSync(process.env.COBBLE_SID_OUT, `${JSON.stringify(report)}\n`);
+    console.log(`[sid] ${JSON.stringify(report)}`);
+    expect(errors).toEqual([]);
+  } finally {
+    bridge?.kill("SIGINT");
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    rmSync(folder, { recursive: true, force: true });
+    rmSync(runLog, { force: true });
+  }
 });

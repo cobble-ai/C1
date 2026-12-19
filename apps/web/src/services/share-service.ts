@@ -9,6 +9,7 @@ export interface ShareInfo {
 }
 
 export async function getShareInfo(shareId: string): Promise<ShareInfo | null> {
+  if (!SHARE_API_URL) throw new Error("Share links aren't available on this site.");
   try {
     const response = await fetch(`${SHARE_API_URL}/shares/${shareId}`);
 

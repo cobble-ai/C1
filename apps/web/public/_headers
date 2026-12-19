@@ -4,3 +4,14 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
+  X-Robots-Tag: noindex, nofollow
+  Permissions-Policy: loopback-network=(self), local-network=()
+
+/bridge/cobble-bridge.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Content-Disposition: attachment; filename="cobble-bridge.mjs"
+  Cache-Control: no-cache
+
+/bridge/SHA256.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-cache

@@ -34,6 +34,7 @@ import { useExportRunner, extForFormat, exportFilename, type ExportDeliveryMode 
 import { HistoryPanel } from "./inspector/HistoryPanel";
 import { ProjectSwitcher } from "./ProjectSwitcher";
 import { CollaboratorAvatars } from "./CollaboratorAvatars";
+import { CLOUD_SERVICES } from "../../config/api-endpoints";
 import { connectionOf, useCollabStore } from "../../services/collab/collab-store";
 import { useSettingsStore } from "../../stores/settings-store";
 import { toast } from "../../stores/notification-store";
@@ -317,8 +318,8 @@ export const Toolbar: React.FC = () => {
         <button type="button" className="cb-tb-icon" aria-label={t("Undo")} title={t("Undo")} onClick={() => void useProjectStore.getState().undo()}><Undo2 aria-hidden /></button>
         <button type="button" className="cb-tb-icon" aria-label={t("Redo")} title={t("Redo")} onClick={() => void useProjectStore.getState().redo()}><Redo2 aria-hidden /></button>
         {extras && <ExportQueueButton className="workspace-queue h-7 w-7 text-fg-2" />}
-        {extras && <CollaboratorAvatars compact />}
-        {extras && <ShadcnButton variant="ghost" className="workspace-collab" data-testid="collab-button" data-connection={collabConnection} aria-label={t("Collaborate")} title={t("Edit this project with other people")} onClick={openCollabDialog}>
+        {extras && CLOUD_SERVICES && <CollaboratorAvatars compact />}
+        {extras && CLOUD_SERVICES && <ShadcnButton variant="ghost" className="workspace-collab" data-testid="collab-button" data-connection={collabConnection} aria-label={t("Collaborate")} title={t("Edit this project with other people")} onClick={openCollabDialog}>
           {collabConnection === "off" ? t("Collaborate") : collabConnection === "live" ? t("Live") : collabConnection === "offline" ? t("Offline") : t("Joining…")}
         </ShadcnButton>}
         {extras && <ShadcnButton variant="secondary" className="workspace-share" title={t("Back up or package this project")} aria-label={t("Project backup")} onClick={() => setIsShareOpen(true)}>{t("Backup")}</ShadcnButton>}

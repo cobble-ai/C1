@@ -5,6 +5,7 @@
   "type": "module",
   "sideEffects": [
     "./src/actions/handlers/**",
+    "./src/video-plan/plan-actions.ts",
     "./src/motion/motion-keyframes.ts",
     "./src/**/*worker*.ts"
   ],

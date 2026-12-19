@@ -27,6 +27,7 @@ installRawWorker();
 startRawThumbnailSync();
 
 if (import.meta.env.VITE_OPENREEL_E2E === "1") {
+  if (!import.meta.env.DEV) void import("./e2e-modules").then((module) => module.installE2EModules());
   void import("./e2e-hook").then(async (module) => {
     await module.prepareE2EHook();
     module.installE2EHook();

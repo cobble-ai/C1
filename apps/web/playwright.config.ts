@@ -81,12 +81,16 @@ export default defineConfig({
     // OPENREEL_E2E_DIST=<dir of a build made with VITE_OPENREEL_E2E=1> serves that PRODUCTION bundle
     // (tree-shaken, minified) instead of the dev server, to prove an optimisation did not drop code
     // the dev server keeps (e.g. package.json "sideEffects").
-    command: process.env.OPENREEL_E2E_DIST
+    // OPENREEL_E2E_PAGES_DIST=<dir> serves a production build through Cloudflare's own local Pages server
+    // (`wrangler pages dev`), so _headers, _redirects and the bridge download are what the hosted site sends.
+    command: process.env.OPENREEL_E2E_PAGES_DIST
+      ? `npx wrangler pages dev ${process.env.OPENREEL_E2E_PAGES_DIST} --port ${PORT} --ip 127.0.0.1`
+      : process.env.OPENREEL_E2E_DIST
       ? `npx vite preview --outDir ${process.env.OPENREEL_E2E_DIST} --port ${PORT} --strictPort`
       : `npx vite --port ${PORT} --strictPort`,
     port: PORT,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { VITE_OPENREEL_E2E: "1" },
+    env: { VITE_OPENREEL_E2E: "1", WRANGLER_SEND_METRICS: "false" },
   },
 });

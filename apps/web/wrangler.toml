@@ -1,20 +1,7 @@
-name = "openreel"
+name = "cobble"
 compatibility_date = "2024-01-01"
 pages_build_output_dir = "dist"
 
-# Cloudflare Pages configuration for OpenReel video editor
-# This app requires special headers for SharedArrayBuffer (used by FFmpeg.wasm)
-# Custom domains:
-# - app.openreel.video opens the standard video editor flow
-# - motion.openreel.video currently falls back to the standard editor while
-#   Motion Creator is disabled in the web app feature configuration
-
-[env.production]
-name = "openreel"
-
-[[env.production.services]]
-binding = "SHARE_SERVICE"
-service = "openreel-cloud"
-
-[env.preview]
-name = "openreel-preview"
+# Cloudflare Pages: the Cobble editor, a static app. It needs COOP/COEP (public/_headers) for SharedArrayBuffer.
+# No service bindings and no custom domain: upstream OpenReel's share service and domains are not used.
+# Build settings are build-time Vite variables (VITE_COBBLE_MODEL_BASE), set where the build runs; see DEPLOY-WEB.md.
