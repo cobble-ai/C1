@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 13
+
+See [reference/p13-report.md](reference/p13-report.md): a first run, a new Home with one connection pill, the path bar from projectStage(), the end screen and the "Plan your next video" loop, the sample shoot as a guided first video, and upstream onboarding removed.
+
 ## Prompt 12
 
 See [reference/p12-report.md](reference/p12-report.md): a private web version for early users: a production build with no upstream, models on R2, the bridge as one file with a hosted setup screen, the Cloudflare steps in DEPLOY-WEB.md, and a run as Sid will.
