@@ -1,0 +1,48 @@
+/* Cobble brand v2 tokens. Source of truth: docs/brand/brand.md */
+:root {
+  --bg: #121110;
+  --surface-1: #1A1817;
+  --surface-2: #232120;
+  --line: #2E2B29;
+  --text: #F3EFEA;
+  --text-muted: #A39E98;
+  --accent: #F65A24;
+  --on-accent: #121110;
+  --bone: #EAE0CC;
+  --ink: #2A1206;
+  --footage-bg: #000000;
+
+  --font-display: "Nunito", ui-rounded, system-ui, sans-serif;
+  --font-display-weight: 900;
+  --font-ui: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --display-tracking: -0.03em;
+
+  --radius-control: 10px;
+  --radius-button: 14px;
+  --radius-card: 20px;
+  --radius-feature: 28px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 240ms;
+}
+
+/* Orange dither glow rising from below. Put on an empty, aria-hidden element behind content. */
+.dither {
+  background-image: radial-gradient(circle, var(--accent) 1.6px, transparent 2px);
+  background-size: 9px 9px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 100% at 50% 112%, #000 28%, transparent 74%);
+  mask-image: radial-gradient(ellipse 90% 100% at 50% 112%, #000 28%, transparent 74%);
+  pointer-events: none;
+}
+.dither-fine {
+  background-image: radial-gradient(circle, var(--accent) 1.1px, transparent 1.4px);
+  background-size: 6px 6px;
+  -webkit-mask-image: linear-gradient(to top, #000, transparent);
+  mask-image: linear-gradient(to top, #000, transparent);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

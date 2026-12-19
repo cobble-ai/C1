@@ -58,6 +58,8 @@ docs/*
 !docs/plan-format.md
 !docs/early-access-setup.md
 !docs/early-access-message.md
+!docs/brand/
+!docs/brand/**
 !docs/early-access/
 !docs/early-access/**
 .worktrees/
