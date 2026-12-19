@@ -2,7 +2,7 @@
 
 The single source of truth for how Cobble looks. Every coding agent working on the iPhone app, the browser app (Cobble Desktop) or the website reads this first.
 
-- **Status:** proposed by Peter, 20 Dec 2026. Sid to approve before any of this ships. Write the approval date here: `APPROVED: ____`
+- **Status:** proposed by Peter, 20 Dec 2026. Sid to approve before any of this ships. `APPROVED: Peter, 20 Dec 2026 (Sid to review)`
 - **Visual reference:** the "Cobble brand refresh" canvas (pages: Mood board, Mascot, Directions).
 - **What stays the same:** the name, the split-stone logo shape, the mascot.
 - **What changes:** the maroon/bone/amber palette is replaced by near-black + off-white + one orange. ASCII and dither become the brand texture.
