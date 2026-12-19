@@ -130,7 +130,7 @@ async function serve(command: Extract<ReturnType<typeof parseStandaloneArgs>, { 
     clearInterval(tick);
     runs.stopAll();
     speech?.download.stop();
-    await http.close().catch(() => undefined);
+    await Promise.race([http.close().catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 2_000))]);
     removeDir();
     console.log("Cobble's bridge stopped.");
     process.exit(0);

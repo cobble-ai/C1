@@ -1,4 +1,5 @@
 import type { AgentCliStatus } from "@openreel/agent-bridge/protocol";
+import { hostedEditor } from "./hosted";
 
 /** Dispatched on window (Help > Set up Cobble) to show the setup screen again. */
 export const SHOW_SETUP = "cobble:setup";
@@ -19,10 +20,10 @@ export interface SetupFacts {
   cli: AgentCliStatus | null;
 }
 
-/** Started by `pnpm cobble` (or a test that asks for it). Anywhere else there is no companion to wait for. */
+/** Started by `pnpm cobble`, on the hosted editor, or a test that asks for it. Anywhere else there is no companion to wait for. */
 export function setupWanted(): boolean {
   const search = typeof window === "undefined" ? "" : window.location.search;
-  return import.meta.env?.VITE_COBBLE === "1" || new URLSearchParams(search).has("firstRun");
+  return import.meta.env?.VITE_COBBLE === "1" || new URLSearchParams(search).has("firstRun") || (typeof window !== "undefined" && hostedEditor());
 }
 
 /**

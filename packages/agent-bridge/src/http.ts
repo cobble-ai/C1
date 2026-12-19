@@ -225,6 +225,8 @@ export function startBridgeHttp(options: {
         address,
         close: () =>
           new Promise<void>((done) => {
+            // Upgraded sockets (the editor's) are not the server's connections any more: end them, or close waits forever.
+            for (const client of sockets.clients) client.terminate();
             sockets.close();
             server.closeAllConnections();
             server.close(() => done());

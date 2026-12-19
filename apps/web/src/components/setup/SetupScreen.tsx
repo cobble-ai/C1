@@ -14,6 +14,8 @@ import {
   subscribeSpeechPrep,
 } from "../../services/source-transcripts/speech-model-prep";
 import { defaultCompanionDeps } from "../../services/source-transcripts/speech-companion";
+import { hostedEditor } from "../../services/hosted";
+import { HostedSetup } from "./HostedSetup";
 
 type Agent = "claude" | "codex" | "cursor";
 const AGENTS: Record<Agent, string> = { claude: "Claude Code", codex: "Codex", cursor: "Cursor" };
@@ -89,6 +91,11 @@ function SpeechModelLine() {
  * Help > Set up Cobble shows it on request, even when everything is fine.
  */
 export function SetupScreen({ requested = false }: { requested?: boolean }) {
+  // On a real web address the bridge is a downloaded file, so the steps are different (HostedSetup).
+  return hostedEditor() ? <HostedSetup /> : <LocalSetup requested={requested} />;
+}
+
+function LocalSetup({ requested = false }: { requested?: boolean }) {
   const t = useT();
   const wanted = setupWanted();
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);

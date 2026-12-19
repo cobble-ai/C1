@@ -6,6 +6,7 @@ import { changeBetween, workOf } from "./agent-work";
 import { handleTool } from "./session";
 import { installVersions, onVersion, theCut } from "./version-timeline";
 import { newNonce, proof, sameHex } from "./handshake";
+import { hostedEditor } from "../services/hosted";
 
 export type BridgeStatus = "offline" | "connecting" | "paired" | "refused" | "impostor";
 
@@ -55,6 +56,45 @@ export function sendToCompanion(message: object): boolean {
 }
 /** The key a dropped socket pairs again with. Derived in the first handshake; never sent. */
 let session = "";
+
+/**
+ * On the hosted editor the person starts the bridge by hand with this tab's token, so a reload of the tab must not
+ * make them do it again: the token and the session key it paired with are kept for this tab (sessionStorage, gone
+ * when the tab closes). The bridge's rule is unchanged: the token pairs once, then only the session key.
+ */
+const PAIRING_KEY = "cobble-bridge-pairing";
+
+function remembered(): { token: string; session: string } | null {
+  if (!hostedEditor()) return null;
+  try {
+    const value = JSON.parse(sessionStorage.getItem(PAIRING_KEY) ?? "null") as { token?: unknown; session?: unknown } | null;
+    if (value && typeof value.token === "string" && /^[0-9a-f]{48}$/.test(value.token)) return { token: value.token, session: typeof value.session === "string" ? value.session : "" };
+  } catch {
+    // Nothing kept.
+  }
+  return null;
+}
+
+function remember(): void {
+  if (!hostedEditor() || !token) return;
+  try {
+    sessionStorage.setItem(PAIRING_KEY, JSON.stringify({ token, session }));
+  } catch {
+    // Not kept: a reload asks for the command again.
+  }
+}
+
+function freshToken(): string {
+  const kept = remembered();
+  if (kept) {
+    session = kept.session;
+    return kept.token;
+  }
+  const next = mint();
+  token = next;
+  remember();
+  return next;
+}
 
 function mint(): string {
   const bytes = new Uint8Array(24);
@@ -136,7 +176,7 @@ function connect(): void {
     setStatus("offline");
     return;
   }
-  if (!token) token = mint();
+  if (!token) token = freshToken();
   disconnect();
   if (status !== "refused") setStatus("connecting");
   if (!MANAGED) {
@@ -203,7 +243,10 @@ async function onMessage(ws: WebSocket, raw: string, handshake: { nonce: string;
       return;
     }
     handshake.proven = true;
-    if (message.mode === "token") session = await proof(token, "session", handshake.nonce, message.nonce);
+    if (message.mode === "token") {
+      session = await proof(token, "session", handshake.nonce, message.nonce);
+      remember();
+    }
     ws.send(JSON.stringify({ type: "prove", proof: await proof(key, "editor", handshake.nonce, message.nonce) }));
     return;
   }
@@ -282,6 +325,11 @@ async function runCall(ws: WebSocket, message: { id: string; tool: string; args:
   }
 }
 
+/** Try the companion again now (the setup screen's Connect button, after the bridge was started). */
+export function connectNow(): void {
+  if (users > 0) connect();
+}
+
 /** Open the editor socket. Safe to call more than once. */
 export function startAgentBridge(): () => void {
   users += 1;
@@ -289,7 +337,7 @@ export function startAgentBridge(): () => void {
   const params = new URLSearchParams(window.location.search);
   const requested = Number(params.get("bridgePort"));
   if (Number.isInteger(requested) && requested > 0 && requested < 65536) port = requested;
-  if (!token) token = mint();
+  if (!token) token = freshToken();
   if (!socket || socket.readyState === WebSocket.CLOSED) connect();
   return () => {
     users -= 1;
@@ -304,6 +352,7 @@ export function startAgentBridge(): () => void {
 export function rotateBridgeToken(): void {
   token = mint();
   session = "";
+  remember();
   emit();
   connect();
 }
