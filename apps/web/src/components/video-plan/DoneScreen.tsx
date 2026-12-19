@@ -14,6 +14,7 @@ import { startPlanVideo } from "../../video-plan/journey-actions";
 import { useJourneys } from "../../video-plan/stage-facts";
 import { goToStep } from "./PathBar";
 import { TourMark } from "./TourMark";
+import { Mascot } from "../brand/Mascot";
 import "../first-run/journey.css";
 
 const SPEED_LABEL: Record<Speed, string> = {
@@ -69,7 +70,10 @@ export const DoneScreen: React.FC = () => {
       </header>
       <div className="cb-done-body">
         <div className="cb-done-inner">
-          <div>
+          <div className="cb-done-preview">
+            {/* The dither glows up from below the finished cut, away from the words on the right. */}
+            <span className="dither cb-done-dither" aria-hidden="true" />
+            <Mascot mood="wow" size={56} />
             {file ? (
               <video className="cb-done-video" data-testid="done-video" src={file.url} autoPlay muted loop playsInline controls />
             ) : (
@@ -77,7 +81,7 @@ export const DoneScreen: React.FC = () => {
             )}
           </div>
           <div className="cb-done-side">
-            <h2>{t("Your video is ready")}</h2>
+            <h2 className="cb-display">{t("Your video is ready")}</h2>
             {record && (
               <>
                 <p data-testid="done-where">{record.delivery === "file" ? t("Saved to {file}", { file: record.file }) : t("Saved to your Downloads folder as {file}", { file: baseName(record.file) })}</p>
@@ -108,7 +112,7 @@ export const DoneScreen: React.FC = () => {
               </section>
             )}
             <div className="cb-done-next">
-              <button type="button" className="cb-btn" data-primary data-testid="done-plan-next" disabled={starting} onClick={() => void next()}>{starting ? t("Starting…") : t("Plan your next video")}</button>
+              <button type="button" className="cb-btn cb-main" data-primary data-testid="done-plan-next" disabled={starting} onClick={() => void next()}>{starting ? t("Starting…") : t("Plan your next video")}</button>
               <a className="cb-fr-link inline-flex items-center" href="#/home" data-testid="done-home">{t("Back to Home")}</a>
               {error && <p role="alert" className="cb-home-error">{error}</p>}
             </div>

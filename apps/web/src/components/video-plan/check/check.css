@@ -42,6 +42,13 @@
 
 /* ---- Top bar count ---- */
 .cb-plan-count { display: inline-grid; min-width: 18px; height: 18px; place-items: center; border-radius: 999px; background: var(--warning); padding: 0 5px; font-size: 11px; font-weight: 700; color: var(--bg); }
+/* Brand v2: "Check against plan" is the editor's main action, its one solid orange (dark text, dark count). */
+.cb-tb-btn[data-main],
+.editor-shell .workspace-actions > .cb-tb-btn[data-main],
+.editor-shell[data-layout="cards"] .workspace-actions > .cb-tb-btn[data-main] { background: var(--accent); color: var(--on-accent); border-radius: var(--radius-control); font-weight: 600; }
+.cb-tb-btn[data-main]:hover { background: var(--accent); filter: brightness(1.06); color: var(--on-accent); }
+.cb-tb-btn[data-main] svg { color: var(--on-accent); }
+.cb-tb-btn[data-main] .cb-plan-count { background: var(--on-accent); color: var(--accent); }
 
 /* ---- Cut vs your plan ---- */
 .cb-check-panel { position: fixed; top: var(--topbar-h); right: 0; bottom: 0; z-index: 50; display: flex; width: min(440px, 100vw); flex-direction: column; border-left: 1px solid var(--border); background: var(--bg-1); color: var(--fg); box-shadow: -12px 0 32px color-mix(in srgb, var(--footage-bg) 35%, transparent); outline: none; }

@@ -156,7 +156,7 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
           <p className="max-w-[440px] text-[13px] text-fg-2">
             {talkingReady ? t("Cobble can draft one from what your clips say. You can change every line after.") : t("Cobble drafts a plan once your clips are transcribed.")}
           </p>
-          <button type="button" data-testid="plan-draft" disabled={!talkingReady} className="min-h-[44px] rounded-[8px] bg-accent px-4 text-[14px] font-medium text-accent-fg disabled:opacity-50" onClick={() => void draftFromClips().then(report)}>
+          <button type="button" data-testid="plan-draft" disabled={!talkingReady} className="min-h-[44px] rounded-[8px] bg-brand-accent px-4 text-[14px] font-semibold text-brand-on-accent disabled:opacity-50" onClick={() => void draftFromClips().then(report)}>
             {t("Draft a plan from my clips")}
           </button>
         </main>
@@ -253,11 +253,11 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
                 : ""}
           </span>
           {waiting > 0 ? (
-            <button type="button" data-testid="plan-make-cut" disabled={withSpeech === 0} className="min-h-[44px] rounded-[8px] bg-accent px-4 text-[14px] font-medium text-accent-fg disabled:opacity-50" onClick={makeCut}>
+            <button type="button" data-testid="plan-make-cut" disabled={withSpeech === 0} className="min-h-[44px] rounded-[8px] bg-brand-accent px-4 text-[14px] font-semibold text-brand-on-accent disabled:opacity-50" onClick={makeCut}>
               {t("Make it with what's ready")}
             </button>
           ) : (
-            <button type="button" data-testid="plan-make-cut" disabled={withSpeech === 0} className="min-h-[44px] rounded-[8px] bg-accent px-4 text-[14px] font-medium text-accent-fg disabled:opacity-50" onClick={makeCut}>
+            <button type="button" data-testid="plan-make-cut" disabled={withSpeech === 0} className="min-h-[44px] rounded-[8px] bg-brand-accent px-4 text-[14px] font-semibold text-brand-on-accent disabled:opacity-50" onClick={makeCut}>
               {t("Make the cut")}
             </button>
           )}

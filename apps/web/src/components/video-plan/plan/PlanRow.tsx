@@ -85,7 +85,8 @@ const SpanButton: React.FC<{ clip: ClipState | undefined; span: ClipSpan; onClic
     {clip ? <ClipThumb media={clip.media} kind={clip.kind} span={span} small /> : null}
     <span className="min-w-0 flex-1">
       <span className="block truncate text-[13px] text-fg">{clip?.media.name ?? "?"}</span>
-      <span className="block text-[12px] text-fg-2">
+      {/* Brand v2: the plan's timecodes in Geist Mono, in the accent. */}
+      <span className="block font-mono text-[12px] text-brand-accent">
         {seconds(span.sourceIn)} · {length(span)}
       </span>
       {note && <span className="block text-[11px] font-medium text-fg">{note}</span>}

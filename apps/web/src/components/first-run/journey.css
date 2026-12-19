@@ -14,7 +14,7 @@
 .cb-fr-inner { margin: 0 auto; display: flex; min-height: 100%; max-width: 560px; flex-direction: column; justify-content: center; padding: 48px 24px; }
 .cb-fr-top { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; color: var(--fg-2); font-size: 12px; }
 .cb-fr-top span:first-child { flex: 1; }
-.cb-fr h1 { margin: 0 0 8px; font-size: 24px; font-weight: 600; line-height: 1.25; }
+.cb-fr h1 { margin: 0 0 12px; font-family: var(--font-display); font-size: 34px; font-weight: var(--font-display-weight); letter-spacing: var(--display-tracking); line-height: 1.02; color: var(--bone); }
 .cb-fr h2 { margin: 24px 0 10px; font-size: 14px; font-weight: 500; }
 .cb-fr p { margin: 0; color: var(--fg-2); line-height: 1.5; }
 .cb-fr-logo { width: 56px; height: 56px; margin-bottom: 24px; border-radius: 14px; }
@@ -151,22 +151,22 @@
   min-height: 36px;
   overflow-x: auto;
   padding: 0 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--fg-2);
+  background: var(--surface-1);
+  color: var(--text-muted);
   font-size: 12px;
   scrollbar-width: none;
 }
 .cb-path ol { display: flex; align-items: center; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .cb-path li { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
-.cb-path li + li::before { content: "→"; margin: 0 6px; color: var(--border-strong, var(--text-muted)); }
-.cb-path-step { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; border-radius: 6px; }
-.cb-path-step[data-state="current"] { background: var(--bg-2); color: var(--fg); font-weight: 600; }
-.cb-path-step[data-state="done"] { color: var(--fg); }
+.cb-path li + li::before { content: "→"; margin: 0 6px; color: var(--line-strong); }
+.cb-path-step { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: var(--radius-control); transition: background-color var(--dur) var(--ease); }
+/* Brand v2: the current step is the solid orange pill (dark text), done steps carry an orange tick, the rest are muted. */
+.cb-path-step[data-state="current"] { min-height: 28px; padding: 0 12px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.cb-path-step[data-state="done"] { color: var(--text); }
 .cb-path-step[data-state="optional"] { font-style: italic; }
-button.cb-path-step:hover { background: var(--bg-2); }
-button.cb-path-step:focus-visible { outline: 2px solid var(--emph); outline-offset: 1px; }
-.cb-path-tick { font-size: 11px; }
+button.cb-path-step:hover { background: var(--surface-2); }
+button.cb-path-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cb-path-tick { color: var(--accent); font-size: 12px; font-weight: 600; }
 
 /* ---- Film and the end screen ------------------------------------------------------------------------------------- */
 .cb-film, .cb-done { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--fg); font-size: 13px; }
@@ -180,8 +180,8 @@ button.cb-path-step:focus-visible { outline: 2px solid var(--emph); outline-offs
 .cb-film-actions .cb-btn { min-height: 44px; }
 .cb-done-inner { margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 32px; max-width: 1040px; padding: 32px 24px; }
 @media (max-width: 820px) { .cb-done-inner { grid-template-columns: 1fr; } }
-.cb-done-video { width: 100%; max-height: 70vh; border-radius: 10px; background: var(--footage-bg); border: 1px solid var(--border); }
-.cb-done-none { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 10px; border: 1px dashed var(--border); color: var(--fg-2); text-align: center; padding: 16px; }
+.cb-done-video { width: 100%; max-height: 70vh; border-radius: var(--radius-card); background: var(--footage-bg); }
+.cb-done-none { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: var(--radius-card); background: var(--surface-1); color: var(--fg-2); text-align: center; padding: 16px; }
 .cb-done h2 { margin: 0 0 6px; font-size: 24px; font-weight: 600; }
 .cb-done-side p { margin: 0 0 12px; color: var(--fg-2); line-height: 1.5; }
 .cb-done-file { word-break: break-all; color: var(--fg) !important; }

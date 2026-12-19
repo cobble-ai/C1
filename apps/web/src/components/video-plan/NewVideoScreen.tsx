@@ -226,7 +226,7 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
       <footer className="cb-nv-foot">
         {error ? <p className="cb-nv-error" role="alert" data-testid="nv-error">{error}</p> : <p className="cb-nv-why" data-testid="nv-why" role="status">{why}</p>}
         <button type="button" className="cb-nv-btn" data-testid="nv-skip" disabled={busy} onClick={() => void skip()}>{t("Skip to editor")}</button>
-        <button type="button" className="cb-nv-btn" data-solid data-testid="nv-continue" disabled={busy || Boolean(why)} onClick={() => void goOn()}>{t("Continue")}</button>
+        <button type="button" className="cb-nv-btn cb-main" data-solid data-testid="nv-continue" disabled={busy || Boolean(why)} onClick={() => void goOn()}>{t("Continue")}</button>
       </footer>
     </div>
   );

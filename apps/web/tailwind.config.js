@@ -5,6 +5,29 @@ const token =
       ? `var(--${name})`
       : `color-mix(in srgb, var(--${name}) calc(${opacityValue} * 100%), transparent)`;
 
+
+// Brand v2: Tailwind's built-in palettes resolve to the brand tokens, so a class like `bg-red-500` or `text-white`
+// never brings in a colour of its own (docs/brand/brand.md section 2). By meaning: red is danger, amber/yellow/orange
+// a warning (bone), green/teal success (the orange), blue/violet info (muted text); greys follow the surface steps.
+const mix = (expr) => ({ opacityValue }) =>
+  opacityValue === undefined ? expr : `color-mix(in srgb, ${expr} calc(${opacityValue} * 100%), transparent)`;
+const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+const tinted = (name) =>
+  Object.fromEntries(SHADES.map((shade) => [shade, mix(
+    shade <= 300 ? `color-mix(in srgb, var(--${name}) 45%, var(--text))`
+      : shade <= 600 ? `var(--${name})`
+        : `color-mix(in srgb, var(--${name}) 55%, var(--bg))`)]));
+const GREY = { 50: "text", 100: "text", 200: "text", 300: "text-muted", 400: "text-muted", 500: "text-muted", 600: "line-strong", 700: "line", 800: "surface-2", 900: "surface-1", 950: "bg" };
+const grey = Object.fromEntries(SHADES.map((shade) => [shade, mix(`var(--${GREY[shade]})`)]));
+const palette = {
+  white: mix("var(--text)"), black: mix("var(--footage-bg)"),
+  ...Object.fromEntries(["red", "rose", "pink", "fuchsia"].map((n) => [n, tinted("danger")])),
+  ...Object.fromEntries(["amber", "yellow", "orange", "lime"].map((n) => [n, tinted("warning")])),
+  ...Object.fromEntries(["green", "emerald", "teal", "cyan"].map((n) => [n, tinted("accent")])),
+  ...Object.fromEntries(["blue", "sky", "indigo", "violet", "purple"].map((n) => [n, tinted("info")])),
+  ...Object.fromEntries(["gray", "zinc", "neutral", "slate", "stone"].map((n) => [n, grey])),
+};
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -16,6 +39,7 @@ export default {
   theme: {
     extend: {
       colors: {
+        ...palette,
         // ── v2 editor tokens (cinematic, emerald)
         //   color-mix preserves alpha modifiers for raw CSS color tokens.
         bg: {

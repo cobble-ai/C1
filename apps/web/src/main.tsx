@@ -7,6 +7,7 @@ import "./brand/fonts.css";
 import "./brand/app-tokens.css";
 import "./index.css";
 import "./cobble-ui.css";
+import "./components/brand/brand.css";
 import { AppProviders } from "./components/AppProviders";
 import { registerServiceWorker } from "./services/service-worker";
 import { initCustomFonts } from "./components/editor/inspector/font-options";

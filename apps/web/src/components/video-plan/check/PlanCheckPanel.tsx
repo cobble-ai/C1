@@ -21,10 +21,11 @@ import { ClipPicker, type PickerTarget } from "../plan/ClipPicker";
 import { errorText, optionText } from "../cut/cut-words";
 import { itemHeading, itemPlanCut, lineTitle, shortLabel, summaryText } from "./check-words";
 import "./check.css";
+import { Mascot } from "../../brand/Mascot";
 
 type Run = (work: () => Promise<Done>) => void;
 
-const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (item: CheckItem) => void }> = ({ item, busy, run, onAddClip }) => {
+const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (item: CheckItem) => void; mascot?: boolean }> = ({ item, busy, run, onAddClip, mascot }) => {
   const t = useT();
   const { plan, cut } = itemPlanCut(t, item);
   const canPreview = item.lineId && item.start !== undefined;
@@ -67,7 +68,15 @@ const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (ite
       )}
       {item.state === "info" && <p className="cb-check-info">{t("You chose this clip, so it is not counted.")}</p>}
       <p className="cb-check-line"><span>{t("Plan:")}</span> {plan}</p>
-      <p className="cb-check-line"><span>{t("Cut:")}</span> {cut}</p>
+      {mascot ? (
+        // Needs you: the mascot, interested, beside the missing line's message.
+        <div className="cb-check-mascot">
+          <p className="cb-check-line"><span>{t("Cut:")}</span> {cut}</p>
+          <Mascot mood="interested" size={44} testId="check-mascot" />
+        </div>
+      ) : (
+        <p className="cb-check-line"><span>{t("Cut:")}</span> {cut}</p>
+      )}
       {actions.length > 0 && (
         <div className="cb-check-actions">
           {actions.map((action) => (
@@ -124,6 +133,9 @@ export const PlanCheckPanel: React.FC<{ onClose: () => void }> = ({ onClose }) =
   const mine = check.projectId === projectId ? check : null;
   const items = mine?.items ?? [];
   const open = items.filter((item) => item.state === "open");
+  // One mascot in the panel: wow when the cut matches the plan, interested beside the first missing line's message.
+  const allMatched = !!state && !!mine?.summary && open.length === 0;
+  const firstMissing = open.find((item) => item.kind === "missing")?.id;
   const info = items.filter((item) => item.state === "info");
   const kept = items.filter((item) => item.state === "kept");
   const matching = (mine?.lines ?? []).filter((line) => line.mark === "match");
@@ -159,14 +171,18 @@ export const PlanCheckPanel: React.FC<{ onClose: () => void }> = ({ onClose }) =
       <header className="cb-check-head">
         <div className="min-w-0 flex-1">
           <h2 id="plan-check-title">{t("Cut vs your plan")}</h2>
-          <p className="cb-check-summary" data-testid="plan-check-summary">{!state ? t("This video has no plan yet.") : mine?.summary ? summaryText(t, mine.summary) : t("Checking…")}</p>
+          <div className="cb-check-mascot">
+            <p className="cb-check-summary" data-testid="plan-check-summary">{!state ? t("This video has no plan yet.") : mine?.summary ? summaryText(t, mine.summary) : t("Checking…")}</p>
+            {/* Everything matched: the mascot's wow, beside the words that say so. */}
+            {allMatched && <Mascot mood="wow" size={44} testId="check-mascot" />}
+          </div>
         </div>
         <button type="button" className="cb-check-close" aria-label={t("Close")} title={t("Close")} onClick={onClose}><X aria-hidden /></button>
       </header>
       <div className="cb-check-body">
         {busy && <p className="cb-check-note" role="status">{t("Working on it…")}</p>}
         {error && <p className="cb-check-error" role="alert">{error}</p>}
-        {open.map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} />)}
+        {open.map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} mascot={item.id === firstMissing} />)}
         {info.map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} />)}
         {state && (matching.length > 0 || kept.length > 0) && (
           <details className="cb-check-matching" data-testid="plan-check-matching">

@@ -23,6 +23,7 @@ const PlanCheckButtonInner: React.FC = () => {
       type="button"
       className="cb-tb-btn"
       data-testid="plan-check-button"
+      data-main
       data-open={open}
       title={t("Compare the cut with your plan")}
       onClick={openPlanCheck}

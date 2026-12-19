@@ -30,3 +30,12 @@
 .cb-cut-skip { margin-top: 12px; }
 .cb-cut-primary { margin-top: 16px; }
 .cb-cut-card-line { color: var(--fg-2); font-size: 12px; }
+
+/* Brand v2: the progress bar (orange fill on surface-2) with the mascot sitting at its fill point. */
+.cb-cut-bar { position: relative; margin: 40px 0 20px; }
+.cb-cut-bar-track { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.cb-cut-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width var(--dur) var(--ease); }
+.cb-cut-bar-pin { position: absolute; bottom: 2px; translate: -50% 0; transition: left var(--dur) var(--ease); }
+.cb-cut-bar-pin .cb-mascot { position: static; translate: none; }
+.cb-cut h1 { font-family: var(--font-display); font-weight: var(--font-display-weight); letter-spacing: var(--display-tracking); color: var(--bone); font-size: 28px; line-height: 1.05; }
+.cb-cut-stages li[data-state="done"] .cb-cut-tick { border-color: var(--accent); color: var(--accent); }

@@ -1,0 +1,104 @@
+/*
+ * Brand v2 moments (docs/brand/brand.md): the display type, the one solid-orange main action per view, the mascot on
+ * the states that have one, and the dither glow (Home's "Plan a video" card and the end screen only).
+ */
+
+/* Display: Nunito 900, bone, tight. Headlines on brand moments only. */
+.cb-display,
+h1.cb-display, h2.cb-display, h3.cb-display,
+.cb-home-hello h2.cb-display, .cb-done-side h2.cb-display {
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  letter-spacing: var(--display-tracking);
+  line-height: 1;
+  color: var(--bone);
+}
+
+/* The main action of a view: the one solid-orange fill. Text and icons on it are on-accent, never white. */
+/* Repeated class: wins over each screen's own primary-button rules (.cb-nv-btn[data-solid] and the like). */
+.cb-main.cb-main.cb-main,
+.cb-main.cb-main.cb-main:hover:not(:disabled),
+.cb-main.cb-main.cb-main:active:not(:disabled) {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  border-radius: var(--radius-button);
+  font-weight: 600;
+  transition: filter var(--dur) var(--ease);
+}
+.cb-main.cb-main.cb-main:hover:not(:disabled) { filter: brightness(1.06); }
+.cb-main:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.cb-main svg { color: var(--on-accent); }
+
+/* The mascot: it sits on something real, and lands with one small settle (none under reduced motion). */
+.cb-mascot {
+  display: block;
+  flex: none;
+  max-width: none;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+  animation: cb-settle var(--dur) var(--ease) both;
+}
+@keyframes cb-settle {
+  from { transform: translateY(-6px); }
+  to { transform: translateY(0); }
+}
+@keyframes cb-hop {
+  0% { transform: translateY(0); }
+  45% { transform: translateY(-6px); }
+  100% { transform: translateY(0); }
+}
+.cb-mascot[data-mood="wow"] { animation-name: cb-hop; }
+
+/* Home: the greeting with the mascot beside it. */
+.cb-home-hello-row { display: flex; align-items: flex-end; gap: 12px; }
+.cb-home-hello .cb-display { font-size: 40px; }
+.cb-mascot-hello { margin-bottom: -2px; }
+
+/* Home: the empty card, with the mascot sitting on its top edge. */
+.cb-home-empty-card {
+  position: relative;
+  margin: 44px 0 16px;
+  padding: 36px 20px 20px;
+  border-radius: var(--radius-card);
+  background: var(--surface-1);
+  text-align: center;
+}
+.cb-home-empty-card .cb-home-empty { margin: 0; }
+.cb-mascot-edge { position: absolute; left: 50%; top: 0; translate: -50% -86%; }
+
+/* Home: "Plan a video", the main action. The orange tile is its one solid orange; the dither glows on the right half. */
+.cb-start-main { position: relative; overflow: hidden; isolation: isolate; }
+.cb-start-main > .cb-start-words, .cb-start-main > .cb-main-tile { position: relative; z-index: 1; }
+.cb-start-words { max-width: 50%; }
+.cb-start-dither { position: absolute; inset: 0 0 0 50%; z-index: 0; }
+.cb-main-tile {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+}
+.cb-start-card .cb-main-tile svg { color: var(--on-accent); }
+.cb-start-main:focus-visible { outline-color: var(--accent); }
+
+/* Making the cut: the mascot on the progress bar, at the fill point. */
+.cb-progress-mascot { position: relative; }
+.cb-progress-mascot .cb-mascot {
+  position: absolute;
+  bottom: 100%;
+  translate: -50% 4px;
+  transition: left var(--dur) var(--ease);
+}
+
+/* The check: the mascot beside the state it reacts to. */
+.cb-check-mascot { display: flex; align-items: center; gap: 12px; }
+
+/* The end screen: the wow on the corner of the finished cut, and the dither from below. */
+.cb-done-preview { position: relative; align-self: start; padding-bottom: 120px; isolation: isolate; }
+.cb-done-preview > video, .cb-done-preview > .cb-done-none { position: relative; z-index: 1; }
+.cb-done-preview .cb-mascot { position: absolute; right: 16px; top: -40px; z-index: 2; }
+.cb-done-dither { position: absolute; inset: auto -24px 0 -24px; height: 200px; z-index: 0; }
+.cb-done-side h2.cb-display { font-size: 34px; margin: 0 0 12px; }

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Clapperboard, PenLine } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import "./home.css";
+import { Mascot } from "../brand/Mascot";
 import "../first-run/journey.css";
 import { BuildCardLine } from "../video-plan/cut/BuildCardLine";
 import type { AutoSaveMetadata } from "../../services/auto-save";
@@ -195,14 +196,20 @@ export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onPlanV
         </header>
 
         <section className="cb-home-hello" aria-labelledby="home-hello">
-          <h2 id="home-hello" data-testid="home-greeting">{name ? t("Hi {name}", { name }) : t("Hi")}</h2>
+          <div className="cb-home-hello-row">
+            <h2 id="home-hello" className="cb-display" data-testid="home-greeting">{name ? t("Hi {name}", { name }) : t("Hi")}</h2>
+            {/* One mascot per screen: with no videos yet it sits on the empty card below instead. */}
+            {projects.length > 0 && <Mascot mood="happy" size={44} className="cb-mascot-hello" />}
+          </div>
           <p>{t("What are you making today?")}</p>
         </section>
 
         <div className="cb-start">
-          <button type="button" className="cb-start-card" data-testid="home-plan-video" disabled={locked || !onPlanVideo} onClick={() => onPlanVideo && void begin(t("Starting…"), onPlanVideo)}>
-            <PenLine aria-hidden />
-            <div>
+          <button type="button" className="cb-start-card cb-start-main" data-testid="home-plan-video" data-main disabled={locked || !onPlanVideo} onClick={() => onPlanVideo && void begin(t("Starting…"), onPlanVideo)}>
+            {/* The dither glow, on the card's right half only, never behind its words. */}
+            <span className="dither cb-start-dither" aria-hidden="true" />
+            <span className="cb-main-tile"><PenLine aria-hidden /></span>
+            <div className="cb-start-words">
               <h3>{t("Plan a video")}</h3>
               <p>{t("Write the script and shot list, then film")}</p>
             </div>
@@ -239,7 +246,10 @@ export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onPlanV
 
         {error && <p role="alert" className="cb-home-error">{error}</p>}
         {!projects.length ? (
-          <p className="cb-home-empty" data-testid="home-empty">{t("Your videos will show up here")}</p>
+          <div className="cb-home-empty-card">
+            <Mascot mood="happy" size={72} className="cb-mascot-edge" />
+            <p className="cb-home-empty" data-testid="home-empty">{t("Your videos will show up here")}</p>
+          </div>
         ) : (
           <div className="cb-home-section">
             <h2>{t("Your videos")}</h2>

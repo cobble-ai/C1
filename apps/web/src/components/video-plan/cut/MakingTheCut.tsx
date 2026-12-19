@@ -14,6 +14,7 @@ import { useVideoPlan } from "../../../video-plan/plan-commands";
 import { answerDecision, estimateSeconds, isBuilding, runCutBuild, useCutBuild, type BuildProgress } from "../../../video-plan/plan-build-apply";
 import { errorText, lineName, optionText, questionText, stageRows } from "./cut-words";
 import "./cut.css";
+import { Mascot } from "../../brand/Mascot";
 
 function useNow(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -112,10 +113,25 @@ const Stages: React.FC<{ progress: BuildProgress }> = ({ progress }) => {
   const running = progress.stage !== "done" && progress.stage !== "failed";
   const now = useNow(running);
   const left = estimateSeconds(progress, now);
+  const rows = stageRows(t, progress);
+  // The bar shows the same stages as the list: each finished stage fills its share, the one in progress half of it.
+  const filled = progress.stage === "done" ? 1 : rows.reduce((sum, row) => sum + (row.state === "done" ? 1 : row.state === "now" ? 0.5 : 0), 0) / Math.max(1, rows.length);
+  const percent = Math.round(filled * 100);
   return (
     <>
+      {progress.stage !== "failed" && (
+        <div className="cb-cut-bar cb-progress-mascot" data-testid="cut-bar">
+          {/* The mascot sits on the bar at the fill point, and settles there as it moves. */}
+          <span className="cb-cut-bar-pin" style={{ left: `${percent}%` }}>
+            <Mascot mood={progress.stage === "done" ? "wow" : "focused"} size={44} />
+          </span>
+          <div className="cb-cut-bar-track" aria-hidden="true">
+            <span className="cb-cut-bar-fill" style={{ width: `${percent}%` }} />
+          </div>
+        </div>
+      )}
       <ol className="cb-cut-stages" data-testid="cut-stages">
-        {stageRows(t, progress).map((row) => (
+        {rows.map((row) => (
           <li key={row.key} data-state={row.state} data-testid={`cut-stage-${row.key}`}>
             <span className="cb-cut-tick" aria-hidden="true">
               {row.state === "done" ? <Check /> : row.state === "now" ? <Loader2 className="cb-cut-spin" /> : null}
@@ -189,7 +205,7 @@ export const MakingTheCut: React.FC = () => {
           <h2>{t("Build the cut again from the plan?")}</h2>
           <p className="cb-cut-note">{t("It replaces what is on Main and B-roll. Undo brings your cut back.")}</p>
           <div className="cb-cut-options">
-            <button type="button" className="cb-btn" data-primary="" onClick={() => navigate("editor")}>{t("Open the cut")}</button>
+            <button type="button" className="cb-btn cb-main" data-primary="" onClick={() => navigate("editor")}>{t("Open the cut")}</button>
             <button type="button" className="cb-btn" onClick={start}>{t("Build again")}</button>
           </div>
         </section>
@@ -232,7 +248,7 @@ export const MakingTheCut: React.FC = () => {
               {open.length > 0 && ` ${t("{count} questions use the recommended answer for now.", { count: String(open.length) })}`}
             </p>
           )}
-          <button type="button" className="cb-btn cb-cut-primary" data-primary="" data-testid="cut-open" onClick={() => navigate("editor")} autoFocus>
+          <button type="button" className="cb-btn cb-cut-primary cb-main" data-primary="" data-testid="cut-open" onClick={() => navigate("editor")} autoFocus>
             {t("Open the cut")}
           </button>
         </section>

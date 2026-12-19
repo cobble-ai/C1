@@ -38,7 +38,7 @@ export const FilmScreen: React.FC = () => {
           <p>{lines ? t("Film each shot below. Tick them off as you go; say each line once or a few times, Cobble keeps the best clip.") : t("Your plan has no lines yet. Go back to Plan and write one first.")}</p>
           <ShotChecklist state={state} hideCopy />
           <div className="cb-film-actions">
-            <button type="button" className="cb-btn" data-primary data-testid="film-add-clips" onClick={() => goAddClips(projectId)}>{t("I've filmed it: add clips")}</button>
+            <button type="button" className="cb-btn cb-main" data-primary data-testid="film-add-clips" onClick={() => goAddClips(projectId)}>{t("I've filmed it: add clips")}</button>
             <button type="button" className="cb-btn" data-testid="film-copy" disabled={!groups.length} onClick={() => void copy()}>{copied ? t("Copied") : t("Copy shot list")}</button>
           </div>
         </div>

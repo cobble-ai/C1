@@ -26,9 +26,10 @@
   padding: 0 8px 8px;
 }
 .editor-shell[data-layout="cards"] .cb-card {
+  /* Brand v2: surfaces before lines. The panel's surface-1 on the bg gutter is the separation. */
   background: var(--cb-panel);
-  border: 1px solid var(--cb-line);
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: 14px;
   overflow: hidden;
 }
 .editor-shell[data-layout="cards"] .editor-resizer {
@@ -105,8 +106,8 @@
   border-radius: 7px;
   font-size: 13px;
   font-weight: 600;
-  background: var(--cb-text);
-  color: var(--bg);
+  background: var(--surface-2);
+  color: var(--text);
 }
 .editor-shell[data-layout="cards"] .workspace-export svg { width: 14px; height: 14px; }
 

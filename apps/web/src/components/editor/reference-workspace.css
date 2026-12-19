@@ -303,8 +303,9 @@
   font-size: 12.5px;
 }
 .workspace-export {
-  color: var(--emph-fg);
-  background: var(--emph);
+  /* Brand v2: Export is a secondary action in the editor ("Check against plan" is the one orange). */
+  color: var(--text);
+  background: var(--surface-2);
   border-radius: 7px;
   height: 30px;
   padding: 0 12px;

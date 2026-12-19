@@ -35,7 +35,7 @@ function Welcome({ onNext }: { onNext: () => void }) {
       <p className="cb-fr-lead">{t("Plan your video, film it, and Cobble cuts it to your plan.")}</p>
       <p className="cb-fr-quiet">{t("Your footage stays on your computer.")}</p>
       <div className="cb-fr-actions">
-        <button type="button" className="cb-btn" data-primary data-testid="first-run-start" autoFocus onClick={onNext}>{t("Start")}</button>
+        <button type="button" className="cb-btn cb-main" data-primary data-testid="first-run-start" autoFocus onClick={onNext}>{t("Start")}</button>
       </div>
     </>
   );
@@ -69,7 +69,7 @@ function About({ onNext }: { onNext: () => void }) {
         ))}
       </div>
       <div className="cb-fr-actions">
-        <button type="button" className="cb-btn" data-primary data-testid="first-run-next" onClick={onNext}>{t("Next")}</button>
+        <button type="button" className="cb-btn cb-main" data-primary data-testid="first-run-next" onClick={onNext}>{t("Next")}</button>
         {!filled && <button type="button" className="cb-fr-link" data-testid="first-run-skip" onClick={onNext}>{t("Skip")}</button>}
       </div>
     </>
@@ -87,7 +87,7 @@ function Connect({ onNext, onLater }: { onNext: () => void; onLater: () => void 
       <p>{t("Cobble uses your own Claude to help write scripts and edit by chat.")}</p>
       <div className="cb-fr-setup" data-testid="first-run-setup"><SetupSteps /></div>
       <div className="cb-fr-actions">
-        {ready && <button type="button" className="cb-btn" data-primary data-testid="first-run-next" onClick={onNext}>{t("Next")}</button>}
+        {ready && <button type="button" className="cb-btn cb-main" data-primary data-testid="first-run-next" onClick={onNext}>{t("Next")}</button>}
         <button type="button" className={ready ? "cb-fr-link" : "cb-btn"} data-testid="first-run-later" onClick={ready ? onNext : onLater}>{ready ? t("Skip") : t("Do this later")}</button>
       </div>
     </>
@@ -147,10 +147,10 @@ function Style({ onDone, laterNote }: { onDone: () => void; laterNote: boolean }
       {message && <p role="status" data-testid="first-run-style-message" style={{ marginTop: 12, color: "var(--fg)" }}>{message}</p>}
       <div className="cb-fr-actions">
         {found ? (
-          <button type="button" className="cb-btn" data-primary data-testid="first-run-done" onClick={onDone}>{t("Go to Home")}</button>
+          <button type="button" className="cb-btn cb-main" data-primary data-testid="first-run-done" onClick={onDone}>{t("Go to Home")}</button>
         ) : (
           <>
-            <button type="button" className="cb-btn" data-primary data-testid="first-run-find-style" disabled={!files.length || Boolean(progress)} onClick={() => void find()}>{t("Find my style")}</button>
+            <button type="button" className="cb-btn cb-main" data-primary data-testid="first-run-find-style" disabled={!files.length || Boolean(progress)} onClick={() => void find()}>{t("Find my style")}</button>
             <button type="button" className="cb-fr-link" data-testid="first-run-skip" onClick={onDone}>{t("Skip")}</button>
           </>
         )}
