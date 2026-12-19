@@ -102,7 +102,8 @@ describe("what an agent starts", () => {
 describe("the session file", () => {
   it("can be read by this user only", () => {
     writeSession(file, { token: TOKEN, bridgePort: 1, editorUrl: "x", pid: 1 });
-    expect(statSync(file).mode & 0o777).toBe(0o600);
+    // Windows has no POSIX modes (the file is in the user's own folder there).
+    if (process.platform !== "win32") expect(statSync(file).mode & 0o777).toBe(0o600);
     expect(readSession(file)?.token).toBe(TOKEN);
   });
 

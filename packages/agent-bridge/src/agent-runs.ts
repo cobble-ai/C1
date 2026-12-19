@@ -1,7 +1,7 @@
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import type { AgentCliKind, AgentCliStatus, AgentMode, RunEvent, RunStart } from "./protocol";
@@ -9,6 +9,7 @@ import { AGENT_MODES, isAgentModel } from "./protocol";
 import { createStreamParser, looksSignedOut } from "./agent-stream";
 import type { EditorRelay } from "./relay";
 import { bridgeTools } from "./tools";
+import { defaultHost, resolveCommands, spawnPlan, type CommandHost } from "./cli-command";
 
 /**
  * Starts the person's own installed, signed-in agent (Claude Code, else Codex)
@@ -31,13 +32,17 @@ export interface AgentRunsOptions {
   relay: EditorRelay;
   /** Where the companion writes its port and token. The run's connector reads it; the agent never sees the token. */
   sessionFile: string;
-  /** packages/agent-bridge/bin/cobble-mcp.mjs */
+  /** packages/agent-bridge/bin/cobble-mcp.mjs, or the standalone bundle. */
   connector: string;
+  /** Arguments after the connector file: ["connector"] for the standalone bundle. None for cobble-mcp.mjs. */
+  connectorArgs?: string[];
   /** The folder runs start in, so their sessions are kept apart from the person's other work. */
   workDir: string;
   /** The playbook appended to every run's instructions. */
   playbook?: string;
   env?: NodeJS.ProcessEnv;
+  /** For tests: the platform runs are started and stopped for. */
+  platform?: NodeJS.Platform;
 }
 
 interface Probe {
@@ -45,33 +50,36 @@ interface Probe {
   stdout: string;
 }
 
-function probe(command: string, args: string[], env: NodeJS.ProcessEnv, timeout = 15_000): Promise<Probe> {
+function probe(command: string, args: string[], host: CommandHost, timeout = 15_000): Promise<Probe> {
   return new Promise((resolve) => {
-    execFile(command, args, { env, timeout, maxBuffer: 1024 * 1024 }, (error, stdout) => {
+    let plan: ReturnType<typeof spawnPlan>;
+    try {
+      plan = spawnPlan(command, args, host);
+    } catch {
+      resolve({ code: null, stdout: "" });
+      return;
+    }
+    execFile(plan.file, plan.args, { env: host.env, timeout, maxBuffer: 1024 * 1024, windowsHide: true, windowsVerbatimArguments: plan.windowsVerbatimArguments }, (error, stdout) => {
       const code = error ? (typeof (error as { code?: unknown }).code === "number" ? (error as { code: number }).code : null) : 0;
       resolve({ code, stdout: String(stdout ?? "") });
     });
   });
 }
 
-/** Where each CLI is usually installed, after whatever PATH finds. */
-function candidates(env: NodeJS.ProcessEnv): Array<{ kind: AgentCliKind; command: string }> {
+/** Where each CLI is: what PATH finds (with PATHEXT on Windows), then where its installers put it. */
+function candidates(host: CommandHost): Array<{ kind: AgentCliKind; command: string }> {
+  const { env } = host;
   if (env.COBBLE_AGENT_CLI) {
     const kind: AgentCliKind = env.COBBLE_AGENT_CLI_KIND === "codex" ? "codex" : "claude";
     return [{ kind, command: env.COBBLE_AGENT_CLI }];
   }
-  const home = env.HOME ?? homedir();
-  const places = (name: string) => [name, join(home, ".local/bin", name), `/opt/homebrew/bin/${name}`, `/usr/local/bin/${name}`, join(home, ".npm-global/bin", name)];
-  return [
-    ...places("claude").map((command) => ({ kind: "claude" as const, command })),
-    ...places("codex").map((command) => ({ kind: "codex" as const, command })),
-  ];
+  return (["claude", "codex"] as const).flatMap((kind) => resolveCommands(kind, host).map((command) => ({ kind, command })));
 }
 
 /** Signed in, by the CLI's own documented status command. Only the yes or no is kept. */
-async function signedIn(cli: { kind: AgentCliKind; command: string }, env: NodeJS.ProcessEnv): Promise<boolean> {
-  if (cli.kind === "codex") return (await probe(cli.command, ["login", "status"], env)).code === 0;
-  const status = await probe(cli.command, ["auth", "status", "--json"], env);
+async function signedIn(cli: { kind: AgentCliKind; command: string }, host: CommandHost): Promise<boolean> {
+  if (cli.kind === "codex") return (await probe(cli.command, ["login", "status"], host)).code === 0;
+  const status = await probe(cli.command, ["auth", "status", "--json"], host);
   if (status.code !== 0) return false;
   try {
     return (JSON.parse(status.stdout) as { loggedIn?: unknown }).loggedIn === true;
@@ -81,16 +89,16 @@ async function signedIn(cli: { kind: AgentCliKind; command: string }, env: NodeJ
 }
 
 /** Which agent can be started: the first installed one that is signed in, else the first installed one. */
-export async function detectCli(env: NodeJS.ProcessEnv = process.env): Promise<{ status: AgentCliStatus; cli?: AgentCli }> {
+export async function detectCli(env: NodeJS.ProcessEnv = process.env, host: CommandHost = defaultHost(env)): Promise<{ status: AgentCliStatus; cli?: AgentCli }> {
   const seen = new Set<AgentCliKind>();
   let fallback: AgentCli | undefined;
-  for (const candidate of candidates(env)) {
+  for (const candidate of candidates(host)) {
     if (seen.has(candidate.kind)) continue;
-    const version = await probe(candidate.command, ["--version"], env);
+    const version = await probe(candidate.command, ["--version"], host);
     if (version.code !== 0) continue;
     seen.add(candidate.kind);
     const cli: AgentCli = { ...candidate, name: NAMES[candidate.kind], version: version.stdout.trim().split("\n")[0]?.slice(0, 60) ?? "" };
-    if (await signedIn(candidate, env)) return { cli, status: { type: "agent-cli", state: "ready", kind: cli.kind, name: cli.name, version: cli.version } };
+    if (await signedIn(candidate, host)) return { cli, status: { type: "agent-cli", state: "ready", kind: cli.kind, name: cli.name, version: cli.version } };
     fallback ??= cli;
   }
   if (fallback) return { cli: fallback, status: { type: "agent-cli", state: "signed-out", kind: fallback.kind, name: fallback.name, version: fallback.version } };
@@ -127,13 +135,13 @@ function promptFor(request: RunStart): string {
 const toml = (value: string) => JSON.stringify(value);
 
 /** The arguments for one run. The prompt goes on stdin for Claude Code, so it is never read as a flag. */
-export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connector: string; sessionFile: string; key: string; system: string; prompt: string; resume?: string; model?: string }): { args: string[]; stdin?: string } {
+export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connector: string; connectorArgs?: string[]; sessionFile: string; key: string; system: string; systemFile?: string; prompt: string; resume?: string; model?: string }): { args: string[]; stdin?: string } {
   if (kind === "codex") {
     return {
       args: [
         "exec", "--json", "--skip-git-repo-check", "--sandbox", "read-only",
         "-c", `mcp_servers.cobble.command=${toml(process.execPath)}`,
-        "-c", `mcp_servers.cobble.args=[${toml(options.connector)}]`,
+        "-c", `mcp_servers.cobble.args=[${[options.connector, ...(options.connectorArgs ?? [])].map(toml).join(",")}]`,
         "-c", `mcp_servers.cobble.env={COBBLE_SESSION_FILE=${toml(options.sessionFile)},COBBLE_RUN_KEY=${toml(options.key)}}`,
         ...(options.resume ? ["resume", options.resume] : []),
         // Codex has no appended system prompt, so the instructions lead the prompt.
@@ -153,7 +161,9 @@ export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connec
       "--tools", "",
       `--allowedTools=${allowed}`,
       "--permission-mode", "dontAsk",
-      "--append-system-prompt", options.system,
+      // The instructions are thousands of characters over many lines: from a file they need no quoting on any
+      // platform, and never meet cmd.exe's line limit on Windows.
+      ...(options.systemFile ? ["--append-system-prompt-file", options.systemFile] : ["--append-system-prompt", options.system]),
       ...(options.resume ? ["--resume", options.resume] : []),
       // Only an id from the fixed list reaches the command line. Codex never gets one.
       ...(isAgentModel(options.model) ? ["--model", options.model] : []),
@@ -183,10 +193,12 @@ export class AgentRuns {
   private current: Running | null = null;
   private found: { status: AgentCliStatus; cli?: AgentCli } | null = null;
   private readonly env: NodeJS.ProcessEnv;
+  private readonly host: CommandHost;
   private playbook: string;
 
   constructor(private readonly options: AgentRunsOptions) {
     this.env = options.env ?? process.env;
+    this.host = defaultHost(this.env, options.platform ?? process.platform);
     this.playbook = options.playbook ?? "";
     options.relay.attachControl({
       message: (message) => void this.onMessage(message),
@@ -209,7 +221,7 @@ export class AgentRuns {
 
   async check(): Promise<AgentCliStatus> {
     this.options.relay.sendToEditor({ type: "agent-cli", state: "checking" });
-    this.found = await detectCli(this.env);
+    this.found = await detectCli(this.env, this.host);
     this.options.relay.sendToEditor(this.found.status);
     return this.found.status;
   }
@@ -249,25 +261,33 @@ export class AgentRuns {
     const key = randomBytes(24).toString("hex");
     const dir = mkdtempSync(join(tmpdir(), "cobble-run-"));
     const mcpConfig = join(dir, "mcp.json");
+    const connectorArgs = this.options.connectorArgs ?? [];
     writeFileSync(mcpConfig, JSON.stringify({
-      mcpServers: { cobble: { command: process.execPath, args: [this.options.connector], env: { COBBLE_SESSION_FILE: this.options.sessionFile, COBBLE_RUN_KEY: key } } },
+      mcpServers: { cobble: { command: process.execPath, args: [this.options.connector, ...connectorArgs], env: { COBBLE_SESSION_FILE: this.options.sessionFile, COBBLE_RUN_KEY: key } } },
     }), { mode: 0o600 });
+    const system = instructions(apply ? "apply" : mode, this.playbook, Boolean(apply?.versionId));
+    const systemFile = join(dir, "system-prompt.md");
+    writeFileSync(systemFile, system, { mode: 0o600 });
     mkdirSync(this.options.workDir, { recursive: true });
     const normalized: RunStart = { ...request, prompt, mode, resume, model, apply };
     const { args, stdin } = cliArgs(cli.kind, {
-      mcpConfig, connector: this.options.connector, sessionFile: this.options.sessionFile, key, resume, model,
-      system: instructions(apply ? "apply" : mode, this.playbook, Boolean(apply?.versionId)),
+      mcpConfig, connector: this.options.connector, connectorArgs, sessionFile: this.options.sessionFile, key, resume, model,
+      system, systemFile,
       prompt: promptFor(normalized),
     });
 
     this.options.relay.registerRun(key, { runId, apply: Boolean(apply), versionId: apply?.versionId });
     let child: ChildProcess;
+    const windows = this.host.platform === "win32";
     try {
-      child = spawn(cli.command, args, {
+      const plan = spawnPlan(cli.command, args, this.host);
+      child = spawn(plan.file, plan.args, {
         cwd: this.options.workDir,
         env: this.env,
-        // Its own process group, so Stop ends the agent and everything it started.
-        detached: process.platform !== "win32",
+        // Its own process group, so Stop ends the agent and everything it started. Windows uses taskkill /T instead.
+        detached: !windows,
+        windowsHide: true,
+        windowsVerbatimArguments: plan.windowsVerbatimArguments,
         stdio: ["pipe", "pipe", "pipe"],
       });
     } catch {
@@ -316,9 +336,16 @@ export class AgentRuns {
     const running = this.current;
     if (!running || running.runId !== runId) return;
     running.stopped = true;
+    if (this.host.platform === "win32") {
+      // No process groups on Windows: taskkill ends the agent and every process under it (/T), at once (/F).
+      const pid = running.child.pid;
+      if (pid) execFile("taskkill", ["/PID", String(pid), "/T", "/F"], { windowsHide: true }, (error) => { if (error) running.child.kill(); });
+      else running.child.kill();
+      return;
+    }
     const kill = (signal: NodeJS.Signals) => {
       try {
-        if (process.platform !== "win32" && running.child.pid) process.kill(-running.child.pid, signal);
+        if (running.child.pid) process.kill(-running.child.pid, signal);
         else running.child.kill(signal);
       } catch {
         // Already gone.

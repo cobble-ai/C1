@@ -1,0 +1,46 @@
+name: Bridge on Windows
+
+# The one-file bridge (cobble-bridge.mjs) a hosted editor asks people to run, built and checked on Windows:
+# command resolution with PATHEXT, a claude.cmd in a folder with a space, the origin and token checks.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  bridge:
+    name: Build and check cobble-bridge.mjs
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the bridge
+        run: pnpm build:bridge
+
+      - name: Check the bundle alone in an empty folder
+        run: node scripts/test-bridge-bundle.mjs apps/web/dist/bridge/cobble-bridge.mjs
+
+      - name: Agent bridge tests
+        run: pnpm --filter @openreel/agent-bridge test:run
