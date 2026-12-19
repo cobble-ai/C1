@@ -1,3 +1,5 @@
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { freePort } from "./cobble-bridge";
 
@@ -6,6 +8,8 @@ import { freePort } from "./cobble-bridge";
  * sample's clips and its plan already pasted, then Plan (a Pick one, and a layout with a screen), Make the cut, the
  * editor, Export and the end screen, with one coach mark per screen (five at most). Also: Skip the tour hides them all.
  */
+
+const SHOTS = process.env.COBBLE_JOURNEY_SHOTS;
 
 async function fresh(page: Page) {
   const port = await freePort();
@@ -31,6 +35,11 @@ test("the sample shoot runs the whole flow with one coach mark per screen, and n
   const note = async (name: string) => {
     await expect(mark(page)).toHaveAttribute("data-mark", name, { timeout: 60_000 });
     expect(await mark(page).count()).toBe(1);
+    if (SHOTS) {
+      mkdirSync(SHOTS, { recursive: true });
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: join(SHOTS, `30-sample-${name}.png`) });
+    }
     seen.push(name);
     await page.getByTestId("tour-ok").click();
     await expect(mark(page)).toHaveCount(0);

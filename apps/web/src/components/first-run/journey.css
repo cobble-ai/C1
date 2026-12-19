@@ -160,7 +160,7 @@
 .cb-path ol { display: flex; align-items: center; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .cb-path li { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
 .cb-path li + li::before { content: "→"; margin: 0 6px; color: var(--border-strong, #4a4a4f); }
-.cb-path-step { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 8px; border-radius: 6px; }
+.cb-path-step { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; border-radius: 6px; }
 .cb-path-step[data-state="current"] { background: var(--bg-2); color: var(--fg); font-weight: 600; }
 .cb-path-step[data-state="done"] { color: var(--fg); }
 .cb-path-step[data-state="optional"] { font-style: italic; }

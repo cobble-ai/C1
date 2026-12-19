@@ -254,6 +254,8 @@ async function journey(browser: Browser, mode: Mode, info: TestInfo): Promise<vo
 }
 
 test.describe.configure({ mode: "serial" });
+// It walks the app as it was before prompt 13 (New project, the step pills); kept to show how the before shots were made.
+test.skip(!process.env.COBBLE_JOURNEY_BEFORE, "the app before prompt 13; set COBBLE_JOURNEY_BEFORE=1 on that commit");
 
 test("the journey before: no agent connected", async ({ browser }, info) => {
   test.setTimeout(900_000);

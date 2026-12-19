@@ -43,3 +43,4 @@ One line each, in the order they were made.
 - "Try the sample shoot" now opens New video with the plan pasted instead of dropping straight into the editor; cobble-listen.spec.ts calls openSampleShoot directly to keep its old path.
 - The end screen's question was "How long did this take compared with usual?", which broke the no-"take" copy rule; it is now "Compared with how you usually make a video, this was…".
 - packages/core typecheck fails on arrival (code-overlay.test.ts, plan-clip-kind.test.ts; core is untouched here); left as found and listed in the report.
+- cobble-journey-before.spec.ts walks the app as it was on arrival, so it is skipped unless COBBLE_JOURNEY_BEFORE is set; it stays to show how the before shots were made.

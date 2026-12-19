@@ -33,8 +33,8 @@ test("the projects page opens on launch, and a project can be opened, renamed, d
   await expect(cards.first().locator("img")).toBeVisible();
 
   await cards.first().getByRole("button", { name: "Rename" }).click();
-  await page.getByLabel("Project name").fill("Launch reel");
-  await page.getByLabel("Project name").press("Enter");
+  await page.getByLabel("Video name").fill("Launch reel");
+  await page.getByLabel("Video name").press("Enter");
   await expect(cards.first()).toContainText("Launch reel");
 
   await cards.first().getByRole("button", { name: "Duplicate" }).click();
