@@ -33,7 +33,8 @@ describe("application menu Help items", () => {
       const help = buildMenuTemplate(platform).find((m) => m.label === "Help");
       expect(help).toBeDefined();
       const ids = help!.submenu!.map((i) => i.actionId);
-      expect(ids).toEqual(expect.arrayContaining(["showWelcomeSetup", "openLessons", "connectAgent", "openLicenses"]));
+      expect(ids).toEqual(expect.arrayContaining(["showWelcomeSetup", "connectAgent", "openLicenses"]));
+      expect(ids).not.toContain("openLessons");
       const setup = help!.submenu!.find((i) => i.actionId === "showWelcomeSetup");
       expect(setup?.label).toBe("Welcome & Setup…");
     });

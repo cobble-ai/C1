@@ -62,7 +62,7 @@ test("the projects page opens on launch, and a project can be opened, renamed, d
   await first.getByRole("button", { name: "Delete" }).click();
   await page.getByTestId("project-delete-confirm").click();
   await expect(cards).toHaveCount(1);
-  await page.getByRole("button", { name: "Close projects" }).click();
+  await page.getByRole("button", { name: "Close videos" }).click();
 
   // The copy does not need the deleted original's media.
   await comeBack(page);

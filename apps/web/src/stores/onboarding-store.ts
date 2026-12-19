@@ -17,7 +17,6 @@ export type OnboardingSkippedBy = "user" | "agent" | "automation" | "format";
 export type OnboardingPersona = "pro" | "ai" | "learn" | "agent";
 export type OnboardingPath = "ai" | "learn";
 export type OnboardingLessonState = "todo" | "done" | "skipped";
-export type OnboardingSheet = "ai" | "learn" | "agent" | "lessons" | "custom-sequence";
 
 export interface OnboardingState {
   v: 1;
@@ -32,12 +31,8 @@ export interface OnboardingState {
   lessons: Record<string, OnboardingLessonState>;
   currentLesson?: string;
   completedAt?: number;
-  /** Transient (never persisted). */
-  openSheet?: OnboardingSheet | null;
   /** Transient (never persisted): the project whose format was already chosen, so EmptyProjectStart stays hidden. */
   formatChosenProjectId?: string;
-  /** Transient (never persisted): "Welcome & Setup" re-opened the band after it was dismissed. */
-  bandOpen?: boolean;
 }
 
 export interface OnboardingActions {
@@ -49,19 +44,15 @@ export interface OnboardingActions {
   setWorkspace: (workspace: string) => void;
   setLesson: (id: string, state: OnboardingLessonState) => void;
   setCurrentLesson: (id: string | undefined) => void;
-  /** Finished a path. Closes any sheet. */
+  /** Finished a path. */
   markDone: () => void;
   /**
-   * Dismiss onboarding. Closes any sheet and keeps lesson/AI progress. No-op on status when already
+   * Dismiss onboarding. Keeps lesson/AI progress. No-op on status when already
    * done or skipped (a later skip never downgrades "done").
    */
   skip: (by: OnboardingSkippedBy) => void;
-  /** "Reset onboarding" (Help menu): back to unseen, forgetting progress. Persisted explicitly. */
+  /** Back to unseen, forgetting progress. Persisted explicitly. */
   reset: () => void;
-  showSheet: (sheet: OnboardingSheet) => void;
-  /** Help > "Welcome & Setup...": show the path band again on the welcome screen without changing status. */
-  reopenBand: () => void;
-  closeSheet: () => void;
   /** A format card, wizard or custom sequence created `projectId`; hides the duplicate format picker. */
   markFormatChosen: (projectId: string) => void;
   /** Fold in the main-process mirror (userData/onboarding.json). A done mirror collapses an unseen band. */
@@ -180,8 +171,6 @@ const initialState = (): OnboardingState => ({
   v: 1,
   status: "unseen",
   lessons: {},
-  openSheet: null,
-  bandOpen: false,
 });
 
 /** Settled once at store creation so the first paint already knows whether to show the band. */
@@ -210,21 +199,13 @@ export const useOnboardingStore = create<OnboardingStore>()(
           status: "done",
           skippedBy: undefined,
           completedAt: Date.now(),
-          openSheet: null,
-          bandOpen: false,
         }),
       skip: (by) => {
         const status = get().status;
-        if (status === "done" || status === "skipped") {
-          set({ openSheet: null, bandOpen: false });
-          return;
-        }
-        set({ status: "skipped", skippedBy: by, openSheet: null, bandOpen: false });
+        if (status === "done" || status === "skipped") return;
+        set({ status: "skipped", skippedBy: by });
       },
       reset: () => set({ ...initialState(), formatChosenProjectId: undefined }),
-      showSheet: (sheet) => set({ openSheet: sheet }),
-      reopenBand: () => set({ bandOpen: true }),
-      closeSheet: () => set({ openSheet: null }),
       markFormatChosen: (projectId) => set({ formatChosenProjectId: projectId }),
       applyMirror: (mirror) => {
         if (!mirror || mirror.status === "unseen" || mirror.status === "in-progress") return;
@@ -272,8 +253,6 @@ export const useOnboardingStore = create<OnboardingStore>()(
           merged.status = "skipped";
           merged.skippedBy = "automation";
         }
-        merged.openSheet = null;
-        merged.bandOpen = false;
         merged.formatChosenProjectId = undefined;
         return merged;
       },

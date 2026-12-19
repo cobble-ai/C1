@@ -7985,5 +7985,16 @@
   "Cobble matched each line to a clip. Pick one where it asks, then press Make the cut.": "Cobble a associé chaque ligne à un clip. Choisissez-en un là où il le demande, puis appuyez sur Faire le montage.",
   "The cut is built from the plan. Open it in the editor when it's ready.": "Le montage est construit à partir du plan. Ouvrez-le dans l’éditeur quand il est prêt.",
   "This is your cut. Check it against the plan, then Export.": "Voici votre montage. Vérifiez-le par rapport au plan, puis exportez.",
-  "That's a whole video. Plan your next one, or go back Home.": "Voilà une vidéo complète. Planifiez la suivante, ou revenez à l’accueil."
+  "That's a whole video. Plan your next one, or go back Home.": "Voilà une vidéo complète. Planifiez la suivante, ou revenez à l’accueil.",
+  "This video has no plan yet": "Cette vidéo n'a pas encore de plan",
+  "This video has no clips yet. Add footage in the editor.": "Cette vidéo n'a pas encore de clips. Ajoutez des images dans l'éditeur.",
+  "Close videos": "Fermer les vidéos",
+  "That video is not saved in this browser.": "Cette vidéo n’est pas enregistrée dans ce navigateur.",
+  "Opening video…": "Ouverture de la vidéo…",
+  "This video has no plan yet. Make one first.": "Cette vidéo n'a pas encore de plan. Créez-en un d'abord.",
+  "This video has no plan yet.": "Cette vidéo n'a pas encore de plan.",
+  "That clip is no longer in the video. Pick another clip.": "Ce clip n’est plus dans la vidéo. Choisissez un autre clip.",
+  "Open a video first, then try again.": "Ouvrez d’abord une vidéo, puis réessayez.",
+  "This video has no plan yet. Make one on the Plan screen first.": "Cette vidéo n’a pas encore de plan. Créez-en un d’abord dans l’écran Plan.",
+  "This video has no plan. Make one on the Plan screen first.": "Cette vidéo n’a pas de plan. Créez-en un d’abord dans l’écran Plan."
 }

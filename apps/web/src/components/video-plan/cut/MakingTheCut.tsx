@@ -168,7 +168,7 @@ export const MakingTheCut: React.FC = () => {
     return (
       <main className="cb-cut" data-testid="cut-screen">
         <h1>{t("Making the cut")}</h1>
-        <p>{t("This project has no plan yet. Make one first.")}</p>
+        <p>{t("This video has no plan yet. Make one first.")}</p>
         <button type="button" className="cb-btn" onClick={() => navigate("plan", { projectId })}>{t("Go to the plan")}</button>
       </main>
     );

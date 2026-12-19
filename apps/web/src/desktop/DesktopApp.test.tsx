@@ -223,21 +223,17 @@ describe("first-run onboarding integration", () => {
     useOnboardingStore.setState({
       status: "unseen",
       skippedBy: undefined,
-      openSheet: null,
-      bandOpen: false,
       lessons: {},
     });
   });
 
-  it("an MCP-created project retires onboarding as 'agent', closes the sheet and flips to the editor", () => {
+  it("an MCP-created project retires onboarding as 'agent' and flips to the editor", () => {
     render(<DesktopApp />);
-    act(() => useOnboardingStore.getState().showSheet("ai"));
     act(() => { void withAgentToolCall(async () => useProjectStore.getState().createNewProject("Agent project")); });
     expect(window.location.hash).toBe("#/editor");
     expect(useOnboardingStore.getState()).toMatchObject({
       status: "skipped",
       skippedBy: "agent",
-      openSheet: null,
     });
   });
 
@@ -271,13 +267,15 @@ describe("first-run onboarding integration", () => {
     expect(window.location.hash).toBe("#/home");
   });
 
-  it("Help items open the Learn and agent sheets on any route", () => {
+  it("Help > Connect an AI Agent opens Cobble's setup screen at home", () => {
     window.location.hash = "#/editor";
     render(<DesktopApp />);
-    act(() => menuAction("openLessons"));
-    expect(useOnboardingStore.getState().openSheet).toBe("lessons");
+    const asked = vi.fn();
+    window.addEventListener(SHOW_SETUP, asked);
     act(() => menuAction("connectAgent"));
-    expect(useOnboardingStore.getState().openSheet).toBe("agent");
+    window.removeEventListener(SHOW_SETUP, asked);
+    expect(asked).toHaveBeenCalledOnce();
+    expect(window.location.hash).toBe("#/home");
   });
 
   it("mirrors a finished onboarding to the main process", async () => {

@@ -13,7 +13,7 @@ import {
   type ShortcutCategory,
   type ShortcutDefinition,
 } from "../../services/keyboard-shortcuts";
-import { describePresetDiff } from "../onboarding/pro/preset-caption";
+import { describePresetDiff } from "./preset-caption";
 import { useT } from "@openreel/i18n/react";
 
 const categoryOptions: Array<{ label: string; value: ShortcutCategory | "all"; }> = [

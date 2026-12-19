@@ -51,7 +51,7 @@ export async function buildAppState(): Promise<AppStateSnapshot> {
 /** `dismiss_onboarding`: idempotent; keeps lesson and AI progress; never touches a project. */
 export async function dismissOnboardingForAgent(): Promise<{ status: string; changed: boolean }> {
   const before = useOnboardingStore.getState();
-  const changed = before.status === "unseen" || before.status === "in-progress" || !!before.openSheet;
+  const changed = before.status === "unseen" || before.status === "in-progress";
   before.skip("agent");
   return { status: useOnboardingStore.getState().status, changed };
 }

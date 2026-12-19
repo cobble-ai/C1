@@ -1,4 +1,4 @@
-import type { PresetDiff } from "../../../services/keyboard-shortcuts";
+import type { PresetDiff } from "../../services/keyboard-shortcuts";
 
 /** The keymap chips of the Pro row, in display order. `id` is a keyboard-shortcuts preset id. */
 export const KEYMAP_CHOICES = [

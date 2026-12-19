@@ -7985,5 +7985,16 @@
   "Cobble matched each line to a clip. Pick one where it asks, then press Make the cut.": "Cobble matched each line to a clip. Pick one where it asks, then press Make the cut.",
   "The cut is built from the plan. Open it in the editor when it's ready.": "The cut is built from the plan. Open it in the editor when it's ready.",
   "This is your cut. Check it against the plan, then Export.": "This is your cut. Check it against the plan, then Export.",
-  "That's a whole video. Plan your next one, or go back Home.": "That's a whole video. Plan your next one, or go back Home."
+  "That's a whole video. Plan your next one, or go back Home.": "That's a whole video. Plan your next one, or go back Home.",
+  "This video has no plan yet": "This video has no plan yet",
+  "This video has no clips yet. Add footage in the editor.": "This video has no clips yet. Add footage in the editor.",
+  "Close videos": "Close videos",
+  "That video is not saved in this browser.": "That video is not saved in this browser.",
+  "Opening video…": "Opening video…",
+  "This video has no plan yet. Make one first.": "This video has no plan yet. Make one first.",
+  "This video has no plan yet.": "This video has no plan yet.",
+  "That clip is no longer in the video. Pick another clip.": "That clip is no longer in the video. Pick another clip.",
+  "Open a video first, then try again.": "Open a video first, then try again.",
+  "This video has no plan yet. Make one on the Plan screen first.": "This video has no plan yet. Make one on the Plan screen first.",
+  "This video has no plan. Make one on the Plan screen first.": "This video has no plan. Make one on the Plan screen first."
 }

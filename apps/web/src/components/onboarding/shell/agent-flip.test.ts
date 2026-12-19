@@ -1,7 +1,7 @@
 import "../../../test/install-local-storage-mock";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useOnboardingStore } from "../../../stores/onboarding-store";
-import { handleProjectOpenedOnWelcomeRoute } from "./agent-flip";
+import { handleProjectOpenedOnWelcomeRoute, isWelcomeRoute, shouldSkipForAgent } from "./agent-flip";
 import { withAgentToolCall, withUserProjectCreation } from "./project-intent";
 import { installOnboardingSync } from "./onboarding-sync";
 
@@ -13,12 +13,11 @@ function reset(patch: Partial<ReturnType<typeof useOnboardingStore.getState>> = 
 describe("handleProjectOpenedOnWelcomeRoute", () => {
   beforeEach(() => reset());
 
-  it("labels an MCP tool call as the agent and closes the sheet", async () => {
-    reset({ openSheet: "ai" });
+  it("labels an MCP tool call as the agent", async () => {
     await withAgentToolCall(async () => {
       expect(handleProjectOpenedOnWelcomeRoute("#/home")).toBe(true);
     });
-    expect(useOnboardingStore.getState()).toMatchObject({ status: "skipped", skippedBy: "agent", openSheet: null });
+    expect(useOnboardingStore.getState()).toMatchObject({ status: "skipped", skippedBy: "agent" });
   });
 
   it("does not label a user open (recent project, template, open-file) as the agent", () => {
@@ -36,12 +35,39 @@ describe("handleProjectOpenedOnWelcomeRoute", () => {
     expect(useOnboardingStore.getState().status).toBe("unseen");
   });
 
-  it("clears a re-opened band even when onboarding is already done", async () => {
-    reset({ status: "done", bandOpen: true });
+  it("does nothing once onboarding is already done", async () => {
+    reset({ status: "done" });
     await withAgentToolCall(async () => {
       expect(handleProjectOpenedOnWelcomeRoute("#/home")).toBe(false);
     });
-    expect(useOnboardingStore.getState().bandOpen).toBe(false);
+    expect(useOnboardingStore.getState().status).toBe("done");
+  });
+});
+
+describe("agent flip matrix", () => {
+  const home = "#/home";
+  it.each([
+    ["unseen", true],
+    ["in-progress", true],
+    ["done", false],
+    ["skipped", false],
+  ] as const)("status %s -> flip %s", (status, expected) => {
+    expect(shouldSkipForAgent({ status }, home, false, true)).toBe(expected);
+  });
+
+  it("never fires for a user-started project", () => {
+    expect(shouldSkipForAgent({ status: "unseen" }, home, true, true)).toBe(false);
+  });
+
+  it("never fires without an MCP tool call in flight (recent, template, open-file)", () => {
+    expect(shouldSkipForAgent({ status: "unseen" }, home, false, false)).toBe(false);
+  });
+
+  it("never fires off the home routes", () => {
+    expect(shouldSkipForAgent({ status: "unseen" }, "#/editor", false, true)).toBe(false);
+    expect(isWelcomeRoute("#/home?x=1")).toBe(true);
+    expect(isWelcomeRoute("")).toBe(true);
+    expect(isWelcomeRoute("#/editor")).toBe(false);
   });
 });
 

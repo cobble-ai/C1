@@ -7985,5 +7985,16 @@
   "Cobble matched each line to a clip. Pick one where it asks, then press Make the cut.": "Cobble her satırı bir klibe eşledi. Sorduğu yerde birini seçin, sonra Kurguyu yap'a basın.",
   "The cut is built from the plan. Open it in the editor when it's ready.": "Kurgu plandan oluşturuluyor. Hazır olunca düzenleyicide açın.",
   "This is your cut. Check it against the plan, then Export.": "Bu sizin kurgunuz. Plana göre kontrol edin, sonra Dışa aktarın.",
-  "That's a whole video. Plan your next one, or go back Home.": "İşte bütün bir video. Sıradakini planlayın ya da Ana sayfaya dönün."
+  "That's a whole video. Plan your next one, or go back Home.": "İşte bütün bir video. Sıradakini planlayın ya da Ana sayfaya dönün.",
+  "This video has no plan yet": "Bu videonun henüz planı yok",
+  "This video has no clips yet. Add footage in the editor.": "Bu videoda henüz klip yok. Düzenleyicide görüntü ekleyin.",
+  "Close videos": "Videoları kapat",
+  "That video is not saved in this browser.": "Bu video bu tarayıcıda kayıtlı değil.",
+  "Opening video…": "Video açılıyor…",
+  "This video has no plan yet. Make one first.": "Bu videonun henüz planı yok. Önce bir plan yapın.",
+  "This video has no plan yet.": "Bu videonun henüz planı yok.",
+  "That clip is no longer in the video. Pick another clip.": "Bu klip artık videoda değil. Başka bir klip seçin.",
+  "Open a video first, then try again.": "Önce bir video açın, sonra tekrar deneyin.",
+  "This video has no plan yet. Make one on the Plan screen first.": "Bu videonun henüz planı yok. Önce Plan ekranında bir plan oluşturun.",
+  "This video has no plan. Make one on the Plan screen first.": "Bu videonun planı yok. Önce Plan ekranında bir plan oluşturun."
 }

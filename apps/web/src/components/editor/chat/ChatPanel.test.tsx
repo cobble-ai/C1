@@ -7,7 +7,7 @@ import { useUIStore } from "../../../stores/ui-store";
 import { useChatStore } from "../../../stores/chat-store";
 import { useAIConnectionStore } from "../../../stores/ai-connection-store";
 import { createEmptyProject } from "../../../stores/project/project-helpers";
-import { CHAT_STARTER_PROMPTS } from "../../onboarding/ai/starter-prompts";
+import { CHAT_STARTER_PROMPTS } from "./starter-prompts";
 
 beforeEach(() => {
   vi.spyOn(window, "matchMedia").mockImplementation(

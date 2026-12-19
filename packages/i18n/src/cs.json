@@ -7985,5 +7985,16 @@
   "Cobble matched each line to a clip. Pick one where it asks, then press Make the cut.": "Cobble přiřadil každý řádek ke klipu. Kde se ptá, vyberte jeden, pak stiskněte Udělat střih.",
   "The cut is built from the plan. Open it in the editor when it's ready.": "Střih se skládá podle plánu. Až bude hotový, otevřete ho v editoru.",
   "This is your cut. Check it against the plan, then Export.": "Toto je váš střih. Zkontrolujte ho podle plánu a pak exportujte.",
-  "That's a whole video. Plan your next one, or go back Home.": "To je celé video. Naplánujte další, nebo se vraťte domů."
+  "That's a whole video. Plan your next one, or go back Home.": "To je celé video. Naplánujte další, nebo se vraťte domů.",
+  "This video has no plan yet": "Toto video zatím nemá plán",
+  "This video has no clips yet. Add footage in the editor.": "Toto video zatím nemá klipy. Přidejte záznam v editoru.",
+  "Close videos": "Zavřít videa",
+  "That video is not saved in this browser.": "Toto video není uloženo v tomto prohlížeči.",
+  "Opening video…": "Otevírám video…",
+  "This video has no plan yet. Make one first.": "Toto video zatím nemá plán. Nejdřív ho vytvořte.",
+  "This video has no plan yet.": "Toto video zatím nemá plán.",
+  "That clip is no longer in the video. Pick another clip.": "Tento klip už ve videu není. Vyberte jiný klip.",
+  "Open a video first, then try again.": "Nejdřív otevřete video a pak to zkuste znovu.",
+  "This video has no plan yet. Make one on the Plan screen first.": "Toto video zatím nemá plán. Nejdřív ho vytvořte na obrazovce Plán.",
+  "This video has no plan. Make one on the Plan screen first.": "Toto video nemá plán. Nejdřív ho vytvořte na obrazovce Plán."
 }

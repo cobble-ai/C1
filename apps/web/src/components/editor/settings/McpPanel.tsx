@@ -6,8 +6,8 @@ import { Button } from "@openreel/ui";
 
 import { useSettingsStore } from "../../../stores/settings-store";
 import { toast } from "../../../stores/notification-store";
-import { ConnectSnippets, copyText } from "../../onboarding/agent/ConnectSnippets";
-import { connectionLabel, useMcpConnection } from "../../onboarding/agent/mcp-connect";
+import { ConnectSnippets, copyText } from "./ConnectSnippets";
+import { connectionLabel, useMcpConnection } from "./mcp-connect";
 import type { OpenReelMcpPolicy } from "../../../types/global";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";

@@ -1,6 +1,6 @@
 import { useCollabStore } from "../services/collab/collab-store";
 import type { JSX } from "react";
-import { Suspense, lazy, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { WindowControls } from "./shell/WindowControls";
 import App from "../App";
 import { ErrorBoundary } from "../components/ErrorBoundary";
@@ -23,10 +23,6 @@ import { installOnboardingSync } from "../components/onboarding/shell/onboarding
 import { SHOW_SETUP } from "../services/first-run";
 import { handleProjectOpenedOnWelcomeRoute, isWelcomeRoute } from "../components/onboarding/shell/agent-flip";
 import { withUserProjectCreation } from "../components/onboarding/shell/project-intent";
-
-const loadOnboardingHost = () => import("../components/onboarding/shell/OnboardingHost");
-// Sheets (and their chunks) only load once something asks for one; the host is just a router.
-const OnboardingHost = lazy(loadOnboardingHost);
 
 function mark(name: string): void {
   try {
@@ -105,15 +101,7 @@ export function DesktopApp(): JSX.Element {
   useEffect(() => {
     mark(editorRoute ? "openreel:editor-mounted" : "openreel:welcome-visible");
   }, [editorRoute]);
-  // Onboarding: warm the host chunk at idle (after welcome-visible; skipped once the user is in the
-  // editor), keep the main-process mirror in step, and mount the host only when a sheet is requested.
-  const sheetRequested = useOnboardingStore((state) => Boolean(state.openSheet));
-  useEffect(() => {
-    if (editorRoute) return;
-    return whenIdle(() => {
-      if (!window.location.hash.startsWith("#/editor")) void loadOnboardingHost().catch(() => undefined);
-    }, 2500);
-  }, [editorRoute]);
+  // Keep the main-process onboarding mirror in step (get_app_state and a cleared profile read it).
   useEffect(() => installOnboardingSync(), []);
   useEffect(() => {
     const update = () =>
@@ -152,18 +140,14 @@ export function DesktopApp(): JSX.Element {
           // Onboarding is retired by the #/new flow once the project exists, so a cancel keeps it.
           window.location.hash = "#/new";
           break;
-        case "showWelcomeSetup": {
+        // "Connect an AI Agent…" used to open upstream's agent sheet; Cobble's setup screen is where an agent is connected now.
+        case "showWelcomeSetup":
+        case "connectAgent": {
           window.dispatchEvent(new Event(SHOW_SETUP));
           const route = window.location.hash.split("?")[0];
           if (route !== "#/home") window.location.hash = "#/home";
           break;
         }
-        case "openLessons":
-          useOnboardingStore.getState().showSheet("lessons");
-          break;
-        case "connectAgent":
-          useOnboardingStore.getState().showSheet("agent");
-          break;
         case "open":
           void withUserProjectCreation(() => openEditorProject())
             .then((opened) => {
@@ -226,8 +210,7 @@ export function DesktopApp(): JSX.Element {
         )
           return;
         if (isWelcomeRoute(window.location.hash)) {
-          // An MCP client created or opened a project while the welcome UI (band or a sheet) was up:
-          // retire onboarding quietly (skippedBy "agent") and flip to the editor.
+          // An MCP client created or opened a project while Home was up: retire onboarding quietly (skippedBy "agent") and flip to the editor.
           handleProjectOpenedOnWelcomeRoute();
           window.location.hash = "#/editor";
         }
@@ -373,11 +356,6 @@ export function DesktopApp(): JSX.Element {
         </ErrorBoundary>
       </div>
       <UpdateBanner />
-      {sheetRequested && (
-        <Suspense fallback={null}>
-          <OnboardingHost />
-        </Suspense>
-      )}
     </div>
   );
 }

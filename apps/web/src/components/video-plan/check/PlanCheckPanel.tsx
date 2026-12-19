@@ -159,7 +159,7 @@ export const PlanCheckPanel: React.FC<{ onClose: () => void }> = ({ onClose }) =
       <header className="cb-check-head">
         <div className="min-w-0 flex-1">
           <h2 id="plan-check-title">{t("Cut vs your plan")}</h2>
-          <p className="cb-check-summary" data-testid="plan-check-summary">{!state ? t("This project has no plan yet.") : mine?.summary ? summaryText(t, mine.summary) : t("Checking…")}</p>
+          <p className="cb-check-summary" data-testid="plan-check-summary">{!state ? t("This video has no plan yet.") : mine?.summary ? summaryText(t, mine.summary) : t("Checking…")}</p>
         </div>
         <button type="button" className="cb-check-close" aria-label={t("Close")} title={t("Close")} onClick={onClose}><X aria-hidden /></button>
       </header>

@@ -11,7 +11,7 @@ import { MobileBlocker } from "./components/MobileBlocker";
 import { useUIStore } from "./stores/ui-store";
 import { useProjectStore } from "./stores/project-store";
 import { useOnboardingStore } from "./stores/onboarding-store";
-import { isDesktopRuntime } from "./components/onboarding/shell/useOnboardingGate";
+import { isDesktopRuntime } from "./components/onboarding/shell/desktop-runtime";
 import { useRouter, VIDEO_PLAN_ROUTES } from "./hooks/use-router";
 import { useCollabInvite } from "./hooks/useCollabInvite";
 import { useProjectRecovery } from "./hooks/useProjectRecovery";

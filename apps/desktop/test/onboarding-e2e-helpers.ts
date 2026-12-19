@@ -119,10 +119,6 @@ export async function waitForWelcome(page: any): Promise<void> {
   await page.getByRole("button", { name: /Horizontal/ }).waitFor({ timeout: 60_000 });
 }
 
-export function bandLocator(page: any): any {
-  return page.getByRole("group", { name: "Choose how to start" });
-}
-
 export async function readOnboardingStorage(page: any): Promise<Record<string, any> | null> {
   const raw: string | null = await page.evaluate(() => {
     try {
