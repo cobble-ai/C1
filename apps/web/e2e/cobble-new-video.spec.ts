@@ -209,7 +209,7 @@ test.describe("New video", () => {
     await expect(broken.filter({ hasText: "notes.txt" })).toContainText("This is not a video, audio or image file.");
     await expect(broken.first()).toHaveAttribute("data-broken", "true");
     const color = await broken.first().evaluate((row) => getComputedStyle(row.querySelector(".bad")!).color);
-    expect(color).toBe("rgb(255, 138, 132)");
+    expect(color).toBe("rgb(255, 99, 105)"); // --danger (src/brand/app-tokens.css)
     // The good clip is there and Continue works with it.
     await expect(page.getByTestId("nv-continue")).toBeEnabled();
     await broken.filter({ hasText: "notes.txt" }).getByRole("button", { name: /^Remove/ }).click();
