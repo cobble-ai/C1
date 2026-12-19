@@ -287,9 +287,9 @@ export const getClipStyle = (trackType: string): ClipStyle => {
     case "audio":
       return {
         bg: "bg-[var(--c-audio)]",
-        border: "border-[#308e71]",
-        text: "text-[#c5eddf]",
-        selectedText: "text-[#c5eddf]",
+        border: "border-transparent",
+        text: "text-white",
+        selectedText: "text-white",
       };
     case "image":
       return {

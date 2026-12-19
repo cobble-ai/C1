@@ -6,8 +6,8 @@
  */
 :root {
   /* Status. Checks and success are the brand orange; a warning is bone; errors are red. */
-  --danger: #E5484D;
-  --on-danger: var(--text);
+  --danger: #FF6369;
+  --on-danger: var(--on-accent);
   --warning: var(--bone);
   --success: var(--accent);
   --info: var(--text-muted);

@@ -63,7 +63,7 @@ const recipes = [
     id: "silence",
     name: "Remove silences",
     icon: Activity,
-    color: "#2bd49a",
+    color: "var(--text-muted)",
     description:
       "Cut pauses longer than 0.6 s on dialogue tracks and close the gaps.",
     steps: "4 steps · On device",
@@ -72,7 +72,7 @@ const recipes = [
     id: "shorts",
     name: "Podcast to Shorts",
     icon: Smartphone,
-    color: "#9e79ff",
+    color: "var(--text-muted)",
     description:
       "Find the 3 strongest moments, reframe to 9:16 and add captions.",
     steps: "6 steps · AI",
@@ -81,7 +81,7 @@ const recipes = [
     id: "beats",
     name: "Beat-sync montage",
     icon: Music2,
-    color: "#efa838",
+    color: "var(--text-muted)",
     description: "Cut selected B-roll on the beats of the music track.",
     steps: "4 steps",
   },
@@ -89,7 +89,7 @@ const recipes = [
     id: "dialogue",
     name: "Clean up dialogue",
     icon: Mic,
-    color: "#67a3f6",
+    color: "var(--text-muted)",
     description: "Reduce background noise and adjust voice EQ and compression.",
     steps: "3 steps · On device",
   },
@@ -371,7 +371,7 @@ export function WorkspaceRecipesPanel() {
                     >
                       <div>
                         <span
-                          style={{ color: r.color, background: `${r.color}18` }}
+                          style={{ color: r.color, background: "var(--surface-2)" }}
                         >
                           <r.icon size={16} />
                         </span>

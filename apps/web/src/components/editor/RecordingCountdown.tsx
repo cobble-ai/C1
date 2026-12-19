@@ -20,7 +20,7 @@ export const RecordingCountdown: React.FC = () => {
           className="text-[180px] font-bold text-white animate-countdown"
           style={{
             textShadow:
-              "0 0 60px rgba(239, 68, 68, 0.8), 0 0 100px rgba(239, 68, 68, 0.4)",
+              "0 0 60px color-mix(in srgb, var(--danger) 80%, transparent), 0 0 100px color-mix(in srgb, var(--danger) 40%, transparent)",
           }}
         >
           {count > 0 ? count : ""}

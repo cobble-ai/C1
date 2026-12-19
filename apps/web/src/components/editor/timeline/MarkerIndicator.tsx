@@ -230,7 +230,7 @@ export const MarkerIndicator: React.FC<MarkerIndicatorProps> = ({
                   style={{
                     backgroundColor: marker.color,
                     opacity: selected ? 1 : 0.8,
-                    outline: selected ? "1px solid var(--fg, #fff)" : undefined,
+                    outline: selected ? "1px solid var(--text)" : undefined,
                   }}
                 />
                 <div
@@ -254,7 +254,7 @@ export const MarkerIndicator: React.FC<MarkerIndicatorProps> = ({
                 style={{
                   backgroundColor: marker.color,
                   clipPath: "polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%)",
-                  outline: selected ? "1px solid var(--fg, #fff)" : undefined,
+                  outline: selected ? "1px solid var(--text)" : undefined,
                 }}
               />
             )}
@@ -298,7 +298,7 @@ export const MarkerIndicator: React.FC<MarkerIndicatorProps> = ({
             className="absolute top-1 flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-medium whitespace-nowrap transition-all shadow-lg"
             style={{
               backgroundColor: marker.color,
-              color: "#fff",
+              color: "white",
               transform: isHovered ? "scale(1.05)" : "scale(1)",
             }}
           >

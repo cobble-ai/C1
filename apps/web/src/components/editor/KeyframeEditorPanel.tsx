@@ -10,7 +10,7 @@ import { useT } from "@openreel/i18n/react";
 
 const PROPERTY_COLORS: Record<string, string> = {
   "position.x": "#22d3ee", "position.y": "#34d399", "scale.x": "#4ade80", "scale.y": "#86efac",
-  rotation: "#f472b6", opacity: "#fbbf24", borderRadius: "#94a3b8",
+  rotation: "#f472b6", opacity: "wheat", borderRadius: "#94a3b8",
 };
 const FALLBACK_COLORS = ["#a78bfa", "#fb923c", "#60a5fa", "#f87171", "#2dd4bf", "#e879f9"];
 const GRAPH_WIDTH = 600;

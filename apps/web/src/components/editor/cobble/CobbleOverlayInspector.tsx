@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { cssVar } from "../../../brand/css-var";
 import { Clock, Sparkles, SlidersHorizontal, Trash2 } from "lucide-react";
 import { overlayTemplates, type CodeOverlay, type OverlayParam } from "@openreel/core";
 import { useProjectStore } from "../../../stores/project-store";
@@ -68,7 +69,7 @@ export function CobbleOverlayInspector({ overlayId, onMore }: { overlayId: strin
         return;
       }
       const context = target.getContext("2d")!;
-      context.fillStyle = "#3a3a3a";
+      context.fillStyle = cssVar("--surface-2", "dimgray");
       context.fillRect(0, 0, target.width, target.height);
       context.drawImage(frame.bitmap, 0, 0, target.width, target.height);
       frame.bitmap.close();

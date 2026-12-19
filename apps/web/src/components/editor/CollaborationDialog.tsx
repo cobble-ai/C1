@@ -144,7 +144,7 @@ export function CollaborationDialog() {
         {sessionInfo ? (
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-sm" data-testid="collab-status" data-connection={connection}>
-              <span aria-hidden className="inline-block h-2 w-2 rounded-full" style={{ background: connection === "live" ? "var(--status-success, #30a46c)" : connection === "offline" ? "var(--status-warning, #f76b15)" : "var(--fg-muted, #888)" }} />
+              <span aria-hidden className="inline-block h-2 w-2 rounded-full" style={{ background: connection === "live" ? "var(--success)" : connection === "offline" ? "var(--warning)" : "var(--text-muted)" }} />
               <span>{connection === "live" ? t("Connected") : connection === "offline" ? t("Offline: your edits are kept and will merge when you reconnect") : t("Connecting…")}</span>
               {snapshot && snapshot.pending > 0 && <span className="text-fg-2">· {snapshot.pending} {t("waiting to sync")}</span>}
               {snapshot?.role === "viewer" && <span className="rounded bg-bg-2 px-1.5 py-0.5 text-xs">{t("View only")}</span>}

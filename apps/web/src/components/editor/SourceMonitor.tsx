@@ -62,7 +62,7 @@ function SourceHistory({ current }: { current: MediaItem | undefined }) {
           data-testid="source-history"
           aria-label={t("Recent source clips")}
           title={t("Recent clips")}
-          className="flex max-w-[260px] items-center gap-1 rounded px-1.5 py-0.5 hover:bg-[#26282d]"
+          className="flex max-w-[260px] items-center gap-1 rounded px-1.5 py-0.5 hover:bg-brand-surface-2"
         >
           <span className="truncate">{current ? current.name : t("No clip loaded")}</span>
           <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" /></svg>
@@ -180,14 +180,15 @@ function Waveform({
     const { width, height } = canvas;
     g.clearRect(0, 0, width, height);
     const css = getComputedStyle(canvas);
-    const accent = css.getPropertyValue("--accent").trim() || "#4f8cff";
+    const wave = css.getPropertyValue("--text-muted").trim() || "gray";
+    const playhead = css.getPropertyValue("--accent").trim() || "orangered";
     if (markIn !== undefined || markOut !== undefined) {
       const a = ((markIn ?? 0) / duration) * width;
       const b = ((markOut ?? duration) / duration) * width;
-      g.fillStyle = "rgba(255,255,255,0.08)";
+      g.fillStyle = css.getPropertyValue("--line").trim() || "dimgray";
       g.fillRect(a, 0, Math.max(1, b - a), height);
     }
-    g.fillStyle = accent;
+    g.fillStyle = wave;
     const bars = Math.min(width, 480);
     const step = peaks.length / bars;
     for (let i = 0; i < bars; i++) {
@@ -198,7 +199,7 @@ function Waveform({
       const h = Math.max(2, Math.min(1, peak) * height * 0.9);
       g.fillRect((i / bars) * width, (height - h) / 2, Math.max(1, width / bars - 1), h);
     }
-    g.fillStyle = "#fff";
+    g.fillStyle = playhead;
     g.fillRect((position / duration) * width, 0, 2, height);
   }, [peaks, duration, position, markIn, markOut]);
   return (
@@ -433,7 +434,7 @@ export function SourceMonitor() {
             onMouseDown={noFocusSteal}
             disabled={!mediaIsVr}
             onClick={() => setVrViewOn(!vrViewOn)}
-            className={vrViewOn && mediaIsVr ? "bg-[#26282d] text-fg" : "text-fg-3"}
+            className={vrViewOn && mediaIsVr ? "bg-brand-surface-2 text-fg" : "text-fg-3"}
           >
             {t("VR view")}
           </Button>
@@ -446,7 +447,7 @@ export function SourceMonitor() {
             title={t("Transcript: select words to set In/Out, then Insert or Overwrite. Search every transcribed clip.")}
             onMouseDown={noFocusSteal}
             onClick={() => useSourceMonitorStore.getState().setTranscriptOpen(!transcriptOpen)}
-            className={transcriptOpen ? "bg-[#26282d] text-fg" : "text-fg-3"}
+            className={transcriptOpen ? "bg-brand-surface-2 text-fg" : "text-fg-3"}
           >
             {t("Transcript")}
           </Button>
@@ -559,7 +560,7 @@ export function SourceMonitor() {
               className="absolute top-[1px] z-10 h-[9px] w-[9px] -translate-x-1/2 p-0"
               style={{ left: `calc(0.75rem + (100% - 1.5rem) * ${Math.min(1, m.time / duration)})` }}
             >
-              <svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true"><path d="M0.5 0.5h8v4l-4 4-4-4z" fill={m.color} stroke="rgba(0,0,0,0.55)" /></svg>
+              <svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true"><path d="M0.5 0.5h8v4l-4 4-4-4z" fill={m.color} stroke="var(--footage-bg)" strokeOpacity={0.55} /></svg>
             </button>
           ))}
           <PreviewScrubber
@@ -631,7 +632,7 @@ export function SourceMonitor() {
                   title={t("Restrict trims on clips of the new subclip to its In/Out")}
                   onMouseDown={noFocusSteal}
                   onClick={() => setRestrictSubclip((value) => !value)}
-                  className={restrictSubclip ? "bg-[#26282d] text-fg" : "text-fg-3"}
+                  className={restrictSubclip ? "bg-brand-surface-2 text-fg" : "text-fg-3"}
                 >
                   {t("Restrict")}
                 </Button>
@@ -677,7 +678,7 @@ export function SourceMonitor() {
               onMouseDown={noFocusSteal}
               disabled={!media}
               onClick={() => useSourceMonitorStore.getState().setReplaceKeepsAttributes(!replaceKeeps)}
-              className={replaceKeeps ? "bg-[#26282d] text-fg" : "text-fg-3"}
+              className={replaceKeeps ? "bg-brand-surface-2 text-fg" : "text-fg-3"}
             >
               {t("Keep FX")}
             </Button>

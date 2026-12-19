@@ -366,11 +366,11 @@ const MediaThumbnail: React.FC<{
       : "text-status-info/50";
 
   const borderClass = item.kieaiError
-    ? "border-red-500 ring-1 ring-red-500/50 shadow-[0_0_10px_rgba(239,68,68,0.3)]"
+    ? "border-red-500 ring-1 ring-red-500/50 shadow-[0_0_10px_color-mix(in_srgb,var(--danger)_30%,transparent)]"
     : item.isPending
     ? "border-primary ring-1 ring-primary shadow-glow"
     : item.isPlaceholder
-      ? "border-yellow-500 ring-1 ring-yellow-500/50 shadow-[0_0_10px_rgba(234,179,8,0.3)]"
+      ? "border-yellow-500 ring-1 ring-yellow-500/50 shadow-[0_0_10px_color-mix(in_srgb,var(--warning)_30%,transparent)]"
       : isSelected
         ? "border-accent ring-1 ring-accent/40 shadow-sm"
         : "border-border hover:border-border-strong";

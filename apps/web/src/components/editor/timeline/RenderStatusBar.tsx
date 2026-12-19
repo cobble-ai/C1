@@ -13,9 +13,9 @@ import { renderCacheService, useIdleRenderState, useRenderCacheSnapshot } from "
 import { useT } from "@openreel/i18n/react";
 
 const LEVEL_COLOR: Record<Exclude<RenderStatusLevel, "none">, string> = {
-  cached: "#3fb950",
-  light: "#d9a520",
-  heavy: "#e5484d",
+  cached: "var(--text-muted)",
+  light: "var(--bone)",
+  heavy: "var(--danger)",
 };
 
 const LEVEL_LABEL: Record<Exclude<RenderStatusLevel, "none">, string> = {
@@ -112,7 +112,7 @@ export const RenderStatusBar = React.memo(function RenderStatusBar({
                 pixelsPerSecond *
                 Math.min(1, snapshot.progress.done / snapshot.progress.total),
             ),
-            background: "#58a6ff",
+            background: "var(--text)",
             opacity: idle.kind === "rendering" ? 0.7 : 0.9,
           }}
         />

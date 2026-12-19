@@ -1,4 +1,5 @@
 import { selectVoiceOverPlaybackMuted, useVoiceOverStore } from "../../services/voiceover/voiceover-recorder";
+import { cssVar } from "../../brand/css-var";
 import { followWarpFootage } from "../../services/warp-footage";
 import { consumedMaskId } from "@openreel/core/video/content-aware-fill/apply";
 import { clipNeedsFrameProcessing, preparePreviewFrame, renderOverlayLayerWithEffects } from "./preview/frame-processing";
@@ -1148,7 +1149,7 @@ export const Preview: React.FC = () => {
   // every render path (scrub, playback, transitions) picks up the current
   // value without re-creating callbacks. (Blur fill draws a cover-fit blurred
   // backdrop of the base clip in both preview and export.)
-  const previewBgRef = useRef<string>(isDark ? "#000000" : "#ffffff");
+  const previewBgRef = useRef<string>(isDark ? cssVar("--footage-bg") : "white");
 
   // Canvas interaction state for resize/move
   const [interactionMode, setInteractionMode] =
@@ -1590,7 +1591,7 @@ export const Preview: React.FC = () => {
             .getPropertyValue("--screen-bg")
             .trim()
         : "";
-    previewBgRef.current = screenBg || (isDark ? "#000000" : "#ffffff");
+    previewBgRef.current = screenBg || (isDark ? cssVar("--footage-bg") : "white");
   }, [canvasFillMode, canvasFillColor, isDark]);
 
   const playbackQuality = useUIStore((state) => state.playbackQuality);
@@ -3313,7 +3314,7 @@ export const Preview: React.FC = () => {
           if (hasVideoContent) {
             fillPreviewBackground(ctx, time, canvas.width, canvas.height);
           } else {
-            ctx.fillStyle = isDark ? "#0f0f11" : "#ffffff";
+            ctx.fillStyle = isDark ? cssVar("--footage-bg") : "white";
             ctx.fillRect(0, 0, canvas.width, canvas.height);
           }
           shouldClearCanvas = false;
@@ -3676,10 +3677,10 @@ export const Preview: React.FC = () => {
             || Math.abs(useTimelineStore.getState().playheadPosition - time) < 1e-7)));
       if (!canCommit()) return false;
 
-      const emptyBg = isDark ? "#0f0f11" : "#ffffff";
-      const emptyText = isDark ? "#52525b" : "#a1a1aa";
-      const textPrimary = isDark ? "#ffffff" : "#18181b";
-      const textSecondary = isDark ? "#a1a1aa" : "#71717a";
+      const emptyBg = isDark ? cssVar("--footage-bg") : "white";
+      const emptyText = cssVar("--text-muted", "gray");
+      const textPrimary = isDark ? cssVar("--text", "white") : cssVar("--ink");
+      const textSecondary = cssVar("--text-muted", "gray");
 
       const activeShapeClips = getActiveShapeClips(allShapeClips, time);
       const activeTextClips = getActiveTextClips(allTextClips, time);
@@ -3700,8 +3701,8 @@ export const Preview: React.FC = () => {
 
       ctx.fillStyle = hasVideoContent
         ? isDark
-          ? "#18181b"
-          : "#f4f4f5"
+          ? cssVar("--footage-bg")
+          : "whitesmoke"
         : emptyBg;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 

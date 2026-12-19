@@ -1057,8 +1057,8 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
           } ${
             isSelected && !isDragging
               ? isApplyingEffect
-                ? "ring-2 ring-amber-400 z-10"
-                : "ring-2 ring-accent z-10"
+                ? "ring-2 ring-brand-bone z-10"
+                : "ring-2 ring-brand-accent z-10"
               : !isDragging ? "hover:brightness-[1.04]" : ""
           } ${clipStyle.bg} border ${clipStyle.border} ${
             track.locked ? "cursor-not-allowed opacity-60" : ""
@@ -1069,7 +1069,7 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
               : `translateX(${left}px)`,
             cursor: tool === "blade" ? "crosshair" : undefined,
             backgroundColor: clipLabel
-              ? `color-mix(in srgb, ${clipLabel.color} 42%, #15171b)`
+              ? `color-mix(in srgb, ${clipLabel.color} 42%, var(--surface-1))`
               : track.role === "music" ? "var(--c-music)" : undefined,
             ...(clipLabel ? { borderColor: clipLabel.color } : {}),
             width: `max(1px, calc(${width}px - var(--timeline-clip-inset, 0px) * 2))`,
@@ -1093,9 +1093,9 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
       {clipLabel && <div data-testid="clip-label-bar" className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[4px]" style={{ backgroundColor: clipLabel.color }} />}
       {isApplyingEffect && (
         <>
-          <div className="absolute -inset-px rounded-lg border border-amber-300/80 shadow-[0_0_18px_rgba(251,191,36,0.55)] pointer-events-none animate-pulse" />
-          <div className="absolute inset-0 bg-[linear-gradient(110deg,transparent_0%,rgba(255,255,255,0.08)_28%,rgba(251,191,36,0.28)_50%,rgba(255,255,255,0.08)_72%,transparent_100%)] pointer-events-none animate-pulse" />
-          <div className="absolute top-1 right-1 rounded-full bg-black/70 px-2 py-0.5 text-[9px] font-medium uppercase tracking-[0.12em] text-amber-200 pointer-events-none">
+          <div className="absolute -inset-px rounded-lg border border-brand-bone/80 shadow-[0_0_18px_color-mix(in_srgb,var(--bone)_55%,transparent)] pointer-events-none animate-pulse" />
+          <div className="absolute inset-0 bg-[linear-gradient(110deg,transparent_0%,color-mix(in_srgb,var(--text)_8%,transparent)_28%,color-mix(in_srgb,var(--bone)_28%,transparent)_50%,color-mix(in_srgb,var(--text)_8%,transparent)_72%,transparent_100%)] pointer-events-none animate-pulse" />
+          <div className="absolute top-1 right-1 rounded-full bg-black/70 px-2 py-0.5 text-[9px] font-medium uppercase tracking-[0.12em] text-brand-bone pointer-events-none">
             {effectApplicationLabel ?? t("Applying effect")}
           </div>
         </>
@@ -1140,7 +1140,7 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
                         backgroundImage: `url(${thumb.url})`,
                         borderRight:
                           i < thumbnailCount - 1
-                            ? "1px solid rgba(0,0,0,0.2)"
+                            ? "1px solid color-mix(in srgb, var(--footage-bg) 20%, transparent)"
                             : "none",
                       }}
                     />
@@ -1156,7 +1156,7 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
                       backgroundImage: `url(${mediaItem.thumbnailUrl})`,
                       borderRight:
                         i < thumbnailCount - 1
-                          ? "1px solid rgba(0,0,0,0.2)"
+                          ? "1px solid color-mix(in srgb, var(--footage-bg) 20%, transparent)"
                           : "none",
                     }}
                   />
@@ -1236,7 +1236,7 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
           data-clip-waveform={isAudio ? "audio" : "embedded"}
           aria-hidden
           height={isAudio ? 28 : 24}
-          style={isAudio ? undefined : { opacity: 0.95, background: "linear-gradient(transparent, #0a0a0ccc)" }}
+          style={isAudio ? undefined : { opacity: 0.95, background: "linear-gradient(transparent, color-mix(in srgb, var(--footage-bg) 80%, transparent))" }}
           preserveAspectRatio="none"
           viewBox={`0 0 ${Math.max(1, width)} 28`}
         >

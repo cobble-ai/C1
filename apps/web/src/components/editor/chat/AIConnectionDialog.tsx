@@ -48,7 +48,7 @@ const providers = [
     name: "Anthropic",
     subtitle: "Claude models",
     monogram: "A",
-    color: "#D97757",
+    color: "var(--text)",
     provider: "anthropic",
   },
   {
@@ -56,7 +56,7 @@ const providers = [
     name: "OpenAI",
     subtitle: "GPT models",
     monogram: "O",
-    color: "#E8E9EC",
+    color: "var(--text)",
     provider: "openai",
   },
   {
@@ -64,7 +64,7 @@ const providers = [
     name: "Google",
     subtitle: "Gemini models",
     monogram: "G",
-    color: "#5B8DEF",
+    color: "var(--text)",
     provider: "compatible",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
     model: "",
@@ -74,7 +74,7 @@ const providers = [
     name: "OpenRouter",
     subtitle: "Any model, one key",
     monogram: "R",
-    color: "#8C6EFF",
+    color: "var(--text)",
     provider: "compatible",
     baseUrl: "https://openrouter.ai/api/v1",
     model: "",
@@ -84,7 +84,7 @@ const providers = [
     name: "Ollama",
     subtitle: "Local, offline",
     monogram: "L",
-    color: "#2bd49a",
+    color: "var(--text)",
     provider: "compatible",
     baseUrl: "http://localhost:11434/v1",
     model: "",
@@ -94,7 +94,7 @@ const providers = [
     name: "Custom",
     subtitle: "OpenAI-compatible URL",
     monogram: "{ }",
-    color: "#F0A43A",
+    color: "var(--text)",
     provider: "compatible",
     ...AI_PROVIDER_DEFAULTS.compatible,
   },
@@ -228,7 +228,7 @@ function ConnectionForm({ onClose }: { onClose: () => void }) {
           >
             <span
               className="workspace-provider-monogram"
-              style={{ color: p.color, background: `${p.color}22` }}
+              style={{ color: p.color, background: "var(--surface-2)" }}
             >
               {p.monogram}
             </span>

@@ -11,7 +11,7 @@ const PROPERTY_COLORS: Record<string, string> = {
   "scale.x": "#4ade80",
   "scale.y": "#86efac",
   rotation: "#f472b6",
-  opacity: "#fbbf24",
+  opacity: "wheat",
   borderRadius: "#94a3b8",
   default: "#64748b",
 };
