@@ -220,6 +220,7 @@ function Reply({ card, onContinue }: { card: RunCard; onContinue: (card: RunCard
           </ul>
         )}
         {live && card.said && <p className="cb-said">{card.said}</p>}
+        {card.denied && <p data-testid="agent-card-denied" className="cb-said">{t("Cobble's bridge didn't allow that tool. Restart the bridge, then try again.")}</p>}
 
         {card.plan && (
           <div data-testid="agent-card-plan" className="cb-plan">

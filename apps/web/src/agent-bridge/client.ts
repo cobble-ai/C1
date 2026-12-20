@@ -22,6 +22,8 @@ export interface BridgeSnapshot {
   skills: string[];
   /** Where Cobble is on this computer. Empty when not started by `pnpm cobble`. */
   root: string;
+  /** The paired bridge is older than this editor (its tools differ, or it sent no version): it must be restarted. */
+  outdated: boolean;
 }
 
 export const MANAGED = import.meta.env?.VITE_COBBLE === "1";
@@ -38,7 +40,19 @@ const listeners = new Set<Listener>();
 let agents: string[] = [];
 let skills: string[] = [];
 let root = "";
-let snapshot: BridgeSnapshot = { status, token, port, managed: MANAGED, agents, skills, root };
+let outdated = false;
+let snapshot: BridgeSnapshot = { status, token, port, managed: MANAGED, agents, skills, root, outdated };
+
+let ownStamp: Promise<string> | null = null;
+/**
+ * True when the bridge that paired is not the one this editor was built with: its build stamp (from the same
+ * function, over the same tool list) differs, or it sent none (a bridge from before the stamp). Loaded on first use.
+ */
+export async function bridgeOutdated(version: unknown): Promise<boolean> {
+  if (typeof version !== "string" || !version) return true;
+  ownStamp ??= import("@openreel/agent-bridge/stamp").then((module) => module.bridgeStamp());
+  return version !== (await ownStamp);
+}
 /** Messages for the agent panel: which agent can run, a run's progress, a proposed plan, and pairing. */
 type ControlListener = (message: Record<string, unknown>) => void;
 const controlListeners = new Set<ControlListener>();
@@ -103,13 +117,16 @@ function mint(): string {
 }
 
 function emit(): void {
-  snapshot = { status, token, port, managed: MANAGED, agents, skills, root };
+  snapshot = { status, token, port, managed: MANAGED, agents, skills, root, outdated };
   for (const listener of listeners) listener();
 }
 
 function setStatus(next: BridgeStatus): void {
   status = next;
-  if (next !== "paired") agents = [];
+  if (next !== "paired") {
+    agents = [];
+    outdated = false;
+  }
   emit();
 }
 
@@ -227,7 +244,7 @@ function open(): void {
 let queue: Promise<void> = Promise.resolve();
 
 async function onMessage(ws: WebSocket, raw: string, handshake: { nonce: string; proven: boolean }): Promise<void> {
-  let message: { type?: string; reason?: string; id?: string; tool?: string; args?: unknown; mode?: string; nonce?: string; proof?: string; turn?: string; agents?: unknown; skills?: unknown };
+  let message: { type?: string; reason?: string; version?: unknown; id?: string; tool?: string; args?: unknown; mode?: string; nonce?: string; proof?: string; turn?: string; agents?: unknown; skills?: unknown };
   try {
     message = JSON.parse(raw) as typeof message;
   } catch {
@@ -259,6 +276,12 @@ async function onMessage(ws: WebSocket, raw: string, handshake: { nonce: string;
     }
     setStatus("paired");
     for (const listener of controlListeners) listener({ type: "paired" });
+    const version = message.version;
+    void bridgeOutdated(version).then((old) => {
+      if (socket !== ws || status !== "paired" || old === outdated) return;
+      outdated = old;
+      emit();
+    }, () => undefined);
     return;
   }
   if (message.type === "refused") {

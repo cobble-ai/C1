@@ -10,9 +10,9 @@ import { expectPaired, freePort, startCompanion } from "./cobble-bridge";
 /**
  * Prompt 17: the Script screen as a chat with a script beside it, end to end in a real browser.
  *   no agent:      start -> Write it yourself -> type 5 lines in Doc view -> Ready to film
- *   stand-in agent (the fake CLI with a playbook, nothing real is called): start -> typed idea -> 2 tiny questions
- *     answered by chip -> a draft in the dock -> ⌘K on a selected line -> Accept -> Doc view -> answer a margin
- *     question -> Ready to film
+ *   stand-in agent (the fake CLI with a playbook, nothing real is called): start -> what happened -> 3 angle cards ->
+ *     Just write it (prompt 18) -> a draft in the dock under a brief of Claude's picks -> ⌘K on a selected line ->
+ *     Accept -> Doc view -> answer a margin question -> Ready to film. The four stages end to end are script-v3.spec.ts.
  * OPENREEL_E2E_PAGES_DIST runs the same against the production build under `wrangler pages dev` (playwright.config).
  */
 const FAKE = fileURLToPath(new URL("../../../packages/agent-bridge/src/fixtures/fake-agent.mjs", import.meta.url));
@@ -81,7 +81,7 @@ test("no agent: start, Write it yourself, five lines, Ready to film", async ({ p
   await expect(page).toHaveURL(/\/film$/, { timeout: 15_000 });
 });
 
-test("stand-in agent: idea, two tiny questions, draft, ⌘K suggestion, Doc view margin question, Ready to film", async ({ page }) => {
+test("stand-in agent: what happened, angle cards, Just write it, draft with Claude's picks, ⌘K suggestion, Doc view margin question, Ready to film", async ({ page }) => {
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   const port = await freePort();
@@ -97,11 +97,12 @@ test("stand-in agent: idea, two tiny questions, draft, ⌘K suggestion, Doc view
       { role: "end", text: "Follow along for the second launch", layout: "face-close" },
     ],
   };
+  const angles = { cards: [{ title: "Fix the app, straight up", why: "a plain build story" }, { title: "Call it out, then demo the fix", why: "conflict, then proof" }, { title: "The funny things during the fix", why: "people share laughs" }] };
+  const picks = { angle: "What I'd do differently after launching", format: "Talking to camera", hook: "I launched my app and a few people came", claudesPick: ["angle", "format", "hook"] };
   writeFileSync(playbook, JSON.stringify([
     { match: "^Make this shorter\\.$", commands: [`call script_suggest_line {"lineId":"$lineId","text":"I launched. A few came.","reason":"Shorter"}`, "say One shorter version is on the line."] },
-    { match: "^A few$", commands: [`call plan_set ${JSON.stringify(draft)}`, "say Here is a draft. One gap is left for you."] },
-    { match: "^Six months$", commands: [`call ask_tiny_question {"question":"How many people came?","options":["Nobody","A few","Hundreds"]}`] },
-    { match: "do differently", commands: ["call read_profile {}", `call ask_tiny_question {"question":"How long did you build it?","options":["Two months","Six months"]}`] },
+    { match: "^Just write it$", commands: [`call set_brief ${JSON.stringify(picks)}`, `call plan_set ${JSON.stringify(draft)}`, `call set_brief {"stage":"shots"}`, "say Here is a draft. One gap is left for you."] },
+    { match: "^A video about what I'd do differently", commands: ["call read_profile {}", `call offer_angles ${JSON.stringify(angles)}`] },
   ]));
   const companion = await startCompanion(page, port);
   const sessionFile = join(work, "session.json");
@@ -111,31 +112,29 @@ test("stand-in agent: idea, two tiny questions, draft, ⌘K suggestion, Doc view
     await expectPaired(page);
     await runs.check();
     const start = page.getByTestId("script-start");
-    await expect(start.getByRole("heading")).toHaveText("Tell me the idea", { timeout: 30_000 });
-    await expect(start).toContainText("Talk for 30 seconds. Messy is fine.");
+    await expect(start.getByRole("heading")).toHaveText("What happened this week?", { timeout: 30_000 });
+    await expect(start).toContainText("A DM, a bug, a win, a number. Anything. Cobble finds the video in it.");
     await page.getByTestId("script-start-input").fill("A video about what I'd do differently after launching my app");
     await page.getByTestId("script-start-send").click();
 
-    // The start turns into the chat; the first tiny question is pinned above the input.
+    // The start turns into the chat at the Angle stage; the dock holds the brief alone.
     await expect(page.getByTestId("script-chat")).toBeVisible({ timeout: 30_000 });
-    const question = page.getByTestId("tiny-question");
-    await expect(question).toHaveAttribute("data-where", "chat", { timeout: 30_000 });
-    await expect(question).toContainText("How long did you build it?");
-    await expect(page.getByTestId("script-dock")).toHaveCount(0);
-    await expect(page.getByTestId("agent-card").last()).toContainText("Asking you something");
-    await question.getByTestId("tiny-question-option").filter({ hasText: "Six months" }).click();
-    await expect(question).toContainText("How many people came?", { timeout: 30_000 });
-    await expect(page.getByTestId("tiny-question")).toHaveCount(1);
-    await expect(page.locator(".cb-msg-user").filter({ hasText: "Six months" })).toBeVisible();
-    await question.getByTestId("tiny-question-option").filter({ hasText: "A few" }).click();
+    await expect(page.getByTestId("stage-strip")).toHaveAttribute("data-stage", "angle");
+    await expect(page.getByTestId("angle-card")).toHaveCount(3, { timeout: 30_000 });
+    await expect(page.getByTestId("script-dock").getByTestId("brief")).toBeVisible();
+    await expect(page.getByTestId("script-dock").getByTestId("script-row")).toHaveCount(0);
+    await page.getByTestId("just-write-it").click();
 
-    // The draft slides into the dock; the gap is a chip; Ready to film counts it.
+    // The draft slides into the dock under the brief; Claude's picks say so; the gap is a chip; Ready to film counts it.
     const dock = page.getByTestId("script-dock");
-    await expect(dock).toBeVisible({ timeout: 30_000 });
-    await expect(dock.getByTestId("script-row")).toHaveCount(5);
+    await expect(dock.getByTestId("script-row")).toHaveCount(5, { timeout: 30_000 });
+    await expect(dock.getByTestId("claudes-pick")).toHaveCount(3);
+    await expect(dock.getByTestId("brief-story")).toHaveAttribute("data-by", "person");
+    await expect(page.getByTestId("stage-strip")).toHaveAttribute("data-stage", "shots");
     await expect(dock.getByTestId("script-tab-shots")).toBeVisible();
     await expect(dock.getByTestId("script-gap")).toHaveText("what changed?");
     await expect(page.getByTestId("script-to-film")).toHaveText("1 gap left");
+    await expect(page.getByTestId("script-to-film")).not.toHaveAttribute("data-solid", /.*/);
 
     // ⌘K on a selected line: the suggestion comes back on the line, struck through and beside, never applied by itself.
     const hook = dock.getByTestId("script-row").first().getByTestId("script-text");

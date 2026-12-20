@@ -8097,5 +8097,12 @@
   "Say it in a line. Cobble goes straight to formats and hooks.": "Dis-le en une ligne. Cobble passe direct aux formats et aux accroches.",
   "A DM, a bug, a win, a number. Anything. Cobble finds the video in it.": "Un DM, un bug, une victoire, un chiffre. N’importe quoi. Cobble y trouve la vidéo.",
   "Something happened instead": "Plutôt quelque chose qui s’est passé",
-  "I already have an idea": "J’ai déjà une idée"
+  "I already have an idea": "J’ai déjà une idée",
+  "Your Cobble bridge is out of date. Restart it": "Votre pont Cobble n'est plus à jour. Redémarrez-le",
+  "Restart the bridge": "Redémarrer le pont",
+  "Stop Cobble in its terminal with Ctrl+C, then run it again:": "Arrêtez Cobble dans son terminal avec Ctrl+C, puis relancez-le :",
+  "Download the bridge again, stop the old one with Ctrl+C, then paste the command in the same window.": "Téléchargez à nouveau le pont, arrêtez l'ancien avec Ctrl+C, puis collez la commande dans la même fenêtre.",
+  "Stop the bridge with Ctrl+C in its terminal, then paste this command there.": "Arrêtez le pont avec Ctrl+C dans son terminal, puis collez-y cette commande.",
+  "Copy restart command": "Copier la commande de redémarrage",
+  "Cobble's bridge didn't allow that tool. Restart the bridge, then try again.": "Le pont de Cobble n'a pas autorisé cet outil. Redémarrez le pont, puis réessayez."
 }

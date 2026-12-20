@@ -4,6 +4,7 @@ import { assertLoopbackHost } from "./bind";
 import { startBridgeHttp } from "./http";
 import { PairingGate } from "./pairing";
 import { EditorRelay } from "./relay";
+import { bridgeStamp } from "./stamp";
 
 const TOKEN = "editor-shown-token-0123456789";
 
@@ -50,7 +51,7 @@ describe("editor socket pairing", () => {
       await opened(right);
       const paired = nextMessage(right);
       right.send(JSON.stringify({ type: "hello", token: TOKEN }));
-      expect(JSON.parse(await paired)).toEqual({ type: "paired" });
+      expect(JSON.parse(await paired)).toEqual({ type: "paired", version: bridgeStamp() });
 
       const second = new WebSocket(`ws://127.0.0.1:${http.port}/editor`);
       await opened(second);

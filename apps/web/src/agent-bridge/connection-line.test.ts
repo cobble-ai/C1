@@ -29,4 +29,13 @@ describe("connection line", () => {
       .toEqual({ ok: false, text: "Paired · Claude Code is not installed" });
     expect(connectionLine(snap("paired"), { type: "agent-cli", state: "checking" } as never).ok).toBe(false);
   });
+
+  it("says the bridge is out of date, not connected, when an older bridge paired", () => {
+    const old = { ...snap("paired"), outdated: true } as Snapshot;
+    expect(connectionLine(old, { type: "agent-cli", state: "ready", kind: "claude", name: "Claude Code" }))
+      .toEqual({ ok: false, outdated: true, text: "Your Cobble bridge is out of date. Restart it" });
+    expect(connectionLine(old, null).text).toBe("Your Cobble bridge is out of date. Restart it");
+    // Only a paired bridge can be out of date.
+    expect(connectionLine({ ...snap("offline"), outdated: true } as Snapshot, null)).toEqual({ ok: false, text: "No agent connected" });
+  });
 });

@@ -8097,5 +8097,12 @@
   "Say it in a line. Cobble goes straight to formats and hooks.": "一句话说出来。Cobble 直接进入形式和开头。",
   "A DM, a bug, a win, a number. Anything. Cobble finds the video in it.": "一条私信、一个 bug、一次小胜、一个数字。什么都行。Cobble 从中找出视频。",
   "Something happened instead": "其实是发生了件事",
-  "I already have an idea": "我已经有想法了"
+  "I already have an idea": "我已经有想法了",
+  "Your Cobble bridge is out of date. Restart it": "你的 Cobble 桥接程序已过期。请重启它",
+  "Restart the bridge": "重启桥接程序",
+  "Stop Cobble in its terminal with Ctrl+C, then run it again:": "在 Cobble 的终端里按 Ctrl+C 停止它，然后再次运行：",
+  "Download the bridge again, stop the old one with Ctrl+C, then paste the command in the same window.": "重新下载桥接程序，按 Ctrl+C 停止旧的，然后把命令粘贴到同一个窗口。",
+  "Stop the bridge with Ctrl+C in its terminal, then paste this command there.": "在桥接程序的终端里按 Ctrl+C 停止它，然后把这条命令粘贴到那里。",
+  "Copy restart command": "复制重启命令",
+  "Cobble's bridge didn't allow that tool. Restart the bridge, then try again.": "Cobble 的桥接程序不允许使用该工具。请重启桥接程序，然后再试一次。"
 }

@@ -8097,5 +8097,12 @@
   "Say it in a line. Cobble goes straight to formats and hooks.": "Nói trong một dòng. Cobble đi thẳng tới định dạng và câu mở.",
   "A DM, a bug, a win, a number. Anything. Cobble finds the video in it.": "Một tin nhắn, một lỗi, một chiến thắng, một con số. Gì cũng được. Cobble tìm ra video trong đó.",
   "Something happened instead": "Thật ra có chuyện xảy ra",
-  "I already have an idea": "Tôi đã có ý tưởng"
+  "I already have an idea": "Tôi đã có ý tưởng",
+  "Your Cobble bridge is out of date. Restart it": "Cầu nối Cobble của bạn đã cũ. Hãy khởi động lại",
+  "Restart the bridge": "Khởi động lại cầu nối",
+  "Stop Cobble in its terminal with Ctrl+C, then run it again:": "Dừng Cobble trong cửa sổ dòng lệnh bằng Ctrl+C, rồi chạy lại:",
+  "Download the bridge again, stop the old one with Ctrl+C, then paste the command in the same window.": "Tải lại cầu nối, dừng bản cũ bằng Ctrl+C, rồi dán lệnh vào cùng cửa sổ đó.",
+  "Stop the bridge with Ctrl+C in its terminal, then paste this command there.": "Dừng cầu nối bằng Ctrl+C trong cửa sổ dòng lệnh của nó, rồi dán lệnh này vào đó.",
+  "Copy restart command": "Sao chép lệnh khởi động lại",
+  "Cobble's bridge didn't allow that tool. Restart the bridge, then try again.": "Cầu nối của Cobble không cho phép công cụ đó. Hãy khởi động lại cầu nối rồi thử lại."
 }

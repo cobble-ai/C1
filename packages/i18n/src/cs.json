@@ -8097,5 +8097,12 @@
   "Say it in a line. Cobble goes straight to formats and hooks.": "Řekni to jednou větou. Cobble jde rovnou na formáty a háčky.",
   "A DM, a bug, a win, a number. Anything. Cobble finds the video in it.": "Zpráva, chyba, úspěch, číslo. Cokoli. Cobble v tom najde video.",
   "Something happened instead": "Spíš se něco stalo",
-  "I already have an idea": "Už mám nápad"
+  "I already have an idea": "Už mám nápad",
+  "Your Cobble bridge is out of date. Restart it": "Váš most Cobble je zastaralý. Restartujte ho",
+  "Restart the bridge": "Restartovat most",
+  "Stop Cobble in its terminal with Ctrl+C, then run it again:": "Zastavte Cobble v jeho terminálu klávesami Ctrl+C a pak ho spusťte znovu:",
+  "Download the bridge again, stop the old one with Ctrl+C, then paste the command in the same window.": "Stáhněte most znovu, zastavte ten starý klávesami Ctrl+C a pak vložte příkaz do stejného okna.",
+  "Stop the bridge with Ctrl+C in its terminal, then paste this command there.": "Zastavte most klávesami Ctrl+C v jeho terminálu a pak tam vložte tento příkaz.",
+  "Copy restart command": "Kopírovat příkaz pro restart",
+  "Cobble's bridge didn't allow that tool. Restart the bridge, then try again.": "Most Cobble tento nástroj nepovolil. Restartujte most a zkuste to znovu."
 }

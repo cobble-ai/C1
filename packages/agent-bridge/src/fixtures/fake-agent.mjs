@@ -94,7 +94,11 @@ out({ type: "system", subtype: "init", cwd: process.cwd(), session_id: sessionId
 
 const playbook = process.env.FAKE_AGENT_PLAYBOOK ? JSON.parse(readFileSync(process.env.FAKE_AGENT_PLAYBOOK, "utf8")) : [];
 const rule = playbook.find((entry) => new RegExp(entry.match, "m").test(prompt));
-const namedLine = /lineId ([A-Za-z0-9_-]+)/.exec(prompt)?.[1] ?? "";
+// A line id has a hyphen or a digit ("line-ab12cd"), so words such as "lineId and gapId" in the screen's context never
+// count; one named in the person's own request (after "Now:") wins over one in the context.
+const ownPart = prompt.includes("\n---\n\nNow:\n") ? prompt.slice(prompt.lastIndexOf("\n---\n\nNow:\n")) : "";
+const LINE_ID = /lineId ([A-Za-z0-9_]*[-\d][A-Za-z0-9_-]*)/;
+const namedLine = LINE_ID.exec(ownPart)?.[1] ?? LINE_ID.exec(prompt)?.[1] ?? /lineId ([A-Za-z0-9_-]+)/.exec(prompt)?.[1] ?? "";
 const commands = [...(rule?.commands ?? []), ...prompt.split("\n").map((line) => line.trim().replace(/^\d+\.\s*/, "")).filter((line) => /^(call|say|sleep|fail|signedout)\b/.test(line))];
 let client = null;
 const names = { clips: [], textTrack: "" };

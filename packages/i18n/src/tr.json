@@ -8097,5 +8097,12 @@
   "Say it in a line. Cobble goes straight to formats and hooks.": "Tek satırda söyle. Cobble doğrudan formatlara ve kancalara geçer.",
   "A DM, a bug, a win, a number. Anything. Cobble finds the video in it.": "Bir DM, bir hata, bir başarı, bir sayı. Ne olursa. Cobble içindeki videoyu bulur.",
   "Something happened instead": "Aslında bir şey oldu",
-  "I already have an idea": "Zaten bir fikrim var"
+  "I already have an idea": "Zaten bir fikrim var",
+  "Your Cobble bridge is out of date. Restart it": "Cobble köprün güncel değil. Yeniden başlat",
+  "Restart the bridge": "Köprüyü yeniden başlat",
+  "Stop Cobble in its terminal with Ctrl+C, then run it again:": "Cobble'ı terminalinde Ctrl+C ile durdur, sonra yeniden çalıştır:",
+  "Download the bridge again, stop the old one with Ctrl+C, then paste the command in the same window.": "Köprüyü yeniden indir, eskisini Ctrl+C ile durdur, sonra komutu aynı pencereye yapıştır.",
+  "Stop the bridge with Ctrl+C in its terminal, then paste this command there.": "Köprüyü terminalinde Ctrl+C ile durdur, sonra bu komutu oraya yapıştır.",
+  "Copy restart command": "Yeniden başlatma komutunu kopyala",
+  "Cobble's bridge didn't allow that tool. Restart the bridge, then try again.": "Cobble köprüsü bu araca izin vermedi. Köprüyü yeniden başlat, sonra tekrar dene."
 }
