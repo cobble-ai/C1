@@ -18,11 +18,20 @@ const confirmOverwrite = z.boolean().optional().describe(
   "Pass true only after the person said yes, in the chat, to replacing or removing a line they wrote. Without it, a line the person wrote (editedByPerson true in plan_read) is never changed: ask them first, naming the line and the words you would put there (for example: Line 2 is yours. Replace it with ...?).",
 );
 
+const gaps = z.array(z.object({
+  label: z.string().min(1).max(60).describe("The words inside the brackets in text, exactly: for [how many?] pass how many?."),
+  question: z.string().min(1).max(80).optional().describe("The tiny question to ask for it, a few words: How many people got lost there?"),
+  options: z.array(z.string().min(1).max(40)).min(2).max(3).optional().describe("2 or 3 very short answers: A few, About half, Most."),
+})).max(6).optional().describe(
+  "Facts about the person you do not know (a number, a time, a feeling, what happened). Never make them up: write a gap in text, a few words in square brackets such as [how many?], and list it here. The person sees a highlighted chip and answers one tiny question; their answer fills it. Gaps are never spoken or built into the cut.",
+);
+
 const lineFields = {
   role: role.optional().describe("Default line."),
   text: z.string().describe("What is said, in the person's own words wherever they gave any: keep their phrasing and only tighten it. May be empty for a silent shot."),
   layout: layout.optional().describe("Default face-close."),
   shotNote: z.string().optional().describe("What the shot shows, such as laptop, typing or the Stripe dashboard."),
+  gaps,
 };
 
 const checkNote = "The reply starts with Done or Not done after the editor compares the plan with what was asked. Treat only Done as success. One call is one undo step.";
@@ -65,6 +74,7 @@ export const planTools: BridgeTool[] = [
       role: role.optional(),
       layout: layout.optional(),
       shotNote: z.string().optional().describe("An empty string removes the note."),
+      gaps,
       confirmOverwrite,
     }),
   },
@@ -109,11 +119,27 @@ export const planTools: BridgeTool[] = [
     inputSchema: z.object({ lineId: z.string(), layout, shotNote: z.string().optional().describe("An empty string removes the note.") }),
   },
   {
-    name: "script_offer_choices",
-    title: "Ask a question with buttons",
+    name: "ask_tiny_question",
+    title: "Ask the person one tiny question",
     description:
-      "Show the person one short question in the script chat with 2 to 4 buttons, plus a box for their own words. The tap comes back as their next message, so after calling this, stop and wait: end your turn with at most one short sentence. " +
-      "Ask only what you cannot work out: the hook (offer 3 options), the main points, or the ending. At most 3 questions before you start writing lines into the plan with plan_set or plan_insert_line. The question is at most 14 words; each option is a few words, or a whole hook line.",
+      "Ask the person for one fact about them that a line needs and you do not have: a number, a time, a feeling, what happened. Never invent it. One short line, a few words (How many people got lost there? Did leaving your job feel good?), with 2 or 3 very short answers (A few, About half, Most); they can also type or skip. " +
+      "Ask only when the line you are writing needs the fact, never as a questionnaire up front, and only one at a time: a second call while one is waiting is refused. At most 3 questions in all before the first draft. " +
+      "Pass lineId and gapId when the fact fills a gap you wrote ([how many?] in a line, listed in its gaps): their answer fills the gap, and you may then tighten the line around it with plan_edit_line. The answer comes back as their next message, so stop after calling this and end your turn with at most one short sentence.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({
+      question: z.string().min(1).max(80).describe("A few words, at most 10."),
+      options: z.array(z.string().min(1).max(40)).min(2).max(3).describe("2 or 3 very short answers, each a few words."),
+      lineId: z.string().optional().describe("The line the fact is for (id from plan_read)."),
+      gapId: z.string().optional().describe("The gap it fills: its label (the words in the brackets) or its id from plan_read."),
+    }),
+  },
+  {
+    name: "script_offer_choices",
+    title: "Offer a craft choice with buttons",
+    description:
+      "Show the person one short choice in the script chat with 2 to 4 buttons, plus a box for their own words. The tap comes back as their next message, so after calling this, stop and wait: end your turn with at most one short sentence. " +
+      "For craft only: wording and length, such as 3 hooks to pick from, built from the person's own words and editable. Never offer a choice about what the person thinks, feels or did; for a fact about them use ask_tiny_question. At most 3 questions in all before you start writing lines into the plan with plan_set or plan_insert_line. The question is at most 14 words; each option is a few words, or a whole hook line.",
     readOnly: true,
     destructive: false,
     inputSchema: z.object({

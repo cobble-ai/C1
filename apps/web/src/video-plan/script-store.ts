@@ -23,17 +23,38 @@ export interface LineSuggestion {
   at: number;
 }
 
+/**
+ * A tiny question about the person (prompt 17): a few words, 2 or 3 short answers, Type it and Skip. One at a time.
+ * Pinned above the chat's input box in Chat view, a margin comment next to its line in Doc view.
+ */
+export interface TinyQuestion {
+  id: string;
+  projectId: string;
+  question: string;
+  options: string[];
+  lineId?: string;
+  /** The gap in that line the answer fills. */
+  gapId?: string;
+  at: number;
+  /** What the person tapped or typed; "" when they skipped; absent while open. */
+  answered?: string;
+}
+
 /** How long a line must have had no typing before an agent's suggestion may show under it. */
 export const TYPING_QUIET_MS = 1500;
 
 interface ScriptUi {
   choices: ScriptChoice[];
+  /** The one tiny question on screen, or the last one answered. */
+  question: TinyQuestion | null;
   suggestion: LineSuggestion | null;
   typing: { lineId: string; at: number } | null;
   /** Questions asked since the last lines were written, per project. */
   asked: Record<string, number>;
   addChoice: (choice: Omit<ScriptChoice, "id" | "at">) => ScriptChoice;
   answerChoice: (id: string, answer: string) => void;
+  askQuestion: (question: Omit<TinyQuestion, "id" | "at">) => TinyQuestion;
+  answerQuestion: (id: string, answer: string) => void;
   setSuggestion: (suggestion: LineSuggestion | null) => void;
   noteTyping: (lineId: string | null) => void;
   resetAsked: (projectId: string) => void;
@@ -43,6 +64,7 @@ let n = 0;
 
 export const useScriptUi = create<ScriptUi>((set, get) => ({
   choices: [],
+  question: null,
   suggestion: null,
   typing: null,
   asked: {},
@@ -55,6 +77,12 @@ export const useScriptUi = create<ScriptUi>((set, get) => ({
     return full;
   },
   answerChoice: (id, answer) => set((state) => ({ choices: state.choices.map((c) => (c.id === id ? { ...c, answered: answer } : c)) })),
+  askQuestion: (question) => {
+    const full: TinyQuestion = { ...question, id: `tiny-${Date.now().toString(36)}-${(++n).toString(36)}`, at: Date.now() };
+    set((state) => ({ question: full, asked: { ...state.asked, [question.projectId]: (state.asked[question.projectId] ?? 0) + 1 } }));
+    return full;
+  },
+  answerQuestion: (id, answer) => set((state) => (state.question?.id === id ? { question: { ...state.question, answered: answer } } : {})),
   setSuggestion: (suggestion) => set({ suggestion }),
   noteTyping: (lineId) => set({ typing: lineId ? { lineId, at: Date.now() } : null }),
   resetAsked: (projectId) => {

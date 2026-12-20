@@ -15,11 +15,14 @@ import {
   lengthWords,
   lineLabels,
   makePlanLine,
+  newPlanId,
+  openGaps,
   overwriteConflicts,
   overwriteQuestion,
   rateSource,
   structureProblem,
   validateVideoPlan,
+  type PlanGap,
   type PlanLine,
   type PlanRole,
   type ProjectVideoPlan,
@@ -37,7 +40,7 @@ import type { AgentResult } from "./session";
 
 export const PLAN_TOOLS = new Set([
   "plan_read", "plan_set", "plan_edit_line", "plan_insert_line", "plan_remove_line", "plan_reorder", "plan_set_layout",
-  "script_offer_choices", "script_suggest_line", "script_check", "read_past_videos",
+  "ask_tiny_question", "script_offer_choices", "script_suggest_line", "script_check", "read_past_videos",
 ]);
 
 /** The plan tools that change the plan (the others only read or show). */
@@ -55,6 +58,8 @@ function describeLine(line: PlanLine, label: string): string {
   const bits = [`${label} [${line.id}] ${line.layout}${line.layoutSuggested ? " (suggested)" : ""}`];
   bits.push(line.text ? quote(line.text) : "(no words)");
   if (line.shotNote) bits.push(`shot: ${line.shotNote}`);
+  const open = openGaps(line);
+  if (open.length) bits.push(`open gaps: ${open.map((g) => `[${g.label}] (id ${g.id}${g.question !== g.label ? `, asks “${g.question}”` : ""})`).join(", ")}`);
   if (line.editedByPerson) bits.push("YOURS-TO-ASK: the person wrote this (editedByPerson true)");
   return bits.join(" | ");
 }
@@ -105,6 +110,21 @@ const findLine = (state: ProjectVideoPlan | undefined, lineId: unknown) => (type
 const noPlanOrLine = (state: ProjectVideoPlan | undefined, lineId: unknown): AgentResult =>
   fail(`Not done. ${state ? `There is no line ${String(lineId)}. Call plan_read for the ids.` : "This project has no plan yet. Write one with plan_set."}`);
 
+/** The gaps an agent passed for a line, with ids; only those whose label is in the line's words. */
+function gapsFromInput(raw: unknown, text: string, lineId: string): PlanGap[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: PlanGap[] = [];
+  raw.forEach((item, index) => {
+    if (!isRecord(item)) return;
+    const label = (str(item.label) ?? "").trim().replace(/^\[|\]$/g, "");
+    if (!label || !text.includes(`[${label}]`)) return;
+    const options = Array.isArray(item.options) ? item.options.map((o) => (typeof o === "string" ? o.trim() : "")).filter(Boolean).slice(0, 3) : [];
+    const question = (str(item.question) ?? "").trim();
+    out.push({ id: `${lineId}-gap-${index + 1}`, label, ...(question ? { question } : {}), ...(options.length >= 2 ? { options } : {}) });
+  });
+  return out.length ? out : undefined;
+}
+
 function linesFromInput(raw: unknown, existing: readonly PlanLine[]): { lines: PlanLine[] } | { problem: string } {
   if (!Array.isArray(raw) || !raw.length) return { problem: "Pass lines: a list with at least one line." };
   const byId = new Map(existing.map((l) => [l.id, l]));
@@ -120,10 +140,13 @@ function linesFromInput(raw: unknown, existing: readonly PlanLine[]): { lines: P
     const layout = item.layout ?? old?.layout ?? "face-close";
     if (!isLayoutId(layout)) return { problem: `Line ${index + 1}: the layout is not one of the layouts.` };
     const note = item.shotNote === undefined ? old?.shotNote : str(item.shotNote)?.trim();
+    const lineText = str(item.text) ?? old?.text ?? "";
+    const lineId = old?.id ?? newPlanId("line");
     lines.push(makePlanLine({
-      ...(old ? { id: old.id } : {}),
+      id: lineId,
       role: roleOf(item.role) ?? old?.role ?? "line",
-      text: str(item.text) ?? old?.text ?? "",
+      text: lineText,
+      gaps: item.gaps === undefined && old && old.text === lineText ? old.gaps : gapsFromInput(item.gaps, lineText, lineId),
       layout,
       shotNote: note || undefined,
       // The person's claim on a line stays with it, even when they agreed to a new wording.
@@ -182,7 +205,13 @@ async function planEditLine(input: Record<string, unknown>): Promise<AgentResult
     patch.layoutSuggested = false;
   }
   if (input.shotNote !== undefined) patch.shotNote = (str(input.shotNote) ?? "").trim();
-  if (!Object.keys(patch).length) return fail("Not done. Nothing to change: pass text, role, layout or shotNote that differs from the line.");
+  if (input.gaps !== undefined || patch.text !== undefined) {
+    const words = (patch.text as string | undefined) ?? line.text;
+    const kept = (line.gaps ?? []).filter((g) => words.includes(`[${g.label}]`));
+    const given = input.gaps !== undefined ? gapsFromInput(input.gaps, words, line.id) ?? [] : kept;
+    if (JSON.stringify(given) !== JSON.stringify(line.gaps ?? [])) patch.gaps = given.length ? given : undefined;
+  }
+  if (!Object.keys(patch).length) return fail("Not done. Nothing to change: pass text, role, layout, shotNote or gaps that differs from the line.");
   if (patch.role) {
     const shape = structureProblem(state.plan.lines.map((l) => ({ role: l.id === line.id ? (patch.role as PlanRole) : l.role })));
     if (shape) return fail(`Not done. ${shape}`);
@@ -191,7 +220,7 @@ async function planEditLine(input: Record<string, unknown>): Promise<AgentResult
     const now = findLine(after, line.id);
     if (!now) return "The line is gone.";
     for (const [k, v] of Object.entries(patch)) {
-      if (k === "shotNote" ? (now.shotNote ?? "") !== v : k === "layoutSuggested" ? Boolean(now.layoutSuggested) !== v : (now as unknown as Record<string, unknown>)[k] !== v) return `The line's ${k} did not change.`;
+      if (k === "gaps" ? JSON.stringify(now.gaps ?? []) !== JSON.stringify(v ?? []) : k === "shotNote" ? (now.shotNote ?? "") !== v : k === "layoutSuggested" ? Boolean(now.layoutSuggested) !== v : (now as unknown as Record<string, unknown>)[k] !== v) return `The line's ${k} did not change.`;
     }
     return null;
   }, (after) => `Changed ${Object.keys(patch).filter((k) => k !== "layoutSuggested").join(", ")} of ${lineLabels(after.plan.lines)[after.plan.lines.findIndex((l) => l.id === line.id)]}.`);
@@ -209,7 +238,9 @@ async function planInsert(input: Record<string, unknown>): Promise<AgentResult> 
   }
   const layout = input.layout ?? "face-close";
   if (!isLayoutId(layout)) return fail("Not done. The layout is not one of the layouts.");
-  const line = makePlanLine({ role: roleOf(input.role) ?? "line", text: str(input.text) ?? "", layout, shotNote: str(input.shotNote)?.trim() || undefined, layoutSuggested: input.layout === undefined ? true : undefined });
+  const insertText = str(input.text) ?? "";
+  const insertId = newPlanId("line");
+  const line = makePlanLine({ id: insertId, role: roleOf(input.role) ?? "line", text: insertText, layout, shotNote: str(input.shotNote)?.trim() || undefined, layoutSuggested: input.layout === undefined ? true : undefined, gaps: gapsFromInput(input.gaps, insertText, insertId) });
   const lines = [...existing];
   lines.splice(index, 0, line);
   const shape = structureProblem(lines);
@@ -262,6 +293,42 @@ async function planSetLayout(input: Record<string, unknown>): Promise<AgentResul
     if (typeof params.shotNote === "string" && (now.shotNote ?? "") !== (params.shotNote as string).trim()) return "The shot note did not change.";
     return null;
   }, (after) => `${lineLabels(after.plan.lines)[after.plan.lines.findIndex((l) => l.id === line.id)]} is now ${input.layout}.`);
+}
+
+/** One tiny question about the person, pinned above the chat's input box (or in the margin in Doc view). */
+function askTinyQuestion(input: Record<string, unknown>): AgentResult {
+  const question = (str(input.question) ?? "").trim();
+  const options = (Array.isArray(input.options) ? input.options : []).map((o) => (typeof o === "string" ? o.trim() : "")).filter(Boolean);
+  if (!question) return fail("Not done. Pass the question.");
+  const words = question.split(/\s+/).length;
+  if (words > 10) return fail(`Not done. The question is ${words} words. A tiny question is a few words, at most 10.`);
+  if (options.length < 2 || options.length > 3) return fail("Not done. Pass 2 or 3 short answers.");
+  const long = options.find((o) => o.split(/\s+/).length > 5);
+  if (long) return fail(`Not done. “${long}” is long for an answer chip. Keep each to a few words.`);
+  const id = projectId();
+  const ui = useScriptUi.getState();
+  if (ui.question && ui.question.projectId === id && ui.question.answered === undefined) {
+    return fail("Not done. A question is already waiting for the person. Ask one at a time: stop now and wait for their answer.");
+  }
+  const state = planState();
+  if ((ui.asked[id] ?? 0) >= 3 && lineCount(state) === 0) {
+    return fail("Not done. You have asked 3 questions already. Write the first draft now with plan_set, leaving a gap such as [how many?] for anything you still do not know.");
+  }
+  let lineId: string | undefined;
+  let gapId: string | undefined;
+  if (input.lineId !== undefined) {
+    const line = findLine(state, input.lineId);
+    if (!line) return noPlanOrLine(state, input.lineId);
+    lineId = line.id;
+    const wanted = str(input.gapId)?.trim().replace(/^\[|\]$/g, "");
+    if (wanted) {
+      const gap = openGaps(line).find((g) => g.id === wanted || g.label === wanted);
+      if (!gap) return fail(`Not done. That line has no open gap ${wanted}. Its open gaps: ${openGaps(line).map((g) => `[${g.label}]`).join(", ") || "none"}.`);
+      gapId = gap.id;
+    }
+  }
+  ui.askQuestion({ projectId: id, question, options, ...(lineId ? { lineId } : {}), ...(gapId ? { gapId } : {}) });
+  return { text: `Done. The question is on screen with ${options.length} answers, Type it and Skip. Stop now and wait: their answer comes back as their next message${gapId ? ", and it fills the gap" : ""}.` };
 }
 
 function offerChoices(input: Record<string, unknown>): AgentResult {
@@ -356,6 +423,7 @@ export async function handlePlanTool(tool: string, args: Record<string, unknown>
   if (tool === "plan_remove_line") return planRemove(args);
   if (tool === "plan_reorder") return planReorder(args);
   if (tool === "plan_set_layout") return planSetLayout(args);
+  if (tool === "ask_tiny_question") return askTinyQuestion(args);
   if (tool === "script_offer_choices") return offerChoices(args);
   if (tool === "script_suggest_line") return suggestLine(args);
   if (tool === "script_check") return { text: scriptCheckText(planState()) };
