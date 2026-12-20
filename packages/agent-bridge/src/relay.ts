@@ -4,6 +4,7 @@ import type { AgentMode, BridgeResult, CompanionMessage, ToolCall, ToolReply } f
 import { AGENT_MODES, MODE_REFUSALS } from "./protocol";
 import { nonce, proof, type PairingGate } from "./pairing";
 import { bridgeTools } from "./tools";
+import { bridgeStamp } from "./stamp";
 
 /** Tools that never change the edit. Every other tool is refused in Ask and Plan. */
 const READ_ONLY = new Set(bridgeTools.filter((tool) => tool.readOnly).map((tool) => tool.name));
@@ -193,7 +194,7 @@ export class EditorRelay {
       clearTimeout(helloTimer);
       this.paired = ws;
       allowLargeMessages(ws);
-      ws.send(JSON.stringify({ type: "paired" }));
+      ws.send(JSON.stringify({ type: "paired", version: bridgeStamp() }));
       if (this.agents.size || this.skills.length) this.sendStatus(true);
     };
 

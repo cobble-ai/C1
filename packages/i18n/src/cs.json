@@ -8065,5 +8065,12 @@
   "The words could not be worked out. Type it instead.": "Slova se nepodařilo rozpoznat. Napište to raději.",
   "The microphone is not allowed. Type it instead, or allow it and try again.": "Mikrofon není povolen. Napište to, nebo ho povolte a zkuste znovu.",
   "The microphone could not start. Type it instead.": "Mikrofon se nepodařilo spustit. Napište to raději.",
-  "about {length} · 1 shot": "asi {length} · 1 záběr"
+  "about {length} · 1 shot": "asi {length} · 1 záběr",
+  "Your Cobble bridge is out of date. Restart it": "Váš most Cobble je zastaralý. Restartujte ho",
+  "Restart the bridge": "Restartovat most",
+  "Stop Cobble in its terminal with Ctrl+C, then run it again:": "Zastavte Cobble v jeho terminálu klávesami Ctrl+C a pak ho spusťte znovu:",
+  "Download the bridge again, stop the old one with Ctrl+C, then paste the command in the same window.": "Stáhněte most znovu, zastavte ten starý klávesami Ctrl+C a pak vložte příkaz do stejného okna.",
+  "Stop the bridge with Ctrl+C in its terminal, then paste this command there.": "Zastavte most klávesami Ctrl+C v jeho terminálu a pak tam vložte tento příkaz.",
+  "Copy restart command": "Kopírovat příkaz pro restart",
+  "Cobble's bridge didn't allow that tool. Restart the bridge, then try again.": "Most Cobble tento nástroj nepovolil. Restartujte most a zkuste to znovu."
 }

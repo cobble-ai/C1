@@ -26,6 +26,8 @@ export interface EditorHello {
 export interface CompanionHello {
   type: "paired" | "refused";
   reason?: string;
+  /** With "paired": the bridge's build stamp (stamp.ts). The editor compares it with its own; none means an older bridge. */
+  version?: string;
 }
 
 export interface ToolCall {

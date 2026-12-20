@@ -22,6 +22,10 @@
     "./undo": {
       "import": "./src/undo-step.ts",
       "types": "./src/undo-step.ts"
+    },
+    "./stamp": {
+      "import": "./src/stamp.ts",
+      "types": "./src/stamp.ts"
     }
   },
   "scripts": {

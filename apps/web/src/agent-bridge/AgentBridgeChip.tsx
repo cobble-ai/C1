@@ -1,11 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Check, Copy, RotateCcw } from "lucide-react";
+import { Check, Copy, Download, RotateCcw } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@openreel/ui";
 import type { AgentCliStatus } from "@openreel/agent-bridge/protocol";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
 import { agentCommands, MANAGED, copyConnectCommand, getBridgeSnapshot, rotateBridgeToken, startAgentBridge, subscribeBridge } from "./client";
 import { usePanel } from "./agent-panel";
+import { BRIDGE_FILE, BRIDGE_URL, bridgeCommands, hostedEditor } from "../services/hosted";
 
 const STATUS: Record<ReturnType<typeof getBridgeSnapshot>["status"], string> = {
   offline: "No agent connected",
@@ -36,8 +37,10 @@ function cliText(cli: AgentCliStatus | null): string {
  * and Connect. The token the companion is started with is never shown; it is
  * only in the command that is copied.
  */
-export function connectionLine(snapshot: ReturnType<typeof getBridgeSnapshot>, cli: AgentCliStatus | null): { ok: boolean; text: string } {
+export function connectionLine(snapshot: ReturnType<typeof getBridgeSnapshot>, cli: AgentCliStatus | null): { ok: boolean; text: string; outdated?: true } {
   const paired = snapshot.status === "paired";
+  // An older bridge refuses the editor's newer tools, so nothing works until it is restarted.
+  if (paired && snapshot.outdated) return { ok: false, outdated: true, text: translateNow("Your Cobble bridge is out of date. Restart it") };
   if (paired && cli?.state === "ready") return { ok: true, text: translateNow("Connected · {name}", { name: cli.name || translateNow("your agent") }) };
   if (!paired) return { ok: false, text: bridgeText(snapshot) };
   return { ok: false, text: `${bridgeText(snapshot)} · ${cliText(cli)}` };
@@ -63,13 +66,55 @@ export function AgentBridgeChip() {
     window.setTimeout(() => setCopied(false), 1200);
   };
   const line = connectionLine(snapshot, cli);
+  const hosted = hostedEditor();
+  // The command that starts this tab's bridge again: the same one Connect copies, or the hosted file's command.
+  const copyRestart = async () => {
+    const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.platform ?? "";
+    const hostedCommands = hosted ? bridgeCommands({ token: snapshot.token, origin: window.location.origin, port: snapshot.port }) : null;
+    const ok = hostedCommands
+      ? await navigator.clipboard?.writeText(/win/i.test(platform) ? hostedCommands.windows : hostedCommands.unix).then(() => true, () => false)
+      : await copyConnectCommand();
+    if (!ok) return;
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1200);
+  };
 
   return (
     <div data-testid="agent-bridge-chip" data-connected={line.ok} data-bridge={snapshot.status} className="cb-conn">
       <span className="cb-dot" data-ok={line.ok} aria-hidden />
       <span className="min-w-0 flex-1 truncate" role="status" title={line.text}>{line.text}</span>
       <code className="sr-only" data-testid="agent-bridge-token">{snapshot.token}</code>
-      {!line.ok && (
+      {line.outdated && (
+        <Popover>
+          <PopoverTrigger asChild>
+            <button type="button" className="cb-chip" data-testid="agent-restart">{t("Restart the bridge")}</button>
+          </PopoverTrigger>
+          <PopoverContent side="top" align="end" className="flex w-[280px] flex-col gap-3 rounded-panel p-4">
+            {snapshot.managed ? (
+              <>
+                <p className="text-ui-xs text-fg-2">{t("Stop Cobble in its terminal with Ctrl+C, then run it again:")}</p>
+                {/* i18n-ignore: a command, typed as it is in every language */}
+                <code data-testid="agent-restart-command" className="text-ui-xs text-fg">pnpm cobble</code>
+              </>
+            ) : (
+              <>
+                <p className="text-ui-xs text-fg-2">{hosted
+                  ? t("Download the bridge again, stop the old one with Ctrl+C, then paste the command in the same window.")
+                  : t("Stop the bridge with Ctrl+C in its terminal, then paste this command there.")}</p>
+                {hosted && (
+                  <a className="cb-btn" data-primary data-testid="agent-restart-download" href={BRIDGE_URL} download={BRIDGE_FILE}>
+                    <Download aria-hidden />{t("Download the bridge")}
+                  </a>
+                )}
+                <button type="button" className="cb-btn" data-primary={hosted ? undefined : true} data-quiet={hosted ? true : undefined} onClick={() => void copyRestart()}>
+                  {copied ? <Check aria-hidden /> : <Copy aria-hidden />}{copied ? t("Copied") : t("Copy restart command")}
+                </button>
+              </>
+            )}
+          </PopoverContent>
+        </Popover>
+      )}
+      {!line.ok && !line.outdated && (
         <Popover>
           <PopoverTrigger asChild>
             <button type="button" className="cb-chip" data-testid="agent-connect" aria-label={t("Connect an agent")}>{t("Connect")}</button>

@@ -8065,5 +8065,12 @@
   "The words could not be worked out. Type it instead.": "Không nhận diện được lời. Hãy gõ ra.",
   "The microphone is not allowed. Type it instead, or allow it and try again.": "Micro chưa được cho phép. Hãy gõ ra, hoặc cho phép rồi thử lại.",
   "The microphone could not start. Type it instead.": "Không bật được micro. Hãy gõ ra.",
-  "about {length} · 1 shot": "khoảng {length} · 1 cảnh quay"
+  "about {length} · 1 shot": "khoảng {length} · 1 cảnh quay",
+  "Your Cobble bridge is out of date. Restart it": "Cầu nối Cobble của bạn đã cũ. Hãy khởi động lại",
+  "Restart the bridge": "Khởi động lại cầu nối",
+  "Stop Cobble in its terminal with Ctrl+C, then run it again:": "Dừng Cobble trong cửa sổ dòng lệnh bằng Ctrl+C, rồi chạy lại:",
+  "Download the bridge again, stop the old one with Ctrl+C, then paste the command in the same window.": "Tải lại cầu nối, dừng bản cũ bằng Ctrl+C, rồi dán lệnh vào cùng cửa sổ đó.",
+  "Stop the bridge with Ctrl+C in its terminal, then paste this command there.": "Dừng cầu nối bằng Ctrl+C trong cửa sổ dòng lệnh của nó, rồi dán lệnh này vào đó.",
+  "Copy restart command": "Sao chép lệnh khởi động lại",
+  "Cobble's bridge didn't allow that tool. Restart the bridge, then try again.": "Cầu nối của Cobble không cho phép công cụ đó. Hãy khởi động lại cầu nối rồi thử lại."
 }

@@ -8065,5 +8065,12 @@
   "The words could not be worked out. Type it instead.": "The words could not be worked out. Type it instead.",
   "The microphone is not allowed. Type it instead, or allow it and try again.": "The microphone is not allowed. Type it instead, or allow it and try again.",
   "The microphone could not start. Type it instead.": "The microphone could not start. Type it instead.",
-  "about {length} · 1 shot": "about {length} · 1 shot"
+  "about {length} · 1 shot": "about {length} · 1 shot",
+  "Your Cobble bridge is out of date. Restart it": "Your Cobble bridge is out of date. Restart it",
+  "Restart the bridge": "Restart the bridge",
+  "Stop Cobble in its terminal with Ctrl+C, then run it again:": "Stop Cobble in its terminal with Ctrl+C, then run it again:",
+  "Download the bridge again, stop the old one with Ctrl+C, then paste the command in the same window.": "Download the bridge again, stop the old one with Ctrl+C, then paste the command in the same window.",
+  "Stop the bridge with Ctrl+C in its terminal, then paste this command there.": "Stop the bridge with Ctrl+C in its terminal, then paste this command there.",
+  "Copy restart command": "Copy restart command",
+  "Cobble's bridge didn't allow that tool. Restart the bridge, then try again.": "Cobble's bridge didn't allow that tool. Restart the bridge, then try again."
 }

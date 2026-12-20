@@ -61,6 +61,8 @@ export interface RunCard {
   scriptEdits?: number;
   undone?: boolean;
   signedOut?: boolean;
+  /** The agent's own permissions refused a Cobble tool (an older bridge): the card shows one plain line, never its raw text. */
+  denied?: boolean;
   /** How full the agent's context was after this run, as the agent reported it. */
   usage?: ContextUsage;
 }
@@ -256,6 +258,15 @@ export function plainWords(text: string): string {
     .trim();
 }
 
+/**
+ * Claude Code's words when its own permissions refuse a tool, such as "Permission to use mcp__cobble__plan_set has
+ * been denied because Claude Code is running in don't ask mode." It happens when the bridge is older than the editor.
+ */
+export function isToolDenial(text: string | undefined): boolean {
+  if (!text) return false;
+  return /don['’]?t ask mode|permission to use \S+ (has been|was) denied|haven['’]?t granted it yet|requested permissions? to use|permission (was |has been )?denied/i.test(text);
+}
+
 function update(id: string, change: (card: RunCard) => RunCard): void {
   usePanel.setState((state) => ({ cards: state.cards.map((card) => (card.id === id ? change(card) : card)) }));
 }
@@ -276,28 +287,34 @@ function onRunEvent(id: string, event: RunEvent): void {
         const tool = stepTools.get(`${id}:${event.id}`) ?? "";
         const edited = event.ok && EDITS.test(tool);
         stepTools.delete(`${id}:${event.id}`);
+        const denied = !event.ok && !event.refused && isToolDenial(event.text);
         return {
           ...card,
+          ...(denied ? { denied: true } : {}),
           edits: (card.edits ?? 0) + (edited ? 1 : 0),
           scriptEdits: (card.scriptEdits ?? 0) + (event.ok && SCRIPT_EDITS.test(tool) ? 1 : 0),
           steps: card.steps.map((step) => {
             if (step.id !== event.id) return step;
             if (event.refused) return { ...step, state: "refused", reason: `Not done in ${event.refused === "ask" ? "Ask" : "Plan"} mode: this would change the edit.` };
+            if (denied) return { ...step, state: "not-done", reason: undefined };
             if (!event.ok) return { ...step, state: "not-done", reason: event.text ? plainWords(event.text).split("\n")[0] : undefined };
             return { ...step, state: "done" };
           }),
         };
       }
       case "say":
+        // The agent retelling the denial in its own words is the same raw text: the one plain line stands for it.
+        if (isToolDenial(event.text)) return { ...card, denied: true, said: undefined };
         return { ...card, said: plainWords(event.text) };
       case "usage":
         return { ...card, usage: { used: event.used, window: event.window, ...(event.model ? { model: event.model } : {}) } };
       case "end": {
         const after = workOn(card.versionId);
         const state = event.stopped ? "stopped" : event.ok ? "done" : "failed";
-        const result = event.stopped ? "Stopped." : plainWords(event.text) || (event.ok ? "Finished." : "The agent stopped with an error.");
+        const denied = card.denied || (!event.stopped && isToolDenial(event.text));
+        const result = event.stopped ? "Stopped." : denied && isToolDenial(event.text) ? undefined : plainWords(event.text) || (event.ok ? "Finished." : "The agent stopped with an error.");
         return {
-          ...card, state, result, endedAt: Date.now(), signedOut: event.signedOut,
+          ...card, state, result, ...(denied ? { denied: true } : {}), endedAt: Date.now(), signedOut: event.signedOut,
           steps: card.steps.map((step) => (step.state === "running" ? { ...step, state: "not-done" } : step)),
           changeWords: changeInWords(card.before, after, (card.edits ?? 0) > (card.scriptEdits ?? 0), (card.scriptEdits ?? 0) > 0),
         };

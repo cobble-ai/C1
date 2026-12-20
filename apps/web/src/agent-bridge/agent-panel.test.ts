@@ -15,7 +15,7 @@ vi.mock("./version-timeline", () => ({
   switchToVersion: vi.fn(),
 }));
 
-const { changeInWords, chatContext, installAgentPanel, plainWords, usePanel } = await import("./agent-panel");
+const { changeInWords, chatContext, installAgentPanel, isToolDenial, plainWords, usePanel } = await import("./agent-panel");
 
 // The panel appears after the editor paired, so the "paired" message has already gone by.
 installAgentPanel();
@@ -68,6 +68,30 @@ describe("agent panel", () => {
       ["Cutting a part out", "refused", "Not done in Ask mode: this would change the edit."],
     ]);
     expect(JSON.stringify(card(id).steps)).not.toMatch(/edit_cut|read_transcript|mcp__/);
+  });
+
+  it("turns a tool the agent's permissions denied into one plain line, never its raw text", () => {
+    const raw = "Permission to use mcp__cobble__plan_set has been denied because Claude Code is running in don't ask mode.";
+    expect(isToolDenial(raw)).toBe(true);
+    expect(isToolDenial("Claude requested permissions to use mcp__cobble__plan_read, but you haven't granted it yet.")).toBe(true);
+    expect(isToolDenial("Ask mode: this would change the edit, so it was not done. Switch to Agent or Plan.")).toBe(false);
+    expect(isToolDenial("No clip with that id.")).toBe(false);
+
+    usePanel.getState().send("Write my script");
+    const { id } = usePanel.getState().cards[0];
+    run(id, { kind: "started", agent: "Claude Code" });
+    run(id, { kind: "step", id: "t1", tool: "plan_set", state: "running" });
+    run(id, { kind: "step-end", id: "t1", ok: false, text: raw });
+    run(id, { kind: "step", id: "t2", tool: "plan_read", state: "running" });
+    run(id, { kind: "step-end", id: "t2", ok: false, text: raw.replace("plan_set", "plan_read") });
+    run(id, { kind: "say", text: "The plan tools were denied (don't ask mode). Could you allow them?" });
+    expect(card(id).said).toBeUndefined();
+    run(id, { kind: "end", ok: true, exitCode: 0, text: "I couldn't write the script: permission to use plan_set was denied in don't ask mode." });
+    expect(card(id).denied).toBe(true);
+    expect(card(id).result).toBeUndefined();
+    expect(card(id).steps.map((step) => [step.state, step.reason])).toEqual([["not-done", undefined], ["not-done", undefined]]);
+    const { denied: _flag, ...shown } = card(id);
+    expect(JSON.stringify(shown)).not.toMatch(/don't ask|denied|permission/i);
   });
 
   it("retries the same request, and continues the agent's session", () => {

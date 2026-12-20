@@ -8065,5 +8065,12 @@
   "The words could not be worked out. Type it instead.": "无法识别文字。请改为打字。",
   "The microphone is not allowed. Type it instead, or allow it and try again.": "麦克风未被允许。请打字，或允许后再试。",
   "The microphone could not start. Type it instead.": "麦克风无法启动。请改为打字。",
-  "about {length} · 1 shot": "约 {length} · 1 个镜头"
+  "about {length} · 1 shot": "约 {length} · 1 个镜头",
+  "Your Cobble bridge is out of date. Restart it": "你的 Cobble 桥接程序已过期。请重启它",
+  "Restart the bridge": "重启桥接程序",
+  "Stop Cobble in its terminal with Ctrl+C, then run it again:": "在 Cobble 的终端里按 Ctrl+C 停止它，然后再次运行：",
+  "Download the bridge again, stop the old one with Ctrl+C, then paste the command in the same window.": "重新下载桥接程序，按 Ctrl+C 停止旧的，然后把命令粘贴到同一个窗口。",
+  "Stop the bridge with Ctrl+C in its terminal, then paste this command there.": "在桥接程序的终端里按 Ctrl+C 停止它，然后把这条命令粘贴到那里。",
+  "Copy restart command": "复制重启命令",
+  "Cobble's bridge didn't allow that tool. Restart the bridge, then try again.": "Cobble 的桥接程序不允许使用该工具。请重启桥接程序，然后再试一次。"
 }
