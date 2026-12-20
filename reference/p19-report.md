@@ -1,0 +1,17 @@
+# Prompt 19 report: Instagram inside Cobble
+
+## Step 0: what actually works (tested on this Mac, 21 Dec 2026, logged out)
+
+Test targets: the public accounts @natgeo and @instagram, and reels `Dg9JAcch-b6` (from @natgeo's grid) and `Chunk8-jurw` (@instagram). About 45 requests in all, one at a time with pauses.
+
+| Method | Single reel | Profile grid (12 newest) | Notes |
+|---|---|---|---|
+| **yt-dlp standalone binary** 2026.12.12 (`yt-dlp_macos`, 38 MB; `.exe` 24 MB). SHA-256 matched the publisher's `SHA2-256SUMS`. Includes browser impersonation (curl_cffi, Chrome and macOS/Windows targets). | **Worked logged out**, 11–12 s. Likes, comments, date, caption, uploader, 9 formats. **No views** and no length (ffprobe gives the length after download). Download worked: 720×1280, 11 s. | **Blocked.** The `instagram:user` extractor is marked "CURRENTLY BROKEN" and fails with "Unable to extract data" (9 s). | 6 requests. Single reels only. |
+| **Instaloader** 4.16.1 (MIT, needs Python) | **Worked logged out**, 4.6 s. Likes, date, caption. **No views** and no length. | **Worked logged out.** @natgeo: followers and 12 posts with likes and dates, **no views**. @instagram: the same. 38 s, because it loads one page per post. | ~27 requests, over the ~20 budget because of the per-post loads. It needs Python, which Sid on Windows doesn't have. |
+| **Plain Node in the bridge**, making the requests Instagram's own web page makes | **Worked logged out**, 1.1 s. The reel's page (`/p/<code>/`) embeds likes, comments, date, caption, owner and 3 direct video links. **No views** (and no view field at all). The video file downloaded from Instagram's video host: 720×1280 with sound, 13.6 s, 1 s. | **Worked logged out**, 0.8–1.4 s. The profile page embeds name, picture, followers and the 12 newest posts (code, reel or not, thumbnail, caption) plus a cursor. **"Show more" worked:** the web app's `api/graphql` query with the page's cursor returned the next 12 in 0.5 s. The grid has no likes, views or dates; those come from each reel's page. | ~14 requests. The JSON API (`web_profile_info`) gave **404** logged out, with or without Instagram's anonymous visitor cookie. The page only carries its data when the request has a browser's navigation headers (`Sec-Fetch-Dest: document`, `Sec-Fetch-Mode: navigate`); without them Instagram serves an empty app shell. |
+| **Public embed page** (`/reel/<id>/embed/captioned/`) | **Blocked**: 200, but the page held no data (no video, likes, user or caption), with plain or iframe-style headers. | (The profile embed `/natgeo/embed/` is the same empty shell.) | 3 requests. |
+| **Any method with Chrome's cookies** | **NOT TESTED** | **NOT TESTED** | Reading your Chrome's Instagram cookies needs your yes in the app, and this run couldn't ask. The login path is built behind that question, but it has never been run. |
+
+**Logged out, nothing returns view counts.** Every method gives likes, comments, date and caption, but no views. The grid and the reel view show likes and say "Views show when you're signed in", instead of a made-up number.
+
+**Choice:** plain Node in the bridge for everything (profile, "Show more", reel, download). It is the fastest, needs no Python and no binary, so Sid on Windows installs nothing, and it is the only method that did both a profile and "Show more" logged out. yt-dlp is the fallback for a single reel when the Node path breaks, downloaded only after asking. Details are in [p19-decisions.md](p19-decisions.md).
