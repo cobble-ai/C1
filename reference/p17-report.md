@@ -47,7 +47,7 @@ In every final run, exactly one question was waiting at a time.
   - The same script-v2 against the production build under `wrangler pages dev`: PASS (local, no login).
   - cobble-script (rewritten for Doc view, margin notes and Your style).
   - cobble-plan-a11y: the 44 px rule caught 48 small targets on the new screen; all fixed.
-  - cobble-journey and cobble-plan-flow passed after the edit; the final rerun is noted below.
+  - cobble-journey, cobble-plan-flow and cobble-plan-a11y, rerun after the last CSS change: 9 passed, 2 skipped (opt-in).
   - script-shots after.
 - A focus race ("Write it yourself" refocused the Hook 50 ms late) made cobble-script fail 1 in 3; fixed.
 
