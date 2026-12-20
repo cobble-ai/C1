@@ -20,7 +20,48 @@ export interface InspirationItem {
   card?: InspirationCard;
   /** Fields the person changed by hand; a new reading does not overwrite them. */
   edited: CardKey[];
+  /** For a reel studied from Instagram (prompt 19): where it came from and its real numbers. */
+  source?: ReelSource;
+  /** What is said in it, from the in-browser transcriber. */
+  transcript?: string;
+  /** Claude's breakdown, from study_reel. Missing until an agent wrote it. */
+  breakdown?: ReelBreakdown;
+  /** Whether the downloaded video is still in the bridge's data folder. */
+  videoKept?: boolean;
 }
+
+/** A studied reel's origin. Numbers are null when Instagram didn't give them (views, always, logged out). */
+export interface ReelSource {
+  platform: "instagram";
+  code: string;
+  url: string;
+  handle: string;
+  name: string;
+  views: number | null;
+  likes: number | null;
+  comments: number | null;
+  postedAt: number | null;
+  thumb: string;
+  /** The profile it was opened from, if any. */
+  fromProfile?: string;
+  /** Cuts seen, for the breakdown's numbers. */
+  cutTimes?: number[];
+}
+
+/** Claude's breakdown of a studied reel: every field a short line in plain words. whyItWorked is a guess. */
+export interface ReelBreakdown {
+  hook: string;
+  format: string;
+  pace: string;
+  captions: string;
+  roll: string;
+  length: string;
+  payoff: string;
+  numbers: string;
+  whyItWorked: string;
+}
+
+export const BREAKDOWN_KEYS: (keyof ReelBreakdown)[] = ["hook", "format", "pace", "captions", "roll", "length", "payoff", "numbers", "whyItWorked"];
 
 interface InspirationState {
   items: InspirationItem[];
@@ -31,6 +72,9 @@ interface InspirationState {
   editCard: (id: string, fields: Record<string, unknown>) => { error: string } | { item: InspirationItem };
   setNote: (id: string, note: string) => void;
   remove: (id: string) => void;
+  /** A reel being studied from Instagram: one item per reel; studying it again reuses the item. */
+  addStudied: (source: ReelSource) => InspirationItem;
+  setStudied: (id: string, fields: Partial<Pick<InspirationItem, "transcript" | "breakdown" | "videoKept" | "source">>) => void;
 }
 
 const LIMIT = 200;
@@ -102,6 +146,30 @@ export const useInspirationStore = create<InspirationState>()(
       },
       setNote: (id, note) => set((state) => ({ items: state.items.map((item) => (item.id === id ? { ...item, note: note.slice(0, 500) } : item)) })),
       remove: (id) => set((state) => ({ items: state.items.filter((item) => item.id !== id) })),
+      addStudied: (source) => {
+        const existing = get().items.find((item) => item.source?.code === source.code);
+        if (existing) {
+          const updated: InspirationItem = { ...existing, status: "reading", notes: [], source: { ...existing.source, ...source }, videoKept: true };
+          set((state) => ({ items: state.items.map((item) => (item.id === existing.id ? updated : item)) }));
+          return updated;
+        }
+        const item: InspirationItem = {
+          id: newId(),
+          kind: "video",
+          name: `@${source.handle || "instagram"}'s reel ${source.code}`.slice(0, 120),
+          url: source.url,
+          note: "",
+          addedAt: Date.now(),
+          status: "reading",
+          notes: [],
+          edited: [],
+          source,
+          videoKept: true,
+        };
+        set((state) => ({ items: [...state.items, item].slice(-LIMIT) }));
+        return item;
+      },
+      setStudied: (id, fields) => set((state) => ({ items: state.items.map((item) => (item.id === id ? { ...item, ...fields } : item)) })),
     }),
     {
       name: "cobble-inspiration",

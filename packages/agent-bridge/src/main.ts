@@ -1,7 +1,9 @@
+import { homedir } from "node:os";
 import { readFileSync } from "node:fs";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { assertLoopbackHost } from "./bind";
 import { startBridgeHttp } from "./http";
+import { instagramService } from "./ig-http";
 import { createBridgeServer } from "./mcp";
 import { PairingGate } from "./pairing";
 import { BRIDGE_HOST, DEFAULT_BRIDGE_PORT, MCP_PATH } from "./protocol";
@@ -61,10 +63,11 @@ const relay = new EditorRelay(gate);
 // The on-device speech engine, as under `pnpm cobble`: the editor transcribes with it when it is installed.
 const root = process.env.COBBLE_ROOT ?? fileURLToPath(new URL("../../..", import.meta.url)).replace(/\/$/, "");
 const speech = new SpeechEngine({ root });
-const http = await startBridgeHttp({ port, gate, relay, editorOrigins, speech });
+const instagram = await instagramService(homedir());
+const http = await startBridgeHttp({ port, gate, relay, editorOrigins, speech, instagram });
 console.error(
   `Cobble agent bridge on http://${BRIDGE_HOST}:${http.port}${MCP_PATH} (streamable HTTP) and stdio. ` +
-    `The editor connects to ws://${BRIDGE_HOST}:${http.port}/editor. Nothing is written to disk.`,
+    `The editor connects to ws://${BRIDGE_HOST}:${http.port}/editor. Nothing is written to disk except Instagram reels you study (in ~/.cobble/instagram).`,
 );
 
 // serveStdio returns as soon as it is listening. It does not wait for Claude

@@ -26,6 +26,14 @@
     "./stamp": {
       "import": "./src/stamp.ts",
       "types": "./src/stamp.ts"
+    },
+    "./ig-links": {
+      "import": "./src/ig-links.ts",
+      "types": "./src/ig-links.ts"
+    },
+    "./ig-types": {
+      "import": "./src/ig-types.ts",
+      "types": "./src/ig-types.ts"
     }
   },
   "scripts": {

@@ -9,6 +9,7 @@ import { createBridgeServer } from "./mcp";
 import type { SpeechEngine } from "./speech-engine";
 import { handleSpeech, SPEECH_PATHS } from "./speech-http";
 import { FILE_PATH, handleFile } from "./file-http";
+import { handleInstagram, IG_PREFIX, type IgService } from "./ig-http";
 
 export interface BridgeHttp {
   port: number;
@@ -96,6 +97,8 @@ export function startBridgeHttp(options: {
   editorOrigins?: string[];
   /** The on-device speech engine. Its routes (/speech…) are served only when given. */
   speech?: SpeechEngine;
+  /** Instagram, for links the person pastes. Its routes (/ig/…) are served only when given. */
+  instagram?: IgService;
 }): Promise<BridgeHttp> {
   assertLoopbackHost(BRIDGE_HOST);
   const editors = new Set(options.editorOrigins?.length ? options.editorOrigins : DEFAULT_EDITOR_ORIGINS);
@@ -146,6 +149,21 @@ export function startBridgeHttp(options: {
         }
       }
       await handleFile(req, res);
+      return;
+    }
+
+    // Instagram (prompt 19): the pairing token like every other route; only the preflight goes without it.
+    if (options.instagram && path.startsWith(IG_PREFIX)) {
+      if (req.method !== "OPTIONS") {
+        const decision = options.gate.check(bearer(req));
+        if (!decision.ok) {
+          const cors: Record<string, string> = req.headers.origin ? { "access-control-allow-origin": req.headers.origin, vary: "Origin" } : {};
+          res.writeHead(decision.reason === "locked" ? 429 : 401, { "content-type": "application/json", ...cors });
+          res.end(JSON.stringify({ error: { kind: "login_needed", message: "Wrong or missing pairing token." } }));
+          return;
+        }
+      }
+      await handleInstagram(req, res, options.instagram);
       return;
     }
 

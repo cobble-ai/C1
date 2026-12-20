@@ -1,8 +1,10 @@
+import { homedir } from "node:os";
 import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { AgentRuns } from "./agent-runs";
 import { startBridgeHttp } from "./http";
+import { instagramService } from "./ig-http";
 import { PairingGate } from "./pairing";
 import { DEFAULT_BRIDGE_PORT } from "./protocol";
 import { EditorRelay } from "./relay";
@@ -52,7 +54,7 @@ new AgentRuns({
 gate.arm(newToken());
 const origin = new URL(editorUrl).origin;
 const speech = new SpeechEngine({ root });
-const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [origin], speech });
+const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [origin], speech, instagram: await instagramService(homedir()) });
 boundPort = http.port;
 rotate();
 relay.setSkills(installedSkills());

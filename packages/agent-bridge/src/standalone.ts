@@ -6,6 +6,7 @@ import { AgentRuns, detectCli } from "./agent-runs";
 import { defaultHost, spawnPlan } from "./cli-command";
 import { runConnector } from "./connector";
 import { startBridgeHttp } from "./http";
+import { instagramService } from "./ig-http";
 import { PairingGate } from "./pairing";
 import { BRIDGE_HOST } from "./protocol";
 import { EditorRelay } from "./relay";
@@ -105,7 +106,7 @@ async function serve(command: Extract<ReturnType<typeof parseStandaloneArgs>, { 
   const speech = process.platform === "darwin" ? new SpeechEngine({ root: homedir() }) : undefined;
   let http: Awaited<ReturnType<typeof startBridgeHttp>>;
   try {
-    http = await startBridgeHttp({ port: command.port, gate, relay, editorOrigins: command.origins, speech });
+    http = await startBridgeHttp({ port: command.port, gate, relay, editorOrigins: command.origins, speech, instagram: await instagramService(homedir()) });
   } catch (error) {
     removeDir();
     const code = (error as { code?: string }).code;

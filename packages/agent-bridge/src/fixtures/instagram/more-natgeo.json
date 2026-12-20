@@ -1,0 +1,170 @@
+{
+ "data": {
+  "node": {
+   "polaris_ordered_timeline_connection": {
+    "edges": [
+     {
+      "node": {
+       "pk": "4054397155217143903",
+       "id": "POLARIS_4054397155217143903",
+       "code": "DhEHLtHEnhf",
+       "media_type": 8,
+       "product_type": "carousel_container",
+       "caption": {
+        "text": "Post 13 from @natgeo: a fixture caption."
+       },
+       "display_uri": "https://scontent.cdninstagram.com/fixture/natgeo-more-0.jpg"
+      }
+     },
+     {
+      "node": {
+       "pk": "4054290337518731339",
+       "id": "POLARIS_4054290337518731339",
+       "code": "DhDu5TYGkBL",
+       "media_type": 8,
+       "product_type": "carousel_container",
+       "caption": {
+        "text": "Post 14 from @natgeo: a fixture caption."
+       },
+       "display_uri": "https://scontent.cdninstagram.com/fixture/natgeo-more-1.jpg"
+      }
+     },
+     {
+      "node": {
+       "pk": "4054199419283941437",
+       "id": "POLARIS_4054199419283941437",
+       "code": "DhDaORLA6g9",
+       "media_type": 2,
+       "product_type": "clips",
+       "caption": {
+        "text": "Post 15 from @natgeo: a fixture caption."
+       },
+       "display_uri": "https://scontent.cdninstagram.com/fixture/natgeo-more-2.jpg"
+      }
+     },
+     {
+      "node": {
+       "pk": "4053639730331006750",
+       "id": "POLARIS_4053639730331006750",
+       "code": "DhBa9uNyjce",
+       "media_type": 1,
+       "product_type": "feed",
+       "caption": {
+        "text": "Post 16 from @natgeo: a fixture caption."
+       },
+       "display_uri": "https://scontent.cdninstagram.com/fixture/natgeo-more-3.jpg"
+      }
+     },
+     {
+      "node": {
+       "pk": "4053554134107205210",
+       "id": "POLARIS_4053554134107205210",
+       "code": "DhBHgIhRq5a",
+       "media_type": 2,
+       "product_type": "clips",
+       "caption": {
+        "text": "Post 17 from @natgeo: a fixture caption."
+       },
+       "display_uri": "https://scontent.cdninstagram.com/fixture/natgeo-more-4.jpg"
+      }
+     },
+     {
+      "node": {
+       "pk": "4053486479581261112",
+       "id": "POLARIS_4053486479581261112",
+       "code": "DhA4HoVSi04",
+       "media_type": 2,
+       "product_type": "clips",
+       "caption": {
+        "text": "Post 18 from @natgeo: a fixture caption."
+       },
+       "display_uri": "https://scontent.cdninstagram.com/fixture/natgeo-more-5.jpg"
+      }
+     },
+     {
+      "node": {
+       "pk": "4053068572036306801",
+       "id": "POLARIS_4053068572036306801",
+       "code": "Dg_ZGRmhhdx",
+       "media_type": 2,
+       "product_type": "clips",
+       "caption": {
+        "text": "Post 19 from @natgeo: a fixture caption."
+       },
+       "display_uri": "https://scontent.cdninstagram.com/fixture/natgeo-more-6.jpg"
+      }
+     },
+     {
+      "node": {
+       "pk": "4053039398559599592",
+       "id": "POLARIS_4053039398559599592",
+       "code": "Dg_Sdvrzsvo",
+       "media_type": 2,
+       "product_type": "clips",
+       "caption": {
+        "text": "Post 20 from @natgeo: a fixture caption."
+       },
+       "display_uri": "https://scontent.cdninstagram.com/fixture/natgeo-more-7.jpg"
+      }
+     },
+     {
+      "node": {
+       "pk": "4052859914346792507",
+       "id": "POLARIS_4052859914346792507",
+       "code": "Dg-pp5_D4Y7",
+       "media_type": 8,
+       "product_type": "carousel_container",
+       "caption": {
+        "text": "Post 21 from @natgeo: a fixture caption."
+       },
+       "display_uri": "https://scontent.cdninstagram.com/fixture/natgeo-more-8.jpg"
+      }
+     },
+     {
+      "node": {
+       "pk": "4052923549865883671",
+       "id": "POLARIS_4052923549865883671",
+       "code": "Dg-4H7LkjgX",
+       "media_type": 8,
+       "product_type": "carousel_container",
+       "caption": {
+        "text": "Post 22 from @natgeo: a fixture caption."
+       },
+       "display_uri": "https://scontent.cdninstagram.com/fixture/natgeo-more-9.jpg"
+      }
+     },
+     {
+      "node": {
+       "pk": "4052733291228218580",
+       "id": "POLARIS_4052733291228218580",
+       "code": "Dg-M3TBDsTU",
+       "media_type": 8,
+       "product_type": "carousel_container",
+       "caption": {
+        "text": "Post 23 from @natgeo: a fixture caption."
+       },
+       "display_uri": "https://scontent.cdninstagram.com/fixture/natgeo-more-10.jpg"
+      }
+     },
+     {
+      "node": {
+       "pk": "4052089142384553292",
+       "id": "POLARIS_4052089142384553292",
+       "code": "Dg76ZsqDG1M",
+       "media_type": 8,
+       "product_type": "carousel_container",
+       "caption": {
+        "text": "Post 24 from @natgeo: a fixture caption."
+       },
+       "display_uri": "https://scontent.cdninstagram.com/fixture/natgeo-more-11.jpg"
+      }
+     }
+    ],
+    "page_info": {
+     "end_cursor": "FIXTURE-CURSOR-2",
+     "has_next_page": false
+    }
+   }
+  }
+ }
+}
