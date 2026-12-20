@@ -3,6 +3,7 @@ import type { BridgeResult } from "./protocol";
 import { WHAT_YOU_CAN_DO } from "./protocol";
 import type { EditorRelay } from "./relay";
 import { bridgeTools } from "./tools";
+import { BRIDGE_PACKAGE_VERSION } from "./stamp";
 
 export interface ToolCaller {
   call(tool: string, args: unknown): Promise<BridgeResult>;
@@ -27,7 +28,7 @@ function asContent(result: BridgeResult) {
 export function createBridgeServer(relay: ToolCaller): McpServer {
   const server = new McpServer({
     name: "cobble-agent-bridge",
-    version: "0.1.0",
+    version: BRIDGE_PACKAGE_VERSION,
   });
 
   for (const tool of bridgeTools) {

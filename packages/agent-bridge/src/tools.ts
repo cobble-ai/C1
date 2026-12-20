@@ -490,6 +490,32 @@ export const bridgeTools: BridgeTool[] = [
     inputSchema: z.object({ id: z.string().describe("Its id from list_inspiration.") }),
   },
   {
+    name: "study_reel",
+    title: "Study a reel the person picked",
+    description:
+      "A reel the person studied from Instagram (its id from list_inspiration). With only id: its frames (every 0.5 s for the first 3 s, then one per shot), its transcript with times, and its real numbers (views, likes, comments, followers; null when Instagram did not give them). " +
+      "Then call again with id and breakdown to save it on the card: hook, format, pace, captions, roll (what is shown besides the speaker), length (and where the payoff lands), payoff, numbers (only the real ones), whyItWorked (a guess, said as a guess). Take the structure, not the words. Never say a reel did well unless its numbers show it. You can never open Instagram yourself: only reels the person picked.",
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({
+      id: z.string().describe("Its id from list_inspiration."),
+      breakdown: z
+        .object({
+          hook: z.string().max(240),
+          format: z.string().max(240),
+          pace: z.string().max(240),
+          captions: z.string().max(240),
+          roll: z.string().max(240),
+          length: z.string().max(240),
+          payoff: z.string().max(240),
+          numbers: z.string().max(240),
+          whyItWorked: z.string().max(400),
+        })
+        .optional()
+        .describe("Save the breakdown. Each field one short line in plain words."),
+    }),
+  },
+  {
     name: "edit_inspiration",
     title: "Fix a reference card",
     description: "Change fields on a reference's card when the person says it is wrong: hook (question, bold-claim, story, list, none), hookLine, firstSeconds, speechStart, cutsInFirst3, textInFirst3, cutsPerMinute, wordsPerMinute, captions, broll (0 to 1), onScreenText, lengthSeconds. Fields changed by hand are kept.",

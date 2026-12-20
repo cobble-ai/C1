@@ -38,8 +38,9 @@ import { useProjectStore } from "../stores/project-store";
 import { useTrialStore, verdictsOf } from "../stores/trial-store";
 import { planAction, planState, runPlanActions } from "../video-plan/plan-commands";
 import { currentScriptRules } from "../video-plan/script-rules-store";
-import { isTypingIn, useScriptUi, type AngleCard, type FormatCard } from "../video-plan/script-store";
-import { findInspiration, useInspirationStore } from "../stores/inspiration-store";
+import { isTypingIn, useScriptUi, type AngleCard, type FormatCard, type FormatReel } from "../video-plan/script-store";
+import { findInspiration, useInspirationStore, type InspirationItem } from "../stores/inspiration-store";
+import { useInstagramStore } from "../stores/instagram-store";
 import { currentSpeakingRate } from "../video-plan/speaking-rate-store";
 import type { AgentResult } from "./session";
 
@@ -562,6 +563,22 @@ export function usualFormat(briefs: readonly PastBrief[]): string | undefined {
   return last.every((b) => sameFormat(b.format!, last[0].format!)) ? last[0].format : undefined;
 }
 
+/** A studied reel as a format source: its maker and real numbers. Mine and best come from Your Instagram. */
+function reelFor(item: InspirationItem): FormatReel | undefined {
+  const source = item.source;
+  if (!source) return undefined;
+  const me = useInstagramStore.getState().myHandle;
+  const mine = Boolean(me) && source.handle.toLowerCase() === me;
+  let best = false;
+  if (mine && source.views !== null) {
+    const own = useInspirationStore.getState().items.filter((i) => i.source && i.source.handle.toLowerCase() === me && i.source.views !== null);
+    const loaded = useInstagramStore.getState().profiles[me]?.items.filter((p) => p.views !== null) ?? [];
+    const top = Math.max(...own.map((i) => i.source?.views ?? 0), ...loaded.map((p) => p.views ?? 0));
+    best = source.views >= top;
+  }
+  return { code: source.code, handle: source.handle, views: source.views, likes: source.likes, thumb: source.thumb, ...(mine ? { mine } : {}), ...(best ? { best } : {}) };
+}
+
 /** offer_formats: 2 or 3 format cards for the chosen angle, each with an honest source. */
 async function offerFormats(input: Record<string, unknown>): Promise<AgentResult> {
   const brief = planState()?.plan.brief;
@@ -582,6 +599,7 @@ async function offerFormats(input: Record<string, unknown>): Promise<AgentResult
     if (!format || !hook || !length) return fail(`Not done. Card ${i + 1} needs a format, a hook and a rough length.`);
     if (source !== "past-video" && source !== "inspiration" && source !== "common") return fail(`Not done. Card ${i + 1}'s source is past-video, inspiration or common.`);
     let named: string | undefined;
+    let reel: FormatReel | undefined;
     if (source === "past-video") {
       named = names.find((n) => sourceName && n.trim().toLowerCase() === sourceName.toLowerCase());
       if (!named) return fail(`Not done. Card ${i + 1} says it is like their video “${sourceName ?? ""}”, but they have no video by that name${names.length ? ` (theirs: ${names.slice(0, 8).map((n) => `“${n}”`).join(", ")})` : " (they have no past videos)"}. Never claim research you did not do: use source common unless it really comes from one of theirs.`);
@@ -590,9 +608,10 @@ async function offerFormats(input: Record<string, unknown>): Promise<AgentResult
       const item = findInspiration(inspiration, sourceName);
       if (!item) return fail(`Not done. Card ${i + 1} says it is from their inspiration board, but there is no item “${sourceName ?? ""}” on it${inspiration.length ? "" : " (the board is empty)"}. Use source common unless it really comes from an item there.`);
       named = item.name;
+      if (item.source) reel = reelFor(item);
     }
     const why = str(c.why)?.trim();
-    cards.push({ format, hook, length: length.slice(0, 30), ...(why ? { why: why.slice(0, 120) } : {}), source, ...(named ? { sourceName: named } : {}) });
+    cards.push({ format, hook, length: length.slice(0, 30), ...(why ? { why: why.slice(0, 120) } : {}), source, ...(named ? { sourceName: named } : {}), ...(reel ? { reel } : {}) });
   }
   for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) {
     if (sameFormat(cards[i].format, cards[j].format) && sameFormat(cards[i].hook, cards[j].hook)) return fail(`Not done. Cards ${i + 1} and ${j + 1} are the same. Offer different formats, or new hooks.`);
@@ -608,6 +627,8 @@ async function offerFormats(input: Record<string, unknown>): Promise<AgentResult
       usualNote = ` ${card.format} is their usual (their last 3 videos), so it is shown first.`;
     } else usualNote = ` Their last 3 videos were all ${usual}; it is not among these cards.`;
   }
+  // "like your reel X (your best: 40k views)" replaces "your usual" when it is the person's own studied reel.
+  if (cards.some((c) => c.reel?.mine)) for (const c of cards) if (c.usual && !c.reel?.mine) delete c.usual;
   useScriptUi.getState().addOffer({ projectId: projectId(), kind: "formats", cards });
   return { text: `Done. ${cards.length} format cards are in the chat; they can edit a hook, ask for 3 more hooks or write their own, then pick.${usualNote} Stop now and wait: their pick comes back as their next message. Write no script lines.` };
 }

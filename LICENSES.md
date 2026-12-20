@@ -117,3 +117,13 @@ Only in `packages/sync-server`, which runs only if someone deploys it. The edito
 ## Brand v2 fonts (apps/web/public/fonts/brand/)
 
 Nunito (Copyright 2014 The Nunito Project Authors), Geist and Geist Mono (Copyright 2024 The Geist Project Authors), self-hosted from Fontsource 5.3.1: SIL Open Font License 1.1. The licence texts are next to the files (`OFL-Nunito.txt`, `OFL-Geist.txt`).
+
+## Instagram links (prompt 19)
+
+Cobble opens Instagram links the person pastes with a small module of its own in the bridge (`packages/agent-bridge/src/ig-client.ts`), using Node's built-in `fetch`. No package was added. The tools below are never bundled or committed.
+
+| Name | Licence | Purpose |
+| --- | --- | --- |
+| yt-dlp 2026.12.12 standalone builds (`yt-dlp/yt-dlp`) | Unlicense (public domain) | Fallback for single reels when Cobble's own reader can't read Instagram's page. Downloaded into the bridge's data folder (`~/.cobble/instagram/tools/`) only after the person says yes, SHA-256 checked (pinned per system), run as a separate process. Its standalone builds bundle their own Python, so nobody installs Python. |
+| Instaloader 4.16.1 | MIT | Step 0 test only (it needs Python, so it was not chosen). Not used by Cobble. |
+| `node:sqlite` (Node.js) | MIT (Node.js) | Reads a temporary copy of Chrome's cookie file on a Mac, only after the person says yes in the app; the copy is deleted at once. |

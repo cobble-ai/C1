@@ -34,6 +34,7 @@ import { ScriptDock, ScriptPage } from "./script/ScriptPanes";
 import { ScriptSidebar } from "./script/ScriptSidebar";
 import { ScriptStart } from "./script/ScriptStart";
 import { PathBar } from "./PathBar";
+import { installInstagram } from "../../services/instagram/install";
 
 /** A line this long is worth a tighter version even when no rule is broken. */
 const LONG_LINE_WORDS = 18;
@@ -117,6 +118,7 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
   // One user of the connection for as long as the screen is open, so the start can talk before the chat shows.
   useEffect(() => { installAgentPanel(); return startAgentBridge(); }, []);
   useEffect(() => installScriptContext(), []);
+  useEffect(() => installInstagram(), []);
   useEffect(() => { installSpeakingRateRecorder(); }, []);
   // Leaving the screen: put what is being typed into the plan first.
   useEffect(() => () => { void flushAll(); }, []);

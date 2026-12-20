@@ -1,0 +1,215 @@
+/**
+ * Studying a reel (prompt 19, part 3): download it through the bridge, transcribe it with the in-browser Whisper,
+ * find its cuts with the editor's own frame reader, pull a few frames (every 0.5 s for the first 3 s, then one per
+ * shot, at most 24) and save it as an inspiration card that remembers the profile it came from. With an agent
+ * connected, Claude then writes the breakdown with study_reel; with none, the card keeps the transcript and numbers
+ * and says "Connect Claude Code to get the full breakdown".
+ *
+ * The video stays in the bridge's data folder (never the project, never uploaded). Frames are kept in memory for the
+ * session only; study_reel makes them again from the downloaded copy when needed.
+ */
+import { readVideo, type AnalysisOptions } from "../style/style-analysis";
+import { cardFromReading } from "../inspiration/inspiration";
+import { useInspirationStore, type InspirationItem, type ReelSource } from "../../stores/inspiration-store";
+import { useInstagramStore } from "../../stores/instagram-store";
+import { igCacheList, igDownload, igReel, igVideo, IgApiError, type IgReel } from "./ig-api";
+import type { TimedWord } from "../style/style-profile";
+
+export const MAX_FRAMES = 24;
+export const NO_AGENT_NOTE = "Connect Claude Code to get the full breakdown";
+
+export interface StudyFrame {
+  time: number;
+  /** base64 JPEG, no data: prefix. */
+  data: string;
+}
+
+const frames = new Map<string, StudyFrame[]>();
+const words = new Map<string, TimedWord[]>();
+
+/** When to take frames: every 0.5 s for the first 3 s, then the middle of each shot after that, at most 24. */
+export function frameTimes(seconds: number, cutTimes: readonly number[], max = MAX_FRAMES): number[] {
+  const times: number[] = [];
+  for (let t = 0; t < Math.min(3, seconds); t += 0.5) times.push(Math.round(t * 100) / 100);
+  const edges = [3, ...cutTimes.filter((c) => c > 3 && c < seconds), seconds].sort((a, b) => a - b);
+  for (let i = 0; i + 1 < edges.length; i++) {
+    if (edges[i + 1] - edges[i] < 0.2) continue;
+    times.push(Math.round(((edges[i] + edges[i + 1]) / 2) * 100) / 100);
+  }
+  if (times.length <= max) return times;
+  // Keep the opening; spread the rest evenly.
+  const opening = times.filter((t) => t < 3);
+  const rest = times.filter((t) => t >= 3);
+  const room = Math.max(0, max - opening.length);
+  const picked = room ? Array.from({ length: room }, (_, i) => rest[Math.floor((i * rest.length) / room)]) : [];
+  return [...opening, ...picked].slice(0, max);
+}
+
+/** Frames of a video file at the given times, as small JPEGs (360 px wide). */
+export async function grabFrames(file: File, times: readonly number[], width = 360): Promise<StudyFrame[]> {
+  const url = URL.createObjectURL(file);
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = "auto";
+  video.src = url;
+  try {
+    await new Promise<void>((done, fail) => {
+      video.onloadeddata = () => done();
+      video.onerror = () => fail(new Error("the video could not be opened"));
+    });
+    const scale = width / Math.max(1, video.videoWidth);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = Math.round(video.videoHeight * scale);
+    const context = canvas.getContext("2d");
+    if (!context) return [];
+    const out: StudyFrame[] = [];
+    for (const time of times) {
+      await new Promise<void>((done) => {
+        const timer = setTimeout(done, 3000);
+        video.onseeked = () => {
+          clearTimeout(timer);
+          done();
+        };
+        video.currentTime = Math.min(time, Math.max(0, video.duration - 0.05));
+      });
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const data = canvas.toDataURL("image/jpeg", 0.7).split(",")[1] ?? "";
+      if (data) out.push({ time, data });
+    }
+    return out;
+  } finally {
+    video.removeAttribute("src");
+    video.load();
+    URL.revokeObjectURL(url);
+  }
+}
+
+export function sourceFrom(reel: IgReel, fromProfile?: string): ReelSource {
+  return {
+    platform: "instagram",
+    code: reel.code,
+    url: reel.url,
+    handle: reel.handle,
+    name: reel.name,
+    views: reel.views,
+    likes: reel.likes,
+    comments: reel.comments,
+    postedAt: reel.postedAt,
+    thumb: reel.thumb,
+    ...(fromProfile ? { fromProfile } : {}),
+  };
+}
+
+/** The transcript with times, one line per sentence-ish chunk: "0.4 s: …". */
+export function timedTranscript(list: readonly TimedWord[]): string {
+  const lines: string[] = [];
+  let chunk: TimedWord[] = [];
+  const flush = () => {
+    if (!chunk.length) return;
+    lines.push(`${chunk[0].start.toFixed(1)} s: ${chunk.map((w) => w.text.trim()).join(" ")}`);
+    chunk = [];
+  };
+  for (const word of list) {
+    chunk.push(word);
+    if (/[.?!]$/.test(word.text.trim()) || chunk.length >= 14) flush();
+  }
+  flush();
+  return lines.join("\n");
+}
+
+export interface StudyDeps {
+  read?: typeof readVideo;
+  grab?: typeof grabFrames;
+  options?: AnalysisOptions;
+  /** True when an agent can write the breakdown now. */
+  agentReady?: () => boolean;
+  /** Ask the agent to write the breakdowns. Returns false when it couldn't. */
+  askAgent?: (items: InspirationItem[]) => boolean;
+}
+
+/** Study one reel that is (or will be) in the bridge's data folder. Returns the board item. */
+export async function studyOne(code: string, fromProfile: string | undefined, report: (step: string) => void, deps: StudyDeps = {}): Promise<InspirationItem> {
+  const ig = useInstagramStore.getState();
+  const input = `https://www.instagram.com/reel/${code}/`;
+  report("Downloading");
+  const cached = (await igCacheList().catch(() => [])).find((entry) => entry.id === code && entry.hasVideo);
+  const entry = cached ?? (await igDownload(input));
+  const reel = ig.reels[code]?.reel ?? entry.reel ?? (await igReel(input));
+  const file = await igVideo(code);
+  const board = useInspirationStore.getState();
+  const item = board.addStudied(sourceFrom(reel, fromProfile));
+  try {
+    const reading = await (deps.read ?? readVideo)(file, deps.options ?? {}, (step) => report(step === "Listening to what you said" ? "Listening" : step));
+    const said = reading.words ?? [];
+    words.set(code, said);
+    useInspirationStore.getState().setReading(item.id, cardFromReading(reading), reading.notes);
+    report("Picking frames");
+    const shots = await (deps.grab ?? grabFrames)(file, frameTimes(reading.seconds, reading.cutTimes ?? []));
+    frames.set(code, shots);
+    useInspirationStore.getState().setStudied(item.id, {
+      transcript: said.length ? timedTranscript(said) : "",
+      source: { ...sourceFrom(reel, fromProfile), cutTimes: reading.cutTimes ?? [] },
+    });
+  } catch (error) {
+    useInspirationStore.getState().setFailed(item.id, `@${reel.handle}'s reel could not be studied: ${error instanceof Error ? error.message : "unknown error"}.`);
+  }
+  return useInspirationStore.getState().items.find((i) => i.id === item.id) ?? item;
+}
+
+/** "Study 3 reels": one at a time, with the progress line. */
+export async function studyReels(codes: readonly string[], deps: StudyDeps = {}): Promise<InspirationItem[]> {
+  const ig = useInstagramStore.getState();
+  if (ig.study?.active) return [];
+  const list = [...new Set(codes)];
+  const view = ig.view;
+  const fromProfile = view?.kind === "profile" ? view.handle : view?.kind === "reel" ? view.from : undefined;
+  const problems: string[] = [];
+  const done: InspirationItem[] = [];
+  const set = (index: number, step: string, active = true) => useInstagramStore.getState().setStudy({ codes: list, done: index, step, active, problems: [...problems] });
+  for (const [index, code] of list.entries()) {
+    try {
+      done.push(await studyOne(code, fromProfile, (step) => set(index, step), deps));
+    } catch (error) {
+      problems.push(error instanceof IgApiError || error instanceof Error ? error.message : "Something went wrong.");
+      if (error instanceof IgApiError && (error.kind === "rate_limited" || error.kind === "no_bridge")) break;
+    }
+    set(index + 1, "");
+  }
+  useInstagramStore.getState().clearTicks();
+  const ready = done.filter((item) => item.status === "ready");
+  const agent = deps.agentReady?.() ?? false;
+  if (ready.length && agent && deps.askAgent?.(ready)) {
+    set(list.length, "Writing the breakdown", false);
+  } else {
+    set(list.length, ready.length ? (agent ? "" : NO_AGENT_NOTE) : "", false);
+  }
+  return done;
+}
+
+/** Frames for study_reel: from this session, or made again from the downloaded copy. */
+export async function framesFor(code: string, cutTimes: readonly number[], seconds: number, grab: typeof grabFrames = grabFrames): Promise<StudyFrame[]> {
+  const kept = frames.get(code);
+  if (kept?.length) return kept;
+  const file = await igVideo(code);
+  const made = await grab(file, frameTimes(seconds, cutTimes));
+  frames.set(code, made);
+  return made;
+}
+
+/** For tests. */
+export function forgetStudy(): void {
+  frames.clear();
+  words.clear();
+}
+
+/** The prompt that asks the connected agent to write breakdowns. */
+export function breakdownPrompt(items: readonly InspirationItem[]): string {
+  const named = items.map((item) => `${item.id} (${item.name})`).join(", ");
+  return [
+    `I picked ${items.length === 1 ? "a reel" : `${items.length} reels`} to study: ${named}.`,
+    "For each one, call study_reel with its id to see its frames, transcript and real numbers, then call study_reel again with the id and a breakdown: hook, format, pace, captions, roll (what is shown besides the speaker), length and where the payoff lands, numbers (only the real ones you were given), and whyItWorked as a guess, said as a guess.",
+    "Take the structure, not the words. Never say a reel did well unless its numbers show it. Then tell me in one or two short sentences what they have in common. Don't change my script.",
+  ].join(" ");
+}

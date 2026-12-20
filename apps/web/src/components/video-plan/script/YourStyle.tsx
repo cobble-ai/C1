@@ -9,6 +9,7 @@ import { SCRIPT_RULE_IDS, rateSource, type ScriptRuleId } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import { saveScriptRules, useScriptRules } from "../../../video-plan/script-rules-store";
 import { useSpeakingRate } from "../../../video-plan/speaking-rate-store";
+import { YourInstagram } from "./YourInstagram";
 
 export const RULE_TEXT: Record<ScriptRuleId, string> = {
   connector: "A line does not start with “and then”, “and”, “also” or “plus”",
@@ -50,6 +51,7 @@ export function YourStyle({ onClose }: { onClose: () => void }) {
             )}
           </div>
         ))}
+        <YourInstagram />
         <p className="cb-s2-muted" data-testid="your-style-kept">{keptWith === "style" ? t("Kept with your style “{name}”.", { name: styleName ?? "" }) : t("Kept on this device.")}</p>
         <p className="cb-s2-muted" title={rateSource(rate)}>
           <button type="button" className="cb-link" onClick={() => { onClose(); window.dispatchEvent(new Event("cobble:style")); }}>{t("Open your whole style")}</button>

@@ -1,7 +1,7 @@
 import { bridgeTools } from "./tools";
 
 /** The bridge's package version. A test keeps it equal to package.json. */
-export const BRIDGE_PACKAGE_VERSION = "0.1.0";
+export const BRIDGE_PACKAGE_VERSION = "0.2.0";
 
 /** cyrb53: a small, fast string hash that gives the same answer in the browser and in Node. */
 function hash(text: string): string {

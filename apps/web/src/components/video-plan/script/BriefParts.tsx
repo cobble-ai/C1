@@ -11,6 +11,8 @@ import { usePanel } from "../../../agent-bridge/agent-panel";
 import { useProjectStore } from "../../../stores/project-store";
 import { answerRewrite, editBriefLine, goToStage, JUST_WRITE_IT, justWriteIt, mixAngles, moreHooks, pickAngle, pickFormat, STAGES } from "../../../video-plan/brief";
 import { useScriptUi, type BriefOffer, type FormatCard } from "../../../video-plan/script-store";
+import { compact, igThumb } from "../../../services/instagram/ig-api";
+import { openInstagramLink } from "../../../services/instagram/install";
 
 const STAGE_NAMES: Record<BriefStage, string> = { angle: "Angle", format: "Format & hook", script: "Script", shots: "Shots" };
 const FIELD_NAMES: Record<BriefField, string> = { story: "Story", angle: "Angle", format: "Format", hook: "Hook" };
@@ -79,7 +81,35 @@ function AngleOffer({ offer }: { offer: Extract<BriefOffer, { kind: "angles" }> 
   );
 }
 
+/** A studied reel's number for a card: views when Instagram gave them, else likes. */
+function reelNumber(reel: NonNullable<FormatCard["reel"]>, t: ReturnType<typeof useT>): string {
+  if (reel.views !== null) return t("{count} views", { count: compact(reel.views) });
+  if (reel.likes !== null) return t("{count} likes", { count: compact(reel.likes) });
+  return "";
+}
+
+function ReelThumb({ reel }: { reel: NonNullable<FormatCard["reel"]> }) {
+  const t = useT();
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    let live = true;
+    igThumb(reel.thumb).then((url) => live && setSrc(url), () => undefined);
+    return () => { live = false; };
+  }, [reel.thumb]);
+  return (
+    <button type="button" className="cb-s3-reelthumb" data-testid="format-reel-thumb" aria-label={t("Open @{handle}'s reel", { handle: reel.handle })}
+      onClick={() => openInstagramLink(`https://www.instagram.com/reel/${reel.code}/`)}>
+      {src ? <img src={src} alt="" /> : null}
+    </button>
+  );
+}
+
 function sourceWords(card: FormatCard, t: ReturnType<typeof useT>): React.ReactNode {
+  if (card.reel) {
+    const number = reelNumber(card.reel, t);
+    if (card.reel.mine) return card.reel.best && number ? t("like your reel (your best: {number})", { number }) : number ? t("like your reel ({number})", { number }) : t("like your reel");
+    return number ? t("like @{handle}'s reel ({number})", { handle: card.reel.handle, number }) : t("like @{handle}'s reel", { handle: card.reel.handle });
+  }
   if (card.source === "past-video" && card.sourceName) return <>{t("like your video")} <em>{card.sourceName}</em></>;
   if (card.source === "inspiration") return card.sourceName ? <>{t("from your inspiration board")}: <em>{card.sourceName}</em></> : t("from your inspiration board");
   return t("a common format");
@@ -96,7 +126,7 @@ function FormatCardView({ offer, card, index, open }: { offer: BriefOffer; card:
     <div className="cb-s3-card cb-s3-fcard" data-testid="format-card" data-picked={offer.picked === index || undefined} data-usual={card.usual || undefined}>
       <div className="cb-s3-fhead">
         <strong>{card.format}</strong>
-        {card.usual && <span className="cb-s3-tag" data-testid="format-usual">{t("your usual")}</span>}
+        {card.usual && !card.reel?.mine && <span className="cb-s3-tag" data-testid="format-usual">{t("your usual")}</span>}
         <span className="cb-sp" />
         <span className="cb-s2-muted" data-testid="format-length">{card.length}</span>
       </div>
@@ -106,7 +136,7 @@ function FormatCardView({ offer, card, index, open }: { offer: BriefOffer; card:
           onChange={(event) => setHook(event.target.value)} onKeyDown={(event) => event.stopPropagation()} />
       </label>
       {card.why && <span className="cb-s2-muted">{card.why}</span>}
-      <span className="cb-s3-source" data-testid="format-source" data-source={card.source}>{sourceWords(card, t)}</span>
+      <span className="cb-s3-source" data-testid="format-source" data-source={card.source}>{card.reel && <ReelThumb reel={card.reel} />}{sourceWords(card, t)}</span>
       {open && (
         <div className="cb-s3-under">
           <button type="button" className="cb-chip-s2" data-testid="format-pick" disabled={running || !hook.trim()} onClick={() => void pickFormat(offer, index, hook)}>{t("Use this")}</button>

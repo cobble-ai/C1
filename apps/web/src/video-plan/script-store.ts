@@ -61,6 +61,20 @@ export interface FormatCard {
   sourceName?: string;
   /** The format of their last 3 videos. */
   usual?: boolean;
+  /** When the source is a reel studied from Instagram: who made it and its real numbers, for "like @name's reel (1.2M views)". */
+  reel?: FormatReel;
+}
+
+export interface FormatReel {
+  code: string;
+  handle: string;
+  views: number | null;
+  likes: number | null;
+  thumb: string;
+  /** The person's own reel (their profile in Your Instagram). */
+  mine?: boolean;
+  /** Their most-viewed reel among those Cobble loaded. */
+  best?: boolean;
 }
 
 /** Angle or format cards the agent offered, in the chat thread. */

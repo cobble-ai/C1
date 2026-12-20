@@ -231,7 +231,11 @@ button.cb-s3-card:hover:not(:disabled) { border-color: var(--text-muted); }
 .cb-s3-hook { width: 100%; }
 .cb-s3-hook textarea, .cb-s3-bedit { width: 100%; resize: vertical; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--bg); color: var(--text); font: inherit; line-height: 1.4; }
 .cb-s3-hook textarea:disabled { border-color: transparent; background: transparent; padding-left: 0; resize: none; }
-.cb-s3-source { font-size: 12px; color: var(--text-muted); }
+.cb-s3-source { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
+/* A studied reel's thumbnail on a format card (prompt 19): 9:16, a 44 px tall target that opens the reel view. */
+.cb-s3-reelthumb { flex: none; width: 28px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-control); overflow: hidden; background: var(--surface-2); cursor: pointer; }
+.cb-s3-reelthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cb-s3-reelthumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cb-s3-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; color: var(--text-muted); font-weight: 500; white-space: nowrap; }
 .cb-s3-under { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
@@ -245,3 +249,10 @@ button.cb-s3-card:hover:not(:disabled) { border-color: var(--text-muted); }
 .cb-s3-btext:hover { color: var(--text); text-decoration: underline dotted var(--text-muted); }
 .cb-s3-rewrite { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--text-muted); border-radius: var(--radius-control); }
 .cb-s3-rewrite p { margin: 0 0 8px; }
+
+/* Your Instagram, in Your style (prompt 19). */
+[data-testid="your-instagram"] { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.cb-s2-row { display: flex; gap: 8px; align-items: center; }
+.cb-s2-row .cb-input { flex: 1; min-width: 0; min-height: 44px; }
+.cb-s2-row .cb-btn { min-height: 44px; }
+[data-testid="your-instagram-top"] { margin: 0; padding-left: 20px; font-size: 13px; color: var(--text); }

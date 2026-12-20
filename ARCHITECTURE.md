@@ -101,6 +101,21 @@ Run those from this repo so `pnpm --filter` resolves. Pass `--port` only if 4732
 
 `read_takes` lists the speech takes (words, times, signals, and which attempt is chosen). `undo` reverts the newest take change only when an agent made it, by calling `undoAgentTakeChange()`. A manual choice returns `manual` and is left in place; the same call then undoes the last timeline step instead.
 
+## Instagram links (prompt 19)
+
+Cobble can open an Instagram profile or reel **the person pastes** (in the script chat, on the inspiration board, or in the Inspiration tab of the script dock) and study the reels they pick.
+
+- **Only links the person gives, reactively.** No crawling, no search, no following links from a page. The agent can't open Instagram: `ig_profile`, `ig_reel`, `ig_download` and `ig_cache_delete` are editor calls on the bridge (`/ig/…`, behind the pairing token like every route), not agent tools. `study_reel` only reads reels the person already picked.
+- **A profile loads its 12 newest posts**, and 12 more only on "Show more".
+- **One request at a time, with pauses** (about 2 s; 0.15 s for thumbnails). **The first rate limit stops everything** for five minutes and the editor says "Instagram asked Cobble to slow down. Try again in a few minutes."
+- **Everything runs on the person's computer**, through the bridge (`packages/agent-bridge/src/ig-client.ts`), with the same requests Instagram's own web page makes: the profile page, its "Show more" query, and the post page.
+- **Logged out first.** If Instagram wants a login, the editor asks: "Instagram wants you signed in to open this. Use your Instagram login from Chrome?" Only after yes does the bridge read Chrome's Instagram cookies (Mac only: a temporary copy of Chrome's cookie file, decrypted with the key macOS's keychain gives after its own prompt), **for that one request**.
+- **Cookies are never stored, never logged, never returned to the editor, never in a test or a report.** Nobody is ever asked for a password. Instagram's anonymous visitor cookies from a profile page (csrftoken, mid) are kept in memory for ten minutes for that profile's "Show more", and never written. A unit test checks that a cookie never reaches logs, answers, errors or the data folder.
+- **Downloads go in the bridge's data folder**, `~/.cobble/instagram/` (`COBBLE_IG_DIR` overrides it), never the repo or the project, and are never uploaded. Each studied reel's card offers "Delete the video, keep the notes" and "Delete everything".
+- **yt-dlp** is a fallback for single reels only, downloaded after asking ("Cobble needs a free tool (yt-dlp, about 35 MB) to open Instagram links. Download it?"), checked against its pinned SHA-256, with its version and an Update button in the Inspiration tab. No Python is needed anywhere (Sid on Windows included).
+- If a profile won't open: "Instagram didn't let Cobble open this profile. Paste reel links instead." A dropped video file always works, with no bridge at all.
+- Logged out, Instagram shows no views anywhere, so Cobble shows likes and says "Views show when you're signed in". A post's date on the grid comes from its id (accurate to about a day).
+
 ## Speech and takes
 
 ### Transcription

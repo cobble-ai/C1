@@ -1,6 +1,6 @@
 {
   "name": "@openreel/agent-bridge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Local MCP companion. Relays a signed-in agent to the open Cobble editor tab. Stores nothing.",

@@ -182,6 +182,7 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   read_past_videos: ["Looking at your past videos", "Looked at your past videos", "library"],
   offer_angles: ["Finding angles", "Found angles", "library"],
   offer_formats: ["Picking formats", "Picked formats", "library"],
+  study_reel: ["Studying a reel", "Studied a reel", "library"],
   set_brief: ["Updating the brief", "Updated the brief", "library"],
   plan_read_matches: ["Reading which clip says each line", "Read which clip says each line", "library"],
   plan_describe_clips: ["Describing the clips", "Described the clips", "library"],

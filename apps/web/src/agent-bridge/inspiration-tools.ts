@@ -1,19 +1,44 @@
 /** The inspiration board for the agent: list it, read one card, fix a card, keep a link, and open a version like one. */
-import { findInspiration, useInspirationStore, type InspirationItem } from "../stores/inspiration-store";
+import { BREAKDOWN_KEYS, findInspiration, useInspirationStore, type InspirationItem, type ReelBreakdown } from "../stores/inspiration-store";
+import { compact, timeSince } from "../services/instagram/ig-api";
 import { cardLine, hookStructure, INSPIRATION_HOOK_LABEL } from "../services/inspiration/inspiration";
 import { addVersions } from "./version-timeline";
 import type { AgentResult } from "./session";
 
-export const INSPIRATION_TOOLS = new Set(["list_inspiration", "read_inspiration", "edit_inspiration", "add_inspiration_link", "apply_inspiration"]);
+export const INSPIRATION_TOOLS = new Set(["list_inspiration", "read_inspiration", "edit_inspiration", "add_inspiration_link", "apply_inspiration", "study_reel"]);
 
 const str = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : undefined);
 const fail = (text: string): AgentResult => ({ text, isError: true });
+
+/** A studied reel's real numbers, in words: "1.2M views, 115K likes, 450 comments, posted 6 d ago". Missing ones say so. */
+export function reelNumbers(item: InspirationItem): string {
+  const source = item.source;
+  if (!source) return "";
+  const parts = [
+    source.views === null ? "views not shown (Instagram hides them when signed out)" : `${compact(source.views)} views`,
+    source.likes === null ? "likes hidden" : `${compact(source.likes)} likes`,
+    source.comments === null ? "" : `${compact(source.comments)} comments`,
+    source.postedAt ? `posted ${timeSince(source.postedAt)}` : "",
+  ].filter(Boolean);
+  return parts.join(", ");
+}
+
+function sourceLine(item: InspirationItem): string {
+  const source = item.source;
+  if (!source) return "";
+  return ` From Instagram: @${source.handle}'s reel ${source.url}${source.fromProfile ? `, studied from @${source.fromProfile}'s profile` : ""}. Numbers: ${reelNumbers(item)}.`;
+}
+
+function breakdownText(breakdown: ReelBreakdown): string {
+  const label: Record<keyof ReelBreakdown, string> = { hook: "Hook", format: "Format", pace: "Pace", captions: "Captions", roll: "Roll", length: "Length", payoff: "Payoff", numbers: "Numbers", whyItWorked: "Why it may have worked (a guess)" };
+  return BREAKDOWN_KEYS.map((key) => `${label[key]}: ${breakdown[key]}`).join("\n");
+}
 
 function line(item: InspirationItem): string {
   if (item.kind === "link") return `${item.id} link ${item.url}${item.note ? `, note: ${item.note}` : ""}. Kept as a reference only; Cobble never opens it.`;
   if (item.status === "reading") return `${item.id} ${item.name}: still being read.`;
   if (item.status === "failed" || !item.card) return `${item.id} ${item.name}: could not be read. ${item.notes.join(" ")}`;
-  return `${item.id} ${cardLine(item.name, item.card)}${item.note ? ` Note: ${item.note}` : ""}${item.edited.length ? ` Changed by hand: ${item.edited.join(", ")}.` : ""}`;
+  return `${item.id} ${cardLine(item.name, item.card)}${sourceLine(item)}${item.breakdown ? " Has a breakdown." : item.source ? " No breakdown yet (study_reel)." : ""}${item.note ? ` Note: ${item.note}` : ""}${item.edited.length ? ` Changed by hand: ${item.edited.join(", ")}.` : ""}`;
 }
 
 export async function handleInspirationTool(tool: string, input: Record<string, unknown>): Promise<AgentResult> {
@@ -31,8 +56,10 @@ export async function handleInspirationTool(tool: string, input: Record<string, 
   if (!item) return fail(`Not done. ${str(input.id) ? `No reference ${str(input.id)} on the board.` : "Pass the id of a reference."} Call list_inspiration.`);
   if (tool === "read_inspiration") {
     const notes = item.notes.length ? `\nWhat could not be read: ${item.notes.join(" ")}` : "";
-    return { text: `${line(item)}${item.card ? `\nTo open like it: ${hookStructure(item.card)}` : ""}${notes}` };
+    const extra = [item.breakdown ? `Breakdown:\n${breakdownText(item.breakdown)}` : "", item.transcript ? `Transcript:\n${item.transcript}` : ""].filter(Boolean).join("\n");
+    return { text: `${line(item)}${item.card ? `\nTo open like it: ${hookStructure(item.card)}` : ""}${extra ? `\n${extra}` : ""}${notes}` };
   }
+  if (tool === "study_reel") return studyReel(item, input);
   if (tool === "edit_inspiration") {
     const fields = typeof input.fields === "object" && input.fields !== null ? (input.fields as Record<string, unknown>) : {};
     if (!Object.keys(fields).length) return fail("Not done. Pass fields to change, such as { hook: \"story\" }.");
@@ -63,4 +90,45 @@ export async function handleInspirationTool(tool: string, input: Record<string, 
     };
   }
   return fail(`Not done. There is no tool named ${tool}.`);
+}
+
+/** study_reel: a studied reel's frames, transcript and numbers; or, with breakdown, save Claude's breakdown on it. */
+async function studyReel(item: InspirationItem, input: Record<string, unknown>): Promise<AgentResult> {
+  if (!item.source) return fail(`Not done. ${item.name} was not studied from Instagram. Only reels the person picked in the Inspiration tab can be studied; you never open Instagram yourself.`);
+  if (item.status === "reading") return fail("Not done. Cobble is still studying this reel. Try again in a moment.");
+  const raw = input.breakdown;
+  if (raw !== undefined) {
+    if (typeof raw !== "object" || raw === null) return fail("Not done. breakdown is an object with hook, format, pace, captions, roll, length, payoff, numbers and whyItWorked.");
+    const fields = raw as Record<string, unknown>;
+    const missing = BREAKDOWN_KEYS.filter((key) => typeof fields[key] !== "string" || !(fields[key] as string).trim());
+    if (missing.length) return fail(`Not done. The breakdown is missing ${missing.join(", ")}.`);
+    const breakdown = Object.fromEntries(BREAKDOWN_KEYS.map((key) => [key, (fields[key] as string).trim().slice(0, key === "whyItWorked" ? 400 : 240)])) as unknown as ReelBreakdown;
+    const source = item.source;
+    // Praise needs numbers: with no views and no likes, a breakdown can't say it did well.
+    if (source.views === null && source.likes === null && /\b(went viral|did (really |very )?well|blew up|performed (well|great)|huge hit|millions of views)\b/i.test(`${breakdown.numbers} ${breakdown.whyItWorked}`)) {
+      return fail("Not done. This reel has no numbers (Instagram hid them), so the breakdown can't say it did well. Say what it does, and keep why it may have worked as a guess.");
+    }
+    useInspirationStore.getState().setStudied(item.id, { breakdown });
+    return { text: `Done. Saved the breakdown on ${item.name}. Use it as a source by name with its real numbers (${reelNumbers(item)}); take the structure, not the words.` };
+  }
+  const card = item.card;
+  const { framesFor } = await import("../services/instagram/study");
+  let images: AgentResult["images"] = [];
+  let frameNote = "";
+  try {
+    const frames = await framesFor(item.source.code, item.source.cutTimes ?? [], card?.lengthSeconds ?? 30);
+    images = frames.map((frame) => ({ mimeType: "image/jpeg", data: frame.data }));
+    frameNote = `Frames at ${frames.map((frame) => `${frame.time} s`).join(", ")}.`;
+  } catch {
+    frameNote = item.videoKept === false ? "No frames: the person deleted the video and kept the notes." : "No frames: the video could not be read from the bridge.";
+  }
+  const lines = [
+    `${item.id} ${item.name}.${sourceLine(item)}`,
+    card ? `Read on this computer: ${cardLine(item.name, card)}` : "",
+    item.source.cutTimes?.length ? `Cuts at ${item.source.cutTimes.map((time) => `${Math.round(time * 10) / 10} s`).join(", ")}.` : "",
+    item.transcript ? `Transcript:\n${item.transcript}` : "Transcript: no speech was found.",
+    frameNote,
+    "Now call study_reel again with this id and a breakdown (hook, format, pace, captions, roll, length, payoff, numbers, whyItWorked). Numbers: only the real ones above. whyItWorked is a guess; say so.",
+  ].filter(Boolean);
+  return { text: lines.join("\n"), images };
 }
