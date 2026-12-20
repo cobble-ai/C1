@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { lineLabels, type LayoutId, type PlanLine, type PlanRole, type ScriptWarning } from "@openreel/core";
+import { countWords, lineLabels, type LayoutId, type PlanLine, type PlanRole, type ScriptWarning, type SpeakingRate } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import { useProjectStore } from "../../../stores/project-store";
 import {
@@ -19,6 +19,13 @@ interface Props {
   /** The screen asks for a suggestion when the person has paused on a line. */
   onPause: (lineId: string) => void;
   apiRef: React.MutableRefObject<DocApi | null>;
+  /** A gap chip was clicked. */
+  onGap: (lineId: string, gapId: string) => void;
+  /** The fix link under a check note; absent when no agent can make it. */
+  onFix?: (line: PlanLine, warning: ScriptWarning) => void;
+  rate: SpeakingRate;
+  /** Doc view: notes go in the margin. */
+  notesInMargin?: boolean;
 }
 
 /** Cmd or Ctrl + Z undoes, with Shift (or Ctrl + Y) redoes: the project's history, so plan and timeline share it. */
@@ -30,7 +37,7 @@ function historyKey(event: React.KeyboardEvent): "undo" | "redo" | null {
   return null;
 }
 
-export function ScriptDoc({ lines, warnings, onPause, apiRef }: Props) {
+export function ScriptDoc({ lines, warnings, onPause, apiRef, onGap, onFix, rate, notesInMargin }: Props) {
   const t = useT();
   const suggestion = useScriptUi((s) => s.suggestion);
   const [focus, setFocus] = useState<RowFocus | null>(null);
@@ -109,7 +116,9 @@ export function ScriptDoc({ lines, warnings, onPause, apiRef }: Props) {
     skipSuggestion: () => useScriptUi.getState().setSuggestion(null),
     dragStart,
     paused: onPause,
-  }), [ask, dragStart, onPause, t]);
+    gap: onGap,
+    fix: onFix,
+  }), [ask, dragStart, onPause, onGap, onFix, t]);
 
   const onKeyDownCapture = async (event: React.KeyboardEvent) => {
     const kind = historyKey(event);
@@ -162,6 +171,8 @@ export function ScriptDoc({ lines, warnings, onPause, apiRef }: Props) {
             dragging={drag?.id === line.id}
             dropBefore={dropBeforeId === line.id}
             handlers={handlers}
+            seconds={countWords(line.text) / rate.wordsPerSecond}
+            notesInMargin={notesInMargin}
             rowRef={(el) => { if (el) rows.current.set(line.id, el); else rows.current.delete(line.id); }}
           />
         ))}

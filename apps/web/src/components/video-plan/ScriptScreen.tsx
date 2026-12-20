@@ -1,55 +1,112 @@
 /**
- * Script: write the video before filming. A line-by-line script doc in the middle, the Script check on the right and
- * the chat with the person's own agent on the left (collapsible). Everything works by hand with no agent connected.
+ * Script (prompt 17): a chat with the script beside it. Chat view is the default: the sidebar of videos on the left
+ * (collapsible), the chat with the person's own agent in the middle, the script dock on the right once there is a
+ * line. Doc view is the dock at full width: the script as a page, Cobble in the margin. A new video starts on one
+ * centred start ("Tell me the idea"). Everything works by hand with no agent connected.
  *
- * Why the chat is a column on the left and not a drawer: the editor's agent panel already is a left column, so the
- * same chat sits in the same place on both screens, and a drawer would cover the rows the agent is writing.
+ * Panels appear only when they have something: the dock once there is a line, the Shot list tab once there are
+ * shots, "Ready to film" once every line has words. Nobody arranges panels by hand.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Redo2, Undo2, ListChecks } from "lucide-react";
-import { checkScript, estimateLength, lengthWords, rateSource, type PlanLine, type ScriptWarning } from "@openreel/core";
+import { PanelLeftOpen, PanelRightOpen, Redo2, Undo2 } from "lucide-react";
+import { checkScript, estimateLength, openGapCount, type PlanLine, type ScriptWarning } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
 import { usePanel } from "../../agent-bridge/agent-panel";
 import { useProjectStore } from "../../stores/project-store";
 import { useVideoPlan } from "../../video-plan/plan-commands";
 import { askAgentForSuggestion, askAgentToFix, agentReady, installScriptContext } from "../../video-plan/script-context";
+import { createEmptyHook } from "../../video-plan/script-actions";
 import { flushAll, useScriptUi } from "../../video-plan/script-store";
 import { useScriptRules } from "../../video-plan/script-rules-store";
+import { dockShown, isAskKey, isViewToggleKey, PHONE_MAX_WIDTH, sidebarOpen, useScriptView } from "../../video-plan/script-view-store";
+import { openGapQuestion } from "../../video-plan/tiny-questions";
 import { installSpeakingRateRecorder, useSpeakingRate } from "../../video-plan/speaking-rate-store";
+import { goFilm } from "../../video-plan/journey-actions";
 import "../editor/shell/shell.css";
 import "./script/script.css";
+import "./script/script2.css";
+import { AskBox, currentSelection, type AskSelection } from "./script/AskBox";
 import { ScriptChat } from "./script/ScriptChat";
-import { ScriptCheckPanel } from "./script/ScriptCheckPanel";
-import { ScriptDoc, type DocApi } from "./script/ScriptDoc";
-import { ShotChecklist } from "./script/ShotChecklist";
+import { type DocApi } from "./script/ScriptDoc";
+import { ScriptDock, ScriptPage } from "./script/ScriptPanes";
+import { ScriptSidebar } from "./script/ScriptSidebar";
+import { ScriptStart } from "./script/ScriptStart";
 import { PathBar } from "./PathBar";
-import { goFilm } from "../../video-plan/journey-actions";
 
 /** A line this long is worth a tighter version even when no rule is broken. */
 const LONG_LINE_WORDS = 18;
 /** The least time between suggestions the screen asks for by itself. */
 const SUGGEST_EVERY_MS = 20_000;
 
+function useWidth(): number {
+  const [width, setWidth] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const onResize = () => setWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return width;
+}
+
+/** Every line has words: the script can be filmed. */
+export const readyToFilm = (lines: readonly PlanLine[]): boolean => lines.length > 0 && lines.every((l) => l.text.trim().length > 0);
+
+function ReadyToFilm({ lines, projectId }: { lines: readonly PlanLine[]; projectId: string }) {
+  const t = useT();
+  const [asking, setAsking] = useState(false);
+  const gaps = openGapCount(lines);
+  if (!readyToFilm(lines)) return null;
+  const go = () => void flushAll().then(() => goFilm(projectId));
+  return (
+    <span className="cb-s2-ready">
+      <button type="button" className="cb-script-btn cb-main" data-solid data-testid="script-to-film" data-gaps={gaps || undefined}
+        onClick={() => (gaps ? setAsking((on) => !on) : go())}>
+        {gaps ? t(gaps === 1 ? "{count} gap left" : "{count} gaps left", { count: String(gaps) }) : t("Ready to film")}
+      </button>
+      {asking && gaps > 0 && (
+        <span className="cb-s2-gapask" role="dialog" aria-label={t("Gaps left")} data-testid="script-gaps-ask">
+          <p>{t(gaps === 1 ? "One fact is still missing. Film anyway? You can say it in your own words." : "Some facts are still missing. Film anyway? You can say them in your own words.")}</p>
+          <span className="cb-s2-gapask-row">
+            <button type="button" className="cb-script-btn" data-testid="script-gaps-fill" onClick={() => {
+              setAsking(false);
+              const line = lines.find((l) => openGapCount([l]) > 0);
+              const gap = line?.gaps?.find((g) => line.text.includes(`[${g.label}]`));
+              if (line && gap) openGapQuestion(line.id, gap.id);
+            }}>{t("Fill it in")}</button>
+            <button type="button" className="cb-script-btn" data-testid="script-gaps-go" onClick={go}>{t("Film anyway")}</button>
+          </span>
+        </span>
+      )}
+    </span>
+  );
+}
+
 export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
   const t = useT();
   const state = useVideoPlan();
   const lines: readonly PlanLine[] = useMemo(() => state?.plan.lines ?? [], [state?.plan.lines]);
-  const { rules, keptWith, styleName } = useScriptRules();
+  const { rules } = useScriptRules();
   const rate = useSpeakingRate();
   const length = useMemo(() => estimateLength(lines, rate), [lines, rate]);
   const warnings = useMemo(() => checkScript({ lines, rules, seconds: length.seconds }), [lines, rules, length.seconds]);
-  const [chatOpen, setChatOpen] = useState(true);
-  const [shots, setShots] = useState(false);
+  const view = useScriptView();
+  const width = useWidth();
+  const phone = width <= PHONE_MAX_WIDTH;
+  const sideOpen = sidebarOpen(view.sidebar, width);
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
-  const running = usePanel((s) => Boolean(s.running()));
   const cliReady = usePanel((s) => s.cli?.state === "ready");
-  const canFix = bridge.status === "paired" && cliReady && !running;
+  const chatted = usePanel((s) => s.cards.length > 0);
+  const agent = bridge.status === "paired" && cliReady;
   const projectId = useProjectStore((s) => s.project.id);
+  const name = useProjectStore((s) => s.project.name);
+  const [ask, setAsk] = useState<{ selection: AskSelection | null } | null>(null);
   const doc = useRef<DocApi | null>(null);
   const asked = useRef({ at: 0, text: new Map<string, string>() });
   const latest = useRef({ lines, warnings });
   latest.current = { lines, warnings };
+  const dock = dockShown(view, lines.length);
+  const starting = lines.length === 0 && !chatted;
 
   useEffect(() => installScriptContext(), []);
   useEffect(() => { installSpeakingRateRecorder(); }, []);
@@ -62,6 +119,26 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
     const suggestion = useScriptUi.getState().suggestion;
     if (suggestion && !lines.some((l) => l.id === suggestion.lineId && l.text.trim() !== suggestion.text.trim())) useScriptUi.getState().setSuggestion(null);
   }, [lines]);
+  // Doc view with no line (a new video): show the start or the chat instead.
+  useEffect(() => { if (!lines.length && view.view === "doc" && chatted) view.set({ view: "chat" }); }, [lines.length, view, chatted]);
+
+  // ⌘\ switches Chat ↔ Doc; ⌘K opens the ask box.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (isViewToggleKey(event)) {
+        if (!latest.current.lines.length) return;
+        event.preventDefault();
+        void flushAll();
+        useScriptView.getState().toggle();
+      } else if (isAskKey(event)) {
+        if (document.querySelector("[data-testid='ask-box']")) return;
+        event.preventDefault();
+        setAsk({ selection: currentSelection() });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   /** The person paused on a line (about 1.5 seconds, no typing). Ask for one rewrite when it would help. */
   const onPause = useCallback((lineId: string) => {
@@ -80,43 +157,57 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
   }, []);
 
   const onFix = useCallback((line: PlanLine, warning: ScriptWarning) => { askAgentToFix(line, warning); }, []);
+  const onGap = useCallback((lineId: string, gapId: string) => openGapQuestion(lineId, gapId), []);
   const undo = () => void flushAll().then(() => useProjectStore.getState().undo());
   const redo = () => void flushAll().then(() => useProjectStore.getState().redo());
+  const writeMyself = () => void createEmptyHook().then((id) => {
+    useScriptView.getState().set({ view: "doc" });
+    window.setTimeout(() => doc.current?.focusLine(id), 50);
+  });
+  const pane = { state, lines, warnings, seconds: length.seconds, rate, onPause, onGap, onFix: agent ? onFix : undefined, docRef: doc };
+
+  let main: React.ReactNode;
+  if (starting) main = <ScriptStart onWriteMyself={writeMyself} />;
+  else if (dock === "full") main = <ScriptPage {...pane} agent={agent} onAsk={() => setAsk({ selection: currentSelection() })} />;
+  else main = (
+    <div className="cb-s2-work" data-dock={dock}>
+      <ScriptChat />
+      {dock === "side" && <ScriptDock {...pane} />}
+    </div>
+  );
 
   return (
-    <div className="editor-shell cb-script" data-testid="script-screen" style={{ ["--cb-script-cols" as string]: `${chatOpen ? "minmax(280px, 360px)" : "52px"} minmax(0, 1fr) minmax(240px, 300px)` }}>
-      <header className="cb-script-bar">
-        <a href="#/home">{t("Home")}</a>
-        <h1>{t("Script")}</h1>
-        <span className="cb-script-length" data-testid="script-length" title={rateSource(rate)}>
-          {lines.length ? <>{t("About")} <strong>{lengthWords(length.seconds)}</strong> · {length.words} {t("words")} · </> : null}
-          <span data-testid="script-rate" data-source={rate.source}>{rate.source === "measured" ? t("{rate} words a second, measured from {count} of your clips", { rate: rate.wordsPerSecond, count: rate.clips }) : t("{rate} words a second, the usual rate", { rate: rate.wordsPerSecond })}</span>
-        </span>
-        <span style={{ flex: 1 }} />
-        <button type="button" className="cb-script-btn" data-testid="script-undo" onClick={undo} aria-label={t("Undo")} title={t("Undo")}><Undo2 aria-hidden /></button>
-        <button type="button" className="cb-script-btn" data-testid="script-redo" onClick={redo} aria-label={t("Redo")} title={t("Redo")}><Redo2 aria-hidden /></button>
-        <button type="button" className="cb-script-btn" data-testid="script-shots-toggle" aria-pressed={shots} onClick={() => setShots((on) => !on)}><ListChecks aria-hidden /> {t("Shot checklist")}</button>
-        <button type="button" className="cb-script-btn cb-main" data-solid data-testid="script-to-film" disabled={!lines.length} title={lines.length ? undefined : t("Write a line first.")} onClick={() => void flushAll().then(() => goFilm(projectId))}>{t("Ready to film")}</button>
+    <div className="editor-shell cb-script cb-s2" data-testid="script-screen" data-view={starting ? "start" : view.view} data-dock={dock} data-phone={phone || undefined}>
+      <header className="cb-s2-bar">
+        {!sideOpen && (
+          <button type="button" className="cb-s2-icon" data-testid="script-sidebar-open" aria-label={t("Show your videos")} title={t("Show your videos")} onClick={() => view.setSidebar(true)}><PanelLeftOpen aria-hidden /></button>
+        )}
+        <h1 className="cb-s2-title" data-testid="script-title">{name || t("Untitled video")}</h1>
+        <span className="cb-sp" />
+        {dock === "closed" && (
+          <button type="button" className="cb-script-btn" data-testid="script-dock-open" onClick={() => view.set({ dock: "side" })}><PanelRightOpen aria-hidden /> {t("Script")} · {lines.length}</button>
+        )}
+        {lines.length > 0 && (
+          <span className="cb-s2-seg" role="group" aria-label={t("View")} title={t("Switch view (⌘\\)")}>
+            <button type="button" data-testid="script-view-chat" aria-pressed={view.view === "chat"} onClick={() => view.view !== "chat" && view.toggle()}>{t("Chat")}</button>
+            <button type="button" data-testid="script-view-doc" aria-pressed={view.view === "doc"} onClick={() => { if (view.view !== "doc") { void flushAll(); view.toggle(); } }}>{t("Doc")}</button>
+          </span>
+        )}
+        {lines.length > 0 && (
+          <>
+            <button type="button" className="cb-s2-icon" data-testid="script-undo" onClick={undo} aria-label={t("Undo")} title={t("Undo")}><Undo2 aria-hidden /></button>
+            <button type="button" className="cb-s2-icon" data-testid="script-redo" onClick={redo} aria-label={t("Redo")} title={t("Redo")}><Redo2 aria-hidden /></button>
+          </>
+        )}
+        <ReadyToFilm lines={lines} projectId={projectId} />
       </header>
       <PathBar current="plan" />
-      <div className="cb-script-body">
-        <ScriptChat open={chatOpen} onToggle={() => setChatOpen((open) => !open)} />
-        <section className="cb-script-card" aria-label={shots ? t("Shot checklist") : t("Script")}>
-          <div className="cb-script-scroll">
-            {shots ? <ShotChecklist state={state} /> : <ScriptDoc lines={lines} warnings={warnings} onPause={onPause} apiRef={doc} />}
-          </div>
-        </section>
-        <ScriptCheckPanel
-          lines={lines}
-          warnings={warnings}
-          rules={rules}
-          keptWith={keptWith}
-          styleName={styleName}
-          canFix={canFix}
-          onGo={(id) => { setShots(false); window.setTimeout(() => doc.current?.focusLine(id), 0); }}
-          onFix={onFix}
-        />
+      <div className="cb-s2-body" data-sidebar={sideOpen || undefined}>
+        {sideOpen && <ScriptSidebar onClose={() => view.setSidebar(false)} />}
+        {sideOpen && phone && <div className="cb-s2-scrim" onClick={() => view.setSidebar(false)} />}
+        <main className="cb-s2-main">{main}</main>
       </div>
+      {ask && <AskBox selection={ask.selection} onClose={() => setAsk(null)} />}
     </div>
   );
 };

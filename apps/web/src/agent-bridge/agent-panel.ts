@@ -104,7 +104,8 @@ interface PanelState {
   openChat: (id: string) => boolean;
   check: () => void;
   /** Start a request. Returns false when it could not be sent. */
-  send: (prompt: string, options?: { resume?: string }) => boolean;
+  /** `context`: words for the agent only, put ahead of the request; the chat shows just the prompt. */
+  send: (prompt: string, options?: { resume?: string; context?: string }) => boolean;
   stop: (id: string) => void;
   retry: (id: string) => boolean;
   apply: (id: string, inNewVersion: boolean) => boolean;
@@ -352,9 +353,9 @@ function onPlan(message: { runId?: unknown; agent?: unknown; summary?: unknown; 
 function begin(card: Omit<RunCard, "state" | "startedAt" | "steps" | "versionId" | "agent"> & { versionId?: string; context?: string }): boolean {
   if (usePanel.getState().running()) return false;
   // A screen with its own context (Script) says what it is, in the first message of a chat and briefly in the rest.
-  if (!card.context && !card.apply) {
+  if (!card.apply) {
     const screen = contextProvider?.(!card.resume);
-    if (screen) card = { ...card, context: screen };
+    if (screen) card = { ...card, context: card.context ? `${screen}\n\n${card.context}` : screen };
   }
   const versionId = card.versionId ?? useVersions.getState().set.currentId;
   const { context, ...shown } = card;
@@ -418,7 +419,8 @@ export const usePanel = create<PanelState>((set, get) => ({
     // Every request in a chat continues that chat's session; New chat starts a fresh one.
     const resume = options?.resume ?? chatSession(get().cards);
     const carry = !resume ? get().carry : undefined;
-    const started = begin({ id: newId(), prompt: text, mode: get().mode, ...(resume ? { resume } : {}), ...(carry ? { context: `A summary of the conversation before this one:\n\n${carry}` } : {}) });
+    const context = [carry ? `A summary of the conversation before this one:\n\n${carry}` : "", options?.context?.trim() ?? ""].filter(Boolean).join("\n\n");
+    const started = begin({ id: newId(), prompt: text, mode: get().mode, ...(resume ? { resume } : {}), ...(context ? { context } : {}) });
     if (started && carry) set({ carry: undefined });
     return started;
   },

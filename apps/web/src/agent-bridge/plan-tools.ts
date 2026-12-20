@@ -307,7 +307,7 @@ function askTinyQuestion(input: Record<string, unknown>): AgentResult {
   if (long) return fail(`Not done. “${long}” is long for an answer chip. Keep each to a few words.`);
   const id = projectId();
   const ui = useScriptUi.getState();
-  if (ui.question && ui.question.projectId === id && ui.question.answered === undefined) {
+  if (ui.question && !ui.question.local && ui.question.projectId === id && ui.question.answered === undefined) {
     return fail("Not done. A question is already waiting for the person. Ask one at a time: stop now and wait for their answer.");
   }
   const state = planState();

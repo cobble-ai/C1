@@ -341,9 +341,17 @@ export interface AgentPanelProps {
   after?: ReactNode;
   /** Replaces the input's placeholder. */
   placeholder?: string;
+  /** Pinned just above the input box: the Script screen's tiny question. */
+  aboveComposer?: ReactNode;
+  /** One more button in the composer's bar, before send: the Script screen's mic. */
+  composerExtra?: ReactNode;
+  /** The Script screen has its own header; the panel's goes. */
+  hideHeader?: boolean;
+  /** Words to put in the input box (the mic's transcript): each new value replaces what is there. */
+  draft?: { text: string; n: number };
 }
 
-export function AgentPanel({ emptyState, after, placeholder }: AgentPanelProps = {}) {
+export function AgentPanel({ emptyState, after, placeholder, aboveComposer, composerExtra, hideHeader, draft }: AgentPanelProps = {}) {
   const t = useT();
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
   const panel = usePanel();
@@ -357,6 +365,7 @@ export function AgentPanel({ emptyState, after, placeholder }: AgentPanelProps =
   const running = panel.running();
 
   useEffect(() => installAgentPanel(), []);
+  useEffect(() => { if (draft) { setText(draft.text); input.current?.focus(); } }, [draft]);
   useEffect(() => {
     list.current?.lastElementChild?.scrollIntoView?.({ block: "end" });
   }, [panel.cards.length, running?.steps.length]);
@@ -389,7 +398,7 @@ export function AgentPanel({ emptyState, after, placeholder }: AgentPanelProps =
 
   return (
     <section data-testid="agent-panel" aria-label={t("Chat")} className="cb-chat">
-      <header className="cb-card-head">
+      {!hideHeader && <header className="cb-card-head">
         {/* The chat is the person's own Claude: labelled so, never with the mascot. */}
         <h3><MessageSquare aria-hidden />{t("Claude")}</h3>
         <span className="cb-sp" />
@@ -397,7 +406,7 @@ export function AgentPanel({ emptyState, after, placeholder }: AgentPanelProps =
         <button type="button" className="cb-icon" data-testid="chat-new" aria-label={t("New chat")} title={t("New chat")} disabled={Boolean(running)} onClick={() => { panel.newChat(); setContinuing(null); }}>
           <Plus aria-hidden />
         </button>
-      </header>
+      </header>}
       <div className="cb-chat-scroll">
         {paired && <FixSteps />}
         {paired && panel.cli?.state === "checking" && <p className="cb-said">{t("Looking for Claude Code or Codex on this computer…")}</p>}
@@ -420,6 +429,7 @@ export function AgentPanel({ emptyState, after, placeholder }: AgentPanelProps =
         {after}
       </div>
       <AgentStatus />
+      {aboveComposer}
       <div
         className="cb-composer"
         data-drop={dragging || undefined}
@@ -472,6 +482,7 @@ export function AgentPanel({ emptyState, after, placeholder }: AgentPanelProps =
             onPick={panel.setMode} />
           <ContextRing />
           <span className="cb-sp" />
+          {composerExtra}
           {running ? (
             <button type="button" data-testid="agent-panel-stop" className="cb-send" aria-label={t("Stop")} title={t("Stop")} onClick={() => panel.stop(running.id)}><Square aria-hidden /></button>
           ) : (

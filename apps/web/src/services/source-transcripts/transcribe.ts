@@ -112,11 +112,26 @@ const BROWSER_LABEL = "Whisper in this browser";
 export async function transcribeMediaItem(media: MediaItem, options: TranscribeOptions = {}): Promise<TranscribeOutcome> {
   const now = options.now ?? (() => performance.now());
   const began = now();
-  const signal = options.signal;
-  const report = (fraction: number | null, message: string) => options.onProgress?.(fraction, message);
   const blob = await mediaBlobOf(media);
   if (!blob) throw new PlainError(OFFLINE);
-  const name = media.name;
+  return transcribeAudioBlob(blob, { name: media.name, duration: media.metadata.duration, id: media.id }, { ...options, now, began });
+}
+
+/**
+ * The same path for any recording, not only a clip in the project: the Script screen's dictation (prompt 17) records
+ * the person and sends the recording here, so it uses the engine their clips use.
+ */
+export async function transcribeAudioBlob(
+  blob: Blob,
+  source: { name: string; duration?: number; id: string },
+  options: TranscribeOptions & { began?: number } = {},
+): Promise<TranscribeOutcome> {
+  const now = options.now ?? (() => performance.now());
+  const began = options.began ?? now();
+  const signal = options.signal;
+  const report = (fraction: number | null, message: string) => options.onProgress?.(fraction, message);
+  const name = source.name;
+  const media = { id: source.id, metadata: { duration: source.duration ?? 0 } };
 
   report(0, readingSoundMessage(name, null));
   let audio: SpeechAudio;

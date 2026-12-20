@@ -14,6 +14,18 @@ export async function createFirstLine(text: string): Promise<string> {
   return line.id;
 }
 
+/** "Write it yourself": a plan with one empty hook line, ready to type in. */
+export async function createEmptyHook(): Promise<string> {
+  const line = makePlanLine({ role: "hook", text: "", editedByPerson: true });
+  await runPlanActions("Write the script", [planAction("plan/set", { plan: { ...emptyVideoPlan("written"), lines: [line] } })]);
+  return line.id;
+}
+
+/** A pasted script, read by the plan parser (the same one New video's paste box uses). */
+export async function setPastedPlan(plan: import("@openreel/core").VideoPlan): Promise<void> {
+  await runPlanActions("Paste a script", [planAction("plan/set", { plan })]);
+}
+
 /** The person typed in a line. Does nothing when the words are the same. */
 export async function setLineText(lineId: string, text: string): Promise<void> {
   const line = linesNow().find((l) => l.id === lineId);

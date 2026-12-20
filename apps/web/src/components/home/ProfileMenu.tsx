@@ -44,7 +44,8 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function ProfileMenu() {
+/** `onStyle`: the Script screen opens its own Your style popover (the script rules) instead of the style sheet. */
+export function ProfileMenu({ onStyle }: { onStyle?: () => void } = {}) {
   const t = useT();
   const name = useProfileStore((state) => greetingName(state.name));
   const [open, setOpen] = useState(false);
@@ -68,7 +69,7 @@ export function ProfileMenu() {
       {open && (
         <ul className="cb-menu-list" role="menu">
           {name && <li role="none" className="px-2 py-1 text-[12px] text-fg-2">{name}</li>}
-          <li role="none"><button type="button" role="menuitem" data-testid="menu-style" onClick={pick(() => window.dispatchEvent(new Event("cobble:style")))}>{t("Your style")}</button></li>
+          <li role="none"><button type="button" role="menuitem" data-testid="menu-style" onClick={pick(() => (onStyle ? onStyle() : window.dispatchEvent(new Event("cobble:style"))))}>{t("Your style")}</button></li>
           <li role="none"><button type="button" role="menuitem" data-testid="menu-settings" onClick={pick(() => setSettings(true))}>{t("Settings")}</button></li>
           <li role="none"><button type="button" role="menuitem" data-testid="menu-setup" onClick={pick(openSetup)}>{t("Setup")}</button></li>
           {sync && <li role="none"><hr /><div className="px-1 py-1"><SyncControl /></div></li>}

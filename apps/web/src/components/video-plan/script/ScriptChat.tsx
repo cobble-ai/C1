@@ -1,24 +1,18 @@
-import { useEffect, useSyncExternalStore } from "react";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { Loader2, Mic, Square } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { AgentBridgeChip } from "../../../agent-bridge/AgentBridgeChip";
 import { usePanel } from "../../../agent-bridge/agent-panel";
 import { getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../../agent-bridge/client";
 import { useProjectStore } from "../../../stores/project-store";
+import { useDictation } from "../../../video-plan/dictation";
 import { SCRIPT_OPENING_QUESTION } from "../../../video-plan/script-context";
 import { useScriptUi, type ScriptChoice } from "../../../video-plan/script-store";
+import { sendWhenFree } from "../../../video-plan/tiny-questions";
 import { AgentPanel } from "../../editor/AgentPanel";
+import { TinyQuestionCard } from "./TinyQuestionCard";
 
-/** Send words as the person's next message, now or as soon as the agent has finished what it is doing. */
-function sendWhenFree(words: string): void {
-  if (usePanel.getState().send(words)) return;
-  const stop = usePanel.subscribe((state) => {
-    if (state.running()) return;
-    stop();
-    usePanel.getState().send(words);
-  });
-}
-
+/** A craft choice (three hooks, say): a card in the thread with one button per option. */
 function Choice({ choice }: { choice: ScriptChoice }) {
   const t = useT();
   const running = usePanel((s) => Boolean(s.running()));
@@ -45,22 +39,42 @@ function Choice({ choice }: { choice: ScriptChoice }) {
   );
 }
 
+/** The composer's mic: tap to talk, tap again to stop; the words land in the input box. */
+export function MicButton({ onText, big = false }: { onText: (text: string) => void; big?: boolean }) {
+  const t = useT();
+  const mic = useDictation(onText);
+  if (!mic.supported) return null;
+  const label = mic.state === "recording" ? t("Stop and use what I said") : mic.state === "transcribing" ? t("Working out the words…") : t("Talk instead of typing");
+  return (
+    <>
+      <button type="button" className={big ? "cb-s2-bigmic" : "cb-icon"} data-testid={big ? "script-start-mic" : "script-mic"} data-state={mic.state}
+        aria-label={label} title={label} aria-pressed={mic.state === "recording"} disabled={mic.state === "transcribing"} onClick={mic.toggle}>
+        {mic.state === "recording" ? <Square aria-hidden /> : mic.state === "transcribing" ? <Loader2 aria-hidden className="cb-spin" /> : <Mic aria-hidden />}
+      </button>
+      {big && mic.state === "recording" && <span className="sr-only" role="status">{t("Listening")}</span>}
+      {mic.error && <span className="cb-s2-micerr" role="status" data-testid="script-mic-error">{t(mic.error)}</span>}
+    </>
+  );
+}
+
 /**
- * The chat beside the script: the editor's own agent panel, the same chat for this project, in a script context. Open
- * questions with buttons sit under the conversation. With no agent connected it is one line and the connect action.
+ * The chat in the middle of the Script screen (Chat view): the editor's own agent panel, the same chat for this
+ * project, in Claude's style. Craft choices sit in the thread; a tiny question is pinned above the input box.
  */
-export function ScriptChat({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+export function ScriptChat() {
   const t = useT();
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
   const projectId = useProjectStore((s) => s.project.id);
   const choices = useScriptUi((s) => s.choices);
+  const question = useScriptUi((s) => s.question);
+  const [draft, setDraft] = useState<{ text: string; n: number } | undefined>(undefined);
   const mine = choices.filter((c) => c.projectId === projectId);
+  const open = question && question.projectId === projectId && question.answered === undefined ? question : null;
   const paired = bridge.status === "paired";
-  // One user of the connection for as long as the screen is open. The panel and the connect chip each hold one too,
-  // and swapping one for the other (when the agent pairs) must never let the count reach zero and drop the socket.
+  // One user of the connection for as long as the screen is open (see the panel and the connect chip).
   useEffect(() => startAgentBridge(), []);
 
-  // Answering by typing closes the open question.
+  // Answering by typing closes the open choice.
   useEffect(() => usePanel.subscribe((state, previous) => {
     if (state.cards.length > previous.cards.length) {
       const prompt = state.cards.at(-1)?.prompt ?? "";
@@ -69,34 +83,28 @@ export function ScriptChat({ open, onToggle }: { open: boolean; onToggle: () => 
     }
   }), [projectId]);
 
-  if (!open) {
+  if (!paired) {
     return (
-      <div className="cb-script-card cb-script-rail">
-        <button type="button" className="cb-script-btn" data-testid="script-chat-toggle" aria-label={t("Open the chat")} aria-expanded={false} onClick={onToggle}><PanelLeftOpen aria-hidden /></button>
-      </div>
+      <section className="cb-s2-chat" aria-label={t("Chat")} data-testid="script-chat">
+        <div className="cb-script-connect" data-testid="script-connect">
+          <p>{t("Connect Claude Code to get help writing")}</p>
+          <AgentBridgeChip />
+          <p className="cb-s2-muted">{t("You can write the script by hand without it.")}</p>
+        </div>
+      </section>
     );
   }
   return (
-    <section className="cb-script-card" aria-label={t("Chat")} data-testid="script-chat">
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 6px 0 14px" }}>
-        <h2 style={{ padding: 0 }}>{t("Write with Claude")}</h2>
-        <button type="button" className="cb-script-btn" data-testid="script-chat-toggle" aria-label={t("Close the chat")} aria-expanded onClick={onToggle}><PanelLeftClose aria-hidden /></button>
-      </div>
-      {!paired ? (
-        <div className="cb-script-connect" data-testid="script-connect">
-          <p>{t("Connect your agent to write with Cobble")}</p>
-          <AgentBridgeChip />
-          <p className="cb-script-ok">{t("You can write the script by hand without it.")}</p>
-        </div>
-      ) : (
-        <div style={{ flex: 1, minHeight: 0 }}>
-          <AgentPanel
-            placeholder={t("Say what the video is about")}
-            emptyState={<p className="cb-script-empty-q" data-testid="script-opening-question">{t(SCRIPT_OPENING_QUESTION)}</p>}
-            after={mine.length ? <ul className="cb-script-choices" style={{ listStyle: "none", padding: 0 }}>{mine.map((choice) => <Choice key={choice.id} choice={choice} />)}</ul> : null}
-          />
-        </div>
-      )}
+    <section className="cb-s2-chat" aria-label={t("Chat")} data-testid="script-chat">
+      <AgentPanel
+        hideHeader
+        placeholder={t("Reply to Claude")}
+        emptyState={<p className="cb-script-empty-q" data-testid="script-opening-question">{t(SCRIPT_OPENING_QUESTION)}</p>}
+        after={mine.length ? <ul className="cb-script-choices" style={{ listStyle: "none", padding: 0 }}>{mine.map((choice) => <Choice key={choice.id} choice={choice} />)}</ul> : null}
+        aboveComposer={open ? <TinyQuestionCard question={open} where="chat" /> : null}
+        composerExtra={<MicButton onText={(text) => setDraft((was) => ({ text, n: (was?.n ?? 0) + 1 }))} />}
+        draft={draft}
+      />
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AlertTriangle, GripVertical } from "lucide-react";
-import { LAYOUT_IDS, LAYOUT_NAMES, type LayoutId, type PlanLine, type PlanRole, type ScriptWarning } from "@openreel/core";
+import { GripVertical } from "lucide-react";
+import { LAYOUT_IDS, LAYOUT_NAMES, openGaps, type LayoutId, type PlanLine, type PlanRole, type ScriptWarning } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import { registerFlusher, TYPING_QUIET_MS, useScriptUi, type LineSuggestion } from "../../../video-plan/script-store";
 import { LayoutIcon } from "./LayoutIcon";
@@ -26,6 +26,18 @@ export interface RowHandlers {
   skipSuggestion: () => void;
   dragStart: (event: React.PointerEvent, lineId: string) => void;
   paused: (lineId: string) => void;
+  /** A gap chip was clicked: open its tiny question. */
+  gap: (lineId: string, gapId: string) => void;
+  /** The fix link under a check note, when an agent can make it. */
+  fix?: (line: PlanLine, warning: ScriptWarning) => void;
+}
+
+/** The check note under a line: "About 6 s: long for a first line · Shorten it". */
+export function checkNote(warning: ScriptWarning, seconds: number | undefined, t: (s: string, v?: Record<string, string>) => string): { text: string; fix: string } {
+  const about = seconds !== undefined && (warning.rule === "hookWords" || warning.rule === "lineWords") ? `${t("About {s} s", { s: seconds < 10 ? seconds.toFixed(1) : String(Math.round(seconds)) })}: ` : "";
+  const text = warning.rule === "hookWords" ? t("long for a first line") : warning.rule === "lineWords" ? t("long for one line") : t(warning.message);
+  const fix = warning.rule === "connector" ? t("Fix the start") : warning.rule === "numbers" ? t("Fewer numbers") : t("Shorten it");
+  return { text: `${about}${text}`, fix };
 }
 
 interface Props {
@@ -38,6 +50,10 @@ interface Props {
   dropBefore: boolean;
   handlers: RowHandlers;
   rowRef: (el: HTMLLIElement | null) => void;
+  /** Seconds the line takes to say, for the check note. */
+  seconds?: number;
+  /** Doc view: check notes go in the margin, not under the line. */
+  notesInMargin?: boolean;
 }
 
 const SLASH_ITEMS = ["Hook", "Line", "End", "B-roll note", "Screen note"] as const;
@@ -45,7 +61,7 @@ type SlashItem = (typeof SLASH_ITEMS)[number];
 
 const COMMIT_AFTER_MS = 600;
 
-export function ScriptRow({ line, label, warnings, suggestion, focus, dragging, dropBefore, handlers, rowRef }: Props) {
+export function ScriptRow({ line, label, warnings, suggestion, focus, dragging, dropBefore, handlers, rowRef, seconds, notesInMargin }: Props) {
   const t = useT();
   const text = useRef<HTMLTextAreaElement>(null);
   const note = useRef<HTMLInputElement>(null);
@@ -165,6 +181,9 @@ export function ScriptRow({ line, label, warnings, suggestion, focus, dragging, 
   };
 
   const labelText = label === "Hook" ? t("Hook") : label === "End" ? t("End") : label;
+  const gaps = openGaps({ ...line, text: draft });
+  const showGaps = gaps.length > 0 && !focused;
+  const check = warnings.length ? checkNote(warnings[0], seconds, t) : null;
 
   return (
     <li
@@ -174,6 +193,7 @@ export function ScriptRow({ line, label, warnings, suggestion, focus, dragging, 
       data-line-id={line.id}
       data-role={line.role}
       data-warn={warnings.length ? "true" : undefined}
+      data-gaps={gaps.length || undefined}
       data-dragging={dragging || undefined}
       data-drop={dropBefore ? "before" : undefined}
     >
@@ -211,10 +231,28 @@ export function ScriptRow({ line, label, warnings, suggestion, focus, dragging, 
           onFocus={() => setFocused(true)}
           onBlur={() => { setFocused(false); setSlash(null); void flush(); }}
           onKeyDown={onKeyDown}
+          data-covered={showGaps || undefined}
         />
-        {warnings.length > 0 && (
-          <p id={`warn-${line.id}`} className="cb-script-warn" data-testid="script-row-warning">
-            <AlertTriangle aria-hidden />{warnings[0].message}
+        {showGaps && (
+          // The line with its gaps as chips. Clicking the words puts the cursor in the line; clicking a gap asks.
+          <div className="cb-script-gaptext" data-testid="script-gaptext" onMouseDown={(event) => { if ((event.target as HTMLElement).closest("button")) return; event.preventDefault(); text.current?.focus(); }}>
+            {(() => {
+              const parts: React.ReactNode[] = [];
+              let at = 0;
+              gaps.forEach((gap) => {
+                if (gap.start > at) parts.push(<span key={`t${at}`}>{draft.slice(at, gap.start)}</span>);
+                parts.push(<button key={gap.id} type="button" className="cb-gap" data-testid="script-gap" data-gap-id={gap.id} title={gap.question} onClick={() => handlers.gap(line.id, gap.id)}>{gap.label}</button>);
+                at = gap.end;
+              });
+              if (at < draft.length) parts.push(<span key={`t${at}`}>{draft.slice(at)}</span>);
+              return parts;
+            })()}
+          </div>
+        )}
+        {check && !notesInMargin && (
+          <p id={`warn-${line.id}`} className="cb-script-warn" data-testid="script-row-warning" data-rule={warnings[0].rule}>
+            <span>{check.text}</span>
+            {warnings[0].fixable && handlers.fix && <> · <button type="button" className="cb-link" data-testid="script-fix" onClick={() => handlers.fix?.(line, warnings[0])}>{check.fix}</button></>}
           </p>
         )}
         {slash !== null && (
@@ -253,14 +291,14 @@ export function ScriptRow({ line, label, warnings, suggestion, focus, dragging, 
         />
       </div>
       {mine && (
+        // A suggested edit, never applied by itself: the old words struck through, the new ones beside them.
         <div className="cb-script-suggest" data-testid="script-suggestion" role="note">
-          <p>{mine.text}</p>
+          <p><del data-testid="script-suggestion-old">{line.text}</del> <ins data-testid="script-suggestion-new">{mine.text}</ins></p>
           {mine.reason && <p className="why">{mine.reason}</p>}
           <p className="keys">
-            <span><kbd>{t("Tab")}</kbd> {t("to accept")}</span>
-            <span><kbd>{t("Esc")}</kbd> {t("to skip")}</span>
-            <button type="button" className="cb-script-btn" onClick={() => handlers.acceptSuggestion(line.id, mine.text)}>{t("Accept")}</button>
-            <button type="button" className="cb-script-btn" onClick={() => handlers.skipSuggestion()}>{t("Skip")}</button>
+            <button type="button" className="cb-script-btn" data-solid data-testid="script-suggestion-accept" onClick={() => handlers.acceptSuggestion(line.id, mine.text)}>{t("Accept")}</button>
+            <button type="button" className="cb-script-btn" data-testid="script-suggestion-undo" onClick={() => handlers.skipSuggestion()}>{t("Undo")}</button>
+            <span><kbd>{t("Tab")}</kbd> {t("to accept")} · <kbd>{t("Esc")}</kbd> {t("to undo")}</span>
           </p>
         </div>
       )}

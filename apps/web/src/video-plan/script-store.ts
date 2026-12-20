@@ -38,6 +38,8 @@ export interface TinyQuestion {
   at: number;
   /** What the person tapped or typed; "" when they skipped; absent while open. */
   answered?: string;
+  /** Opened by the person from a gap chip, not asked by the agent (it does not count as one of its questions). */
+  local?: boolean;
 }
 
 /** How long a line must have had no typing before an agent's suggestion may show under it. */
