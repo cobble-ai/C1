@@ -13,7 +13,7 @@ import { persist } from "zustand/middleware";
 export type ScriptView = "chat" | "doc";
 export type DockWidth = "auto" | "closed" | "side";
 export type SidebarChoice = "auto" | "open" | "closed";
-export type DockTab = "script" | "shots";
+export type DockTab = "script" | "shots" | "inspiration";
 
 export const SIDEBAR_AUTO_MIN_WIDTH = 1200;
 export const PHONE_MAX_WIDTH = 720;
@@ -55,6 +55,8 @@ export function collapseDock(layout: ScriptLayout): ScriptLayout {
 }
 
 interface ScriptViewState extends ScriptLayout {
+  /** The Inspiration tab was asked for (a link was pasted): the dock shows even with no line yet. Not remembered. */
+  inspirationOpen: boolean;
   set: (next: Partial<ScriptLayout>) => void;
   toggle: () => void;
   expand: () => void;
@@ -70,6 +72,7 @@ export const useScriptView = create<ScriptViewState>()(
   persist(
     (set, get) => ({
       ...DEFAULT_LAYOUT,
+      inspirationOpen: false,
       set: (next) => set(next),
       toggle: () => set(toggleView(pick(get()))),
       expand: () => set(expandDock(pick(get()))),
@@ -87,3 +90,9 @@ export const isViewToggleKey = (event: Pick<KeyboardEvent, "key" | "metaKey" | "
 /** ⌘K on a Mac, Ctrl+K elsewhere. */
 export const isAskKey = (event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">): boolean =>
   event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey;
+
+/** Open the script dock on its Inspiration tab (prompt 19): beside the chat, even before the script has a line. */
+export function openInspirationTab(): void {
+  const { dock } = useScriptView.getState();
+  useScriptView.setState({ tab: "inspiration", inspirationOpen: true, view: "chat", dock: dock === "closed" ? "side" : dock });
+}

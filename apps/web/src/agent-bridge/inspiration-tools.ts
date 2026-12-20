@@ -1,6 +1,6 @@
 /** The inspiration board for the agent: list it, read one card, fix a card, keep a link, and open a version like one. */
 import { BREAKDOWN_KEYS, findInspiration, useInspirationStore, type InspirationItem, type ReelBreakdown } from "../stores/inspiration-store";
-import { compact, timeSince } from "../services/instagram/ig-api";
+import { compact, timeSince } from "../services/instagram/ig-format";
 import { cardLine, hookStructure, INSPIRATION_HOOK_LABEL } from "../services/inspiration/inspiration";
 import { addVersions } from "./version-timeline";
 import type { AgentResult } from "./session";

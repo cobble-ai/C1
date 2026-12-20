@@ -40,7 +40,6 @@ import { planAction, planState, runPlanActions } from "../video-plan/plan-comman
 import { currentScriptRules } from "../video-plan/script-rules-store";
 import { isTypingIn, useScriptUi, type AngleCard, type FormatCard, type FormatReel } from "../video-plan/script-store";
 import { findInspiration, useInspirationStore, type InspirationItem } from "../stores/inspiration-store";
-import { useInstagramStore } from "../stores/instagram-store";
 import { currentSpeakingRate } from "../video-plan/speaking-rate-store";
 import type { AgentResult } from "./session";
 
@@ -563,16 +562,18 @@ export function usualFormat(briefs: readonly PastBrief[]): string | undefined {
   return last.every((b) => sameFormat(b.format!, last[0].format!)) ? last[0].format : undefined;
 }
 
+type IgSnapshot = { myHandle: string; profiles: Record<string, { items: Array<{ views: number | null }> } | undefined> };
+
 /** A studied reel as a format source: its maker and real numbers. Mine and best come from Your Instagram. */
-function reelFor(item: InspirationItem): FormatReel | undefined {
+function reelFor(item: InspirationItem, ig: IgSnapshot): FormatReel | undefined {
   const source = item.source;
   if (!source) return undefined;
-  const me = useInstagramStore.getState().myHandle;
+  const me = ig.myHandle;
   const mine = Boolean(me) && source.handle.toLowerCase() === me;
   let best = false;
   if (mine && source.views !== null) {
     const own = useInspirationStore.getState().items.filter((i) => i.source && i.source.handle.toLowerCase() === me && i.source.views !== null);
-    const loaded = useInstagramStore.getState().profiles[me]?.items.filter((p) => p.views !== null) ?? [];
+    const loaded = ig.profiles[me]?.items.filter((p) => p.views !== null) ?? [];
     const top = Math.max(...own.map((i) => i.source?.views ?? 0), ...loaded.map((p) => p.views ?? 0));
     best = source.views >= top;
   }
@@ -608,7 +609,7 @@ async function offerFormats(input: Record<string, unknown>): Promise<AgentResult
       const item = findInspiration(inspiration, sourceName);
       if (!item) return fail(`Not done. Card ${i + 1} says it is from their inspiration board, but there is no item “${sourceName ?? ""}” on it${inspiration.length ? "" : " (the board is empty)"}. Use source common unless it really comes from an item there.`);
       named = item.name;
-      if (item.source) reel = reelFor(item);
+      if (item.source) reel = reelFor(item, (await import("../stores/instagram-store")).useInstagramStore.getState());
     }
     const why = str(c.why)?.trim();
     cards.push({ format, hook, length: length.slice(0, 30), ...(why ? { why: why.slice(0, 120) } : {}), source, ...(named ? { sourceName: named } : {}), ...(reel ? { reel } : {}) });

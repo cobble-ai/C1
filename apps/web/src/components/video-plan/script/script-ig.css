@@ -1,0 +1,134 @@
+/*
+ * Instagram in the script dock (prompt 19, part 2) and the studied-reel card. Design tokens only (docs/design/tokens,
+ * with the loaded brand names as the fallback where a design token isn't loaded yet). Tool mode: no texture, no
+ * mascot. The one solid orange per view: "Use as inspiration" in the reel view, "Study 3 reels" in the profile view.
+ * The 9:16 frame is an outline only; footage sits on footage black in both modes. Every control is 44 px or more.
+ */
+.cb-ig {
+  --ig-accent-text: var(--accent-text, var(--accent));
+  --ig-r-s: var(--radius-s, 8px);
+  --ig-r-m: var(--radius-m, var(--radius-control, 12px));
+  --ig-r-l: var(--radius-l, var(--radius-button, 14px));
+  --ig-r-xl: var(--radius-xl, var(--radius-card, 20px));
+  --ig-fast: var(--dur-instant, 100ms);
+  display: flex; flex-direction: column; gap: 16px; padding: 12px 0 24px; min-height: 100%; color: var(--text);
+}
+.cb-ig-card { --ig-accent-text: var(--accent-text, var(--accent)); --ig-r-s: var(--radius-s, 8px); --ig-r-m: var(--radius-m, var(--radius-control, 12px)); --ig-r-xl: var(--radius-xl, var(--radius-card, 20px)); --ig-fast: var(--dur-instant, 100ms); }
+.cb-ig :is(a, button, input):focus-visible, .cb-ig-card :is(a, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* text */
+.cb-ig-label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 4px; }
+.cb-ig-note { color: var(--text-muted); font-size: 13px; margin: 0; }
+.cb-ig-empty { padding: 8px 0; }
+.cb-ig-status, .cb-ig-loading { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text-muted); font-size: 13px; }
+.cb-ig-status svg, .cb-ig-loading svg, .cb-ig-progress svg { width: 16px; height: 16px; flex: none; }
+.cb-ig-error { margin: 0; color: var(--danger); font-size: 13px; line-height: 1.4; }
+.cb-ig-error::before { content: "! "; font-weight: 600; }
+.cb-ig-notice { margin: 0; padding: 8px 12px; border-radius: var(--ig-r-m); background: var(--surface-2); font-size: 13px; line-height: 1.4; }
+.cb-ig-name { margin: 0; font-weight: 600; font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-ig-sub { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--text-muted); font-size: 13px; }
+.cb-ig-stats { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.cb-ig-num { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.cb-ig-num svg { width: 14px; height: 14px; stroke-width: 1.8; }
+.cb-ig-when { font-variant-numeric: tabular-nums; }
+
+/* controls */
+.cb-ig-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 16px;
+  border: 1px solid var(--line); border-radius: var(--ig-r-m); background: var(--surface-1); color: var(--text); font: inherit; font-size: 14px;
+  transition: background-color var(--ig-fast), transform var(--ig-fast); cursor: pointer;
+}
+.cb-ig-btn:hover:not(:disabled) { background: var(--surface-2); }
+.cb-ig-btn:active:not(:disabled) { transform: scale(0.98); }
+.cb-ig-btn:disabled { opacity: 0.45; cursor: default; }
+.cb-ig-btn svg { width: 16px; height: 16px; stroke-width: 1.8; }
+.cb-ig-btn[data-quiet] { border-color: transparent; background: transparent; padding: 0 8px; }
+.cb-ig-btn[data-quiet]:hover:not(:disabled) { background: var(--surface-2); }
+.cb-ig-btn[data-solid] { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 600; }
+.cb-ig-btn[data-danger] { color: var(--danger); }
+.cb-ig-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; border-radius: var(--ig-r-l); }
+.cb-ig-primary:hover:not(:disabled) { background: var(--accent); filter: brightness(0.92); }
+.cb-ig-quiet { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--ig-accent-text); font: inherit; font-size: 13px; cursor: pointer; }
+.cb-ig-icon { width: 44px; height: 44px; display: inline-grid; place-items: center; border-radius: var(--ig-r-m); background: transparent; color: var(--text-muted); border: 0; cursor: pointer; }
+.cb-ig-icon:hover { background: var(--surface-2); color: var(--text); }
+.cb-ig-icon svg { width: 20px; height: 20px; stroke-width: 1.8; }
+.cb-ig-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ig-accent-text); font-size: 13px; text-decoration: none; }
+.cb-ig-link:hover { text-decoration: underline; }
+.cb-ig-link svg { width: 14px; height: 14px; }
+
+/* paste */
+.cb-ig-paste-row { display: flex; gap: 8px; }
+.cb-ig-input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--ig-r-m); background: var(--surface-1); color: var(--text); font: inherit; font-size: 14px; }
+.cb-ig-input[aria-invalid] { border-color: var(--danger); }
+.cb-ig-paste .cb-ig-error { margin-top: 4px; }
+
+/* no bridge */
+.cb-ig-nobridge { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px; border-radius: var(--ig-r-xl); background: var(--surface-2); }
+.cb-ig-nobridge p { margin: 0; font-size: 14px; line-height: 1.5; }
+
+/* profile */
+.cb-ig-profile { display: flex; flex-direction: column; gap: 12px; }
+.cb-ig-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cb-ig-pic { width: 56px; height: 56px; border-radius: 50%; background: var(--surface-2); object-fit: cover; flex: none; display: block; }
+.cb-ig-who { flex: 1; min-width: 140px; }
+.cb-ig-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.cb-ig-seg { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: var(--ig-r-m); }
+.cb-ig-seg button { min-height: 40px; padding: 0 12px; border: 0; border-radius: var(--ig-r-s); background: transparent; color: var(--text-muted); font: inherit; font-size: 13px; cursor: pointer; }
+.cb-ig-seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }
+.cb-ig-seg button:disabled { opacity: 0.45; cursor: default; }
+.cb-ig-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+.cb-ig-tile { position: relative; min-width: 0; }
+.cb-ig-open { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; text-decoration: none; cursor: pointer; font: inherit; border-radius: var(--ig-r-m); }
+.cb-ig-open[data-still] { opacity: 0.6; }
+.cb-ig-frame { position: relative; display: block; aspect-ratio: 9 / 16; border: 1px solid var(--line); border-radius: var(--ig-r-m); background: var(--footage-bg); overflow: hidden; transition: border-color var(--ig-fast); }
+.cb-ig-open:hover .cb-ig-frame { border-color: var(--text-muted); }
+.cb-ig-tile[data-ticked] .cb-ig-frame { border: 2px solid var(--accent); }
+.cb-ig-thumb { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cb-ig-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-muted); min-height: 16px; }
+.cb-ig-cap { display: block; font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cb-ig-tick { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
+.cb-ig-tick input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.cb-ig-more { align-self: center; }
+
+/* reel */
+.cb-ig-reel { display: flex; flex-direction: column; gap: 12px; }
+.cb-ig-reelbar { display: flex; align-items: center; gap: 4px; }
+.cb-ig-player { position: relative; align-self: center; width: min(100%, 360px); aspect-ratio: 9 / 16; border: 1px solid var(--line); border-radius: var(--ig-r-xl); background: var(--footage-bg); overflow: hidden; }
+.cb-ig-video { display: block; width: 100%; height: 100%; object-fit: contain; background: var(--footage-bg); }
+.cb-ig-player .cb-ig-loading { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 8px 12px; border-radius: var(--ig-r-m); background: var(--surface-1); color: var(--text); }
+.cb-ig-facts { display: flex; flex-direction: column; gap: 4px; }
+.cb-ig-caption p { margin: 0; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cb-ig-caption p[data-open] { display: block; -webkit-line-clamp: unset; }
+.cb-ig-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cb-ig-actions .cb-ig-primary { flex: 1; min-width: 180px; }
+
+/* study */
+.cb-ig-studybar { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px; padding: 12px 0; background: var(--surface-1); border-top: 1px solid var(--line); }
+.cb-ig-studyrow { display: flex; gap: 8px; }
+.cb-ig-studyrow .cb-ig-btn:first-child { flex: 1; }
+.cb-ig-progress p { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
+
+/* ask */
+.cb-ig-scrim { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--bg) 60%, transparent); }
+.cb-ig-ask { width: min(420px, 100%); display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: var(--ig-r-xl); background: var(--surface-2); color: var(--text); }
+.cb-ig-ask p { margin: 0; line-height: 1.5; }
+.cb-ig-ask #cb-ig-ask-q { font-size: 15px; font-weight: 600; }
+.cb-ig-askrow { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+
+/* tool */
+.cb-ig-tool { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text-muted); font-size: 12px; font-family: var(--font-mono); }
+
+/* studied */
+.cb-ig-studied h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.cb-ig-studied ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.cb-ig-card { display: flex; flex-direction: column; gap: 12px; flex: 1; padding: 20px; border-radius: var(--ig-r-xl); background: var(--surface-1); border: 1px solid var(--line); color: var(--text); font-size: 13px; }
+.cb-ig-studied .cb-ig-card { background: var(--surface-2); border-color: transparent; }
+.cb-ig-card-top { display: flex; gap: 12px; align-items: flex-start; }
+.cb-ig-card-frame { width: 56px; aspect-ratio: 9 / 16; flex: none; border: 1px solid var(--line); border-radius: var(--ig-r-s); background: var(--footage-bg); overflow: hidden; }
+.cb-ig-card-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.cb-ig-breakdown { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.cb-ig-breakdown div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; }
+.cb-ig-breakdown dt { color: var(--text-muted); }
+.cb-ig-breakdown dd { margin: 0; line-height: 1.4; }
+.cb-ig-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.cb-ig-card-actions .cb-ig-btn { font-size: 13px; padding: 0 12px; }

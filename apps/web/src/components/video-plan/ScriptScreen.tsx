@@ -111,9 +111,11 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
   const latest = useRef({ lines, warnings });
   latest.current = { lines, warnings };
   const brief = state?.plan.brief;
-  // The dock shows once there is a brief or a line; a brief with no lines yet stays beside the chat.
-  const dock = lines.length ? dockShown(view, lines.length) : brief ? (view.dock === "closed" ? "closed" : "side") : "hidden";
-  const starting = lines.length === 0 && !chatted && !brief;
+  // The dock shows once there is a brief or a line; a brief with no lines yet stays beside the chat. So does the
+  // Inspiration tab once a link was pasted (prompt 19).
+  const inspiration = view.inspirationOpen;
+  const dock = lines.length ? dockShown(view, lines.length) : brief || inspiration ? (view.dock === "closed" ? "closed" : "side") : "hidden";
+  const starting = lines.length === 0 && !chatted && !brief && !inspiration;
 
   // One user of the connection for as long as the screen is open, so the start can talk before the chat shows.
   useEffect(() => { installAgentPanel(); return startAgentBridge(); }, []);
@@ -201,7 +203,7 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
         )}
         <h1 className="cb-s2-title" data-testid="script-title">{name || t("Untitled video")}</h1>
         <span className="cb-sp" />
-        {dock === "closed" && (lines.length > 0 || brief) && (
+        {dock === "closed" && (lines.length > 0 || brief || inspiration) && (
           <button type="button" className="cb-script-btn" data-testid="script-dock-open" onClick={() => view.set({ dock: "side" })}><PanelRightOpen aria-hidden /> {t("Script")} · {lines.length}</button>
         )}
         {lines.length > 0 && (

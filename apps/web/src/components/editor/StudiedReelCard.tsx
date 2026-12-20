@@ -1,0 +1,106 @@
+/**
+ * A reel studied from Instagram (prompt 19), as a card: its thumbnail (through the bridge), who posted it and its
+ * real numbers, then Claude's breakdown as short labelled lines, or a note that Claude Code writes the breakdown.
+ * The video stays in the bridge's data folder until the person deletes it here. Used on the inspiration board and
+ * in the script dock's Inspiration tab.
+ */
+import { useState } from "react";
+import { Eye, Heart, Loader2, MessageCircle } from "lucide-react";
+import { useT } from "@openreel/i18n/react";
+import { compact, igCacheDelete } from "../../services/instagram/ig-api";
+import { BREAKDOWN_KEYS, useInspirationStore, type InspirationItem, type ReelBreakdown } from "../../stores/inspiration-store";
+import { IgImage } from "./IgImage";
+import "../video-plan/script/script-ig.css";
+
+export const BREAKDOWN_LABEL: Record<keyof ReelBreakdown, string> = {
+  hook: "Hook",
+  format: "Format",
+  pace: "Pace",
+  captions: "Captions",
+  roll: "Roll",
+  length: "Length",
+  payoff: "Payoff",
+  numbers: "Numbers",
+  whyItWorked: "Why it may have worked",
+};
+
+export function StudiedReelCard({ item }: { item: InspirationItem }) {
+  const t = useT();
+  const [busy, setBusy] = useState<"" | "video" | "all">("");
+  const [error, setError] = useState("");
+  const source = item.source;
+  if (!source) return null;
+  const store = useInspirationStore.getState;
+
+  const deleteVideo = async () => {
+    setBusy("video");
+    setError("");
+    try {
+      await igCacheDelete(source.code, true);
+      store().setStudied(item.id, { videoKept: false });
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : String(problem));
+    } finally {
+      setBusy("");
+    }
+  };
+  const deleteAll = async () => {
+    setBusy("all");
+    setError("");
+    if (!item.videoKept) {
+      // The video is gone already: the notes go now, and the cache is asked to forget the rest if it can.
+      store().remove(item.id);
+      void igCacheDelete(source.code, false).catch(() => undefined);
+      return;
+    }
+    try {
+      await igCacheDelete(source.code, false);
+      store().remove(item.id);
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : String(problem));
+      setBusy("");
+    }
+  };
+
+  const breakdown = item.breakdown;
+  return (
+    <article className="cb-ig-card" data-testid="studied-reel" data-code={source.code}>
+      <div className="cb-ig-card-top">
+        <span className="cb-ig-card-frame"><IgImage url={source.thumb} className="cb-ig-thumb" /></span>
+        <div className="cb-ig-card-who">
+          <p className="cb-ig-name">{source.handle ? `@${source.handle}` : t("Instagram")}</p>
+          <p className="cb-ig-stats">
+            {source.views !== null && <span className="cb-ig-num"><Eye aria-hidden />{t("{count} views", { count: compact(source.views) })}</span>}
+            {source.likes !== null && <span className="cb-ig-num"><Heart aria-hidden />{t("{count} likes", { count: compact(source.likes) })}</span>}
+            {source.comments !== null && <span className="cb-ig-num"><MessageCircle aria-hidden />{t("{count} comments", { count: compact(source.comments) })}</span>}
+          </p>
+          {item.status === "reading" && <p className="cb-ig-status" role="status"><Loader2 aria-hidden className="cb-spin" />{t("Studying…")}</p>}
+          {item.status === "failed" && item.notes.length > 0 && <p className="cb-ig-error" role="alert">{item.notes.map((note) => t(note)).join(" ")}</p>}
+        </div>
+      </div>
+      {breakdown ? (
+        <dl className="cb-ig-breakdown" data-testid="insp-breakdown">
+          {BREAKDOWN_KEYS.filter((key) => breakdown[key]?.trim()).map((key) => (
+            <div key={key}>
+              <dt>{t(BREAKDOWN_LABEL[key])}</dt>
+              <dd>{breakdown[key]}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : item.status !== "reading" ? (
+        <p className="cb-ig-note">{t("Connect Claude Code to get the full breakdown")}</p>
+      ) : null}
+      {error && <p className="cb-ig-error" role="alert">{t(error)}</p>}
+      <div className="cb-ig-card-actions">
+        {item.videoKept && (
+          <button type="button" className="cb-ig-btn" data-testid="insp-delete-video" disabled={busy !== ""} onClick={() => void deleteVideo()}>
+            {busy === "video" && <Loader2 aria-hidden className="cb-spin" />}{t("Delete the video, keep the notes")}
+          </button>
+        )}
+        <button type="button" className="cb-ig-btn" data-danger data-testid="insp-delete-all" disabled={busy !== ""} onClick={() => void deleteAll()}>
+          {busy === "all" && <Loader2 aria-hidden className="cb-spin" />}{t("Delete everything")}
+        </button>
+      </div>
+    </article>
+  );
+}

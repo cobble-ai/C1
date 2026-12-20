@@ -16,6 +16,7 @@ import { checkNote } from "./ScriptRow";
 import { ShotChecklist } from "./ShotChecklist";
 import { TinyQuestionCard } from "./TinyQuestionCard";
 import { BriefBlock } from "./BriefParts";
+import { InstagramPane } from "./InstagramPane";
 
 export interface PaneProps {
   state: ProjectVideoPlan | undefined;
@@ -35,11 +36,12 @@ function Tabs({ lines }: { lines: readonly PlanLine[] }) {
   const t = useT();
   const tab = useScriptView((s) => s.tab);
   const set = useScriptView((s) => s.set);
-  if (!hasShots(lines)) return null;
+  const shots = hasShots(lines);
   return (
-    <div className="cb-s2-tabs" role="tablist" aria-label={t("Script or shot list")}>
-      <button type="button" role="tab" data-testid="script-tab-script" aria-selected={tab === "script"} onClick={() => set({ tab: "script" })}>{t("Script")}</button>
-      <button type="button" role="tab" data-testid="script-tab-shots" aria-selected={tab === "shots"} onClick={() => set({ tab: "shots" })}>{t("Shot list")}</button>
+    <div className="cb-s2-tabs" role="tablist" aria-label={t("Script, shot list or inspiration")}>
+      <button type="button" role="tab" data-testid="script-tab-script" aria-selected={tab === "script" || (tab === "shots" && !shots)} onClick={() => set({ tab: "script" })}>{t("Script")}</button>
+      {shots && <button type="button" role="tab" data-testid="script-tab-shots" aria-selected={tab === "shots"} onClick={() => set({ tab: "shots" })}>{t("Shot list")}</button>}
+      <button type="button" role="tab" data-testid="script-tab-inspiration" aria-selected={tab === "inspiration"} onClick={() => set({ tab: "inspiration" })}>{t("Inspiration")}</button>
     </div>
   );
 }
@@ -47,6 +49,7 @@ function Tabs({ lines }: { lines: readonly PlanLine[] }) {
 function Body({ props, inMargin }: { props: PaneProps; inMargin: boolean }) {
   const tab = useScriptView((s) => s.tab);
   const brief = props.state?.plan.brief;
+  if (tab === "inspiration") return <InstagramPane />;
   // Before the script stage the dock holds the brief alone, not empty script rows.
   if (brief && !props.lines.length) return <BriefBlock brief={brief} />;
   if (tab === "shots" && hasShots(props.lines)) return <ShotChecklist state={props.state} />;
