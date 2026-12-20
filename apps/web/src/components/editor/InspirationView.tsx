@@ -8,6 +8,10 @@ import { INSPIRATION_HOOK_LABEL, type InspirationCard, type InspirationHook } fr
 import { handleInspirationTool } from "../../agent-bridge/inspiration-tools";
 import { nextTestText } from "../../agent-bridge/trial-tools";
 import { PanelState } from "./cobble/ui";
+import { parseInstagramLink } from "@openreel/agent-bridge/ig-links";
+import { useInstagramStore } from "../../stores/instagram-store";
+import { openInspirationTab } from "../../video-plan/script-view-store";
+import { StudiedReelCard } from "./StudiedReelCard";
 
 /**
  * The inspiration board: reels the person saved, read on this device into plain cards they can correct, and links
@@ -43,6 +47,15 @@ export function InspirationView({ onClose }: { onClose: () => void }) {
     setReading("");
   };
   const keepLink = () => {
+    // An Instagram link opens in the Script screen's Inspiration tab instead of being kept as text (prompt 19).
+    if (parseInstagramLink(link)) {
+      useInstagramStore.getState().openLink(link);
+      openInspirationTab();
+      setLink("");
+      setNote("");
+      setMessage(t("Opened in the Script screen's Inspiration tab."));
+      return;
+    }
     const added = useInspirationStore.getState().addLink(link, note);
     if ("error" in added) setMessage(added.error);
     else {
@@ -90,7 +103,9 @@ export function InspirationView({ onClose }: { onClose: () => void }) {
           <PanelState kind="empty" icon={Lightbulb} title={t("Drop reels you saved")} text={t("Cobble reads how each one opens, its pace, captions and on-screen text, and keeps that as a card you can correct.")} />
         ) : (
           <ul className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
-            {items.map((item) => <Card key={item.id} item={item} onMessage={setMessage} />)}
+            {items.map((item) => item.source ? (
+              <li key={item.id} data-testid="inspiration-card" className="flex flex-col"><StudiedReelCard item={item} /></li>
+            ) : <Card key={item.id} item={item} onMessage={setMessage} />)}
           </ul>
         )}
         <p className="mt-6 border-t border-border pt-4 text-ui-sm" data-testid="inspiration-next">
