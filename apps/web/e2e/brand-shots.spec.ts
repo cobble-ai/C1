@@ -104,6 +104,7 @@ test("first run, Home empty, the script with its chat, settings", async ({ page 
   await page.keyboard.press("Escape");
   await page.getByTestId("home-plan-video").click();
   await expect(page.getByTestId("script-screen")).toBeVisible({ timeout: 30_000 });
+  if (await page.getByTestId("script-write-myself").isVisible().catch(() => false)) await page.getByTestId("script-write-myself").click();
   await page.getByTestId("script-text").first().click();
   await page.keyboard.type("The camera has a very bright screen that you can read outside.");
   await page.keyboard.press("Enter");

@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { freePort } from "./cobble-bridge";
 
 /**
- * Part 3, by hand, no agent: write a 6-line script in a real browser, see the "And then" warning, reorder by dragging,
+ * Part 3, by hand, no agent (prompt 17: from the start's "Write it yourself", in Doc view, checks as notes in the margin
+ * and the rules in Your style): write a 6-line script in a real browser, see the "And then" warning, reorder by dragging,
  * undo and redo, reload and find everything still there. Also the slash menu, the shot checklist, the rules, the
  * estimated length, and the inline suggestion's Tab and Esc (offered through the same handler an agent's call reaches).
  */
@@ -35,6 +36,8 @@ async function openScript(page: Page): Promise<string> {
   });
   await page.evaluate((projectId) => { location.hash = `#/project/${projectId}/script`; }, id);
   await expect(page.getByTestId("script-screen")).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("script-write-myself").click();
+  await expect(page.getByTestId("script-page")).toBeVisible();
   return id;
 }
 
@@ -64,28 +67,27 @@ test.describe("Script, by hand, no agent", () => {
     test.setTimeout(240_000);
     const id = await openScript(page);
 
-    // No agent: the chat is one line and the connect action; the doc works.
-    await expect(page.getByTestId("script-connect")).toContainText("Connect your agent to write with Cobble");
-    await expect(page.getByTestId("script-rate")).toHaveAttribute("data-source", "default");
-    await expect(page.getByTestId("script-rate")).toContainText("2.7 words a second");
+    // No agent: Doc view, no check panel, no words-a-second in the header (it is in Your style).
+    await expect(page.getByTestId("script-check")).toHaveCount(0);
+    await expect(page.getByTestId("script-rate")).toHaveCount(0);
 
     await typeScript(page);
     await expect(rows(page)).toHaveCount(6);
-    const labels = await rows(page).getByTestId("script-label").allInnerTexts();
+    const labels = await rows(page).getByTestId("script-label").allTextContents();
     expect(labels).toEqual(["Hook", "1", "2", "3", "4", "5"]);
     const lines = await planLines(page);
     expect(lines[0].role).toBe("hook");
     expect(lines.every((l: { mine: boolean }) => l.mine)).toBe(true);
 
-    // The "And then" warning is there, on line 2 (the third row), and clicking it moves the cursor into that line.
-    const warning = page.getByTestId("script-warning").filter({ hasText: "and then" });
+    // The "And then" check is one note in the margin beside line 2 (the third row), with its line underlined.
+    const warning = page.getByTestId("script-margin-note").filter({ hasText: "and then" });
     await expect(warning).toHaveCount(1);
-    await expect(rows(page).nth(2).getByTestId("script-row-warning")).toBeVisible();
-    await page.getByTestId("script-text").first().click();
-    await warning.getByRole("button").first().click();
-    await expect(field(page, 2)).toBeFocused();
+    await expect(warning).toHaveAttribute("data-line-id", lines[2].id);
+    await expect(rows(page).nth(2)).toHaveAttribute("data-warn", "true");
+    // No agent, so no fix link.
+    await expect(warning.getByTestId("script-fix")).toHaveCount(0);
     // "three" is the one spoken number: under the limit of 2.
-    await expect(page.getByTestId("script-warning").filter({ hasText: "numbers" })).toHaveCount(0);
+    await expect(page.getByTestId("script-margin-note").filter({ hasText: "numbers" })).toHaveCount(0);
 
     // Reorder by dragging line 4 (index 4) to the top of the lines, below the hook.
     const before = await texts(page);
@@ -93,6 +95,7 @@ test.describe("Script, by hand, no agent", () => {
     const target = rows(page).nth(1);
     const hb = (await handle.boundingBox())!;
     const tb = (await target.boundingBox())!;
+    await rows(page).nth(4).hover();
     await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
     await page.mouse.down();
     await page.mouse.move(hb.x + hb.width / 2, hb.y - 20, { steps: 4 });
@@ -119,12 +122,14 @@ test.describe("Script, by hand, no agent", () => {
     await page.evaluate(async () => { await (window as unknown as Hook).__openreelE2E.project.getState().forceSave(); });
     await page.reload();
     await expect(page.getByTestId("script-screen")).toBeVisible({ timeout: 60_000 });
+    // The view is remembered: Doc view again, with the six lines.
+    await expect(page.getByTestId("script-page")).toBeVisible({ timeout: 60_000 });
     await expect(rows(page)).toHaveCount(6, { timeout: 30_000 });
     expect(await rows(page).getByTestId("script-text").evaluateAll((els) => els.map((e) => (e as HTMLTextAreaElement).value))).toEqual(moved);
     expect(page.url()).toContain(id);
   });
 
-  test("Enter, Backspace, the slash menu, shots, the checklist, the rules, the length", async ({ page }) => {
+  test("Enter, Backspace, the slash menu, shots, the Shot list tab, Your style's rules, the length", async ({ page }) => {
     test.setTimeout(240_000);
     await openScript(page);
     await typeScript(page);
@@ -158,8 +163,8 @@ test.describe("Script, by hand, no agent", () => {
     await expect.poll(async () => (await planLines(page)).slice(1, 3).map((l: { layout: string; note?: string }) => [l.layout, l.note])).toEqual([["screen-only", "the Cobble timeline"], ["broll-over-voice", "laptop, typing"]]);
     await expect(rows(page).nth(1).locator('[data-layout-icon="screen-only"]')).toBeVisible();
 
-    // The shot checklist groups the plan by shot; a tick is saved with the project.
-    await page.getByTestId("script-shots-toggle").click();
+    // The Shot list tab groups the plan by shot; a tick is saved with the project.
+    await page.getByTestId("script-tab-shots").click();
     const list = page.getByTestId("shot-checklist");
     await expect(list).toContainText("Face, close-up");
     await expect(list).toContainText("Screen recording: the Cobble timeline");
@@ -171,21 +176,24 @@ test.describe("Script, by hand, no agent", () => {
     await expect(page.getByTestId("shot-copy")).toContainText("Copied");
     const copied = await page.evaluate(() => navigator.clipboard.readText()).catch(() => "");
     if (copied) expect(copied).toMatch(/^\[ \] Face, close-up \(/m);
-    await page.getByTestId("script-shots-toggle").click();
+    await page.getByTestId("script-tab-script").click();
 
-    // Rules are editable and kept on this device.
-    await page.getByTestId("script-check").getByText("Rules").click();
-    await page.getByRole("checkbox", { name: /does not start with/ }).uncheck();
-    await expect(page.getByTestId("script-warning").filter({ hasText: "and then" })).toHaveCount(0);
+    // Rules live in Your style (the sidebar's profile menu), editable and kept on this device, with the rate.
+    await page.getByTestId("profile-menu").click();
+    await page.getByTestId("menu-style").click();
+    const style = page.getByTestId("your-style");
+    await expect(style.getByTestId("your-style-rate")).toContainText("2.7 words a second, the usual rate");
+    await style.getByRole("checkbox", { name: /does not start with/ }).uncheck();
+    await expect(page.getByTestId("script-margin-note").filter({ hasText: "and then" })).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem("cobble-script-rules"))).toContain('"connector":{"on":false');
-    await page.getByRole("checkbox", { name: /does not start with/ }).check();
-    await expect(page.getByTestId("script-warning").filter({ hasText: "and then" })).toHaveCount(1);
-    await expect(page.getByTestId("script-check")).toContainText("Kept on this device.");
+    await style.getByRole("checkbox", { name: /does not start with/ }).check();
+    await expect(page.getByTestId("script-margin-note").filter({ hasText: "and then" })).toHaveCount(1);
+    await expect(style.getByTestId("your-style-kept")).toContainText("Kept on this device.");
+    await page.keyboard.press("Escape");
+    await expect(style).toHaveCount(0);
 
-    // Estimated length: words over the rate, and it says which rate.
-    const words = (await texts(page)).join(" ").split(/\s+/).filter(Boolean).length;
-    await expect(page.getByTestId("script-length")).toContainText(`${words} words`);
-    await expect(page.getByTestId("script-length")).toContainText("the usual rate");
+    // Estimated length under the title, from the usual rate.
+    await expect(page.getByTestId("script-length")).toContainText(/^about \d+ s · \d+ shots?$/);
   });
 
   test("an agent's one inline suggestion: Tab accepts, Esc skips, never while typing; plan tools never overwrite the person", async ({ page }) => {

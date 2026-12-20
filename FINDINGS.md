@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 17
+
+See [reference/p17-report.md](reference/p17-report.md): the Script screen as a chat with a script beside it (start, sidebar, dock, Doc view, ⌘K, tiny questions and gaps), and the 3-run Sonnet proof.
+
 ## Prompt 13
 
 See [reference/p13-report.md](reference/p13-report.md): a first run, a new Home with one connection pill, the path bar from projectStage(), the end screen and the "Plan your next video" loop, the sample shoot as a guided first video, and upstream onboarding removed.

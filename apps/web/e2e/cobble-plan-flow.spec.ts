@@ -407,6 +407,7 @@ test("the whole flow started from scripting: script doc → shot checklist → A
   });
   const body = key.plan.filter((l) => l.role !== "end");
   const end = key.plan.find((l) => l.role === "end")!;
+  if (await page.getByTestId("script-write-myself").isVisible().catch(() => false)) await page.getByTestId("script-write-myself").click();
   await page.getByTestId("script-text").first().click();
   await page.keyboard.type(body[0].text);
   for (const line of body.slice(1)) {
@@ -433,14 +434,14 @@ test("the whole flow started from scripting: script doc → shot checklist → A
     .toEqual(key.plan.map((l) => [l.role, l.text, l.layout, l.shotNote ?? null]));
 
   // ---- The shot checklist: grouped by shot, notes in it --------------------------------------------------------------
-  await page.getByTestId("script-shots-toggle").click();
+  await page.getByTestId("script-tab-shots").click();
   const list = page.getByTestId("shot-checklist");
   await expect(list).toBeVisible();
   for (const note of key.plan.filter((l) => l.shotNote).map((l) => l.shotNote!)) await expect(list).toContainText(note);
   const groups = await list.getByTestId("shot-tick").count();
   expect(groups).toBeGreaterThanOrEqual(3);
   await list.getByTestId("shot-tick").first().check();
-  await page.getByTestId("script-shots-toggle").click();
+  await page.getByTestId("script-tab-script").click();
   await page.evaluate(async () => { await (window as unknown as { __openreelE2E: { project: { getState(): any } } }).__openreelE2E.project.getState().forceSave(); });
 
   // ---- Home: the project with a script and no clips says Add clips; New video opens on My script -----------------------

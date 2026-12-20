@@ -133,6 +133,7 @@ test("Home: one line, two cards, the small entries, no 'No projects yet'", async
 });
 
 async function typeScript(page: Page, texts: string[]) {
+  if (await page.getByTestId("script-write-myself").isVisible().catch(() => false)) await page.getByTestId("script-write-myself").click();
   await page.getByTestId("script-text").first().click();
   await page.keyboard.type(texts[0]);
   for (const text of texts.slice(1)) {
@@ -259,7 +260,7 @@ test("the whole journey with no agent: Plan a video → … → the end screen �
   await expect(page.getByTestId("script-screen")).toBeVisible({ timeout: 30_000 });
   const secondId = await page.evaluate(() => (window as unknown as Hook).__openreelE2E.project.getState().project.id as string);
   expect(secondId).not.toBe(firstId);
-  await expect(page.getByTestId("script-text")).toHaveCount(1);
+  await expect(page.getByTestId("script-start")).toBeVisible();
   await page.evaluate(async () => { await (window as unknown as Hook).__openreelE2E.project.getState().forceSave(); });
 
   // ---- Home shows the right stage and button on both --------------------------------------------------------------

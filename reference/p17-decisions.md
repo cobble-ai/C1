@@ -1,0 +1,43 @@
+# Prompt 17 decisions
+
+One line each, in the order they came up.
+
+- Branch script-v2 starts from brand-v2's head (2a06e2e1 is on top of it); nothing is merged or pushed.
+- A gap is a bracketed token in the line's words plus an entry in the line's `gaps` list (label, question, 2–3 options); a bracket whose label ends in "?" is a gap even without an entry.
+- "[laughs]" and other bracketed stage notes are not gaps (no "?" and not listed), but every bracketed token is taken out of the spoken words.
+- Gaps are made safe at the core: buildCutFromPlan, matchPlan, compareCutToPlan, word counts and checkScript all read `spokenPlan`/`spokenText`, so no gap reaches the cut builder as literal text (tested in plan-build.test.ts and the e2e).
+- Answering fills the gap on the page at once (one undo step, "Fill a gap"); the answer also goes to the agent, which may tighten the line. A gap never waits on the agent.
+- A chip answer mid-sentence goes lower case ("talking to users"), except "I", words in capitals and words with a capital inside; a one-word answer keeps its capital unless it is a plain word (numbers, nobody, a few…), so names like "Stripe" stay.
+- A question the person opens by clicking a gap chip is "local": it does not count toward the agent's 3 and never blocks the agent's own question.
+- ask_tiny_question refuses: more than 10 words, fewer than 2 or more than 3 options, an option over 5 words, a second question while one is waiting, and a 4th question before the first draft.
+- script_offer_choices stays, for craft choices only (three hooks), and its title says so.
+- The agent-work list shows ask_tiny_question as "Asking you something" while it runs and after (the list keeps the doing words).
+- `send(prompt, { context })` carries words for the agent only: the chat shows the person's words, the agent gets the line, the selection and the instructions.
+- The layout is three remembered choices (view, dock, sidebar) plus the tab, in one persisted store (`cobble-script-view`); a new person starts in Chat view.
+- The dock is hidden with no line and slides in at "side" (about 45%) by itself; "closed" leaves a "Script · N" button in the header; "full" is Doc view.
+- The sidebar opens by itself from 1200 px wide and is collapsed below; at phone width (≤720 px) it is an overlay over the screen.
+- Below 900 px the dock stacks under the chat instead of beside it.
+- Stage words in the sidebar: planning → Script, needs-clips → Clips, ready-to-cut → Cut, editing → Editing, exported → Done; the current video always says Script.
+- The start with an agent: "Tell me the idea", the big orange mic is the one solid orange; with no agent the start says "Write your script", hides the mic and "Write it yourself" is the orange.
+- The start keeps a quiet connection line under the links (the existing chip), so the status stays visible before the chat exists.
+- The start's mic sends what was said at once; the chat's mic puts the words in the input box to edit first.
+- Voice uses the same path as clips: record with MediaRecorder, then `transcribeAudioBlob` (the companion's whisper.cpp when it is ready, else the in-browser Whisper). The Web Speech API is not used.
+- The mic hides when the browser has no MediaRecorder or getUserMedia.
+- "Write it yourself" makes one empty Hook line and opens Doc view with the cursor in it.
+- "Paste a script I wrote" opens a dialog that reads the text with the same parser New video uses; "Tidy it with Claude" is there only with an agent.
+- "Ready to film" appears once every line has words (the prompt's "every part has a line"); with gaps it reads "1 gap left" and asks "Film anyway?" with "Fill it in" (opens the first gap's question) and "Film anyway".
+- The shot count under the Doc title is shots as the Shot list groups them (lines in a row with one layout are one shot), so 5 close-up lines read "1 shot".
+- A check shows as an orange wavy underline and one note under the line ("About 3.5 s: long for a first line · Shorten it"); the fix link shows only when an agent can run it. In Doc view the note goes in the margin.
+- The Script check panel and the Rules section are deleted; rules and their source and the speaking rate live in "Your style" from the sidebar's profile menu.
+- "Undo" on a suggested edit means keep the old words (the suggestion goes); Accept applies it as one undo step; Tab and Esc do the same.
+- ⌘K is caught before the editor's search palette (capture phase) while the Script screen is open.
+- ⌘K with words selected in a line puts the box under the line; with nothing selected it opens centred; the chips send at once; Escape closes; ⌘K in the box sends what is typed.
+- Without an agent ⌘K still opens and says "Connect Claude Code to get help writing" rather than doing nothing.
+- Doc view shows Cobble's last reply in a small card above "Ask Cobble" (bottom right); "Ask Cobble" opens the same ⌘K box.
+- Margin cards line up with their line and push down so none overlap; below 1100 px they stack under the page.
+- The screen holds the agent connection (not the chat), so the start can talk before the chat shows.
+- The editor's `.cb-menu` class name clashes with the profile menu's; the sidebar overrides it locally rather than renaming either.
+- The fake agent gains FAKE_AGENT_PLAYBOOK (regex → commands, multiline, case-sensitive) and `$lineId` (the first "lineId x)" in the prompt) so a stand-in e2e can type plain words.
+- The real-agent proof replaces the old real-script.spec.ts (its flow asked questions as craft choices, which the playbook now forbids); output goes outside the repo.
+- After the first 3 real runs invented facts (1, 3, 1), the playbook names what counts (past-tense claims about the person: who came, how long, why, feelings) with three examples, and asks for one read of each line before plan_set.
+- New copy is in all 6 locales, appended to each file in place (no re-sorting) to keep the diff small.

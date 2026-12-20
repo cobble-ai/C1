@@ -165,7 +165,13 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
   const redo = () => void flushAll().then(() => useProjectStore.getState().redo());
   const writeMyself = () => void createEmptyHook().then((id) => {
     useScriptView.getState().set({ view: "doc" });
-    window.setTimeout(() => doc.current?.focusLine(id), 50);
+    // Focus the hook the moment the page is there, once: never later, or it would pull the cursor from a line typed since.
+    let tries = 0;
+    const focusWhenMounted = () => {
+      if (doc.current) doc.current.focusLine(id);
+      else if (++tries < 30) requestAnimationFrame(focusWhenMounted);
+    };
+    requestAnimationFrame(focusWhenMounted);
   });
   const pane = { state, lines, warnings, seconds: length.seconds, rate, onPause, onGap, onFix: agent ? onFix : undefined, docRef: doc };
 

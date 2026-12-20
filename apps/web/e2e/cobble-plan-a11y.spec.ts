@@ -130,12 +130,14 @@ test("copy, size and keyboard on Script, Plan, Making the cut and the editor's p
     await expect(page.getByTestId("script-screen")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("script-row")).toHaveCount(LINES.length);
     findings.push(...await audit(page, "script", ['[data-testid="script-screen"]']));
-    await page.getByTestId("script-shots-toggle").click();
-    findings.push(...await audit(page, "script (shot checklist)", ['[data-testid="script-screen"]']));
-    await page.getByTestId("script-shots-toggle").click();
-    // The rules are shut inside a <details>; open them so their inputs are on screen.
-    await page.getByTestId("script-check").getByText("Rules").click();
-    findings.push(...await audit(page, "script (rules open)", ['[data-testid="script-check"]']));
+    await page.getByTestId("script-tab-shots").click();
+    findings.push(...await audit(page, "script (shot list)", ['[data-testid="script-screen"]']));
+    await page.getByTestId("script-tab-script").click();
+    // The rules are in Your style, from the sidebar's profile menu.
+    await page.getByTestId("profile-menu").click();
+    await page.getByTestId("menu-style").click();
+    findings.push(...await audit(page, "script (your style)", ['[data-testid="your-style"]']));
+    await page.keyboard.press("Escape");
 
     await test.step("Script: Tab reaches a line, Enter adds one, arrow keys move it, Tab accepts and Esc skips a suggestion", async () => {
       await startOfPage(page);

@@ -190,3 +190,17 @@
   .cb-s2 .cb-script-lead { padding-left: 10px; }
 }
 .cb-s2-start-status { margin-top: 18px; display: flex; justify-content: center; color: var(--text-muted); font-size: 12px; }
+
+/* Every control is at least 44 px to tap (the repo's a11y rule, checked in cobble-plan-a11y.spec.ts). */
+.cb-s2-icon { width: 44px; height: 44px; }
+.cb-s2-seg { padding: 0; border: 0; gap: 2px; }
+.cb-s2-seg button { min-height: 44px; min-width: 52px; border-radius: var(--radius-control); }
+.cb-s2-tabs button { min-height: 44px; }
+.cb-s2-new, .cb-s2-side-link, .cb-s2-videos button { min-height: 44px; }
+.cb-s2-side-foot .cb-menu-button { width: 44px; height: 44px; }
+.cb-s2 .cb-script-handle { width: 44px; height: 44px; left: -46px; top: -10px; }
+.cb-s2 .cb-script-layout, .cb-s2 .cb-script-note, .cb-s2 .cb-script-layout select { min-height: 44px; }
+.cb-s2-dock-scroll { padding-left: 50px; }
+.cb-chip-s2 { min-height: 44px; }
+.cb-s2-dock-head, .cb-s2-docbar { min-height: 56px; }
+.cb-s2 .cb-link, .cb-s2-pop .cb-link { min-height: 44px; display: inline-flex; align-items: center; }
