@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 18
+
+See [reference/p18-report.md](reference/p18-report.md): scripting like a creator does (What happened this week?, then Angle → Format & hook → Script → Shots with the brief above the script), the bridge version check, and the Sonnet proof on the Cheesy Carl message.
+
 ## Prompt 17
 
 See [reference/p17-report.md](reference/p17-report.md): the Script screen as a chat with a script beside it (start, sidebar, dock, Doc view, ⌘K, tiny questions and gaps), and the 3-run Sonnet proof.

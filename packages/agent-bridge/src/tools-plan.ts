@@ -201,7 +201,7 @@ export const planTools: BridgeTool[] = [
     title: "Offer 3 angles on the story",
     description:
       "Show the person 2 or 3 angle cards in the chat: ways into what happened. Each card is one line (Call Carl out, then demo the fix) and a few words on why it could work. " +
-      "Build every angle only from the person's own story (and their past videos and inspiration if you read them); never add events, numbers or feelings they did not give. Make them truly different ways in, not three wordings of one idea: say a straight build, a call-out turned demo, the funny side. " +
+      "Build every angle only from the person's own story (and their past videos and inspiration if you read them); never add events, numbers or feelings they did not give. Make them truly different ways in, not three wordings of one idea. Make them different kinds of video, not variations of one: for example one about the work itself, played straight; one about the conflict or the people in it; one about the funny or surprising side. If two cards would end up as the same video (both a call-out that ends in the builds, say), replace one. " +
       "Under the cards they can pick one, Mix them, say Something else, or type (\"2 but funny\"). Their choice comes back as their next message, so stop after calling this and end your turn with at most one short sentence. Write no script lines in this stage.",
     readOnly: true,
     destructive: false,

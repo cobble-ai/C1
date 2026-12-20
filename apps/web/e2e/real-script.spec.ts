@@ -12,19 +12,23 @@ import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
 import { freePort } from "./cobble-bridge";
 
 /**
- * Prompt 17's real-agent proof: the Script screen's start with the real headless Claude Code, through the app's own
- * agent panel (the companion starts the person's installed, signed-in `claude`; nothing here reads or passes a
- * login). It never runs in the suite: it needs COBBLE_REAL_SCRIPT_OUT, a folder OUTSIDE the repo, for what it saw.
- * Optional: COBBLE_REAL_MODEL (default claude-sonnet-5-5), COBBLE_REAL_MINUTES (per request, default 6),
- * COBBLE_REAL_IDEA, COBBLE_REAL_RUN (a label for the output files).
+ * The real-agent proof (prompt 17, then prompt 18's four stages): the Script screen's start with the real headless
+ * Claude Code, through the app's own agent panel (the companion starts the person's installed, signed-in `claude`;
+ * nothing here reads or passes a login). It never runs in the suite: it needs COBBLE_REAL_SCRIPT_OUT, a folder
+ * OUTSIDE the repo, for what it saw. Optional: COBBLE_REAL_MODEL (default claude-sonnet-5-5), COBBLE_REAL_MINUTES
+ * (per request, default 6), COBBLE_REAL_IDEA (what happened), COBBLE_REAL_JUST=1 (type "just write it: " first),
+ * COBBLE_REAL_RUN (a label for the output files).
  *
- *   one idea typed on the start -> tiny questions, one at a time, answered by their first chip -> a draft in the dock
- *   it records every question, the lines, their gaps and what the agent said, for counting invented facts by hand
+ *   what happened typed on the start -> each time the agent stops: a tiny question gets its first chip, angle cards
+ *   their first card, format cards their first card with its hook as offered -> a draft and shots in the dock
+ *   it records every question and card, how many script lines existed before an angle and a format and hook were
+ *   picked, the brief, the lines and what the agent said, for counting invented facts by hand
  */
 const OUT = process.env.COBBLE_REAL_SCRIPT_OUT ?? "";
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const CONNECTOR = join(ROOT, "packages/agent-bridge/bin/cobble-mcp.mjs");
-const IDEA = process.env.COBBLE_REAL_IDEA ?? "a video about what I'd do differently after launching my app";
+const STORY = "i just launched and there's this guy called cheesy carl who messaged me saying my app makes boring edits. i go on to prove him wrong by building a bunch of stuff.";
+const IDEA = `${process.env.COBBLE_REAL_JUST === "1" ? "just write it: " : ""}${process.env.COBBLE_REAL_IDEA ?? STORY}`;
 const RUN = process.env.COBBLE_REAL_RUN ?? "run";
 
 test.skip(!OUT, "needs COBBLE_REAL_SCRIPT_OUT (a folder outside the repo)");
@@ -39,6 +43,10 @@ async function lines(page: Page) {
   });
 }
 
+async function brief(page: Page) {
+  return page.evaluate(() => (window as unknown as { __openreelE2E: { project: { getState(): any } } }).__openreelE2E.project.getState().project.videoPlan?.plan.brief ?? null);
+}
+
 async function untilIdle(page: Page, minutes: number): Promise<boolean> {
   const deadline = Date.now() + minutes * 60_000;
   await page.waitForTimeout(1_500);
@@ -51,7 +59,7 @@ async function untilIdle(page: Page, minutes: number): Promise<boolean> {
   return false;
 }
 
-test("an idea in, tiny questions one at a time, a draft with no invented facts", async ({ page }) => {
+test("what happened in, angles and formats picked before any line, a draft with no invented facts", async ({ page }) => {
   const minutes = Number(process.env.COBBLE_REAL_MINUTES ?? 6);
   test.setTimeout((minutes * 6 + 10) * 60_000);
   mkdirSync(OUT, { recursive: true });
@@ -90,26 +98,51 @@ test("an idea in, tiny questions one at a time, a draft with no invented facts",
     await expect(panel(page)).toBeVisible({ timeout: 30_000 });
 
     const questions: Array<{ question: string; options: string[]; tapped: string; lineId?: string; atSeconds: number; waitingAtOnce: number }> = [];
+    const offers: Array<{ kind: string; cards: unknown[]; linesWhenOffered: number; atSeconds: number }> = [];
+    let linesBeforeChoosing = 0;
     let draftSeconds: number | null = null;
-    for (let round = 0; round < 8; round++) {
+    for (let round = 0; round < 12; round++) {
       expect(await untilIdle(page, minutes), `round ${round}: the run finished`).toBe(true);
       const have = await lines(page);
+      const now = await brief(page);
+      if (!(now?.angle && now?.format && now?.hook)) linesBeforeChoosing = Math.max(linesBeforeChoosing, have.length);
       const open = page.getByTestId("tiny-question");
       const waiting = await open.count();
       if (have.length >= 5 && draftSeconds === null) draftSeconds = (Date.now() - started) / 1000;
-      if (waiting === 0) {
-        // A craft choice in the thread: take the first.
-        const choice = page.getByTestId("script-choice").filter({ has: page.locator('button[data-testid="script-choice-option"]:not([disabled])') });
-        if (have.length < 5 && (await choice.count())) { await choice.last().getByTestId("script-choice-option").first().click(); continue; }
-        break;
+      if (waiting > 0) {
+        const card = open.first();
+        const question = (await card.locator(".cb-tiny-q").innerText()).trim();
+        const options = await card.getByTestId("tiny-question-option").allInnerTexts();
+        questions.push({ question, options, tapped: options[0], lineId: (await card.getAttribute("data-line-id")) ?? undefined, atSeconds: (Date.now() - started) / 1000, waitingAtOnce: waiting });
+        await card.getByTestId("tiny-question-option").first().click();
+        continue;
       }
-      const card = open.first();
-      const question = (await card.locator(".cb-tiny-q").innerText()).trim();
-      const options = await card.getByTestId("tiny-question-option").allInnerTexts();
-      const tapped = options[0];
-      questions.push({ question, options, tapped, lineId: (await card.getAttribute("data-line-id")) ?? undefined, atSeconds: (Date.now() - started) / 1000, waitingAtOnce: waiting });
-      await card.getByTestId("tiny-question-option").first().click();
+      const angles = page.locator('[data-testid="angle-offer"][data-open]');
+      if (await angles.count()) {
+        const cards = await angles.last().getByTestId("angle-card").evaluateAll((els) => els.map((el) => ({ title: el.querySelector("strong")?.textContent, why: el.querySelector(".cb-s2-muted")?.textContent })));
+        offers.push({ kind: "angles", cards, linesWhenOffered: have.length, atSeconds: (Date.now() - started) / 1000 });
+        await angles.last().getByTestId("angle-card").first().click();
+        continue;
+      }
+      const formats = page.locator('[data-testid="format-offer"][data-open]');
+      if (await formats.count()) {
+        const cards = await formats.last().getByTestId("format-card").evaluateAll((els) => els.map((el) => ({
+          format: el.querySelector("strong")?.textContent, hook: (el.querySelector("textarea") as HTMLTextAreaElement | null)?.value,
+          length: el.querySelector('[data-testid="format-length"]')?.textContent, source: el.querySelector('[data-testid="format-source"]')?.textContent,
+          usual: Boolean(el.querySelector('[data-testid="format-usual"]')),
+        })));
+        offers.push({ kind: "formats", cards, linesWhenOffered: have.length, atSeconds: (Date.now() - started) / 1000 });
+        await formats.last().getByTestId("format-pick").first().click();
+        continue;
+      }
+      // A craft choice in the thread: take the first.
+      const choice = page.getByTestId("script-choice").filter({ has: page.locator('button[data-testid="script-choice-option"]:not([disabled])') });
+      if (have.length < 5 && (await choice.count())) { await choice.last().getByTestId("script-choice-option").first().click(); continue; }
+      break;
     }
+    report.offers = offers;
+    report.linesBeforeChoosing = linesBeforeChoosing;
+    report.brief = await brief(page);
     await page.screenshot({ path: join(OUT, `${RUN}-draft.png`) });
     const transcript = await page.evaluate(async () => {
       const { usePanel } = await import("/src/agent-bridge/agent-panel.ts" as string);
@@ -120,7 +153,11 @@ test("an idea in, tiny questions one at a time, a draft with no invented facts",
     report.lines = await lines(page);
     report.transcript = transcript;
     log("result", report);
-    expect(questions.length, "at least one tiny question").toBeGreaterThanOrEqual(1);
+    expect(linesBeforeChoosing, "no script lines before an angle and a format and hook").toBe(0);
+    if (process.env.COBBLE_REAL_JUST !== "1") {
+      expect(offers.some((o) => o.kind === "angles"), "angle cards").toBe(true);
+      expect(offers.some((o) => o.kind === "formats"), "format cards").toBe(true);
+    }
     expect(questions.every((q) => q.waitingAtOnce === 1), "never more than one question waiting").toBe(true);
     expect((report.lines as unknown[]).length, "a draft in the dock").toBeGreaterThanOrEqual(5);
     await expect(page.getByTestId("script-dock")).toBeVisible();

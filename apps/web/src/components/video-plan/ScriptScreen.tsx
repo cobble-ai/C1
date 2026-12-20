@@ -2,7 +2,8 @@
  * Script (prompt 17): a chat with the script beside it. Chat view is the default: the sidebar of videos on the left
  * (collapsible), the chat with the person's own agent in the middle, the script dock on the right once there is a
  * line. Doc view is the dock at full width: the script as a page, Cobble in the margin. A new video starts on one
- * centred start ("Tell me the idea"). Everything works by hand with no agent connected.
+ * centred start ("What happened this week?", prompt 18). With a brief, a stage strip tops the chat (Angle → Format &
+ * hook → Script → Shots) and the dock holds the brief above the script. Everything works by hand with no agent connected.
  *
  * Panels appear only when they have something: the dock once there is a line, the Shot list tab once there are
  * shots, "Ready to film" once every line has words. Nobody arranges panels by hand.
