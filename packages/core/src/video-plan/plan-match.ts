@@ -9,6 +9,7 @@
  *   - `onlyLineIds` re-matches just those lines (editing a line's text); every other line keeps its match.
  *   - Every clip no line uses is listed in `unused`. A Missing line stays in the plan.
  */
+import { spokenLine } from "./plan-gaps";
 import { findAttempts } from "./plan-match-align";
 import { MAX_CANDIDATES } from "./plan-match-constants";
 import { normaliseText, normaliseWords, type MatchToken, type TimedWord } from "./plan-match-normalise";
@@ -81,7 +82,9 @@ export function lineCandidates(text: string, clips: readonly MatchClip[]): Candi
 }
 
 export function matchPlan(input: MatchPlanInput): MatchPlanResult {
-  const { lines, clips } = input;
+  const { clips } = input;
+  // Bracketed words (gaps, stage directions) are never said: match the spoken words only.
+  const lines = input.lines.map(spokenLine);
   const previous = new Map((input.previous ?? []).map((m) => [m.lineId, m]));
   const only = input.onlyLineIds ? new Set(input.onlyLineIds) : null;
   const lineIds = new Set(lines.map((l) => l.id));

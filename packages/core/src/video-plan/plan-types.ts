@@ -1,3 +1,4 @@
+import type { PlanGap } from "./plan-gaps";
 /**
  * The video plan: what the person means to say, line by line, with a shot for each line.
  *
@@ -47,6 +48,11 @@ export interface PlanLine {
   readonly editedByPerson: boolean;
   /** The layout was not given and is a default (shown as "suggested"). */
   readonly layoutSuggested?: boolean;
+  /**
+   * Facts the agent did not know, left as bracketed tokens in `text` ("I lost [how many?] users"), with the tiny
+   * question to ask for each (plan-gaps.ts). Bracketed words are never spoken, matched or built into the cut.
+   */
+  readonly gaps?: readonly PlanGap[];
 }
 
 export interface VideoPlan {

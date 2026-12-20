@@ -12,6 +12,7 @@
  *  - order     the line sits out of the plan's order in the cut.
  * Also listed: every auto-change ("Changed without asking") and every open decision from the build.
  */
+import { spokenPlan } from "./plan-gaps";
 import type { Project } from "../types/project";
 import type { Clip, Track } from "../types/timeline";
 import { lineLabels } from "./plan-state";
@@ -178,6 +179,7 @@ export function compareCutToPlan(
   autoChanges: readonly AutoChange[],
   options: CheckOptions = {},
 ): CheckItem[] {
+  plan = spokenPlan(plan);
   const labels = lineLabels(plan.lines);
   const labelOf = new Map(plan.lines.map((line, index) => [line.id, labels[index]]));
   const indexOf = new Map(plan.lines.map((line, index) => [line.id, index]));

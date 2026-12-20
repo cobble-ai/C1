@@ -8,6 +8,7 @@
  *   length      the estimated length is at most N seconds (60)
  *   lineWords   no line is over N words (25)
  */
+import { spokenText } from "./plan-gaps";
 import type { PlanLine } from "./plan-types";
 import { lineLabels } from "./plan-state";
 
@@ -65,7 +66,7 @@ const joinThousands = (text: string) => text.replace(/(\d),(?=\d{3}(?!\d))/g, "$
 
 /** The spoken words of a line (a number like 2.5 or 10,000 counts as one). */
 export function wordsOf(text: string): string[] {
-  return joinThousands(text).match(WORD) ?? [];
+  return joinThousands(spokenText(text)).match(WORD) ?? [];
 }
 
 export const countWords = (text: string): number => wordsOf(text).length;
@@ -149,7 +150,7 @@ export interface CheckScriptInput {
 export function checkScript({ lines, rules = DEFAULT_SCRIPT_RULES, seconds }: CheckScriptInput): ScriptWarning[] {
   const labels = lineLabels(lines);
   const warnings: ScriptWarning[] = [];
-  const spoken = lines.map((l) => (l.text ?? "").trim());
+  const spoken = lines.map((l) => spokenText(l.text ?? "").trim());
 
   lines.forEach((line, i) => {
     const label = labels[i];

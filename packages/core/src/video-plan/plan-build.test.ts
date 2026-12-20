@@ -361,3 +361,20 @@ describe("buildCutFromPlan", () => {
     for (let i = 1; i < result.captionWords.length; i += 1) expect(result.captionWords[i].start).toBeGreaterThanOrEqual(result.captionWords[i - 1].end - 1e-6);
   });
 });
+
+describe("gaps never reach the cut", () => {
+  it("a line with an open gap builds the same cut as its spoken words, with no bracketed text anywhere", () => {
+    const withGap: VideoPlan = {
+      ...plan(),
+      lines: plan().lines.map((l) => (l.id === "L2" ? makePlanLine({ ...l, text: "It got [how many?] things wrong.", gaps: [{ id: "g1", label: "how many?", question: "How many things went wrong?", options: ["Two", "Three"] }] }) : l)),
+    };
+    const spoken: VideoPlan = { ...plan(), lines: plan().lines.map((l) => (l.id === "L2" ? { ...l, text: "It got things wrong." } : l)) };
+    const a = buildCutFromPlan(makeProject(), withGap, matches(), null, options({ now: 5 }));
+    const b = buildCutFromPlan(makeProject(), spoken, matches(), null, options({ now: 5 }));
+    const json = JSON.stringify(a);
+    expect(json).not.toContain("how many");
+    expect(json).not.toContain("[how");
+    expect(a.actions.length).toBe(b.actions.length);
+    expect(a.captionWords).toEqual(b.captionWords);
+  });
+});

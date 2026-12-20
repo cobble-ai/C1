@@ -1,3 +1,4 @@
+import { gapListProblem } from "./plan-gaps";
 /**
  * Pure helpers for the project's video plan state: empty values, ids, validation, migration.
  */
@@ -43,6 +44,7 @@ export function makePlanLine(
     ...(partial.shotNote ? { shotNote: partial.shotNote } : {}),
     editedByPerson: partial.editedByPerson ?? false,
     ...(partial.layoutSuggested ? { layoutSuggested: true } : {}),
+    ...(partial.gaps?.length ? { gaps: partial.gaps } : {}),
   };
 }
 
@@ -80,6 +82,8 @@ export function validateVideoPlan(value: unknown): string[] {
     if (!isLayoutId(line.layout)) errors.push(`${where}: layout must be one of ${LAYOUT_IDS.join(", ")}.`);
     if (line.shotNote !== undefined && typeof line.shotNote !== "string") errors.push(`${where}: shotNote must be a string.`);
     if (typeof line.editedByPerson !== "boolean") errors.push(`${where}: editedByPerson must be true or false.`);
+    const gapProblem = gapListProblem((line as { gaps?: unknown }).gaps);
+    if (gapProblem) errors.push(`${where}: ${gapProblem}`);
   });
   return errors;
 }

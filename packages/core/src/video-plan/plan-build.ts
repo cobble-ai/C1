@@ -18,6 +18,7 @@
  * Invariants (tested): the cut's line order is the plan's; no source span is used twice; a missing line places
  * nothing; the build is one undo step; running it twice gives the same timeline.
  */
+import { spokenPlan } from "./plan-gaps";
 import type { Action } from "../types/actions";
 import type { Project } from "../types/project";
 import type { Clip, Track, Transform } from "../types/timeline";
@@ -294,6 +295,8 @@ export function buildCutFromPlan(
   style: BuildStyle | null | undefined,
   options: BuildCutOptions,
 ): BuildCutResult {
+  // Bracketed words (gaps, stage directions) are never said, so they never reach the cut.
+  plan = spokenPlan(plan);
   const at = options.now ?? 0;
   const labels = lineLabels(plan.lines);
   const labelOf = new Map(plan.lines.map((line, index) => [line.id, labels[index]]));

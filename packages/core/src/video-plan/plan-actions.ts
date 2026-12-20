@@ -98,7 +98,7 @@ function handler(
   };
 }
 
-const PATCH_KEYS = new Set(["text", "role", "shotNote", "editedByPerson", "layout", "layoutSuggested"]);
+const PATCH_KEYS = new Set(["text", "role", "shotNote", "editedByPerson", "layout", "layoutSuggested", "gaps"]);
 
 export const PLAN_ACTION_HANDLERS: readonly ActionHandler[] = [
   handler(
