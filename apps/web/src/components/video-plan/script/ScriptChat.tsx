@@ -3,7 +3,7 @@ import { Loader2, Mic, Square } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { AgentBridgeChip } from "../../../agent-bridge/AgentBridgeChip";
 import { usePanel } from "../../../agent-bridge/agent-panel";
-import { getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../../agent-bridge/client";
+import { getBridgeSnapshot, subscribeBridge } from "../../../agent-bridge/client";
 import { useProjectStore } from "../../../stores/project-store";
 import { useDictation } from "../../../video-plan/dictation";
 import { SCRIPT_OPENING_QUESTION } from "../../../video-plan/script-context";
@@ -71,8 +71,6 @@ export function ScriptChat() {
   const mine = choices.filter((c) => c.projectId === projectId);
   const open = question && question.projectId === projectId && question.answered === undefined ? question : null;
   const paired = bridge.status === "paired";
-  // One user of the connection for as long as the screen is open (see the panel and the connect chip).
-  useEffect(() => startAgentBridge(), []);
 
   // Answering by typing closes the open choice.
   useEffect(() => usePanel.subscribe((state, previous) => {

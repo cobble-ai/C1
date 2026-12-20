@@ -54,6 +54,9 @@ export function ScriptStart({ onWriteMyself }: { onWriteMyself: () => void }) {
           </form>
           <p className="cb-s2-start-links"><button type="button" className="cb-link" data-testid="script-write-myself" onClick={onWriteMyself}>{t("Write it yourself")}</button></p>
           {links}
+          <div className="cb-s2-start-status">
+            <AgentBridgeChip />
+          </div>
         </>
       ) : (
         <>

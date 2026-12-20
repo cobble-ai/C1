@@ -11,8 +11,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExtern
 import { PanelLeftOpen, PanelRightOpen, Redo2, Undo2 } from "lucide-react";
 import { checkScript, estimateLength, openGapCount, type PlanLine, type ScriptWarning } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
-import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
-import { usePanel } from "../../agent-bridge/agent-panel";
+import { getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../agent-bridge/client";
+import { installAgentPanel, usePanel } from "../../agent-bridge/agent-panel";
 import { useProjectStore } from "../../stores/project-store";
 import { useVideoPlan } from "../../video-plan/plan-commands";
 import { askAgentForSuggestion, askAgentToFix, agentReady, installScriptContext } from "../../video-plan/script-context";
@@ -108,6 +108,8 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
   const dock = dockShown(view, lines.length);
   const starting = lines.length === 0 && !chatted;
 
+  // One user of the connection for as long as the screen is open, so the start can talk before the chat shows.
+  useEffect(() => { installAgentPanel(); return startAgentBridge(); }, []);
   useEffect(() => installScriptContext(), []);
   useEffect(() => { installSpeakingRateRecorder(); }, []);
   // Leaving the screen: put what is being typed into the plan first.
@@ -136,8 +138,9 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
         setAsk({ selection: currentSelection() });
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // Capture, so the editor's ⌘K search palette (App.tsx skips a handled key) never opens over the script.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
   /** The person paused on a line (about 1.5 seconds, no typing). Ask for one rewrite when it would help. */

@@ -13,6 +13,9 @@
 // FAKE_AGENT_LOG=<file> appends each run's argv, prompt and system prompt (from --append-system-prompt-file) as one JSON line.
 // FAKE_AGENT_CONFIG_LOG=<file> appends the connector command from --mcp-config.
 // FAKE_AGENT_SIGNED_OUT=1 makes `auth status` say nobody is signed in.
+// FAKE_AGENT_PLAYBOOK=<file> is a JSON list of { "match": "<regex>", "commands": ["call …", "say …"] }: the first rule
+// whose regex matches the prompt adds its commands, so a test can type plain words. $lineId is the first
+// "lineId <id>" named in the prompt (the line the person selected or answered about).
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
@@ -89,7 +92,10 @@ function mcpClient() {
 
 out({ type: "system", subtype: "init", cwd: process.cwd(), session_id: sessionId, tools: [], mcp_servers: [{ name: "cobble", status: "connected" }], model: "fake", permissionMode: flag("--permission-mode") ?? "default" });
 
-const commands = prompt.split("\n").map((line) => line.trim().replace(/^\d+\.\s*/, "")).filter((line) => /^(call|say|sleep|fail|signedout)\b/.test(line));
+const playbook = process.env.FAKE_AGENT_PLAYBOOK ? JSON.parse(readFileSync(process.env.FAKE_AGENT_PLAYBOOK, "utf8")) : [];
+const rule = playbook.find((entry) => new RegExp(entry.match, "m").test(prompt));
+const namedLine = /lineId ([A-Za-z0-9_-]+)/.exec(prompt)?.[1] ?? "";
+const commands = [...(rule?.commands ?? []), ...prompt.split("\n").map((line) => line.trim().replace(/^\d+\.\s*/, "")).filter((line) => /^(call|say|sleep|fail|signedout)\b/.test(line))];
 let client = null;
 const names = { clips: [], textTrack: "" };
 let n = 0;
@@ -129,7 +135,7 @@ for (const line of commands) {
       names.clips = [...timeline.text.matchAll(/Clip (\S+) media/g)].map((match) => match[1]);
       names.textTrack = /Track (\S+) “[^”]*” \(text/.exec(timeline.text)?.[1] ?? "";
     }
-    raw = raw.replace(/\$clip(\d)/g, (_, index) => names.clips[Number(index)] ?? "").replace(/\$textTrack/g, names.textTrack);
+    raw = raw.replace(/\$clip(\d)/g, (_, index) => names.clips[Number(index)] ?? "").replace(/\$textTrack/g, names.textTrack).replace(/\$lineId/g, namedLine);
     await call(tool, JSON.parse(raw));
   }
 }

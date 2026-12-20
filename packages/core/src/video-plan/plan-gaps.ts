@@ -65,6 +65,19 @@ export function openGapCount(lines: readonly Pick<PlanLine, "id" | "text" | "gap
 }
 
 /**
+ * An answer chip reads "Talking to users"; in the middle of a sentence it reads "talking to users". Kept as typed: "I",
+ * "I'm", words in capitals (AI, MRR), words with a capital inside (iPhone, TikTok), and one-word answers that are not
+ * plain words people capitalise only at the start (so "Stripe" stays; "Two", "Nobody" and "Four" do not).
+ */
+const PLAIN_FIRST = /^(a|an|the|some|no|nobody|none|all|most|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|a few|few|many|hundreds|thousands|dozens|about|around|almost|over|under|just|only|never|always|yes|not)$/i;
+function midSentenceLower(words: string): boolean {
+  const first = words.split(/\s+/)[0];
+  if (/^I('|$)/.test(first) || first === first.toUpperCase() || /.[A-Z]/.test(first)) return false;
+  if (!/^[A-Z]/.test(first)) return false;
+  return words.includes(" ") || PLAIN_FIRST.test(first);
+}
+
+/**
  * Put the person's answer where the gap was. A gap at the start of a sentence starts with a capital. The gap's entry
  * goes from the list. Returns the line unchanged when the gap is not in it.
  */
@@ -76,6 +89,7 @@ export function fillGap<L extends Pick<PlanLine, "id" | "text" | "gaps">>(line: 
   let words = answer.trim().replace(/[.!?]+$/, "");
   const sentenceStart = /(^|[.!?])\s*$/.test(before);
   if (sentenceStart && words) words = words.charAt(0).toUpperCase() + words.slice(1);
+  else if (words && midSentenceLower(words)) words = words.charAt(0).toLowerCase() + words.slice(1);
   const text = `${before}${words}${after}`.replace(/\s{2,}/g, " ").replace(/\s+([,.!?;:])/g, "$1").trim();
   const gaps = (line.gaps ?? []).filter((g) => g.label.trim() !== gap.label);
   const next = { ...line, text } as L & { gaps?: readonly PlanGap[] };

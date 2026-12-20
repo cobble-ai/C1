@@ -146,7 +146,7 @@ export function ScriptPage(props: PaneProps & { onAsk: () => void; agent: boolea
         <div className="cb-s2-docgrid">
           <article className="cb-s2-page" ref={page}>
             <h1 className="cb-s2-page-title" data-testid="script-page-title">{name || t("Untitled video")}</h1>
-            <p className="cb-s2-muted" data-testid="script-length">{props.lines.some((l) => l.text.trim()) ? t("about {length} · {count} shots", { length: lengthWords(props.seconds), count: String(shots) }) : t("Type the first thing you say.")}</p>
+            <p className="cb-s2-muted" data-testid="script-length">{props.lines.some((l) => l.text.trim()) ? (shots === 1 ? t("about {length} · 1 shot", { length: lengthWords(props.seconds) }) : t("about {length} · {count} shots", { length: lengthWords(props.seconds), count: String(shots) })) : t("Type the first thing you say.")}</p>
             <Body props={props} inMargin />
           </article>
           <Margin cards={cards} page={page} />

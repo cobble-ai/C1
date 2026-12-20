@@ -81,6 +81,26 @@ test("with an agent connected: empty, then a draft", async ({ page }) => {
     await shot(page, "03-empty-with-agent");
     await writeDraft(page);
     await shot(page, "04-draft-with-agent");
+    if (phase === "after") {
+      await page.getByTestId("script-dock-close").click();
+      await shot(page, "06-dock-closed");
+      await page.getByTestId("script-dock-open").click();
+      await page.keyboard.press("ControlOrMeta+Backslash");
+      await expect(page.getByTestId("script-page")).toBeVisible();
+      await shot(page, "07-doc-view");
+      await page.evaluate(async () => {
+        const { planAction, runPlanActions } = await import("/src/video-plan/plan-commands.ts" as string);
+        await runPlanActions("Gap", [planAction("plan/updateLine", { lineId: "shot-line-1", patch: { text: "I spent [how many?] months on features nobody asked for", gaps: [{ id: "g1", label: "how many?", question: "How many months?", options: ["Two", "Four", "Six"] }] } })]);
+        const { useScriptUi } = await import("/src/video-plan/script-store.ts" as string);
+        useScriptUi.getState().askQuestion({ projectId: (await import("/src/stores/project-store.ts" as string)).useProjectStore.getState().project.id, question: "How many months?", options: ["Two", "Four", "Six"], lineId: "shot-line-1", gapId: "g1" });
+      });
+      await shot(page, "08-doc-gap-question");
+      await page.keyboard.press("ControlOrMeta+Backslash");
+      await shot(page, "09-chat-gap-question");
+      await page.keyboard.press("ControlOrMeta+k");
+      await shot(page, "10-ask-box");
+      await page.keyboard.press("Escape");
+    }
   } finally {
     await companion.close();
   }

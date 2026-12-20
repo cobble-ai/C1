@@ -86,3 +86,15 @@ describe("gaps: never spoken, matched or built", () => {
     expect(texts.join(" ")).not.toContain("[");
   });
 });
+
+describe("a chip answer in the middle of a sentence", () => {
+  const line = { id: "l", text: "What changed it was [what?] and I spent [how many?] months", gaps: [] };
+  it("reads naturally: lower case for plain words, as typed for names and I", () => {
+    expect(fillGap(line, "what?", "Talking to users").text).toBe("What changed it was talking to users and I spent [how many?] months");
+    expect(fillGap(line, "how many?", "Four").text).toBe("What changed it was [what?] and I spent four months");
+    expect(fillGap(line, "what?", "Stripe").text).toContain("was Stripe and");
+    expect(fillGap(line, "what?", "I quit").text).toContain("was I quit and");
+    expect(fillGap(line, "what?", "MRR").text).toContain("was MRR and");
+    expect(fillGap(line, "what?", "iPhone sales").text).toContain("was iPhone sales and");
+  });
+});
