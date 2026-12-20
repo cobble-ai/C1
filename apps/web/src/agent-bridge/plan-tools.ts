@@ -8,6 +8,8 @@
  * passes only after the person said yes in the chat.
  */
 import {
+  briefAllowsLines,
+  describeBrief,
   checkScript,
   emptyVideoPlan,
   estimateLength,
@@ -22,6 +24,8 @@ import {
   rateSource,
   structureProblem,
   validateVideoPlan,
+  type BriefPatch,
+  type PlanBrief,
   type PlanGap,
   type PlanLine,
   type PlanRole,
@@ -34,17 +38,19 @@ import { useProjectStore } from "../stores/project-store";
 import { useTrialStore, verdictsOf } from "../stores/trial-store";
 import { planAction, planState, runPlanActions } from "../video-plan/plan-commands";
 import { currentScriptRules } from "../video-plan/script-rules-store";
-import { isTypingIn, useScriptUi } from "../video-plan/script-store";
+import { isTypingIn, useScriptUi, type AngleCard, type FormatCard } from "../video-plan/script-store";
+import { findInspiration, useInspirationStore } from "../stores/inspiration-store";
 import { currentSpeakingRate } from "../video-plan/speaking-rate-store";
 import type { AgentResult } from "./session";
 
 export const PLAN_TOOLS = new Set([
   "plan_read", "plan_set", "plan_edit_line", "plan_insert_line", "plan_remove_line", "plan_reorder", "plan_set_layout",
   "ask_tiny_question", "script_offer_choices", "script_suggest_line", "script_check", "read_past_videos",
+  "set_brief", "offer_angles", "offer_formats",
 ]);
 
 /** The plan tools that change the plan (the others only read or show). */
-export const PLAN_EDIT_TOOLS = new Set(["plan_set", "plan_edit_line", "plan_insert_line", "plan_remove_line", "plan_reorder", "plan_set_layout"]);
+export const PLAN_EDIT_TOOLS = new Set(["plan_set", "plan_edit_line", "plan_insert_line", "plan_remove_line", "plan_reorder", "plan_set_layout", "set_brief"]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const str = (value: unknown) => (typeof value === "string" ? value : undefined);
@@ -66,10 +72,13 @@ function describeLine(line: PlanLine, label: string): string {
 
 /** The plan in plain lines. */
 export function describePlan(state: ProjectVideoPlan | undefined): string {
-  if (!state || !state.plan.lines.length) return "This project has no plan yet (no lines). Write one with plan_set.";
+  if (!state || !state.plan.lines.length) {
+    return state?.plan.brief ? `${describeBrief(state.plan.brief)}\nNo script lines yet.` : "This project has no plan yet (no lines). Write one with plan_set.";
+  }
   const { plan } = state;
   const labels = lineLabels(plan.lines);
-  const out = [`Plan ${plan.id}, source ${plan.source}, ${plan.lines.length} line${plan.lines.length === 1 ? "" : "s"}:`];
+  const out = plan.brief ? [describeBrief(plan.brief), ""] : [];
+  out.push(`Plan ${plan.id}, source ${plan.source}, ${plan.lines.length} line${plan.lines.length === 1 ? "" : "s"}:`);
   plan.lines.forEach((line, i) => out.push(describeLine(line, labels[i])));
   if (state.matches.length) {
     out.push("", "Clip matches:");
@@ -87,6 +96,30 @@ const lineCount = (state: ProjectVideoPlan | undefined) => state?.plan.lines.len
 
 function ownedQuestions(conflicts: ReturnType<typeof overwriteConflicts>): string {
   return conflicts.map((c) => `${overwriteQuestion(c)} Ask: "${c.label === "Hook" || c.label === "End" ? `The ${c.label.toLowerCase()}` : `Line ${c.label}`} is yours. Replace it with …?" with Yes and No (script_offer_choices).`).join(" ");
+}
+
+/**
+ * Script lines wait for the choices (prompt 18): with a brief on the plan, lines are refused until angle, format and
+ * hook are chosen. "Just write it" does not lift this by itself: the agent saves its picks with set_brief first.
+ */
+function linesNotYet(state: ProjectVideoPlan | undefined): AgentResult | null {
+  const brief = state?.plan.brief;
+  if (briefAllowsLines(brief)) return null;
+  const missing = [!brief?.angle && "an angle", (!brief?.format || !brief?.hook) && "a format and hook"].filter(Boolean).join(" and ");
+  const justWrite = Boolean(useScriptUi.getState().justWrite[projectId()]);
+  return fail(justWrite
+    ? `Not done. The person said just write it, but the brief has no ${missing} yet. Choose ${missing === "an angle" ? "it" : "them"} from their story and save with set_brief, listing what you chose in claudesPick; then call this again.`
+    : `Not done. No script lines yet: the person has not picked ${missing}. ${!brief?.angle ? "Offer angles with offer_angles" : "Offer formats and hooks with offer_formats"} and wait for their pick, unless they say just write it.`);
+}
+
+/** The brief's stage moves to Script when the first lines land, and to Shots when a shot is planned after that. */
+function stageAction(state: ProjectVideoPlan | undefined, to: "script" | "shots"): ReturnType<typeof planAction>[] {
+  const brief = state?.plan.brief;
+  if (!brief) return [];
+  const order = ["angle", "format", "script", "shots"];
+  if (to === "shots" && brief.stage !== "script") return [];
+  if (order.indexOf(brief.stage) >= order.indexOf(to)) return [];
+  return [planAction("plan/setBrief", { patch: { stage: to } })];
 }
 
 /** Run the actions as one undo step, check the plan afterwards, and undo what was done when the check fails. */
@@ -159,6 +192,8 @@ function linesFromInput(raw: unknown, existing: readonly PlanLine[]): { lines: P
 
 async function planSet(input: Record<string, unknown>): Promise<AgentResult> {
   const state = planState();
+  const notYet = linesNotYet(state);
+  if (notYet) return notYet;
   const existing = state?.plan.lines ?? [];
   const built = linesFromInput(input.lines, existing);
   if ("problem" in built) return fail(`Not done. ${built.problem}`);
@@ -176,7 +211,7 @@ async function planSet(input: Record<string, unknown>): Promise<AgentResult> {
   const problems = validateVideoPlan(plan);
   if (problems.length) return fail(`Not done. ${problems.join(" ")}`);
   const expected = built.lines.map((l) => [l.id, l.text, l.role, l.layout]);
-  return change("Write the script", [planAction("plan/set", { plan })], (after) =>
+  return change("Write the script", [planAction("plan/set", { plan }), ...stageAction(state, "script")], (after) =>
     JSON.stringify(after?.plan.lines.map((l) => [l.id, l.text, l.role, l.layout])) === JSON.stringify(expected) ? null : "The plan in the editor does not match the lines you sent.",
   (after) => {
     useScriptUi.getState().resetAsked(projectId());
@@ -228,6 +263,8 @@ async function planEditLine(input: Record<string, unknown>): Promise<AgentResult
 
 async function planInsert(input: Record<string, unknown>): Promise<AgentResult> {
   const state = planState();
+  const notYet = linesNotYet(state);
+  if (notYet) return notYet;
   const existing = state?.plan.lines ?? [];
   let index = existing.length;
   if (input.atStart === true) index = 0;
@@ -248,6 +285,7 @@ async function planInsert(input: Record<string, unknown>): Promise<AgentResult> 
   const actions = [];
   if (!state) actions.push(planAction("plan/set", { plan: { ...emptyVideoPlan("agent"), lines: [line] } }));
   else actions.push(planAction("plan/insertLine", { index, line }));
+  actions.push(...stageAction(state, "script"));
   return change("Add a line", actions, (after) => (after?.plan.lines[index]?.id === line.id && after.plan.lines[index].text === line.text ? null : "The line is not where it should be."), (after) => {
     useScriptUi.getState().resetAsked(projectId());
     return `Added ${lineLabels(after.plan.lines)[index]} [${line.id}]. The plan has ${after.plan.lines.length} lines.`;
@@ -287,7 +325,7 @@ async function planSetLayout(input: Record<string, unknown>): Promise<AgentResul
   if (!isLayoutId(input.layout)) return fail("Not done. The layout is not one of the layouts.");
   const params: Record<string, unknown> = { lineId: line.id, layout: input.layout };
   if (input.shotNote !== undefined) params.shotNote = str(input.shotNote) ?? "";
-  return change("Set a shot", [planAction("plan/setLayout", params)], (after) => {
+  return change("Set a shot", [planAction("plan/setLayout", params), ...stageAction(state, "shots")], (after) => {
     const now = findLine(after, line.id);
     if (!now || now.layout !== input.layout) return "The layout did not change.";
     if (typeof params.shotNote === "string" && (now.shotNote ?? "") !== (params.shotNote as string).trim()) return "The shot note did not change.";
@@ -312,6 +350,8 @@ function askTinyQuestion(input: Record<string, unknown>): AgentResult {
   }
   const state = planState();
   if ((ui.asked[id] ?? 0) >= 3 && lineCount(state) === 0) {
+    const brief = state?.plan.brief;
+    if (brief && !briefAllowsLines(brief)) return fail(`Not done. You have asked 3 questions already. Go on with what you know: ${!brief.angle ? "offer angles with offer_angles" : "offer formats and hooks with offer_formats"}.`);
     return fail("Not done. You have asked 3 questions already. Write the first draft now with plan_set, leaving a gap such as [how many?] for anything you still do not know.");
   }
   let lineId: string | undefined;
@@ -398,6 +438,7 @@ async function readPastVideos(input: Record<string, unknown>): Promise<AgentResu
       }
     }
     const planLines = (data?.videoPlan as ProjectVideoPlan | undefined)?.plan?.lines ?? [];
+    const pastBrief = (data?.videoPlan as ProjectVideoPlan | undefined)?.plan?.brief;
     const hook = planLines.find((l) => l.role === "hook")?.text?.trim() || planLines[0]?.text?.trim();
     const firstCaption = [...(data?.timeline?.subtitles ?? [])].sort((a, b) => (a.startTime ?? 0) - (b.startTime ?? 0))[0]?.text?.trim();
     const duration = data?.timeline?.duration ?? project.duration;
@@ -406,12 +447,169 @@ async function readPastVideos(input: Record<string, unknown>): Promise<AgentResu
     rows.push([
       `${project.name}${project.id === open ? " (open now)" : ""}:`,
       hook ? `hook ${quote(hook)}${planLines.length ? " (from its plan)" : ""}` : firstCaption ? `opens ${quote(firstCaption)} (from its captions)` : "no hook line known",
+      ...(pastBrief?.format ? [`format ${quote(pastBrief.format.text)}`] : []),
+      ...(pastBrief?.angle ? [`angle ${quote(pastBrief.angle.text)}`] : []),
       duration ? `length ${lengthWords(duration)}` : "length unknown",
       planLines.length ? `plan with ${planLines.length} lines` : "no plan",
       results.length ? `trial results: ${results.join(" ")}` : "no trial results",
     ].join(" | "));
   }
   return { text: [`${rows.length} past project${rows.length === 1 ? "" : "s"}, newest first:`, ...rows].join("\n") };
+}
+
+const BRIEF_KEYS = ["story", "angle", "format", "hook"] as const;
+
+/** set_brief: the lines the person chose (or Claude chose, after "just write it"), and the stage by hand. */
+async function setBrief(input: Record<string, unknown>): Promise<AgentResult> {
+  const state = planState();
+  const before = state?.plan.brief;
+  const id = projectId();
+  const justWrite = Boolean(useScriptUi.getState().justWrite[id]);
+  const picks = new Set(Array.isArray(input.claudesPick) ? input.claudesPick.filter((x): x is string => typeof x === "string") : []);
+  if (picks.has("story")) return fail("Not done. The story is what happened, in the person's words; it is never Claude's pick.");
+  if (picks.size && !justWrite) return fail("Not done. claudesPick is only for after the person says just write it. Until then, offer angles and formats and let them pick.");
+  const patch: Record<string, unknown> = {};
+  for (const key of BRIEF_KEYS) {
+    const text = str(input[key])?.trim();
+    if (!text) continue;
+    // After "just write it", a line the person never chose is Claude's pick even when the agent forgot to say so.
+    const by = picks.has(key) || (justWrite && key !== "story" && !before?.[key]) ? "claude" : "person";
+    patch[key] = { text, by };
+  }
+  const stage = str(input.stage);
+  if (stage) {
+    if (!["angle", "format", "script", "shots"].includes(stage)) return fail("Not done. stage is angle, format, script or shots.");
+    if ((stage === "script" || stage === "shots") && !Object.keys(patch).length && !briefAllowsLines(before)) return fail("Not done. The angle, format and hook are not all chosen, so the stage stays where it is.");
+    if (stage === "shots" && !(state?.plan.lines.length)) return fail("Not done. There are no script lines yet, so there are no shots to plan.");
+    patch.stage = stage;
+  }
+  if (!Object.keys(patch).length) return fail("Not done. Pass at least one of story, angle, format, hook or stage.");
+  const result = await change("Set the brief", [planAction("plan/setBrief", { patch: patch as unknown as BriefPatch })], (after) => {
+    const brief = after?.plan.brief;
+    if (!brief) return "The brief did not save.";
+    for (const key of BRIEF_KEYS) if (patch[key] && brief[key]?.text !== (patch[key] as { text: string }).text) return `The brief's ${key} did not save.`;
+    return null;
+  }, (after) => {
+    const brief = after.plan.brief as PlanBrief;
+    const next = brief.stage === "format" ? "Next: offer_formats for this angle." : brief.stage === "script" && !after.plan.lines.length ? "Next: write the draft with plan_set." : brief.stage === "angle" ? "Next: offer_angles." : "";
+    return `${describeBrief(brief)}${next ? `\n${next}` : ""}`;
+  });
+  return result;
+}
+
+const wordsOf = (text: string) => new Set(text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 2));
+/** Two lines that share most of their words are one idea worded twice. */
+function tooAlike(a: string, b: string): boolean {
+  const x = wordsOf(a);
+  const y = wordsOf(b);
+  if (!x.size || !y.size) return a.trim().toLowerCase() === b.trim().toLowerCase();
+  const shared = [...x].filter((w) => y.has(w)).length;
+  return shared / Math.min(x.size, y.size) >= 0.75;
+}
+
+function cardsFrom(input: Record<string, unknown>): Record<string, unknown>[] | null {
+  const cards = Array.isArray(input.cards) ? input.cards.filter(isRecord) : [];
+  return cards.length >= 2 && cards.length <= 3 ? cards : null;
+}
+
+/** offer_angles: 2 or 3 truly different angle cards in the chat. */
+function offerAngles(input: Record<string, unknown>): AgentResult {
+  const raw = cardsFrom(input);
+  if (!raw) return fail("Not done. Pass 2 or 3 cards.");
+  const cards: AngleCard[] = [];
+  for (const [i, c] of raw.entries()) {
+    const title = (str(c.title) ?? "").trim();
+    const why = (str(c.why) ?? "").trim();
+    if (!title || !why) return fail(`Not done. Card ${i + 1} needs a title and a few words on why.`);
+    if (title.split(/\s+/).length > 14) return fail(`Not done. Card ${i + 1}'s angle is long. Say it in one line, at most 12 words.`);
+    cards.push({ title, why: why.slice(0, 120) });
+  }
+  for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) {
+    if (tooAlike(cards[i].title, cards[j].title)) return fail(`Not done. Angles ${i + 1} and ${j + 1} are nearly the same words. Offer truly different ways into the story, not one idea worded twice.`);
+  }
+  useScriptUi.getState().addOffer({ projectId: projectId(), kind: "angles", cards });
+  return { text: `Done. ${cards.length} angle cards are in the chat, with Mix them and Something else. Stop now and wait: their pick comes back as their next message. Write no script lines.` };
+}
+
+interface PastBrief { name: string; format?: string; angle?: string; open: boolean }
+
+/** The briefs of the person's saved projects, newest first. */
+async function pastBriefs(limit = 30): Promise<PastBrief[]> {
+  const open = projectId();
+  const out: PastBrief[] = [];
+  for (const project of (await listProjects()).slice(0, limit)) {
+    let brief: PlanBrief | undefined;
+    if (project.id === open) brief = useProjectStore.getState().project.videoPlan?.plan.brief;
+    else {
+      try {
+        const record = await autoSaveManager.latestRecord(project.id);
+        brief = record ? (JSON.parse(record.data)?.videoPlan as ProjectVideoPlan | undefined)?.plan?.brief : undefined;
+      } catch {
+        brief = undefined;
+      }
+    }
+    out.push({ name: project.name, format: brief?.format?.text, angle: brief?.angle?.text, open: project.id === open });
+  }
+  return out;
+}
+
+const sameFormat = (a: string, b: string) => a.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() === b.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/** The format of the person's last 3 videos, when it is the same one. */
+export function usualFormat(briefs: readonly PastBrief[]): string | undefined {
+  const last = briefs.filter((b) => !b.open).slice(0, 3);
+  if (last.length < 3 || !last.every((b) => b.format)) return undefined;
+  return last.every((b) => sameFormat(b.format!, last[0].format!)) ? last[0].format : undefined;
+}
+
+/** offer_formats: 2 or 3 format cards for the chosen angle, each with an honest source. */
+async function offerFormats(input: Record<string, unknown>): Promise<AgentResult> {
+  const brief = planState()?.plan.brief;
+  const justWrite = Boolean(useScriptUi.getState().justWrite[projectId()]);
+  if (brief && !brief.angle && !justWrite) return fail("Not done. The person has not picked an angle yet. Offer angles with offer_angles first and wait for their pick.");
+  const raw = cardsFrom(input);
+  if (!raw) return fail("Not done. Pass 2 or 3 cards.");
+  const past = await pastBriefs();
+  const names = (await listProjects()).filter((p) => p.id !== projectId()).map((p) => p.name);
+  const inspiration = useInspirationStore.getState().items;
+  const cards: FormatCard[] = [];
+  for (const [i, c] of raw.entries()) {
+    const format = (str(c.format) ?? "").trim();
+    const hook = (str(c.hook) ?? "").trim();
+    const length = (str(c.length) ?? "").trim();
+    const source = str(c.source);
+    const sourceName = str(c.sourceName)?.trim();
+    if (!format || !hook || !length) return fail(`Not done. Card ${i + 1} needs a format, a hook and a rough length.`);
+    if (source !== "past-video" && source !== "inspiration" && source !== "common") return fail(`Not done. Card ${i + 1}'s source is past-video, inspiration or common.`);
+    let named: string | undefined;
+    if (source === "past-video") {
+      named = names.find((n) => sourceName && n.trim().toLowerCase() === sourceName.toLowerCase());
+      if (!named) return fail(`Not done. Card ${i + 1} says it is like their video “${sourceName ?? ""}”, but they have no video by that name${names.length ? ` (theirs: ${names.slice(0, 8).map((n) => `“${n}”`).join(", ")})` : " (they have no past videos)"}. Never claim research you did not do: use source common unless it really comes from one of theirs.`);
+    }
+    if (source === "inspiration") {
+      const item = findInspiration(inspiration, sourceName);
+      if (!item) return fail(`Not done. Card ${i + 1} says it is from their inspiration board, but there is no item “${sourceName ?? ""}” on it${inspiration.length ? "" : " (the board is empty)"}. Use source common unless it really comes from an item there.`);
+      named = item.name;
+    }
+    const why = str(c.why)?.trim();
+    cards.push({ format, hook, length: length.slice(0, 30), ...(why ? { why: why.slice(0, 120) } : {}), source, ...(named ? { sourceName: named } : {}) });
+  }
+  for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) {
+    if (sameFormat(cards[i].format, cards[j].format) && sameFormat(cards[i].hook, cards[j].hook)) return fail(`Not done. Cards ${i + 1} and ${j + 1} are the same. Offer different formats, or new hooks.`);
+  }
+  // A format used for their last 3 videos comes first, marked as their usual.
+  const usual = usualFormat(past);
+  let usualNote = "";
+  if (usual) {
+    const at = cards.findIndex((c) => sameFormat(c.format, usual));
+    if (at >= 0) {
+      const [card] = cards.splice(at, 1);
+      cards.unshift({ ...card, usual: true });
+      usualNote = ` ${card.format} is their usual (their last 3 videos), so it is shown first.`;
+    } else usualNote = ` Their last 3 videos were all ${usual}; it is not among these cards.`;
+  }
+  useScriptUi.getState().addOffer({ projectId: projectId(), kind: "formats", cards });
+  return { text: `Done. ${cards.length} format cards are in the chat; they can edit a hook, ask for 3 more hooks or write their own, then pick.${usualNote} Stop now and wait: their pick comes back as their next message. Write no script lines.` };
 }
 
 export async function handlePlanTool(tool: string, args: Record<string, unknown>): Promise<AgentResult> {
@@ -428,5 +626,8 @@ export async function handlePlanTool(tool: string, args: Record<string, unknown>
   if (tool === "script_suggest_line") return suggestLine(args);
   if (tool === "script_check") return { text: scriptCheckText(planState()) };
   if (tool === "read_past_videos") return readPastVideos(args);
+  if (tool === "set_brief") return setBrief(args);
+  if (tool === "offer_angles") return offerAngles(args);
+  if (tool === "offer_formats") return offerFormats(args);
   return fail(`Not done. There is no tool named ${tool}.`);
 }

@@ -11,6 +11,8 @@ import { useScriptUi, type ScriptChoice } from "../../../video-plan/script-store
 import { sendWhenFree } from "../../../video-plan/tiny-questions";
 import { AgentPanel } from "../../editor/AgentPanel";
 import { TinyQuestionCard } from "./TinyQuestionCard";
+import { OfferCard, StageStrip } from "./BriefParts";
+import { useVideoPlan } from "../../../video-plan/plan-commands";
 
 /** A craft choice (three hooks, say): a card in the thread with one button per option. */
 function Choice({ choice }: { choice: ScriptChoice }) {
@@ -66,9 +68,14 @@ export function ScriptChat() {
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
   const projectId = useProjectStore((s) => s.project.id);
   const choices = useScriptUi((s) => s.choices);
+  const offers = useScriptUi((s) => s.offers);
+  const brief = useVideoPlan()?.plan.brief;
   const question = useScriptUi((s) => s.question);
   const [draft, setDraft] = useState<{ text: string; n: number } | undefined>(undefined);
   const mine = choices.filter((c) => c.projectId === projectId);
+  const myOffers = offers.filter((o) => o.projectId === projectId);
+  // Choices and cards in the order they were offered.
+  const thread = [...mine.map((c) => ({ at: c.at, node: <Choice key={c.id} choice={c} /> })), ...myOffers.map((o) => ({ at: o.at, node: <OfferCard key={o.id} offer={o} /> }))].sort((a, b) => a.at - b.at);
   const open = question && question.projectId === projectId && question.answered === undefined ? question : null;
   const paired = bridge.status === "paired";
 
@@ -78,6 +85,8 @@ export function ScriptChat() {
       const prompt = state.cards.at(-1)?.prompt ?? "";
       const ui = useScriptUi.getState();
       for (const c of ui.choices) if (c.answered === undefined && c.projectId === projectId) ui.answerChoice(c.id, prompt);
+      // Typing an answer ("2 but funny") closes the open cards too.
+      for (const o of ui.offers) if (o.picked === undefined && o.projectId === projectId) ui.pickOffer(o.id, "typed");
     }
   }), [projectId]);
 
@@ -94,11 +103,12 @@ export function ScriptChat() {
   }
   return (
     <section className="cb-s2-chat" aria-label={t("Chat")} data-testid="script-chat">
+      {brief && <StageStrip brief={brief} />}
       <AgentPanel
         hideHeader
         placeholder={t("Reply to Claude")}
         emptyState={<p className="cb-script-empty-q" data-testid="script-opening-question">{t(SCRIPT_OPENING_QUESTION)}</p>}
-        after={mine.length ? <ul className="cb-script-choices" style={{ listStyle: "none", padding: 0 }}>{mine.map((choice) => <Choice key={choice.id} choice={choice} />)}</ul> : null}
+        after={thread.length ? <ul className="cb-script-choices" style={{ listStyle: "none", padding: 0 }}>{thread.map((item) => item.node)}</ul> : null}
         aboveComposer={open ? <TinyQuestionCard question={open} where="chat" /> : null}
         composerExtra={<MicButton onText={(text) => setDraft((was) => ({ text, n: (was?.n ?? 0) + 1 }))} />}
         draft={draft}

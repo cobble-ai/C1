@@ -15,13 +15,15 @@
  *   plan/setMatch     { match } | { matches, replaceAll? }
  *   plan/setDecision  { decision } | { decisions }       upsert by id, or replace all
  *   plan/setState     { patch }                          autoChanges, mediaKinds, mediaDescriptions, checklist, built, checkKept
+ *   plan/setBrief     { patch }                          story, angle, format, hook (null clears), stage; makes an empty plan when there is none
  *   plan/clear        {}                                 the project has no plan again
  *   plan/restore      { state }                          the inverse of all of the above
  */
 import type { Action, ValidationResult } from "../types/actions";
 import type { Project } from "../types/project";
 import { registerActionHandler, type ActionHandler } from "../actions/registry";
-import { emptyPlanState, isLayoutId, validateVideoPlan } from "./plan-state";
+import { emptyPlanState, emptyVideoPlan, isLayoutId, validateVideoPlan } from "./plan-state";
+import { briefPatchProblem, nextBrief, type BriefPatch } from "./plan-brief";
 import type { LineMatch, PlanDecision, PlanLine, ProjectVideoPlan, VideoPlan } from "./plan-types";
 
 type MutableProject = { videoPlan?: ProjectVideoPlan };
@@ -108,7 +110,9 @@ export const PLAN_ACTION_HANDLERS: readonly ActionHandler[] = [
       return errors.length ? bad(errors.join(" ")) : null;
     },
     (p, state) => {
-      const plan = p.plan as VideoPlan;
+      const given = p.plan as VideoPlan;
+      // A new set of lines keeps the brief unless it brings its own.
+      const plan = given.brief || !state?.plan.brief ? given : { ...given, brief: state.plan.brief };
       const base = state ? { ...state, plan } : emptyPlanState(plan);
       const matches = Array.isArray(p.matches) ? (p.matches as LineMatch[]) : base.matches;
       return withPlan(base, plan.lines, { matches });
@@ -264,6 +268,18 @@ export const PLAN_ACTION_HANDLERS: readonly ActionHandler[] = [
       const next = { ...state!, ...(p.patch as Partial<ProjectVideoPlan>) } as Record<string, unknown>;
       for (const [k, v] of Object.entries(p.patch as object)) if (v === undefined || v === null) delete next[k];
       return next as unknown as ProjectVideoPlan;
+    },
+  ),
+  handler(
+    "plan/setBrief",
+    (p) => {
+      const problem = briefPatchProblem(p.patch);
+      return problem ? bad(problem) : null;
+    },
+    (p, state) => {
+      const base = state ?? emptyPlanState(emptyVideoPlan("written", applyingAt || Date.now()));
+      const brief = nextBrief(base.plan.brief, p.patch as BriefPatch, base.plan.lines.length);
+      return { ...base, plan: { ...base.plan, brief, updatedAt: applyingAt || base.plan.updatedAt } };
     },
   ),
   handler(

@@ -204,3 +204,44 @@
 .cb-chip-s2 { min-height: 44px; }
 .cb-s2-dock-head, .cb-s2-docbar { min-height: 56px; }
 .cb-s2 .cb-link, .cb-s2-pop .cb-link { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* Prompt 18: the stage strip, the angle and format cards, the brief. No orange fills here: the one solid orange
+   stays on the start's mic or Ready to film. Orange is only the current stage's 2px underline and a tick. */
+.cb-s3-strip { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); flex: none; flex-wrap: wrap; }
+.cb-s3-strip ol { display: flex; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; flex-wrap: wrap; }
+.cb-s3-strip li { display: inline-flex; align-items: center; gap: 2px; }
+.cb-s3-arrow { color: var(--text-muted); font-size: 12px; padding: 0 2px; }
+.cb-s3-strip li button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; border-radius: var(--radius-control); background: transparent; color: var(--text-muted); font-size: 13px; border-bottom: 2px solid transparent; }
+.cb-s3-strip li button:disabled { cursor: default; opacity: 1; }
+.cb-s3-strip li button[data-current] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); border-radius: 0; }
+.cb-s3-strip li button[data-done] { color: var(--text); }
+.cb-s3-strip li button[data-done]:hover:not(:disabled) { background: var(--surface-2); }
+.cb-s3-strip li button svg { width: 14px; height: 14px; color: var(--accent); stroke-width: 2.4; }
+
+.cb-s3-offer { margin: 12px 0; display: flex; flex-direction: column; gap: 8px; }
+.cb-s3-offer-q { margin: 0; font-weight: 600; }
+.cb-s3-cards { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.cb-s3-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; padding: 12px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface-1); color: var(--text); line-height: 1.4; }
+button.cb-s3-card:hover:not(:disabled) { border-color: var(--text-muted); }
+.cb-s3-card:disabled { cursor: default; }
+.cb-s3-offer:not([data-open]) .cb-s3-card:not([data-picked]) { opacity: 0.55; }
+.cb-s3-card[data-picked] { box-shadow: inset 0 0 0 2px var(--accent); border-color: transparent; }
+.cb-s3-num { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.cb-s3-fhead { display: flex; align-items: baseline; gap: 8px; width: 100%; }
+.cb-s3-hook { width: 100%; }
+.cb-s3-hook textarea, .cb-s3-bedit { width: 100%; resize: vertical; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--bg); color: var(--text); font: inherit; line-height: 1.4; }
+.cb-s3-hook textarea:disabled { border-color: transparent; background: transparent; padding-left: 0; resize: none; }
+.cb-s3-source { font-size: 12px; color: var(--text-muted); }
+.cb-s3-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; color: var(--text-muted); font-weight: 500; white-space: nowrap; }
+.cb-s3-under { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.cb-s3-brief { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface-1); display: flex; flex-direction: column; gap: 2px; }
+.cb-s3-brief h3 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.cb-s3-brow { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: start; gap: 8px; }
+.cb-s3-blabel { min-height: 44px; padding: 0; background: transparent; color: var(--text-muted); font-size: 12px; text-align: left; }
+.cb-s3-blabel:not(:disabled):hover { color: var(--text); text-decoration: underline; }
+.cb-s3-blabel:disabled { cursor: default; opacity: 1; }
+.cb-s3-btext { min-height: 44px; padding: 10px 0; background: transparent; color: var(--text); text-align: left; line-height: 1.4; font-size: 14px; }
+.cb-s3-btext:hover { color: var(--text); text-decoration: underline dotted var(--text-muted); }
+.cb-s3-rewrite { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--text-muted); border-radius: var(--radius-control); }
+.cb-s3-rewrite p { margin: 0 0 8px; }

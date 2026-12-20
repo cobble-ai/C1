@@ -6,15 +6,18 @@ import { PLAN_LAYOUTS } from "./tools-plan";
 
 const tool = (name: string) => bridgeTools.find((item) => item.name === name)!;
 const EDITS = ["plan_set", "plan_edit_line", "plan_insert_line", "plan_remove_line", "plan_reorder", "plan_set_layout"];
-const READS = ["plan_read", "script_offer_choices", "script_suggest_line", "script_check", "read_past_videos"];
+const READS = ["plan_read", "script_offer_choices", "script_suggest_line", "script_check", "read_past_videos", "offer_angles", "offer_formats"];
 const READ_ARGS: Record<string, Record<string, unknown>> = {
   script_offer_choices: { question: "Which hook?", options: ["A", "B"] },
   script_suggest_line: { lineId: "l1", text: "x" },
+  offer_angles: { cards: [{ title: "A", why: "a" }, { title: "B", why: "b" }] },
+  offer_formats: { cards: [{ format: "Storytime", hook: "4 days ago…", length: "about 40 s", source: "common" }, { format: "Time-lapse", hook: "This guy messaged me.", length: "about 30 s", source: "common" }] },
 };
 
 describe("the plan and script tools", () => {
-  it("are all declared, and the six that change the plan are the only ones that are not read-only", () => {
+  it("are all declared, and the six that change the plan (and set_brief) are the only ones that are not read-only", () => {
     for (const name of [...EDITS, ...READS]) expect(tool(name), name).toBeDefined();
+    expect(tool("set_brief").readOnly).toBe(false);
     for (const name of EDITS) expect(tool(name).readOnly, name).toBe(false);
     for (const name of READS) expect(tool(name).readOnly, name).toBe(true);
   });
@@ -27,8 +30,27 @@ describe("the plan and script tools", () => {
     // The rule about the person's own lines is in every tool that could break it.
     for (const name of ["plan_set", "plan_edit_line", "plan_remove_line"]) expect(tool(name).description, name).toContain("editedByPerson");
     for (const name of ["plan_set", "plan_edit_line", "plan_remove_line"]) expect(tool(name).description, name).toContain("confirmOverwrite");
-    expect(tool("script_offer_choices").description).toContain("At most 3 questions");
+    expect(tool("script_offer_choices").description).toContain("offer_angles");
+    expect(tool("offer_angles").description).toContain("truly different");
+    expect(tool("offer_angles").description).toContain("Write no script lines");
+    expect(tool("offer_formats").description).toContain("Never claim research");
+    expect(tool("set_brief").description).toContain("Claude's pick");
+    expect(tool("ask_tiny_question").description).not.toContain("At most 3 questions");
     expect(tool("script_suggest_line").description).toContain("Tab accepts");
+  });
+
+  it("the brief tools take 2 or 3 cards, an honest source, and only known brief lines", () => {
+    const angles = tool("offer_angles").inputSchema;
+    expect(angles.safeParse(READ_ARGS.offer_angles).success).toBe(true);
+    expect(angles.safeParse({ cards: [{ title: "Only one", why: "x" }] }).success).toBe(false);
+    expect(angles.safeParse({ cards: [1, 2, 3, 4].map((i) => ({ title: String(i), why: "x" })) }).success).toBe(false);
+    const formats = tool("offer_formats").inputSchema;
+    expect(formats.safeParse(READ_ARGS.offer_formats).success).toBe(true);
+    expect(formats.safeParse({ cards: [{ format: "x", hook: "y", length: "z", source: "a blog I read" }, { format: "x", hook: "y", length: "z", source: "common" }] }).success).toBe(false);
+    const brief = tool("set_brief").inputSchema;
+    expect(brief.safeParse({ angle: "Call Carl out", claudesPick: ["angle"] }).success).toBe(true);
+    expect(brief.safeParse({ claudesPick: ["story"] }).success).toBe(false);
+    expect(brief.safeParse({ stage: "shots" }).success).toBe(true);
   });
 
   it("take the shapes the brief names", () => {

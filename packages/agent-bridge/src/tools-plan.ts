@@ -123,7 +123,7 @@ export const planTools: BridgeTool[] = [
     title: "Ask the person one tiny question",
     description:
       "Ask the person for one fact about them that a line needs and you do not have: a number, a time, a feeling, what happened. Never invent it. One short line, a few words (How many people got lost there? Did leaving your job feel good?), with 2 or 3 very short answers (A few, About half, Most); they can also type or skip. " +
-      "Ask only when the line you are writing needs the fact, never as a questionnaire up front, and only one at a time: a second call while one is waiting is refused. At most 3 questions in all before the first draft. " +
+      "Ask only when you need the fact (to offer angles, or for a line you are writing), never as a questionnaire up front, and only one at a time: a second call while one is waiting is refused. One or two before the angles are plenty. " +
       "Pass lineId and gapId when the fact fills a gap you wrote ([how many?] in a line, listed in its gaps): their answer fills the gap, and you may then tighten the line around it with plan_edit_line. The answer comes back as their next message, so stop after calling this and end your turn with at most one short sentence.",
     readOnly: true,
     destructive: false,
@@ -139,7 +139,7 @@ export const planTools: BridgeTool[] = [
     title: "Offer a craft choice with buttons",
     description:
       "Show the person one short choice in the script chat with 2 to 4 buttons, plus a box for their own words. The tap comes back as their next message, so after calling this, stop and wait: end your turn with at most one short sentence. " +
-      "For craft only: wording and length, such as 3 hooks to pick from, built from the person's own words and editable. Never offer a choice about what the person thinks, feels or did; for a fact about them use ask_tiny_question. At most 3 questions in all before you start writing lines into the plan with plan_set or plan_insert_line. The question is at most 14 words; each option is a few words, or a whole hook line.",
+      "For craft only: wording and length, such as 3 hooks to pick from, built from the person's own words and editable. Never offer a choice about what the person thinks, feels or did; for a fact about them use ask_tiny_question. For the angle use offer_angles and for the format and hook offer_formats, not this. The question is at most 14 words; each option is a few words, or a whole hook line.",
     readOnly: true,
     destructive: false,
     inputSchema: z.object({
@@ -174,9 +174,62 @@ export const planTools: BridgeTool[] = [
     name: "read_past_videos",
     title: "Read the person's past videos",
     description:
-      "The person's earlier projects: each one's name, its hook line, its length, whether it has a plan, and the trial results for it if any (which hook or length won). Use it when scripting, to open the way their videos open when that worked, and say why in one line. The open project is marked. It does not change anything.",
+      "The person's earlier projects: each one's name, its hook line, its format and angle when its brief has them, its length, whether it has a plan, and the trial results for it if any (which hook or length won). offer_formats names a past video as a format's source only by a name listed here. Use it when scripting, to open the way their videos open when that worked, and say why in one line. The open project is marked. It does not change anything.",
     readOnly: true,
     destructive: false,
     inputSchema: z.object({ limit: z.number().int().min(1).max(30).optional().describe("Most projects to list. Default 10.") }),
+  },
+  {
+    name: "set_brief",
+    title: "Set the brief",
+    description:
+      "Set lines of the brief that sits above the script: story (what happened, in the person's words), angle (the way into the story), format and hook. Each is one short line. The brief moves the stage strip (Angle, Format & hook, Script, Shots): with angle, format and hook chosen the script may be written. " +
+      "Set a line when the person chose it: they picked or mixed cards, or told you (\"2 but funny\" is their choice, in your words). claudesPick lists the lines YOU chose without them, only after they said just write it; those show as Claude's pick. stage: \"shots\" after you have planned the shots. Does not change any script line.",
+    readOnly: false,
+    destructive: false,
+    inputSchema: z.object({
+      story: z.string().min(1).max(400).optional().describe("What happened, in their words, one or two sentences."),
+      angle: z.string().min(1).max(200).optional().describe("The way in, one line, such as Call Carl out, then demo the fix."),
+      format: z.string().min(1).max(120).optional().describe("Such as Time-lapse build-along or Storytime."),
+      hook: z.string().min(1).max(200).optional().describe("The first spoken line, in their words."),
+      claudesPick: z.array(z.enum(["angle", "format", "hook"])).optional().describe("The lines you chose because they said just write it."),
+      stage: z.enum(["angle", "format", "script", "shots"]).optional().describe("Set by hand: shots once the shots are planned."),
+    }),
+  },
+  {
+    name: "offer_angles",
+    title: "Offer 3 angles on the story",
+    description:
+      "Show the person 2 or 3 angle cards in the chat: ways into what happened. Each card is one line (Call Carl out, then demo the fix) and a few words on why it could work. " +
+      "Build every angle only from the person's own story (and their past videos and inspiration if you read them); never add events, numbers or feelings they did not give. Make them truly different ways in, not three wordings of one idea: say a straight build, a call-out turned demo, the funny side. " +
+      "Under the cards they can pick one, Mix them, say Something else, or type (\"2 but funny\"). Their choice comes back as their next message, so stop after calling this and end your turn with at most one short sentence. Write no script lines in this stage.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({
+      cards: z.array(z.object({
+        title: z.string().min(1).max(90).describe("The angle in one line, at most 12 words."),
+        why: z.string().min(1).max(120).describe("A few words on why it could work."),
+      })).min(2).max(3),
+    }),
+  },
+  {
+    name: "offer_formats",
+    title: "Offer formats and hooks for the angle",
+    description:
+      "For the angle the person chose, show 2 or 3 format cards (time-lapse build-along, storytime, demo or call-out, rant to camera, before and after, …). Each card: the format, one example hook written in the person's own words, roughly how long it runs, a few words on why, and where the idea comes from. " +
+      "source is honest: \"past-video\" with the name of one of their videos from read_past_videos that used it, \"inspiration\" with the name of an item from list_inspiration, or \"common\" (a common format). Never claim research you did not do: with no past video or inspiration behind it, it is common. A name that is not theirs is refused. " +
+      "They can edit the hook in place, ask for 3 more hooks or write their own, then pick; the pick comes back as their next message, so stop after calling this. Write no script lines in this stage.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({
+      cards: z.array(z.object({
+        format: z.string().min(1).max(60).describe("The format's name, a few words."),
+        hook: z.string().min(1).max(200).describe("One example hook in the person's words."),
+        length: z.string().min(1).max(30).describe("Roughly how long, such as about 40 s."),
+        why: z.string().max(120).optional().describe("A few words on why it fits the angle."),
+        source: z.enum(["past-video", "inspiration", "common"]),
+        sourceName: z.string().max(120).optional().describe("The past video's or inspiration item's name, exactly as listed."),
+      })).min(2).max(3),
+    }),
   },
 ];

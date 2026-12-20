@@ -42,6 +42,43 @@ export interface TinyQuestion {
   local?: boolean;
 }
 
+/** One angle card (prompt 18): a way into the story. */
+export interface AngleCard {
+  title: string;
+  why: string;
+}
+
+export type FormatSource = "past-video" | "inspiration" | "common";
+
+/** One format card: the format, an example hook in the person's words, a length, and where the idea comes from. */
+export interface FormatCard {
+  format: string;
+  hook: string;
+  length: string;
+  why?: string;
+  source: FormatSource;
+  /** The past video's or inspiration item's name, checked against theirs. */
+  sourceName?: string;
+  /** The format of their last 3 videos. */
+  usual?: boolean;
+}
+
+/** Angle or format cards the agent offered, in the chat thread. */
+export type BriefOffer = {
+  id: string;
+  projectId: string;
+  at: number;
+  /** The card picked (its index), "mix" or "else"; absent while open. */
+  picked?: number | "mix" | "else" | "typed";
+} & ({ kind: "angles"; cards: AngleCard[] } | { kind: "formats"; cards: FormatCard[] });
+
+/** "Rewrite the script for the new format?" after the angle or format changed under a draft. */
+export interface RewriteAsk {
+  projectId: string;
+  field: "angle" | "format";
+  text: string;
+}
+
 /** How long a line must have had no typing before an agent's suggestion may show under it. */
 export const TYPING_QUIET_MS = 1500;
 
@@ -53,6 +90,15 @@ interface ScriptUi {
   typing: { lineId: string; at: number } | null;
   /** Questions asked since the last lines were written, per project. */
   asked: Record<string, number>;
+  offers: BriefOffer[];
+  /** The person said "just write it": Claude fills the missing brief lines with its own picks. Per project. */
+  justWrite: Record<string, boolean>;
+  rewriteAsk: RewriteAsk | null;
+  addOffer: (offer: Omit<BriefOffer, "id" | "at">) => BriefOffer;
+  pickOffer: (id: string, picked: NonNullable<BriefOffer["picked"]>) => void;
+  reopenOffer: (projectId: string, kind: BriefOffer["kind"]) => BriefOffer | undefined;
+  setJustWrite: (projectId: string, on: boolean) => void;
+  setRewriteAsk: (ask: RewriteAsk | null) => void;
   addChoice: (choice: Omit<ScriptChoice, "id" | "at">) => ScriptChoice;
   answerChoice: (id: string, answer: string) => void;
   askQuestion: (question: Omit<TinyQuestion, "id" | "at">) => TinyQuestion;
@@ -70,6 +116,25 @@ export const useScriptUi = create<ScriptUi>((set, get) => ({
   suggestion: null,
   typing: null,
   asked: {},
+  offers: [],
+  justWrite: {},
+  rewriteAsk: null,
+  addOffer: (offer) => {
+    const full = { ...offer, id: `offer-${Date.now().toString(36)}-${(++n).toString(36)}`, at: Date.now() } as BriefOffer;
+    // A new offer of the same kind replaces an open one: only the newest cards can be picked.
+    set((state) => ({ offers: [...state.offers.map((o) => (o.projectId === offer.projectId && o.kind === offer.kind && o.picked === undefined ? { ...o, picked: "else" as const } : o)), full].slice(-20) }));
+    return full;
+  },
+  pickOffer: (id, picked) => set((state) => ({ offers: state.offers.map((o) => (o.id === id ? { ...o, picked } : o)) })),
+  reopenOffer: (projectId, kind) => {
+    const last = [...get().offers].reverse().find((o) => o.projectId === projectId && o.kind === kind);
+    if (!last) return undefined;
+    const open = { ...last, picked: undefined };
+    set((state) => ({ offers: state.offers.map((o) => (o.id === last.id ? open : o)) }));
+    return open;
+  },
+  setJustWrite: (projectId, on) => set((state) => ({ justWrite: { ...state.justWrite, [projectId]: on } })),
+  setRewriteAsk: (rewriteAsk) => set({ rewriteAsk }),
   addChoice: (choice) => {
     const full: ScriptChoice = { ...choice, id: `choice-${Date.now().toString(36)}-${(++n).toString(36)}`, at: Date.now() };
     set((state) => ({

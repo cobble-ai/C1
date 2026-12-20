@@ -9,7 +9,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { PanelLeftOpen, PanelRightOpen, Redo2, Undo2 } from "lucide-react";
-import { checkScript, estimateLength, openGapCount, type PlanLine, type ScriptWarning } from "@openreel/core";
+import { checkScript, estimateLength, openGapCount, type PlanBrief, type PlanLine, type ScriptWarning } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import { getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../agent-bridge/client";
 import { installAgentPanel, usePanel } from "../../agent-bridge/agent-panel";
@@ -52,15 +52,18 @@ function useWidth(): number {
 /** Every line has words: the script can be filmed. */
 export const readyToFilm = (lines: readonly PlanLine[]): boolean => lines.length > 0 && lines.every((l) => l.text.trim().length > 0);
 
-function ReadyToFilm({ lines, projectId }: { lines: readonly PlanLine[]; projectId: string }) {
+/** With a brief, the script is ready to film from the Script stage on (the shots are planned, or being planned). */
+export const briefReady = (brief: PlanBrief | undefined): boolean => !brief || brief.stage === "script" || brief.stage === "shots";
+
+function ReadyToFilm({ lines, projectId, brief }: { lines: readonly PlanLine[]; projectId: string; brief: PlanBrief | undefined }) {
   const t = useT();
   const [asking, setAsking] = useState(false);
   const gaps = openGapCount(lines);
-  if (!readyToFilm(lines)) return null;
+  if (!readyToFilm(lines) || !briefReady(brief)) return null;
   const go = () => void flushAll().then(() => goFilm(projectId));
   return (
     <span className="cb-s2-ready">
-      <button type="button" className="cb-script-btn cb-main" data-solid data-testid="script-to-film" data-gaps={gaps || undefined}
+      <button type="button" className={gaps ? "cb-script-btn" : "cb-script-btn cb-main"} data-solid={!gaps || undefined} data-testid="script-to-film" data-gaps={gaps || undefined}
         onClick={() => (gaps ? setAsking((on) => !on) : go())}>
         {gaps ? t(gaps === 1 ? "{count} gap left" : "{count} gaps left", { count: String(gaps) }) : t("Ready to film")}
       </button>
@@ -105,8 +108,10 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
   const asked = useRef({ at: 0, text: new Map<string, string>() });
   const latest = useRef({ lines, warnings });
   latest.current = { lines, warnings };
-  const dock = dockShown(view, lines.length);
-  const starting = lines.length === 0 && !chatted;
+  const brief = state?.plan.brief;
+  // The dock shows once there is a brief or a line; a brief with no lines yet stays beside the chat.
+  const dock = lines.length ? dockShown(view, lines.length) : brief ? (view.dock === "closed" ? "closed" : "side") : "hidden";
+  const starting = lines.length === 0 && !chatted && !brief;
 
   // One user of the connection for as long as the screen is open, so the start can talk before the chat shows.
   useEffect(() => { installAgentPanel(); return startAgentBridge(); }, []);
@@ -193,7 +198,7 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
         )}
         <h1 className="cb-s2-title" data-testid="script-title">{name || t("Untitled video")}</h1>
         <span className="cb-sp" />
-        {dock === "closed" && (
+        {dock === "closed" && (lines.length > 0 || brief) && (
           <button type="button" className="cb-script-btn" data-testid="script-dock-open" onClick={() => view.set({ dock: "side" })}><PanelRightOpen aria-hidden /> {t("Script")} · {lines.length}</button>
         )}
         {lines.length > 0 && (
@@ -208,7 +213,7 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
             <button type="button" className="cb-s2-icon" data-testid="script-redo" onClick={redo} aria-label={t("Redo")} title={t("Redo")}><Redo2 aria-hidden /></button>
           </>
         )}
-        <ReadyToFilm lines={lines} projectId={projectId} />
+        <ReadyToFilm lines={lines} projectId={projectId} brief={brief} />
       </header>
       <PathBar current="plan" />
       <div className="cb-s2-body" data-sidebar={sideOpen || undefined}>

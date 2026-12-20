@@ -15,6 +15,7 @@ import { ScriptDoc, type DocApi } from "./ScriptDoc";
 import { checkNote } from "./ScriptRow";
 import { ShotChecklist } from "./ShotChecklist";
 import { TinyQuestionCard } from "./TinyQuestionCard";
+import { BriefBlock } from "./BriefParts";
 
 export interface PaneProps {
   state: ProjectVideoPlan | undefined;
@@ -45,8 +46,11 @@ function Tabs({ lines }: { lines: readonly PlanLine[] }) {
 
 function Body({ props, inMargin }: { props: PaneProps; inMargin: boolean }) {
   const tab = useScriptView((s) => s.tab);
+  const brief = props.state?.plan.brief;
+  // Before the script stage the dock holds the brief alone, not empty script rows.
+  if (brief && !props.lines.length) return <BriefBlock brief={brief} />;
   if (tab === "shots" && hasShots(props.lines)) return <ShotChecklist state={props.state} />;
-  return <ScriptDoc lines={props.lines} warnings={props.warnings} onPause={props.onPause} apiRef={props.docRef} onGap={props.onGap} onFix={props.onFix} rate={props.rate} notesInMargin={inMargin} />;
+  return <>{brief && <BriefBlock brief={brief} />}<ScriptDoc lines={props.lines} warnings={props.warnings} onPause={props.onPause} apiRef={props.docRef} onGap={props.onGap} onFix={props.onFix} rate={props.rate} notesInMargin={inMargin} /></>;
 }
 
 /** Chat view's script dock: "Script · 5", about N s, the tabs, expand to Doc view, close. */
@@ -57,10 +61,10 @@ export function ScriptDock(props: PaneProps) {
     <aside className="cb-s2-dock" data-testid="script-dock" aria-label={t("Script")}>
       <header className="cb-s2-dock-head">
         <h2>{t("Script")} <span className="cb-s2-muted">· {props.lines.length}</span></h2>
-        <span className="cb-s2-muted" data-testid="script-length">{t("about {length}", { length: lengthWords(props.seconds) })}</span>
+        {props.lines.length > 0 && <span className="cb-s2-muted" data-testid="script-length">{t("about {length}", { length: lengthWords(props.seconds) })}</span>}
         <span className="cb-sp" />
         <Tabs lines={props.lines} />
-        <button type="button" className="cb-s2-icon" data-testid="script-dock-expand" aria-label={t("Open as a page")} title={t("Open as a page")} onClick={view.expand}><Maximize2 aria-hidden /></button>
+        {props.lines.length > 0 && <button type="button" className="cb-s2-icon" data-testid="script-dock-expand" aria-label={t("Open as a page")} title={t("Open as a page")} onClick={view.expand}><Maximize2 aria-hidden /></button>}
         <button type="button" className="cb-s2-icon" data-testid="script-dock-close" aria-label={t("Close the script")} title={t("Close the script")} onClick={view.collapse}><PanelRightClose aria-hidden /></button>
       </header>
       <div className="cb-s2-dock-scroll"><Body props={props} inMargin={false} /></div>

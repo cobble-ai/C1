@@ -1,4 +1,5 @@
 import { gapListProblem } from "./plan-gaps";
+import { briefProblem } from "./plan-brief";
 /**
  * Pure helpers for the project's video plan state: empty values, ids, validation, migration.
  */
@@ -63,6 +64,8 @@ export function validateVideoPlan(value: unknown): string[] {
   if (plan.version !== 1) errors.push("The plan's version must be 1.");
   if (!["pasted", "written", "drafted-from-clips", "agent"].includes(plan.source as string))
     errors.push("The plan's source must be pasted, written, drafted-from-clips or agent.");
+  const brief = briefProblem((plan as { brief?: unknown }).brief);
+  if (brief) errors.push(brief);
   if (!Array.isArray(plan.lines)) {
     errors.push("The plan needs a list of lines.");
     return errors;

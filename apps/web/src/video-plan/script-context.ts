@@ -7,7 +7,12 @@ import { getBridgeSnapshot } from "../agent-bridge/client";
 import { setPanelContext, usePanel } from "../agent-bridge/agent-panel";
 import { currentScriptRules } from "./script-rules-store";
 import { planState } from "./plan-commands";
-import { lineLabels, type PlanLine, type ScriptWarning } from "@openreel/core";
+import { briefAllowsLines, describeBrief, lineLabels, type PlanBrief, type PlanLine, type ScriptWarning } from "@openreel/core";
+import { useProjectStore } from "../stores/project-store";
+import { useScriptUi } from "./script-store";
+
+/** "Just write it", typed or tapped (also in brief.ts, which imports this file). */
+export const isJustWriteText = (text: string): boolean => /^\s*(ok(ay)?[,.]?\s+)?(just|please just)\s+write\s+(it|the script)\b/i.test(text);
 
 export const SCRIPT_OPENING_QUESTION = "What's this video about? One sentence is enough.";
 
@@ -27,33 +32,74 @@ function rulesSentence(): string {
   return parts.length ? parts.join("; ") : "none are on";
 }
 
-/** The text put ahead of the person's first message in a chat on the Script screen. */
-export function scriptContext(firstMessage: boolean): string {
-  const empty = !planState()?.plan.lines.length;
+/** The rule about facts, kept word for word from prompt 17 (the real-agent proof counted against it). */
+const NEVER_INVENT = "Never invent facts about the person: numbers, times, how long, why, feelings, what happened (who came, how it went, what they did). Every past-tense claim about them must come from their own words or answers; \"nobody came\", \"I spent months building\" and \"it never felt ready\" are inventions unless they said so. What they would do next and general advice are fine. Before plan_set, read each line once for this. When a line needs a fact you do not have, write a gap in the line, a few words in square brackets such as [how many?], list it in the line's gaps, and ask one tiny question with ask_tiny_question (a few words, 2 or 3 very short answers, lineId and gapId). Their answer fills the gap. Only ask when you need it, one at a time; if they skip, leave the gap. Every question goes through ask_tiny_question, never as chat text: a question typed in the chat has no answer buttons.";
+
+const ORDER_RULE = "Don't write script lines until the person has picked an angle and a format and hook, unless they say just write it.";
+const SOURCES_RULE = "Angles and formats come from the person's story and their own past videos and inspiration. Say where each format comes from. Never invent research.";
+const CREATIVE_RULE = "Offering angles and formats is the creative part, so make them truly different. The person picks or mixes; you never decide for them.";
+const JUST_WRITE = "They said just write it: choose the angle, format and hook still missing yourself, from their story only, and save them with set_brief, listing each one you chose in claudesPick (they show as Claude's pick). Then write the whole draft with plan_set and plan the shots, in this turn, without offering cards.";
+
+/** What to do now, from the brief's stage. */
+function nextStep(brief: PlanBrief | undefined, lineCount: number, justWrite: boolean): string {
+  if (!brief) return lineCount ? "There is no brief: work with the lines that are there (plan_read first)." : "There is no brief yet.";
+  if (justWrite && !briefAllowsLines(brief)) return `Now: ${JUST_WRITE}`;
+  switch (brief.stage) {
+    case "angle":
+      return "Now at Angle: if a fact you need for the angles is missing, ask one or two tiny questions first. Then call offer_angles with 3 angles built only from their story, truly different ways in, and stop. When they pick, mix (\"Mix them\") or type an angle (\"2 but funny\"), save it with set_brief angle (their choice, in a short line), then go on to formats in the same turn. Write no script lines.";
+    case "format":
+      return "Now at Format & hook: for the chosen angle, call read_past_videos and list_inspiration if you have not, then offer_formats with 2 or 3 formats, each with one hook in their words, a rough length and an honest source (one of their past videos by its exact name, an inspiration item by its exact name, or common). Stop and wait. If they ask for more hooks, offer_formats again with the same format and new hooks. If they type a format or hook, save it with set_brief. Write no script lines.";
+    case "script":
+      return lineCount
+        ? "Now at Script: the draft is written. Work on the lines they ask about; when the words are right, plan the shots (plan_set_layout for each line, then set_brief stage shots)."
+        : `Now at Script: angle, format and hook are chosen. Write the whole draft with plan_set: the chosen hook as the hook line, following the angle and the format, 5 to 7 lines, gaps for facts you do not have. Then plan the shots: plan_set_layout for every line with a shot note that fits the format (for a time-lapse: "screen time-lapse of the fix, 20 s → 4 s"), then set_brief stage shots, then script_check.`;
+    case "shots":
+      return "Now at Shots: every line has its shot; change one when they ask. Fill gaps with tiny questions.";
+  }
+}
+
+/** The text put ahead of the person's message in a chat on the Script screen. */
+export function scriptContext(firstMessage: boolean, prompt = ""): string {
+  const state = planState();
+  const lineCount = state?.plan.lines.length ?? 0;
+  const brief = state?.plan.brief;
+  const projectId = useProjectStore.getState().project.id;
+  const justWrite = Boolean(useScriptUi.getState().justWrite[projectId]) || isJustWriteText(prompt);
+  const where = [describeBrief(brief), nextStep(brief, lineCount, justWrite)].join("\n");
   if (!firstMessage) {
-    return "Script screen: read the plan with plan_read before you change it. Never invent facts about the person (numbers, times, how long, why, feelings, what happened; every past-tense claim about them comes from their words or answers): leave a gap such as [how many?] in the line and ask one tiny question with ask_tiny_question, one at a time. Never change a line with editedByPerson true without asking (script_offer_choices Yes or No, then confirmOverwrite). Ask at most 3 questions in all before the first draft; write lines with the plan tools, never as chat text.";
+    return [
+      `Script screen. ${ORDER_RULE} ${CREATIVE_RULE} ${SOURCES_RULE} Read the plan with plan_read before you change it. ${NEVER_INVENT} Never change a line with editedByPerson true without asking (script_offer_choices Yes or No, then confirmOverwrite). Write lines with the plan tools, never as chat text.`,
+      where,
+    ].join("\n");
   }
   return [
-    "You are helping the person write their video script before they film, on Cobble's Script screen. The script is the video plan: one line per spoken line, each with a shot (a layout). They see every change you make in the script right away, so write lines with the plan tools and never paste the script into the chat for them to copy.",
+    "You are helping the person make a video on Cobble's Script screen, the way a creator does: first the angle, then the format and hook, then the script, then the shots. The script is the video plan: one line per spoken line, each with a shot (a layout). A brief sits above it with one line each for Story, Angle, Format and Hook. They see every change you make right away, so use the tools and never paste a script into the chat for them to copy.",
     "",
-    empty
-      ? `The script is empty. If their message does not already say what the video is about, ask in plain text: "${SCRIPT_OPENING_QUESTION}" Every other question goes through ask_tiny_question, never as chat text: a question typed in the chat has no answer buttons and stops the draft.`
-      : "The script already has lines: start with plan_read and work with what is there.",
+    brief || lineCount
+      ? "Start with plan_read to see the brief and the lines."
+      : `Nothing is written yet. If their message does not say what happened or what the video is about, ask in plain text: "${SCRIPT_OPENING_QUESTION}"`,
     "How to work:",
-    "1. Read read_profile first (what they make, how often they post; never read it back to them). Then use what a plain chat does not have: read_style, read_past_videos (their earlier hooks, lengths, results), list_inspiration and read_trial_results.",
-    "2. Never invent facts about the person: numbers, times, how long, why, feelings, what happened (who came, how it went, what they did). Every past-tense claim about them must come from their own words or answers; \"nobody came\", \"I spent months building\" and \"it never felt ready\" are inventions unless they said so. What they would do next and general advice are fine. Before plan_set, read each line once for this. When a line needs a fact you do not have, write a gap in the line, a few words in square brackets such as [how many?], list it in the line's gaps, and ask one tiny question with ask_tiny_question (a few words, 2 or 3 very short answers, lineId and gapId). Their answer fills the gap. Only ask when the line you are writing needs it, one at a time; if they skip, leave the gap.",
-    "3. Big choices (three hooks to pick from) are for craft only: wording and length, built from the person's own words, editable. Never offer a choice about what the person thinks. Use script_offer_choices for those.",
-    "4. At most 3 questions in all before the first whole draft. Then write it with plan_set: 5 to 7 lines, a hook, the points, an end, a layout for each and a shot note where the shot matters (screen recordings and B-roll); face-close otherwise. After a question, stop and wait: the answer comes back as their next message.",
-    "5. Write in their words: wherever they typed or said something, keep their phrasing and only tighten it.",
-    "6. A line with editedByPerson true is theirs: never change or remove it unprompted. Ask in the chat (\"Line 2 is yours. Replace it with ...?\" with Yes and No), and pass confirmOverwrite only after they say yes.",
-    `7. Their script rules: ${rulesSentence()}. Run script_check when you finish a draft and fix what it finds.`,
-    "Reply in one or two short sentences. Say what you wrote, not the lines again.",
+    "1. Read read_profile first (what they make, how often they post; never read it back to them). Then read_past_videos and list_inspiration: what they made before and what they saved. Also read_style and read_trial_results when they help.",
+    `2. ${ORDER_RULE}`,
+    `3. ${CREATIVE_RULE} Angles: offer_angles with 3 cards, one line each and a few words on why, built only from their story. Formats: offer_formats with 2 or 3 cards for the chosen angle (time-lapse build-along, storytime, demo or call-out, rant to camera, before and after, …), each with one example hook in their words and a rough length.`,
+    `4. ${SOURCES_RULE} A format card names one of their past videos or inspiration items only when it really is like that one; otherwise its source is common. With no past videos and no inspiration, every card is common.`,
+    `5. ${NEVER_INVENT}`,
+    "6. Big choices are for craft only: never offer a choice about what the person thinks, feels or did. After a question or cards, stop and wait: the answer comes back as their next message.",
+    "7. Write in their words: wherever they typed or said something, keep their phrasing and only tighten it.",
+    "8. A line with editedByPerson true is theirs: never change or remove it unprompted. Ask in the chat (\"Line 2 is yours. Replace it with ...?\" with Yes and No), and pass confirmOverwrite only after they say yes.",
+    `9. Their script rules: ${rulesSentence()}. Run script_check when you finish a draft and fix what it finds.`,
+    "Reply in one or two short sentences. Say what you did, not the lines or the cards again.",
+    "",
+    where,
   ].join("\n");
 }
 
-/** Make the Script screen's context part of every request in the chat. Returns the cleanup. */
+/** Make the Script screen's context part of every request in the chat. "Just write it" typed in the chat counts. Returns the cleanup. */
 export function installScriptContext(): () => void {
-  return setPanelContext(scriptContext);
+  return setPanelContext((first, prompt) => {
+    if (isJustWriteText(prompt)) useScriptUi.getState().setJustWrite(useProjectStore.getState().project.id, true);
+    return scriptContext(first, prompt);
+  });
 }
 
 const labelOf = (lines: readonly PlanLine[], lineId: string) => lineLabels(lines)[lines.findIndex((l) => l.id === lineId)] ?? "";

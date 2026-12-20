@@ -1,0 +1,198 @@
+/**
+ * Prompt 18's parts of the Script screen: the stage strip at the top of the chat (Angle → Format & hook → Script →
+ * Shots), the angle and format cards the agent offers in the thread, the brief above the script in the dock, and
+ * "Rewrite the script for the new format?". None of these is orange: the one orange action stays where it was.
+ */
+import { useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
+import { BRIEF_FIELDS, stageDone, stageOfField, type BriefField, type BriefStage, type PlanBrief } from "@openreel/core";
+import { useT } from "@openreel/i18n/react";
+import { usePanel } from "../../../agent-bridge/agent-panel";
+import { useProjectStore } from "../../../stores/project-store";
+import { answerRewrite, editBriefLine, goToStage, JUST_WRITE_IT, justWriteIt, mixAngles, moreHooks, pickAngle, pickFormat, STAGES } from "../../../video-plan/brief";
+import { useScriptUi, type BriefOffer, type FormatCard } from "../../../video-plan/script-store";
+
+const STAGE_NAMES: Record<BriefStage, string> = { angle: "Angle", format: "Format & hook", script: "Script", shots: "Shots" };
+const FIELD_NAMES: Record<BriefField, string> = { story: "Story", angle: "Angle", format: "Format", hook: "Hook" };
+
+/** The four stages; done ones are ticked and go back when clicked. "Just write it" while a choice is still open. */
+export function StageStrip({ brief }: { brief: PlanBrief }) {
+  const t = useT();
+  const running = usePanel((s) => Boolean(s.running()));
+  const projectId = useProjectStore((s) => s.project.id);
+  const skipping = useScriptUi((s) => Boolean(s.justWrite[projectId]));
+  const choosing = (brief.stage === "angle" || brief.stage === "format") && !(brief.angle && brief.format && brief.hook);
+  return (
+    <nav className="cb-s3-strip" aria-label={t("Stages")} data-testid="stage-strip" data-stage={brief.stage}>
+      <ol>
+        {STAGES.map((stage, i) => {
+          const current = brief.stage === stage;
+          const done = !current && stageDone(brief, stage);
+          return (
+            <li key={stage}>
+              {i > 0 && <span className="cb-s3-arrow" aria-hidden>→</span>}
+              <button type="button" data-testid={`stage-${stage}`} data-current={current || undefined} data-done={done || undefined}
+                aria-current={current ? "step" : undefined} disabled={!done || running}
+                title={done ? t("Go back to {stage}", { stage: t(STAGE_NAMES[stage]) }) : undefined}
+                onClick={() => void goToStage(stage)}>
+                {done && <Check aria-hidden />}{t(STAGE_NAMES[stage])}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {choosing && !skipping && (
+        <button type="button" className="cb-chip-s2" data-quiet data-testid="just-write-it" disabled={running} onClick={() => void justWriteIt()}>{t(JUST_WRITE_IT)}</button>
+      )}
+    </nav>
+  );
+}
+
+function AngleOffer({ offer }: { offer: Extract<BriefOffer, { kind: "angles" }> }) {
+  const t = useT();
+  const running = usePanel((s) => Boolean(s.running()));
+  const open = offer.picked === undefined;
+  return (
+    <li className="cb-s3-offer" data-testid="angle-offer" data-offer-id={offer.id} data-open={open || undefined}>
+      <p className="cb-s3-offer-q">{t("Which way in?")}</p>
+      <div className="cb-s3-cards">
+        {offer.cards.map((card, i) => (
+          <button key={i} type="button" className="cb-s3-card" data-testid="angle-card" data-picked={offer.picked === i || undefined}
+            disabled={!open || running} onClick={() => void pickAngle(offer, i)}>
+            <span className="cb-s3-num" aria-hidden>{i + 1}</span>
+            <strong>{card.title}</strong>
+            <span className="cb-s2-muted">{card.why}</span>
+          </button>
+        ))}
+      </div>
+      {open && (
+        <div className="cb-s3-under">
+          <button type="button" className="cb-chip-s2" data-testid="angle-mix" disabled={running} onClick={() => mixAngles(offer)}>{t("Mix them")}</button>
+          <button type="button" className="cb-chip-s2" data-quiet data-testid="angle-else" disabled={running} onClick={() => {
+            useScriptUi.getState().pickOffer(offer.id, "else");
+            document.querySelector<HTMLTextAreaElement>(".cb-s2-chat textarea")?.focus();
+          }}>{t("Something else")}</button>
+          <span className="cb-s2-muted">{t("Or type, like “2 but funny”.")}</span>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function sourceWords(card: FormatCard, t: ReturnType<typeof useT>): React.ReactNode {
+  if (card.source === "past-video" && card.sourceName) return <>{t("like your video")} <em>{card.sourceName}</em></>;
+  if (card.source === "inspiration") return card.sourceName ? <>{t("from your inspiration board")}: <em>{card.sourceName}</em></> : t("from your inspiration board");
+  return t("a common format");
+}
+
+function FormatCardView({ offer, card, index, open }: { offer: BriefOffer; card: FormatCard; index: number; open: boolean }) {
+  const t = useT();
+  const running = usePanel((s) => Boolean(s.running()));
+  const [hook, setHook] = useState(card.hook);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const [own, setOwn] = useState(false);
+  useEffect(() => { if (own) box.current?.focus(); }, [own]);
+  return (
+    <div className="cb-s3-card cb-s3-fcard" data-testid="format-card" data-picked={offer.picked === index || undefined} data-usual={card.usual || undefined}>
+      <div className="cb-s3-fhead">
+        <strong>{card.format}</strong>
+        {card.usual && <span className="cb-s3-tag" data-testid="format-usual">{t("your usual")}</span>}
+        <span className="cb-sp" />
+        <span className="cb-s2-muted" data-testid="format-length">{card.length}</span>
+      </div>
+      <label className="cb-s3-hook">
+        <span className="sr-only">{t("Hook")}</span>
+        <textarea ref={box} data-testid="format-hook" value={hook} rows={2} disabled={!open} placeholder={t("Write my own hook")}
+          onChange={(event) => setHook(event.target.value)} onKeyDown={(event) => event.stopPropagation()} />
+      </label>
+      {card.why && <span className="cb-s2-muted">{card.why}</span>}
+      <span className="cb-s3-source" data-testid="format-source" data-source={card.source}>{sourceWords(card, t)}</span>
+      {open && (
+        <div className="cb-s3-under">
+          <button type="button" className="cb-chip-s2" data-testid="format-pick" disabled={running || !hook.trim()} onClick={() => void pickFormat(offer, index, hook)}>{t("Use this")}</button>
+          <button type="button" className="cb-chip-s2" data-quiet data-testid="format-own-hook" onClick={() => { setHook(""); setOwn(true); }}>{t("Write my own hook")}</button>
+          <button type="button" className="cb-chip-s2" data-quiet data-testid="format-more-hooks" disabled={running} onClick={() => moreHooks(card)}>{t("3 more hooks")}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FormatOffer({ offer }: { offer: Extract<BriefOffer, { kind: "formats" }> }) {
+  const t = useT();
+  const open = offer.picked === undefined;
+  return (
+    <li className="cb-s3-offer" data-testid="format-offer" data-offer-id={offer.id} data-open={open || undefined}>
+      <p className="cb-s3-offer-q">{t("Which format, and which hook?")}</p>
+      <div className="cb-s3-cards">
+        {offer.cards.map((card, i) => <FormatCardView key={`${offer.id}-${i}`} offer={offer} card={card} index={i} open={open} />)}
+      </div>
+    </li>
+  );
+}
+
+export function OfferCard({ offer }: { offer: BriefOffer }) {
+  return offer.kind === "angles" ? <AngleOffer offer={offer} /> : <FormatOffer offer={offer} />;
+}
+
+/** "Rewrite the script for the new format?" Rewrite / Keep my lines. */
+export function RewriteAskCard() {
+  const t = useT();
+  const projectId = useProjectStore((s) => s.project.id);
+  const ask = useScriptUi((s) => s.rewriteAsk);
+  if (!ask || ask.projectId !== projectId) return null;
+  return (
+    <div className="cb-s3-rewrite" role="alertdialog" aria-label={t("Rewrite the script?")} data-testid="rewrite-ask">
+      <p>{ask.field === "angle" ? t("Rewrite the script for the new angle?") : t("Rewrite the script for the new format?")}</p>
+      <div className="cb-s3-under">
+        <button type="button" className="cb-chip-s2" data-testid="rewrite-yes" onClick={() => void answerRewrite(true)}>{t("Rewrite")}</button>
+        <button type="button" className="cb-chip-s2" data-quiet data-testid="rewrite-keep" onClick={() => void answerRewrite(false)}>{t("Keep my lines")}</button>
+      </div>
+    </div>
+  );
+}
+
+function BriefRow({ field, brief }: { field: BriefField; brief: PlanBrief }) {
+  const t = useT();
+  const line = brief[field];
+  const [editing, setEditing] = useState(false);
+  const [words, setWords] = useState(line?.text ?? "");
+  const input = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (!editing) setWords(line?.text ?? ""); }, [line?.text, editing]);
+  useEffect(() => { if (editing) input.current?.focus(); }, [editing]);
+  const stage = stageOfField(field);
+  const canGo = brief.stage !== stage && stageDone(brief, stage);
+  const save = () => { setEditing(false); void editBriefLine(field, words); };
+  return (
+    <div className="cb-s3-brow" data-testid={`brief-${field}`} data-by={line?.by}>
+      <button type="button" className="cb-s3-blabel" data-testid={`brief-go-${field}`} disabled={!canGo}
+        title={canGo ? t("Go back to {stage}", { stage: t(STAGE_NAMES[stage]) }) : undefined} onClick={() => void goToStage(stage)}>{t(FIELD_NAMES[field])}</button>
+      {editing ? (
+        <textarea ref={input} className="cb-s3-bedit" data-testid={`brief-edit-${field}`} value={words} rows={2} aria-label={t(FIELD_NAMES[field])}
+          onChange={(event) => setWords(event.target.value)} onBlur={save}
+          onKeyDown={(event) => {
+            event.stopPropagation();
+            if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); save(); }
+            if (event.key === "Escape") { setWords(line?.text ?? ""); setEditing(false); }
+          }} />
+      ) : (
+        <button type="button" className="cb-s3-btext" data-testid={`brief-text-${field}`} data-empty={!line || undefined} onClick={() => setEditing(true)} aria-label={t("Edit the {field}", { field: t(FIELD_NAMES[field]).toLowerCase() })}>
+          {line ? line.text : <span className="cb-s2-muted">{t("Not chosen yet")}</span>}
+          {line?.by === "claude" && <span className="cb-s3-tag" data-testid="claudes-pick">{t("Claude's pick")}</span>}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** The brief above the script: Story, Angle, Format, Hook, each editable and a way back to its stage. */
+export function BriefBlock({ brief }: { brief: PlanBrief }) {
+  const t = useT();
+  return (
+    <section className="cb-s3-brief" data-testid="brief" aria-label={t("Brief")}>
+      <h3>{t("Brief")}</h3>
+      {BRIEF_FIELDS.map((field) => <BriefRow key={field} field={field} brief={brief} />)}
+      <RewriteAskCard />
+    </section>
+  );
+}

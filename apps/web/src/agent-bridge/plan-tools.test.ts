@@ -12,7 +12,7 @@ describe("the plan tools agree with the editor", () => {
   });
 
   it("are all handled by the page, and every tool the page handles here is offered", () => {
-    const offered = bridgeTools.map((t) => t.name).filter((name) => (/^(plan_|script_)/.test(name) || name === "read_past_videos" || name === "ask_tiny_question") && !PLAN_MATCH_TOOLS.has(name) && !CHECK_TOOLS.has(name));
+    const offered = bridgeTools.map((t) => t.name).filter((name) => (/^(plan_|script_)/.test(name) || name === "read_past_videos" || name === "ask_tiny_question" || name === "set_brief" || name === "offer_angles" || name === "offer_formats") && !PLAN_MATCH_TOOLS.has(name) && !CHECK_TOOLS.has(name));
     expect([...PLAN_TOOLS].sort()).toEqual([...offered].sort());
   });
 

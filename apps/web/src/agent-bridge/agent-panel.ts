@@ -237,7 +237,7 @@ const SCRIPT_EDITS = /^plan_(set|edit_line|insert_line|remove_line|reorder|set_l
  * Words the person's screen adds to every run's first message: set by a screen that has its own context, such as
  * the Script screen ("you are scripting before filming"). Returns undefined when there is nothing to add.
  */
-type ContextProvider = (firstMessage: boolean) => string | undefined;
+type ContextProvider = (firstMessage: boolean, prompt: string) => string | undefined;
 let contextProvider: ContextProvider | null = null;
 export function setPanelContext(provider: ContextProvider | null): () => void {
   contextProvider = provider;
@@ -354,7 +354,7 @@ function begin(card: Omit<RunCard, "state" | "startedAt" | "steps" | "versionId"
   if (usePanel.getState().running()) return false;
   // A screen with its own context (Script) says what it is, in the first message of a chat and briefly in the rest.
   if (!card.apply) {
-    const screen = contextProvider?.(!card.resume);
+    const screen = contextProvider?.(!card.resume, card.prompt);
     if (screen) card = { ...card, context: card.context ? `${screen}\n\n${card.context}` : screen };
   }
   const versionId = card.versionId ?? useVersions.getState().set.currentId;

@@ -1,7 +1,8 @@
 /**
- * The start of a new video on the Script screen (prompt 17, "talk first"): one centred start before any line exists.
- * Tell me the idea, a big orange mic (the one orange action), or type it in one line; two quiet links. With no agent
- * connected: connect, or write it yourself.
+ * The start of a new video on the Script screen (prompt 18): "What happened this week?" Most of the time a person
+ * has something that happened, not an idea; Cobble finds the video in it. A big orange mic (the one orange action),
+ * or type it in one line; quiet links: I already have an idea (straight to Format & hook, the idea as the angle),
+ * paste a script, add clips. With no agent connected: connect, or write it yourself.
  */
 import { useState, useSyncExternalStore } from "react";
 import { ArrowUp } from "lucide-react";
@@ -13,6 +14,7 @@ import { useProjectStore } from "../../../stores/project-store";
 import { dictationSupported } from "../../../video-plan/dictation";
 import { goAddClips } from "../../../video-plan/journey-actions";
 import { MicButton } from "./ScriptChat";
+import { startWithIdea, tellStory } from "../../../video-plan/brief";
 import { PasteScript } from "./PasteScript";
 
 export function ScriptStart({ onWriteMyself }: { onWriteMyself: () => void }) {
@@ -23,9 +25,14 @@ export function ScriptStart({ onWriteMyself }: { onWriteMyself: () => void }) {
   const projectId = useProjectStore((s) => s.project.id);
   const [idea, setIdea] = useState("");
   const [paste, setPaste] = useState(false);
+  const [hasIdea, setHasIdea] = useState(false);
   const ready = bridge.status === "paired" && cli?.state === "ready";
   const mic = ready && dictationSupported();
-  const send = (words: string) => { if (words.trim() && usePanel.getState().send(words.trim())) setIdea(""); };
+  const send = (words: string) => {
+    if (!words.trim()) return;
+    void (hasIdea ? startWithIdea(words) : tellStory(words)).then((sent) => { if (sent) setIdea(""); });
+  };
+  const ask = hasIdea ? t("What's the idea?") : t("What happened?");
 
   const links = (
     <p className="cb-s2-start-links">
@@ -36,10 +43,10 @@ export function ScriptStart({ onWriteMyself }: { onWriteMyself: () => void }) {
 
   return (
     <section className="cb-s2-start" data-testid="script-start" data-agent={ready || undefined}>
-      <h1 className="cb-display">{ready ? t("Tell me the idea") : t("Write your script")}</h1>
+      <h1 className="cb-display">{ready ? (hasIdea ? t("What's the idea?") : t("What happened this week?")) : t("Write your script")}</h1>
       {ready ? (
         <>
-          <p className="cb-s2-start-sub">{t("Talk for 30 seconds. Messy is fine. Claude asks a few tiny questions, then writes the script and shot list.")}</p>
+          <p className="cb-s2-start-sub" data-testid="script-start-sub">{hasIdea ? t("Say it in a line. Cobble goes straight to formats and hooks.") : t("A DM, a bug, a win, a number. Anything. Cobble finds the video in it.")}</p>
           {mic && (
             <div className="cb-s2-start-mic">
               <MicButton big onText={send} />
@@ -48,11 +55,14 @@ export function ScriptStart({ onWriteMyself }: { onWriteMyself: () => void }) {
           )}
           <p className="cb-s2-or">{mic ? t("or type it") : t("Type it")}</p>
           <form className="cb-s2-start-type" onSubmit={(event) => { event.preventDefault(); send(idea); }}>
-            <input data-testid="script-start-input" value={idea} disabled={running} placeholder={t("What's this video about?")} aria-label={t("What's this video about?")}
+            <input data-testid="script-start-input" value={idea} disabled={running} placeholder={ask} aria-label={ask}
               onChange={(event) => setIdea(event.target.value)} onKeyDown={(event) => event.stopPropagation()} />
             <button type="submit" className="cb-send" data-testid="script-start-send" aria-label={t("Send")} disabled={!idea.trim() || running} {...(!mic ? { "data-main": true } : {})}><ArrowUp aria-hidden /></button>
           </form>
-          <p className="cb-s2-start-links"><button type="button" className="cb-link" data-testid="script-write-myself" onClick={onWriteMyself}>{t("Write it yourself")}</button></p>
+          <p className="cb-s2-start-links">
+            <button type="button" className="cb-link" data-testid="script-start-idea" aria-pressed={hasIdea} onClick={() => setHasIdea((on) => !on)}>{hasIdea ? t("Something happened instead") : t("I already have an idea")}</button>
+            <button type="button" className="cb-link" data-testid="script-write-myself" onClick={onWriteMyself}>{t("Write it yourself")}</button>
+          </p>
           {links}
           <div className="cb-s2-start-status">
             <AgentBridgeChip />

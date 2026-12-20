@@ -1,4 +1,5 @@
 import type { PlanGap } from "./plan-gaps";
+import type { PlanBrief } from "./plan-brief";
 /**
  * The video plan: what the person means to say, line by line, with a shot for each line.
  *
@@ -62,6 +63,8 @@ export interface VideoPlan {
   /** Array order is the video's order. */
   readonly lines: readonly PlanLine[];
   readonly updatedAt: number;
+  /** Story, angle, format and hook, and the stage the script is at (prompt 18, plan-brief.ts). Not spoken. */
+  readonly brief?: PlanBrief;
 }
 
 export interface ClipSpan {
