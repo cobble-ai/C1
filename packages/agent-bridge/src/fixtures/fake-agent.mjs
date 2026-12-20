@@ -15,7 +15,7 @@
 // FAKE_AGENT_SIGNED_OUT=1 makes `auth status` say nobody is signed in.
 // FAKE_AGENT_PLAYBOOK=<file> is a JSON list of { "match": "<regex>", "commands": ["call …", "say …"] }: the first rule
 // whose regex matches the prompt adds its commands, so a test can type plain words. $lineId is the first
-// "lineId <id>" named in the prompt (the line the person selected or answered about).
+// "lineId <id>" named in the prompt (the line the person selected or answered about); $inspId the first insp-… id.
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
@@ -99,6 +99,8 @@ const rule = playbook.find((entry) => new RegExp(entry.match, "m").test(prompt))
 const ownPart = prompt.includes("\n---\n\nNow:\n") ? prompt.slice(prompt.lastIndexOf("\n---\n\nNow:\n")) : "";
 const LINE_ID = /lineId ([A-Za-z0-9_]*[-\d][A-Za-z0-9_-]*)/;
 const namedLine = LINE_ID.exec(ownPart)?.[1] ?? LINE_ID.exec(prompt)?.[1] ?? /lineId ([A-Za-z0-9_-]+)/.exec(prompt)?.[1] ?? "";
+// $inspId is the first inspiration item id named in the prompt (a reel the person picked to study).
+const namedInspiration = /\b(insp-[a-z0-9]+-[a-z0-9]+)\b/.exec(ownPart || prompt)?.[1] ?? "";
 const commands = [...(rule?.commands ?? []), ...prompt.split("\n").map((line) => line.trim().replace(/^\d+\.\s*/, "")).filter((line) => /^(call|say|sleep|fail|signedout)\b/.test(line))];
 let client = null;
 const names = { clips: [], textTrack: "" };
@@ -139,7 +141,7 @@ for (const line of commands) {
       names.clips = [...timeline.text.matchAll(/Clip (\S+) media/g)].map((match) => match[1]);
       names.textTrack = /Track (\S+) “[^”]*” \(text/.exec(timeline.text)?.[1] ?? "";
     }
-    raw = raw.replace(/\$clip(\d)/g, (_, index) => names.clips[Number(index)] ?? "").replace(/\$textTrack/g, names.textTrack).replace(/\$lineId/g, namedLine);
+    raw = raw.replace(/\$clip(\d)/g, (_, index) => names.clips[Number(index)] ?? "").replace(/\$textTrack/g, names.textTrack).replace(/\$lineId/g, namedLine).replace(/\$inspId/g, namedInspiration);
     await call(tool, JSON.parse(raw));
   }
 }

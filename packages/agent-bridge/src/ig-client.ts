@@ -155,10 +155,15 @@ export function parseProfilePage(html: string, handle: string): { profile: IgPro
     if (/"is_private":true/.test(html)) throw new IgError("private");
     if (/accounts\/login/.test(html) && !/xig_/.test(html)) throw new IgError("login_needed");
     if (/Page Not Found|isn&#039;t available|Sorry, this page/i.test(html)) throw new IgError("not_found");
+    // A profile that doesn't exist comes back as an ordinary page with no profile data at all (checked live, prompt 19).
+    // Profile data that is there but can't be read means Instagram changed its page.
+    if (blobs.length && !/xig_user/.test(html)) throw new IgError("not_found", `Cobble couldn't find @${handle} on Instagram. Check the link.`);
     throw new IgError(blobs.length ? "tool_out_of_date" : "login_needed");
   }
   if (header.is_private === true) throw new IgError("private");
-  const userId = str(header.pk) || str(header.id);
+  // "Show more" asks for the profile by its graph id (id), not its pk; the timeline blob carries both.
+  const timelineOwner = users.find((user) => user.polaris_ordered_timeline_connection);
+  const userId = str(timelineOwner?.id) || str(header.id) || str(header.pk);
   const items = (timeline?.edges ?? []).map((edge) => (edge.node ? postFromNode(edge.node) : null)).filter((post): post is IgPost => post !== null);
   const cursor = timeline?.page_info?.has_next_page !== false && timeline?.page_info?.end_cursor ? `${userId}:${timeline.page_info.end_cursor}` : null;
   const lsd = /"LSD",\[\],\{[^{}]*"token":"([^"]+)"/.exec(html)?.[1] ?? null;

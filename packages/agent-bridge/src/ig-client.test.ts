@@ -79,7 +79,7 @@ describe("parsing Instagram's pages (recorded, stripped fixtures)", () => {
   });
 
   it("reads the next page and stops when there is no more", () => {
-    const page = parseMore(JSON.parse(fixture("more-natgeo.json")), "787132");
+    const page = parseMore(JSON.parse(fixture("more-natgeo.json")), "17841400573960012");
     expect(page.items).toHaveLength(12);
     expect(page.cursor).toBeNull();
   });
@@ -94,13 +94,17 @@ describe("parsing Instagram's pages (recorded, stripped fixtures)", () => {
     expect(pkFromCode("Dg9JAcch-b6")).toBe("4052434852665353978");
   });
 
-  it("says Instagram changed its page when the data isn't there", () => {
-    expect(() => parseProfilePage('<html><script type="application/json">{"a":1}</script></html>', "x")).toThrow(IgError);
-    try {
-      parseProfilePage('<html><script type="application/json">{"a":1}</script></html>', "x");
-    } catch (error) {
-      expect((error as IgError).kind).toBe("tool_out_of_date");
-    }
+  it("says not found for a page with no profile data, and out of date when the data is there in a new shape", () => {
+    const kind = (html: string) => {
+      try {
+        parseProfilePage(html, "nobody_here");
+      } catch (error) {
+        return [(error as IgError).kind, (error as IgError).message];
+      }
+      return null;
+    };
+    expect(kind('<html><script type="application/json">{"a":1}</script></html>')).toEqual(["not_found", "Cobble couldn't find @nobody_here on Instagram. Check the link."]);
+    expect(kind('<html><script type="application/json">{"xig_user_by_username_v2":{"name":"x"}}</script></html>')?.[0]).toBe("tool_out_of_date");
   });
 
   it("says private for a private account", () => {
@@ -131,7 +135,7 @@ describe("IgClient", () => {
     expect(headers.cookie).toBe("csrftoken=VISITOR-CSRF; mid=VISITOR-MID");
     expect(headers["x-fb-lsd"]).toBe("FIXTURE-LSD");
     const body = new URLSearchParams(String(fake.calls[1].init.body));
-    expect(JSON.parse(body.get("variables") ?? "{}")).toMatchObject({ after: "FIXTURE-CURSOR-natgeo", first: 12, id: "787132" });
+    expect(JSON.parse(body.get("variables") ?? "{}")).toMatchObject({ after: "FIXTURE-CURSOR-natgeo", first: 12, id: "17841400573960012" });
   });
 
   it("runs requests one after another even when asked at once", async () => {
