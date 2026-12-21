@@ -350,3 +350,16 @@ button.cb-s3-card:hover:not(:disabled) { border-color: var(--text-muted); }
 .cb-pb-menu-h { margin: 0; padding: 8px 12px 4px; font-size: 12px; color: var(--text-muted); }
 .cb-pb-menu-rule { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
 .cb-pb-menu .cb-pb-tick { color: var(--accent); }
+
+/* @ in the box (prompt 20, part 7). The menu opens above the words. */
+.cb-pb { position: relative; }
+.cb-pb-atmenu { bottom: auto; top: auto; left: 12px; transform: translateY(calc(-100% - 8px)); width: 320px; max-height: min(360px, 50vh); overflow-y: auto; }
+.cb-pb-atmenu button[data-active] { background: var(--surface-1); }
+.cb-pb-atmenu button > span { flex: 1; }
+.cb-pb-atback { min-height: 44px !important; }
+.cb-pb-mentions { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.cb-pb-mention { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 0 0 12px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: 13px; }
+.cb-pb-mention > svg { width: 14px; height: 14px; color: var(--text-muted); }
+.cb-pb-mention-x { width: 44px; height: 36px; display: inline-grid; place-items: center; border: 0; background: transparent; color: var(--text-muted); border-radius: 999px; }
+.cb-pb-mention-x:hover { color: var(--text); }
+.cb-pb-mention-x svg { width: 14px; height: 14px; }

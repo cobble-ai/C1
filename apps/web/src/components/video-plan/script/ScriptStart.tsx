@@ -24,10 +24,9 @@ export const onlyLinks = (text: string): boolean => findInstagramLinks(text).len
 export interface ScriptStartProps {
   onWriteMyself: () => void;
   pill?: ReactNode;
-  at?: (text: string, setText: (text: string) => void, input: HTMLTextAreaElement | null) => ReactNode;
 }
 
-export function ScriptStart({ onWriteMyself, pill, at }: ScriptStartProps) {
+export function ScriptStart({ onWriteMyself, pill }: ScriptStartProps) {
   const t = useT();
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
   const cli = usePanel((s) => s.cli);
@@ -47,7 +46,6 @@ export function ScriptStart({ onWriteMyself, pill, at }: ScriptStartProps) {
         label={ask}
         placeholder={hasIdea ? t("e.g. why I stopped letting AI edit my videos") : t("What happened? Or paste a script, a reel link, or drop files")}
         pill={pill}
-        at={at}
         onSend={async ({ text, attachments, context, plain }) => {
           if (!ready) { setWaiting(true); return false; }
           setWaiting(false);

@@ -301,3 +301,54 @@ test("style pill: pick a style for this video, the agent is told with the next m
   await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
   await expect(page.getByTestId("style-pill")).toHaveText(/Style: Fast cuts/, { timeout: 60_000 });
 });
+
+test("@ in the box: Inspiration › an item becomes a chip, and the agent gets its data", async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await withAgent(page, [
+    { match: "^make it like", commands: ["say I'll take the reef reel's structure."] },
+  ], {}, async ({ prompts }) => {
+    await page.evaluate(() => {
+      const board = (window as unknown as { __openreelE2E: { inspiration: { getState: () => { addStudied: (source: Record<string, unknown>) => { id: string } } } } }).__openreelE2E.inspiration.getState();
+      board.addStudied({ platform: "instagram", code: "Dg9JAcch-b6", url: "https://www.instagram.com/reel/Dg9JAcch-b6/", handle: "natgeo", name: "", views: null, likes: 115385, comments: 450, postedAt: null, thumb: "" });
+    });
+    const input = page.getByTestId("script-start-input");
+    await input.fill("make it like ");
+    await input.press("@");
+    const menu = page.getByTestId("at-menu");
+    await expect(menu.getByTestId("at-menu-group")).toHaveText(["Styles", "Your videos", "Inspiration", "Library"]);
+    await expect(menu.getByTestId("at-menu-upload")).toHaveText("Upload from this computer…");
+    await shot(page, "F7-at-menu");
+    // Escape closes it; typing @ again opens it.
+    await input.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await input.press("Backspace");
+    await input.press("@");
+    await expect(menu).toBeVisible();
+    // Arrows and Enter: down to Inspiration, in, Enter on the item.
+    const selected = () => menu.locator('[aria-selected="true"]');
+    await expect(selected()).toHaveText("Styles");
+    await input.press("ArrowDown");
+    await expect(selected()).toHaveText("Your videos");
+    await input.press("ArrowDown");
+    await expect(selected()).toHaveText("Inspiration");
+    await input.press("Enter");
+    await expect(menu.getByTestId("at-menu-item")).toHaveText(["@natgeo's reel Dg9JAcch-b6@natgeo"]);
+    await input.press("Enter");
+    await expect(menu).toHaveCount(0);
+    await expect(input).toHaveValue("make it like @natgeo's reel Dg9JAcch-b6 ");
+    const chip = page.getByTestId("at-chip");
+    await expect(chip).toHaveText("@natgeo's reel Dg9JAcch-b6");
+    await expect(chip).toHaveAttribute("data-kind", "inspiration");
+    // Typing filters across every group.
+    await input.press("@");
+    await input.pressSequentially("dg9j");
+    await expect(menu.getByTestId("at-menu-item")).toHaveCount(1);
+    await input.press("Escape");
+    await input.fill("make it like @natgeo's reel Dg9JAcch-b6 ");
+    await page.getByTestId("script-start-send").click();
+    await expect.poll(prompts, { timeout: 30_000 }).toContain("pointed at these with @");
+    expect(prompts()).toContain("@natgeo's reel Dg9JAcch-b6 is on their inspiration board");
+    expect(prompts()).toContain("115385 likes");
+  });
+});

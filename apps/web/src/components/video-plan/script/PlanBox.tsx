@@ -3,7 +3,9 @@
  * outside, like Claude's: the words, attachments as cards above them, and a toolbar under them (+, the style pill,
  * the mic, send). Images and videos added here (drop, +, paste) are references for Claude, never clips (part 6).
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AtMenu, MentionChips, useMentionSources } from "./AtMenu";
+import { atQueryAt, dropAtQuery, insertMention, mentionContext, menuRows, type Mention, type MentionKind, type MenuRow } from "../../../services/mentions/mentions";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { lengthWords } from "@openreel/core";
 import { ArrowUp, FileText, Film, Image as ImageIcon, Link2, Loader2, Plus, Sparkles, Square, X } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
@@ -40,8 +42,7 @@ export interface PlanBoxProps {
   fill?: { text: string; n: number };
   /** In the toolbar after +: the style pill (part 5). */
   pill?: ReactNode;
-  /** The @ menu (part 7): given the text and the caret, it may show itself and change the text. */
-  at?: (text: string, setText: (text: string) => void, input: HTMLTextAreaElement | null) => ReactNode;
+
   disabled?: boolean;
   testId?: string;
 }
@@ -107,7 +108,7 @@ function ScriptBar({ lines, seconds, onUse, onTalk }: { lines: number; seconds: 
   );
 }
 
-export function PlanBox({ variant, placeholder, label, onSend, fill, pill, at, disabled, testId }: PlanBoxProps) {
+export function PlanBox({ variant, placeholder, label, onSend, fill, pill, disabled, testId }: PlanBoxProps) {
   const t = useT();
   const projectId = useProjectStore((s) => s.project.id);
   const running = usePanel((s) => s.running());
@@ -127,6 +128,70 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, at, d
   const script = useMemo(() => (links.length ? null : guessScript(text, rate)), [links.length, text, rate]);
   const attached: PlanRef[] = draftIds.map((id) => refs.find((ref) => ref.id === id)).filter((ref): ref is PlanRef => Boolean(ref));
 
+  // @ (part 7): the word being typed, the group open in the menu, the highlighted row, and the chips picked.
+  const [mentions, setMentions] = useState<Mention[]>([]);
+  const [atWord, setAtWord] = useState<{ start: number; query: string } | null>(null);
+  const [atGroup, setAtGroup] = useState<MentionKind | null>(null);
+  const [atActive, setAtActive] = useState(0);
+  const [atClosed, setAtClosed] = useState<number | null>(null);
+  const atOpen = atWord !== null && atClosed !== atWord.start;
+  const sources = useMentionSources(atOpen);
+  const atRows = useMemo(() => (atWord ? menuRows(sources, atGroup, atWord.query) : []), [sources, atGroup, atWord]);
+  const atPickable = atRows.filter((row) => row.type !== "rule");
+  const findAt = (value: string, caret: number) => {
+    const found = atQueryAt(value, caret);
+    setAtWord(found);
+    if (!found) { setAtGroup(null); setAtClosed(null); }
+    setAtActive(0);
+  };
+  // Where the caret goes after a pick, set as soon as the new text is in the textarea (not a frame later, when the
+  // person may have typed on).
+  const caretAfter = useRef<number | null>(null);
+  const putCaret = (caret: number) => { caretAfter.current = caret; };
+  useLayoutEffect(() => {
+    const caret = caretAfter.current;
+    if (caret === null || !input.current) return;
+    caretAfter.current = null;
+    input.current.focus();
+    input.current.setSelectionRange(caret, caret);
+  }, [text]);
+  const pickAt = (row: MenuRow) => {
+    if (!atWord) return;
+    if (row.type === "group") { setAtGroup(row.kind); setAtActive(0); input.current?.focus(); return; }
+    if (row.type === "upload") {
+      const next = dropAtQuery(text, atWord);
+      setText(next.text);
+      setAtWord(null); setAtGroup(null);
+      mediaPicker.current?.click();
+      putCaret(next.caret);
+      return;
+    }
+    if (row.type !== "item") return;
+    const next = insertMention(text, atWord, row.item.name);
+    setText(next.text);
+    setMentions((was) => (was.some((m) => m.kind === row.item.kind && m.id === row.item.id) ? was : [...was, row.item]));
+    setAtWord(null); setAtGroup(null);
+    putCaret(next.caret);
+  };
+  const atKeys = (event: ReactKeyboardEvent<HTMLTextAreaElement>): boolean => {
+    if (!atOpen || !atWord) return false;
+    const count = atPickable.length;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (count) setAtActive((at) => (at + (event.key === "ArrowDown" ? 1 : count - 1)) % count);
+    } else if ((event.key === "Enter" || event.key === "Tab" || (event.key === "ArrowRight" && atPickable[atActive]?.type === "group")) && count) {
+      pickAt(atPickable[Math.min(atActive, count - 1)]);
+    } else if (event.key === "Escape") {
+      if (atGroup) setAtGroup(null); else setAtClosed(atWord.start);
+    } else if ((event.key === "ArrowLeft" || event.key === "Backspace") && atGroup && !atWord.query) {
+      setAtGroup(null);
+      setAtActive(0);
+    } else {
+      return false;
+    }
+    event.preventDefault();
+    return true;
+  };
+
   useEffect(() => { if (fill) { setText(fill.text); input.current?.focus(); } }, [fill]);
 
   const addFiles = (files: FileList | readonly File[] | null) => {
@@ -144,10 +209,13 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, at, d
     if ((!words && !attached.length) || running || disabled) return false;
     const attachments = attached.map(attachmentOf);
     if (plain) sendLinksAsText();
-    const ok = await onSend({ text: words || t("Here are some files."), attachments, context: referencesContext(attachments), ...(plain ? { plain } : {}) });
+    const context = [referencesContext(attachments), mentionContext(mentions)].filter(Boolean).join("\n");
+    const ok = await onSend({ text: words || t("Here are some files."), attachments, context, ...(plain ? { plain } : {}) });
     if (plain && !ok) takeLinksAsText();
     if (ok) {
       setText("");
+      setMentions([]);
+      setAtWord(null);
       usePlanRefs.getState().clearDraft();
     }
     return ok;
@@ -187,7 +255,11 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, at, d
           {attached.map((ref) => <AttachmentCard key={ref.id} attachment={attachmentOf(ref)} onRemove={() => usePlanRefs.getState().detach(ref.id)} />)}
         </ul>
       )}
-      {at?.(text, setText, input.current)}
+      <MentionChips mentions={mentions} onRemove={(index) => setMentions((was) => was.filter((_, i) => i !== index))} />
+      {atOpen && (
+        <AtMenu rows={atRows} active={atActive} group={atGroup} onPick={pickAt} onHover={setAtActive}
+          onBack={() => { setAtGroup(null); setAtActive(0); input.current?.focus(); }} />
+      )}
       <textarea
         ref={input}
         data-testid={variant === "start" ? "script-start-input" : "agent-panel-input"}
@@ -196,7 +268,11 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, at, d
         disabled={Boolean(running) || disabled}
         aria-label={label}
         placeholder={placeholder}
-        onChange={(event) => setText(event.target.value)}
+        aria-controls={atOpen ? "cb-pb-atmenu" : undefined}
+        aria-activedescendant={atOpen && atPickable.length ? `cb-pb-at-${atActive}` : undefined}
+        onChange={(event) => { setText(event.target.value); findAt(event.target.value, event.target.selectionStart ?? event.target.value.length); }}
+        onSelect={(event) => { const el = event.currentTarget; if (el.selectionStart === el.selectionEnd) { const found = atQueryAt(el.value, el.selectionStart ?? 0); if ((found?.start ?? null) !== (atWord?.start ?? null)) findAt(el.value, el.selectionStart ?? 0); } }}
+        onBlur={() => setAtWord(null)}
         onPaste={(event) => {
           const files = Array.from(event.clipboardData.files);
           if (files.length) { event.preventDefault(); addFiles(files); }
@@ -204,6 +280,7 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, at, d
         onKeyDown={(event) => {
           event.stopPropagation();
           if (event.defaultPrevented) return;
+          if (atKeys(event)) return;
           if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
         }}
       />

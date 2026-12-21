@@ -1,4 +1,5 @@
 import { useVoiceOverStore } from "./services/voiceover/voiceover-recorder";
+import { useInspirationStore } from "./stores/inspiration-store";
 import { useStyleStore } from "./stores/style-store";
 import { useProjectStore } from "./stores/project-store";
 import { useObjectMaskStore } from "./stores/object-mask-store";
@@ -151,6 +152,8 @@ export function installE2EHook(): void {
     project: useProjectStore,
     /** Saved styles (prompt 20's style pill e2e makes two). */
     styles: useStyleStore,
+    /** The inspiration board (prompt 20's @ e2e points at an item on it). */
+    inspiration: useInspirationStore,
     /** The browser's speech model, loaded from this build's model host (VITE_COBBLE_MODEL_BASE). */
     speech: () => import("./services/source-transcripts/browser-whisper"),
     /** Object mask tool and Remove Object UI state (tracking tolerance, running analysis). */
