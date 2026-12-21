@@ -28,7 +28,7 @@ const MODES: Array<{ mode: AgentMode; label: string; note: string; hint: string 
   { mode: "ask", label: "Ask", note: "changes nothing", hint: "Answers questions. Changes nothing." },
 ];
 
-const MODEL_NOTES: Partial<Record<AgentModelId, string>> = {
+export const MODEL_NOTES: Partial<Record<AgentModelId, string>> = {
   "claude-opus-5-5": "best",
   "claude-sonnet-5-5": "fast",
   "claude-haiku-5-5": "fastest",

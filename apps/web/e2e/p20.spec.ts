@@ -291,10 +291,18 @@ test("style pill: pick a style for this video, the agent is told with the next m
     await pill.click();
     await menu.getByRole("menuitemradio", { name: /Fast cuts/ }).click();
     await expect(pill).toHaveText(/Style: Fast cuts/);
+    // The model, in the same toolbar: Sonnet for this run (and the editor chat, which shares it).
+    const model = page.getByTestId("model-pill");
+    await model.click();
+    await expect(page.getByTestId("model-pill-menu")).toContainText("Opus 5.5");
+    await page.getByTestId("model-pill-claude-sonnet-5-5").click();
+    await expect(model).toHaveText("Sonnet 5.5");
+    await shot(page, "F6-model-pill", page.getByTestId("script-start-box"));
     // The agent hears about it with the next message.
     await page.getByTestId("script-start-input").fill("a customer found a bug in export");
     await page.getByTestId("script-start-send").click();
     await expect.poll(prompts, { timeout: 30_000 }).toContain("changed the style for this video to “Fast cuts”");
+    expect(prompts()).toContain('"--model","claude-sonnet-5-5"');
   });
   // A new video starts with the last pick.
   await page.goto("/");

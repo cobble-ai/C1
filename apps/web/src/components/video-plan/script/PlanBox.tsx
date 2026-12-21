@@ -3,6 +3,7 @@
  * outside, like Claude's: the words, attachments as cards above them, and a toolbar under them (+, the style pill,
  * the mic, send). Images and videos added here (drop, +, paste) are references for Claude, never clips (part 6).
  */
+import { ModelPill } from "./ModelPill";
 import { AtMenu, MentionChips, useMentionSources } from "./AtMenu";
 import { atQueryAt, dropAtQuery, insertMention, mentionContext, menuRows, type Mention, type MentionKind, type MenuRow } from "../../../services/mentions/mentions";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
@@ -333,6 +334,7 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, disab
         <input ref={mediaPicker} type="file" multiple hidden accept="image/*,video/*" data-testid="plan-box-media-input" onChange={(event) => { addFiles(event.target.files); event.target.value = ""; }} />
         <input ref={scriptPicker} type="file" hidden accept=".txt,.md,.markdown,text/plain,text/markdown" data-testid="plan-box-script-input" onChange={(event) => { addFiles(event.target.files); event.target.value = ""; }} />
         {pill}
+        <ModelPill />
         <span className="cb-sp" />
         <MicButton onText={(words) => { setText((was) => (was.trim() ? `${was.trim()} ${words}` : words)); input.current?.focus(); }} />
         {running && variant === "chat" ? (

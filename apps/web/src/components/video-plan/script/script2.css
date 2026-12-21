@@ -363,3 +363,4 @@ button.cb-s3-card:hover:not(:disabled) { border-color: var(--text-muted); }
 .cb-pb-mention-x { width: 44px; height: 36px; display: inline-grid; place-items: center; border: 0; background: transparent; color: var(--text-muted); border-radius: 999px; }
 .cb-pb-mention-x:hover { color: var(--text); }
 .cb-pb-mention-x svg { width: 14px; height: 14px; }
+.cb-pb-pill:disabled { opacity: 0.6; cursor: default; }
