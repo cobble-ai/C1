@@ -76,6 +76,20 @@ describe("the Inspiration tab", () => {
     expect(await screen.findByTestId("ig-tool")).toBeTruthy();
   });
 
+  it("Sign in to see views: when Instagram refuses, the profile stays and a note says why (prompt 20, tried live)", async () => {
+    useInstagramStore.getState().openLink("instagram.com/natgeo");
+    render(<InstagramPane />);
+    await waitFor(() => expect(screen.getAllByTestId("ig-tile")).toHaveLength(12));
+    vi.mocked(api.igProfile).mockRejectedValueOnce(new api.IgApiError("signed_in_refused"));
+    fireEvent.click(screen.getByTestId("ig-sign-in"));
+    await useInstagramStore.getState().answer(true);
+    expect(vi.mocked(api.igProfile)).toHaveBeenLastCalledWith("@natgeo", { useLogin: true });
+    await waitFor(() => expect(screen.getByTestId("ig-notice").textContent).toContain("didn't give Cobble the views"));
+    expect(screen.getAllByTestId("ig-tile")).toHaveLength(12);
+    expect(screen.queryByTestId("ig-error")).toBeNull();
+    expect(screen.queryByText(/doesn't exist/)).toBeNull();
+  });
+
   it("ticking a tile offers Study 1 reel, which hands the code to the study pipeline", async () => {
     const heard: string[][] = [];
     const listen = (event: Event) => heard.push((event as CustomEvent<{ codes: string[] }>).detail.codes);

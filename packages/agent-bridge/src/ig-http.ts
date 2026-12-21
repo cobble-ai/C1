@@ -39,7 +39,7 @@ function json(req: IncomingMessage, res: ServerResponse, status: number, body: u
   res.end(JSON.stringify(body));
 }
 
-const STATUS: Record<string, number> = { not_instagram: 400, private: 403, not_found: 404, rate_limited: 429, login_needed: 401, login_unavailable: 401, tool_out_of_date: 502, network: 502, needs_tool: 424 };
+const STATUS: Record<string, number> = { not_instagram: 400, private: 403, not_found: 404, rate_limited: 429, login_needed: 401, login_unavailable: 401, signed_in_refused: 502, tool_out_of_date: 502, network: 502, needs_tool: 424 };
 
 function fail(req: IncomingMessage, res: ServerResponse, error: unknown): void {
   const body = errorBody(error);

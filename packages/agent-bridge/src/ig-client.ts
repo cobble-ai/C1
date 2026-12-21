@@ -411,50 +411,123 @@ export class IgClient {
     return { ...page, signedIn: false };
   }
 
+  /** The headers Instagram's own web page sends with its API calls. Without the last few, the API can answer 404. */
   private apiHeaders(cookie: string, referer: string): Record<string, string> {
     const csrf = /(?:^|;\s*)csrftoken=([^;]+)/.exec(cookie)?.[1] ?? "";
-    return { "user-agent": UA, accept: "*/*", "x-ig-app-id": IG_APP_ID, "x-csrftoken": csrf, cookie, referer, "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors" };
+    return {
+      "user-agent": UA,
+      accept: "*/*",
+      "accept-language": "en-US,en;q=0.8",
+      "x-ig-app-id": IG_APP_ID,
+      "x-csrftoken": csrf,
+      "x-asbd-id": "129477",
+      "x-ig-www-claim": "0",
+      "x-requested-with": "XMLHttpRequest",
+      cookie,
+      referer,
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "cors",
+    };
   }
 
-  private async apiJson(url: string, cookie: string, referer: string): Promise<Record<string, unknown>> {
-    const response = await this.request(url, { headers: this.apiHeaders(cookie, referer) });
-    if (response.status === 404) throw new IgError("not_found");
-    if (response.status === 401 || response.status === 403 || (response.status >= 300 && response.status < 400)) throw new IgError("login_unavailable");
-    if (!response.ok) throw new IgError("network");
+  /**
+   * One signed-in API call. A refusal is "signed_in_refused", never "not_found": the link is fine, it's the API that
+   * said no. One plain line goes to the log with which call and its status (never the cookie).
+   */
+  private async apiJson(url: string, cookie: string, referer: string, what: string): Promise<Record<string, unknown>> {
+    const response = await this.request(url, { headers: this.apiHeaders(cookie, referer), redirect: "manual" });
+    if (!response.ok) {
+      this.log(`Signed in: ${what} answered ${response.status}${response.status >= 300 && response.status < 400 ? ` (to ${(response.headers.get("location") ?? "").replace(/\?.*$/, "")})` : ""}.`);
+      if (response.status === 429) throw new IgError("rate_limited");
+      // The login itself wasn't accepted (expired, or a sign-in page): say it's the login.
+      if (response.status === 401 || response.status === 403 || /accounts\/login|challenge/.test(response.headers.get("location") ?? "")) throw new IgError("login_unavailable");
+      throw new IgError("signed_in_refused");
+    }
     try {
       return (await response.json()) as Record<string, unknown>;
     } catch {
-      throw new IgError("tool_out_of_date");
+      this.log(`Signed in: ${what} didn't answer with JSON.`);
+      throw new IgError("signed_in_refused");
     }
   }
 
-  /** Signed in (after the person said yes): the profile with views. NOT TESTED against Instagram (see the p19 report). */
+  /**
+   * Signed in (after the person said yes): the profile with views. First tried live by the person on 2026-12-22,
+   * when web_profile_info's 404 came out as "this page doesn't exist". Now: the header from web_profile_info, or else
+   * from the profile page itself (fetched with the login); the posts from the signed-in feed, or else the page's own
+   * 12 with each reel's numbers read signed in, one after another.
+   */
   private async profileSignedIn(handle: string, cookie: string): Promise<IgProfile> {
-    const info = await this.apiJson(`https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(handle)}`, cookie, profileUrl(handle));
-    const user = (info.data as { user?: Record<string, unknown> } | undefined)?.user;
-    if (!user) throw new IgError("not_found");
-    if (user.is_private === true && user.followed_by_viewer !== true) throw new IgError("private");
-    const userId = str(user.id);
-    const page = await this.moreSignedIn(handle, `${userId}:`, cookie);
-    return {
-      handle: str(user.username) || handle,
-      name: str(user.full_name) || handle,
-      pic: str(user.profile_pic_url_hd) || str(user.profile_pic_url),
-      url: profileUrl(str(user.username) || handle),
-      followers: num((user.edge_followed_by as { count?: number } | undefined)?.count),
-      posts: num((user.edge_owner_to_timeline_media as { count?: number } | undefined)?.count),
-      verified: user.is_verified === true,
-      items: page.items,
-      cursor: page.cursor,
-      signedIn: true,
-    };
+    let header: Omit<IgProfile, "items" | "cursor" | "signedIn"> | null = null;
+    let userId = "";
+    let pageItems: IgPost[] = [];
+    try {
+      const info = await this.apiJson(`https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(handle)}`, cookie, profileUrl(handle), "the profile");
+      const user = (info.data as { user?: Record<string, unknown> } | undefined)?.user;
+      if (user) {
+        if (user.is_private === true && user.followed_by_viewer !== true) throw new IgError("private");
+        userId = str(user.id);
+        header = {
+          handle: str(user.username) || handle,
+          name: str(user.full_name) || handle,
+          pic: str(user.profile_pic_url_hd) || str(user.profile_pic_url),
+          url: profileUrl(str(user.username) || handle),
+          followers: num((user.edge_followed_by as { count?: number } | undefined)?.count),
+          posts: num((user.edge_owner_to_timeline_media as { count?: number } | undefined)?.count),
+          verified: user.is_verified === true,
+        };
+      }
+    } catch (error) {
+      if (error instanceof IgError && error.kind === "private") throw error;
+    }
+    if (!header || !userId) {
+      // The profile page, as a signed-in browser would load it.
+      const response = await this.request(profileUrl(handle), { headers: { ...NAV_HEADERS, cookie } });
+      const parsed = parseProfilePage(await IgClient.page(response), handle);
+      const { items, cursor: _cursor, signedIn: _signedIn, ...rest } = parsed.profile;
+      header = rest;
+      userId = parsed.userId;
+      pageItems = items;
+    }
+    let page: { items: IgPost[]; cursor: string | null } = { items: [], cursor: null };
+    try {
+      if (userId) page = await this.moreSignedIn(handle, `${userId}:`, cookie);
+    } catch (error) {
+      if (!pageItems.length) throw error;
+    }
+    if (!page.items.length && pageItems.length) {
+      page = { items: await this.withViews(pageItems, cookie), cursor: null };
+    }
+    const views = page.items.filter((item) => item.views !== null).length;
+    this.log(`Opened @${header.handle} signed in: ${page.items.length} posts, ${views} with views.`);
+    return { ...header, items: page.items, cursor: page.cursor, signedIn: views > 0 };
+  }
+
+  /** The page's own posts, each reel's numbers read signed in, one after another. Stops at the first refusal. */
+  private async withViews(items: IgPost[], cookie: string): Promise<IgPost[]> {
+    const out = [...items];
+    for (let index = 0; index < out.length; index += 1) {
+      const item = out[index];
+      if (item.kind !== "reel" && item.kind !== "video") continue;
+      try {
+        const info = await this.apiJson(`https://www.instagram.com/api/v1/media/${pkFromCode(item.code)}/info/`, cookie, item.url, "a reel's numbers");
+        const media = (info.items as Record<string, unknown>[] | undefined)?.[0];
+        if (!media) continue;
+        const reel = reelFromMedia(media, item.code, true);
+        out[index] = { ...item, views: reel.views ?? item.views, likes: reel.likes ?? item.likes, postedAt: reel.postedAt ?? item.postedAt };
+      } catch {
+        break;
+      }
+    }
+    return out;
   }
 
   private async moreSignedIn(handle: string, cursor: string, cookie: string): Promise<{ items: IgPost[]; cursor: string | null; signedIn: boolean }> {
     const split = cursor.indexOf(":");
     const userId = cursor.slice(0, split);
     const maxId = cursor.slice(split + 1);
-    const feed = await this.apiJson(`https://www.instagram.com/api/v1/feed/user/${encodeURIComponent(userId)}/?count=12${maxId ? `&max_id=${encodeURIComponent(maxId)}` : ""}`, cookie, profileUrl(handle));
+    const feed = await this.apiJson(`https://www.instagram.com/api/v1/feed/user/${encodeURIComponent(userId)}/?count=12${maxId ? `&max_id=${encodeURIComponent(maxId)}` : ""}`, cookie, profileUrl(handle), "the posts");
     const items = ((feed.items as Record<string, unknown>[] | undefined) ?? []).map(postFromNode).filter((post): post is IgPost => post !== null);
     const next = feed.more_available === true && typeof feed.next_max_id === "string" ? `${userId}:${feed.next_max_id}` : null;
     return { items, cursor: next, signedIn: true };
@@ -466,7 +539,7 @@ export class IgClient {
     if (link.kind !== "reel") throw new IgError("not_instagram", "That's a profile link, not a reel.");
     const cookie = await this.login(opts.useLogin);
     if (cookie) {
-      const info = await this.apiJson(`https://www.instagram.com/api/v1/media/${pkFromCode(link.code)}/info/`, cookie, link.url);
+      const info = await this.apiJson(`https://www.instagram.com/api/v1/media/${pkFromCode(link.code)}/info/`, cookie, link.url, "the reel");
       const media = (info.items as Record<string, unknown>[] | undefined)?.[0];
       if (!media) throw new IgError("not_found");
       return reelFromMedia(media, link.code, true);

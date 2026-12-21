@@ -10,6 +10,7 @@ export type IgErrorKind =
   | "login_needed"
   | "tool_out_of_date"
   | "login_unavailable"
+  | "signed_in_refused"
   | "network";
 
 export const IG_MESSAGES: Record<IgErrorKind, string> = {
@@ -22,6 +23,7 @@ export const IG_MESSAGES: Record<IgErrorKind, string> = {
   login_needed: "Instagram wants you signed in to open this.",
   tool_out_of_date: "Instagram changed its page and Cobble can't read it any more. Update Cobble's bridge, or drop the video file in instead.",
   login_unavailable: "Cobble couldn't use your Instagram login from Chrome. Paste reel links instead, or drop the video file in.",
+  signed_in_refused: "Instagram didn't give Cobble the views with your login, so this shows what's public. Try again later.",
   network: "Cobble couldn't reach Instagram. Check your internet connection and try again.",
 };
 

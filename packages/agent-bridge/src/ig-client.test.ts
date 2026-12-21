@@ -228,6 +228,45 @@ describe("IgClient", () => {
   });
 });
 
+describe("signed in, when Instagram's API says no (prompt 20: tried live, came out as 'page doesn't exist')", () => {
+  it("a 404 from web_profile_info falls back to the profile page with the login, then the signed-in posts", async () => {
+    const logs: string[] = [];
+    const feed = { items: [SIGNED_IN_MEDIA], more_available: false };
+    const fake = fakeInstagram({
+      "/api/v1/users/web_profile_info/": () => new Response("", { status: 404 }),
+      "/api/v1/feed/user/": () => new Response(JSON.stringify(feed), { status: 200 }),
+    });
+    const { ig } = client(fake, { readLogin: async () => SECRET, log: (line) => logs.push(line) });
+    const profile = (await ig.profile("@natgeo", null, { useLogin: true })) as IgProfile;
+    expect(profile.handle).toBe("natgeo");
+    expect(profile.items[0]).toMatchObject({ code: "Dg9JAcch-b6", views: 2400000, likes: 115385 });
+    expect(profile.signedIn).toBe(true);
+    // The page was fetched with the login; the log names the call and its status, never the cookie.
+    expect(fake.calls.some((call) => call.url === "https://www.instagram.com/natgeo/" && JSON.stringify(call.init.headers).includes("SECRET-SESSION"))).toBe(true);
+    expect(logs).toContain("Signed in: the profile answered 404.");
+    expect(logs.join("\n")).not.toContain("SECRET");
+  });
+
+  it("when the posts feed says no too, the page's own posts get their numbers read signed in", async () => {
+    const fake = fakeInstagram({
+      "/api/v1/users/web_profile_info/": () => new Response("", { status: 404 }),
+      "/api/v1/feed/user/": () => new Response("", { status: 404 }),
+      "/api/v1/media/": () => new Response(JSON.stringify({ items: [SIGNED_IN_MEDIA] }), { status: 200 }),
+    });
+    const { ig } = client(fake, { readLogin: async () => SECRET });
+    const profile = (await ig.profile("@natgeo", null, { useLogin: true })) as IgProfile;
+    expect(profile.items).toHaveLength(12);
+    expect(profile.items.filter((item) => item.views === 2400000).length).toBeGreaterThan(0);
+    expect(profile.signedIn).toBe(true);
+  });
+
+  it("an API refusal is never 'this page doesn't exist'", async () => {
+    const fake = fakeInstagram({ "/api/v1/": () => new Response("", { status: 404 }) });
+    const { ig } = client(fake, { readLogin: async () => SECRET });
+    await expect(ig.reel("https://www.instagram.com/reel/Dg9JAcch-b6/", { useLogin: true })).rejects.toMatchObject({ kind: "signed_in_refused" });
+  });
+});
+
 describe("cookies never leak", () => {
   it("keeps the person's cookies out of logs, answers, errors and the data folder", async () => {
     const logs: string[] = [];

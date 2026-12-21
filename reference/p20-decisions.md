@@ -44,3 +44,12 @@ Decided without asking, as the goal said. Newest at the bottom.
 38. **The fake agent can end with what it said** (`FAKE_AGENT_RESULT_LAST_SAY=1`, used by p20's tests only), as the real CLI does. Other tests still expect "Finished.".
 39. **Live check, logged out, once (run twice to read the output, about 16 requests).** @natgeo: picture, 267M followers, the newest 5 thumbnails. Instagram's logged-out page gives no post count, so the card shows none. The likes fill read 6 of 6 reels in 14 s. The first reel: 116,193 likes, no views, the date, its first caption line. With only 6 reels in the first 12 posts, each reel has 5 others, so the usual line correctly didn't show; it needs Show more.
 40. **Real-agent runs** use `e2e/real-p20.spec.ts`: your installed, signed-in `claude`, started by the app's own agent panel (as prompts 17 and 18 did). Nothing reads or passes a login. Output goes outside the repo. One run each, on claude-sonnet-5-5. In the own-script run, Claude tried formats first and got the "no angle yet" refusal, then offered three angles. That's one wasted call, and it means a pasted script still goes through choosing an angle. I left it: the angle still shapes the format and hook.
+41. **"Sign in to see views", after your live try (2026-12-22).** You said yes and allowed the keychain, and the profile came back as "Instagram says this page doesn't exist". The signed-in path (written in prompt 19, never run) treated any 404 from Instagram's API as "not found", and the failure replaced the profile already on screen. Now:
+    - the API calls carry the headers Instagram's own page sends;
+    - if `web_profile_info` refuses, the header and user id come from the profile page, fetched with the login;
+    - if the signed-in feed refuses, the page's own posts get their numbers from each reel's signed-in page, one after another;
+    - an API refusal is a new kind, `signed_in_refused` ("Instagram didn't give Cobble the views with your login, so this shows what's public"), never "doesn't exist";
+    - a failed or view-less sign-in keeps the profile on screen and shows that note;
+    - the bridge logs which call failed and its status, never the cookie.
+
+    Still NOT TESTED by me against Instagram signed in: I may not use your login.

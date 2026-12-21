@@ -88,6 +88,8 @@ interface IgState {
 const problem = (error: unknown): IgProblem =>
   error instanceof IgApiError ? { kind: error.kind, message: error.message } : { kind: "network", message: error instanceof Error ? error.message : "Something went wrong." };
 
+const SIGNED_IN_NO_VIEWS = "Instagram didn't give Cobble the views with your login, so this shows what's public. Try again later.";
+
 /** How many of a profile's newest reels get their likes read, logged out (one request each). */
 export const FILL_LIKES = 12;
 
@@ -182,8 +184,15 @@ export const useInstagramStore = create<IgState>()(
           try {
             const profile = await igProfile(`@${handle}`, { useLogin: options.useLogin });
             set((state) => ({ profiles: { ...state.profiles, [handle]: { profile, items: profile.items, cursor: profile.cursor, loading: false, loadingMore: false, signedIn: profile.signedIn } } }));
+            // Signed in but Instagram gave no views: say so, instead of a grid that looks the same as before.
+            if (options.useLogin && !profile.items.some((item) => item.views !== null)) set({ notice: SIGNED_IN_NO_VIEWS });
             void fillLikes(handle);
           } catch (error) {
+            // "Sign in to see views" on a profile that's already open: keep what's on screen and say what happened.
+            if (options.useLogin && current?.profile) {
+              set((state) => ({ profiles: { ...state.profiles, [handle]: { ...current, loading: false, loadingMore: false, error: undefined } }, notice: problem(error).message }));
+              return;
+            }
             const asked = !options.useLogin && needs(error, `@${handle}`, (answer) => get().loadProfile(handle, { ...answer, force: true }));
             const shown = problem(error);
             const blocked = ["login_needed", "login_unavailable", "tool_out_of_date"].includes(shown.kind) ? { kind: shown.kind, message: PROFILE_BLOCKED } : shown;

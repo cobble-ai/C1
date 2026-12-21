@@ -86,4 +86,4 @@ The target (under 30 s once loaded) was already met. The transcript was real: 98
 7. Ready to edit: quiet, then orange once there are lines and no gaps; asks before "1 gap left" or "No plan yet"; opens New video.
 8. `@` and the style pill: both work by keyboard and mouse; Claude gets the picked item's data, and is told about a style change with the next message.
 9. Speed: warm 4.96 s → 3.54 s for a 30 s reel (target under 30 s met); cold 81 s → 76 s, still mostly the model download.
-10. NOT TESTED: signed in to Instagram (views, Most viewed, Sign in to see views), whisper.cpp on Mac, TikTok and Shorts beyond the "can't open" card, .docx scripts (no parser), and real speech into the mic.
+10. NOT TESTED: signed in to Instagram by me (views, Most viewed; your own try failed with "page doesn't exist" and is fixed with fallbacks, decision 41), whisper.cpp on Mac, TikTok and Shorts beyond the "can't open" card, .docx scripts (no parser), and real speech into the mic.
