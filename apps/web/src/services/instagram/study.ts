@@ -145,19 +145,54 @@ export async function studyOne(code: string, fromProfile: string | undefined, re
 /** The steps every studied video goes through: words, cuts, the card, frames. The video file itself is not kept. */
 async function studyVideo(item: InspirationItem, file: File, report: (step: string) => void, deps: StudyDeps): Promise<InspirationItem> {
   const source = item.source!;
+  const timing = stepTimer();
   try {
-    const reading = await (deps.read ?? readVideo)(file, deps.options ?? {}, (step) => report(step === "Listening to what you said" ? "Listening" : step));
+    const reading = await (deps.read ?? readVideo)(file, deps.options ?? {}, (step) => {
+      const plain = step === "Listening to what you said" ? "Listening" : step;
+      timing.step(plain);
+      report(plain);
+    });
+    timing.step("Picking frames");
     const said = reading.words ?? [];
     words.set(source.code, said);
     useInspirationStore.getState().setReading(item.id, cardFromReading(reading), reading.notes);
     report("Picking frames");
     const shots = await (deps.grab ?? grabFrames)(file, frameTimes(reading.seconds, reading.cutTimes ?? []));
     frames.set(source.code, shots);
+    timing.done(file.name, reading.seconds);
     useInspirationStore.getState().setStudied(item.id, { transcript: said.length ? timedTranscript(said) : "", source: { ...source, cutTimes: reading.cutTimes ?? [] } });
   } catch (error) {
     useInspirationStore.getState().setFailed(item.id, `${source.platform === "file" ? source.name : `@${source.handle}'s reel`} could not be studied: ${error instanceof Error ? error.message : "unknown error"}.`);
   }
   return useInspirationStore.getState().items.find((i) => i.id === item.id) ?? item;
+}
+
+/**
+ * Where the time goes (prompt 20, part 8): one console line per studied video, e.g.
+ * "[study-timing] reel.mp4 30.0 s · start 180 ms · Listening 9100 ms · Looking at the picture 6200 ms · Picking frames 700 ms · total 16180 ms".
+ * "start" is reading the length and the sound before the transcriber begins.
+ */
+function stepTimer() {
+  const began = performance.now();
+  let current = "start";
+  let since = began;
+  const spent = new Map<string, number>();
+  const close = (now: number) => spent.set(current, (spent.get(current) ?? 0) + (now - since));
+  return {
+    step(name: string) {
+      if (name === current) return;
+      const now = performance.now();
+      close(now);
+      current = name;
+      since = now;
+    },
+    done(name: string, seconds: number) {
+      const now = performance.now();
+      close(now);
+      const parts = [...spent].map(([step, ms]) => `${step} ${Math.round(ms)} ms`);
+      console.info(`[study-timing] ${name} ${seconds.toFixed(1)} s · ${parts.join(" · ")} · total ${Math.round(now - began)} ms`);
+    },
+  };
 }
 
 /**

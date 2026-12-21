@@ -28,6 +28,13 @@ test("study speed: a 30 s reel, model cold then warm", async ({ page }) => {
     await expect(pane.getByTestId("ig-studied")).toHaveCount(round, { timeout: 900_000 });
     await expect.poll(() => lines.filter((line) => line.includes("total")).length, { timeout: 900_000 }).toBe(round);
     lines.push(`[study-timing] round ${round} wall ${Date.now() - started} ms`);
+    // Proof the transcriber really ran: the words it heard.
+    const said = await page.evaluate(() => {
+      const items = (window as unknown as { __openreelE2E: { inspiration: { getState: () => { items: Array<{ transcript?: string }> } } } }).__openreelE2E.inspiration.getState().items;
+      return items[items.length - 1]?.transcript ?? "";
+    });
+    lines.push(`[study-timing] round ${round} transcript ${said.split(/\s+/).filter(Boolean).length} words: ${said.slice(0, 160)}`);
+    expect(said.length).toBeGreaterThan(20);
   }
   console.log(lines.join("\n"));
   if (process.env.P20_SPEED_OUT) writeFileSync(process.env.P20_SPEED_OUT, JSON.stringify(lines, null, 2));

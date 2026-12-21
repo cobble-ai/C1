@@ -117,14 +117,23 @@ export async function readVideo(file: File, options: AnalysisOptions, report: (s
   const seconds = await durationOf(file);
   const analysed = Math.min(seconds, MAX_SECONDS);
   if (seconds > MAX_SECONDS) notes.push(`${file.name}: only the first ${MAX_SECONDS} seconds were read.`);
-  let words: TimedWord[] | null = null;
-  try {
-    words = (await (options.transcribe ?? transcribeHere)(file, (fraction) => report("Listening to what you said", fraction))).filter((word) => word.start < analysed);
-    if (!words.length) { notes.push(`${file.name}: no speech was found.`); words = null; }
-  } catch (error) {
-    notes.push(`${file.name}: the speech could not be transcribed (${error instanceof Error ? error.message : "unknown error"}).`);
-  }
-  const frames = await readFrames(file, analysed, (fraction) => report("Looking at the picture", fraction), options.signal);
+  // The words (a worker) and the picture (the decoder) don't depend on each other, so they are read at the same time
+  // (prompt 20, part 8). The step shown is the words until they are done, then the picture.
+  let wordsDone = false;
+  const listening = (async (): Promise<TimedWord[] | null> => {
+    try {
+      const heard = (await (options.transcribe ?? transcribeHere)(file, (fraction) => report("Listening to what you said", fraction))).filter((word) => word.start < analysed);
+      if (!heard.length) { notes.push(`${file.name}: no speech was found.`); return null; }
+      return heard;
+    } catch (error) {
+      notes.push(`${file.name}: the speech could not be transcribed (${error instanceof Error ? error.message : "unknown error"}).`);
+      return null;
+    } finally {
+      wordsDone = true;
+    }
+  })();
+  const looking = readFrames(file, analysed, (fraction) => { if (wordsDone) report("Looking at the picture", fraction); }, options.signal);
+  const [words, frames] = await Promise.all([listening, looking]);
   const times = frames.map((frame) => frame.time);
   const hists: Histogram[] = frames.map((frame) => frame.hist);
   const cuts = frames.length > 1 ? findCuts(times, hists) : [];
