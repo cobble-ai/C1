@@ -11,10 +11,11 @@ import { profileUrl, reelUrl } from "@openreel/agent-bridge/ig-links";
 import { AgentBridgeChip } from "../../../agent-bridge/AgentBridgeChip";
 import { getBridgeSnapshot, subscribeBridge } from "../../../agent-bridge/client";
 import { compact, igAvailable, igToolInstall, igToolStatus, timeSince, type IgPost, type IgToolStatus } from "../../../services/instagram/ig-api";
-import { sortedItems, useInstagramStore } from "../../../stores/instagram-store";
+import { sortedItems, useInstagramStore, type IgSort } from "../../../stores/instagram-store";
+import { usualComparison, type Usual } from "../../../services/instagram/usual";
 import { useInspirationStore } from "../../../stores/inspiration-store";
 import { IgImage } from "../../editor/IgImage";
-import { StudiedReelCard } from "../../editor/StudiedReelCard";
+import { StudiedReelCard, stepWords } from "../../editor/StudiedReelCard";
 import "./script-ig.css";
 
 /** The event the study pipeline listens for. */
@@ -58,7 +59,8 @@ function Tile({ post, handle, ticked }: { post: IgPost; handle: string; ticked: 
     <>
       <span className="cb-ig-frame"><IgImage url={post.thumb} className="cb-ig-thumb" /></span>
       <span className="cb-ig-meta">
-        {post.views !== null && <span className="cb-ig-num"><Eye aria-hidden />{compact(post.views)}</span>}
+        {post.views !== null && <span className="cb-ig-num" title={t("{count} views", { count: compact(post.views) })}><Eye aria-hidden />{compact(post.views)}</span>}
+        {post.likes !== null && <span className="cb-ig-num" data-testid="ig-tile-likes" title={t("{count} likes", { count: compact(post.likes) })}><Heart aria-hidden />{compact(post.likes)}</span>}
         {post.postedAt !== null && <span className="cb-ig-when">{timeSince(post.postedAt)}</span>}
       </span>
       {post.caption && <span className="cb-ig-cap" title={post.caption}>{post.caption}</span>}
@@ -88,8 +90,11 @@ function ProfileView({ handle }: { handle: string }) {
   const profile = state?.profile;
   const items = state?.items ?? [];
   const hasViews = items.some((item) => item.views !== null);
-  const shown = sortedItems(items, hasViews ? sort : "newest");
-  const viewsNote = t("Views show when you're signed in");
+  const hasLikes = items.some((item) => item.likes !== null);
+  // Logged out: Newest / Most liked. Signed in (views come back): Most viewed too.
+  const sorts: Array<[IgSort, string]> = [["newest", "Newest"], ...(hasLikes ? [["most-liked", "Most liked"] as [IgSort, string]] : []), ...(hasViews ? [["most-viewed", "Most viewed"] as [IgSort, string]] : [])];
+  const current: IgSort = sorts.some(([value]) => value === sort) ? sort : "newest";
+  const shown = sortedItems(items, current);
   return (
     <section className="cb-ig-profile" data-testid="ig-profile" aria-label={`@${handle}`}>
       <header className="cb-ig-head">
@@ -109,11 +114,14 @@ function ProfileView({ handle }: { handle: string }) {
       {items.length > 0 && (
         <div className="cb-ig-tools">
           <span className="cb-ig-seg" role="group" aria-label={t("Sort")}>
-            <button type="button" aria-pressed={sort === "newest" || !hasViews} onClick={() => useInstagramStore.getState().setSort("newest")}>{t("Newest")}</button>
-            <button type="button" aria-pressed={sort === "most-viewed" && hasViews} disabled={!hasViews} title={hasViews ? undefined : viewsNote} data-testid="ig-sort-views"
-              onClick={() => useInstagramStore.getState().setSort("most-viewed")}>{t("Most viewed")}</button>
+            {sorts.map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={current === value} data-testid={`ig-sort-${value}`} onClick={() => useInstagramStore.getState().setSort(value)}>{t(label)}</button>
+            ))}
           </span>
-          {!hasViews ? <span className="cb-ig-note">{viewsNote}</span> : sort === "most-viewed" && <span className="cb-ig-note">{t("Sorted from the {count} loaded", { count: String(items.length) })}</span>}
+          {current !== "newest" && <span className="cb-ig-note">{t("Sorted from the {count} loaded", { count: String(items.length) })}</span>}
+          {!hasViews && (
+            <button type="button" className="cb-ig-quiet cb-ig-signin" data-testid="ig-sign-in" onClick={() => useInstagramStore.getState().askSignIn(handle)}>{t("Sign in to see views")}</button>
+          )}
         </div>
       )}
       {items.length > 0 && (
@@ -143,6 +151,14 @@ function Caption({ text }: { text: string }) {
   );
 }
 
+/** "17× their usual likes (their last 12 average 2.4K)", only with 6+ other posts loaded (usual.ts). */
+function usualLine(t: ReturnType<typeof useT>, usual: Usual): string {
+  const values = { metric: usual.metric === "views" ? t("views") : t("likes"), count: String(usual.count), average: compact(Math.round(usual.average)) };
+  if (usual.times >= 1.5) return t("{times}× their usual {metric} (their last {count} average {average})", { ...values, times: String(usual.times >= 10 ? Math.round(usual.times) : Math.round(usual.times * 10) / 10) });
+  if (usual.times <= 0.67) return t("{percent}% of their usual {metric} (their last {count} average {average})", { ...values, percent: String(Math.max(1, Math.round(usual.times * 100))) });
+  return t("About their usual {metric} (their last {count} average {average})", values);
+}
+
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
@@ -170,6 +186,8 @@ function ReelView({ code }: { code: string }) {
     study([code]);
   };
   const handle = reel?.handle || from || "";
+  const posts = useInstagramStore((s) => (handle ? s.profiles[handle]?.items : undefined));
+  const usual = reel && posts ? usualComparison(reel, posts) : null;
   return (
     <section className="cb-ig-reel" data-testid="ig-reel" data-code={code} aria-label={t("Reel")}>
       <div className="cb-ig-reelbar">
@@ -201,6 +219,7 @@ function ReelView({ code }: { code: string }) {
             {reel.comments !== null && <span className="cb-ig-num"><MessageCircle aria-hidden />{t("{count} comments", { count: compact(reel.comments) })}</span>}
             {reel.postedAt !== null && <span className="cb-ig-when">{new Date(reel.postedAt * 1000).toLocaleDateString()}</span>}
           </p>
+          {usual && <p className="cb-ig-usual" data-testid="ig-usual">{usualLine(t, usual)}</p>}
           <Caption text={reel.caption} />
         </div>
       )}
@@ -212,29 +231,31 @@ function ReelView({ code }: { code: string }) {
   );
 }
 
-function StudyBar({ solid }: { solid: boolean }) {
+/** "3 picked · Clear · Study 3 reels": stuck to the bottom of the tab, orange only when something is picked. */
+function StudyBar({ solid, always }: { solid: boolean; always?: boolean }) {
   const t = useT();
   const ticked = useInstagramStore((s) => s.ticked);
   const progress = useInstagramStore((s) => s.study);
-  if (!ticked.length && !progress) return null;
+  if (!ticked.length && !progress && !always) return null;
+  const picked = ticked.length > 0;
   return (
-    <div className="cb-ig-studybar">
+    <div className="cb-ig-studybar" data-testid="ig-studybar">
       {progress && (progress.active || progress.problems.length > 0) && (
         <div className="cb-ig-progress" data-testid="ig-study-progress" role="status">
           {progress.active && (
-            <p><Loader2 aria-hidden className="cb-spin" />{t("Studying… {done} of {total}", { done: String(progress.done), total: String(progress.codes.length) })}{progress.step && <span className="cb-ig-note"> · {t(progress.step)}</span>}</p>
+            <p><Loader2 aria-hidden className="cb-spin" />{progress.codes.length > 1 ? t("Studying {done} of {total}…", { done: String(Math.min(progress.done + 1, progress.codes.length)), total: String(progress.codes.length) }) : t("Studying…")}{progress.step && <span className="cb-ig-note"> {stepWords(t, progress.step)}</span>}</p>
           )}
           {progress.problems.map((line) => <p key={line} className="cb-ig-error">{t(line)}</p>)}
         </div>
       )}
-      {ticked.length > 0 && (
-        <span className="cb-ig-studyrow">
-          <button type="button" className={solid ? "cb-ig-btn cb-ig-primary" : "cb-ig-btn"} data-testid="ig-study" disabled={progress?.active} onClick={() => study([...ticked])}>
-            {ticked.length === 1 ? t("Study 1 reel") : t("Study {count} reels", { count: String(ticked.length) })}
-          </button>
-          <button type="button" className="cb-ig-btn" data-quiet onClick={() => useInstagramStore.getState().clearTicks()}>{t("Clear")}</button>
-        </span>
-      )}
+      <span className="cb-ig-studyrow">
+        <span className="cb-ig-picked" data-testid="ig-picked">{picked ? t("{count} picked", { count: String(ticked.length) }) : t("Tick reels to study them")}</span>
+        {picked && <button type="button" className="cb-ig-btn" data-quiet onClick={() => useInstagramStore.getState().clearTicks()}>{t("Clear")}</button>}
+        <span className="cb-sp" />
+        <button type="button" className={solid && picked ? "cb-ig-btn cb-ig-primary" : "cb-ig-btn"} data-testid="ig-study" disabled={!picked || progress?.active} onClick={() => study([...ticked])}>
+          {ticked.length === 1 ? t("Study 1 reel") : picked ? t("Study {count} reels", { count: String(ticked.length) }) : t("Study")}
+        </button>
+      </span>
     </div>
   );
 }
@@ -369,7 +390,7 @@ export function InstagramPane() {
       {view?.kind === "profile" && <ProfileView handle={view.handle} />}
       {view?.kind === "reel" && <ReelView code={view.code} />}
       {!view && <p className="cb-ig-note cb-ig-empty">{t("A profile shows its newest reels here. A reel link opens the reel.")}</p>}
-      <StudyBar solid={view?.kind !== "reel"} />
+      <StudyBar solid={view?.kind !== "reel"} always={view?.kind === "profile"} />
       {view?.kind !== "reel" && <DropFile />}
       <Studied />
       <ToolLine />

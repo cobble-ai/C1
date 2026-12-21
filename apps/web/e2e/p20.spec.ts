@@ -210,6 +210,27 @@ test("links: a profile card opens the profile; Just send the link sends it as te
     await card.getByTestId("link-card-open").click();
     const pane = page.getByTestId("ig-pane");
     await expect(pane.getByTestId("ig-profile")).toContainText("@natgeo", { timeout: 30_000 });
+    await expect(pane.getByTestId("ig-tile")).toHaveCount(12, { timeout: 30_000 });
+
+    // Part 4: logged out the sorts are Newest / Most liked, with a quiet "Sign in to see views".
+    await expect(pane.getByTestId("ig-sort-most-viewed")).toHaveCount(0);
+    await expect(pane.getByTestId("ig-sign-in")).toHaveText("Sign in to see views");
+    // The study bar is there before anything is picked, quiet; it turns orange at 2 picked and stays on screen.
+    const bar = pane.getByTestId("ig-studybar");
+    await expect(bar.getByTestId("ig-study")).toBeDisabled();
+    await expect(bar.getByTestId("ig-study")).not.toHaveClass(/cb-ig-primary/);
+    await pane.getByTestId("ig-tick").nth(0).check();
+    await pane.getByTestId("ig-tick").nth(1).check();
+    await expect(bar.getByTestId("ig-picked")).toHaveText("2 picked");
+    await expect(bar.getByTestId("ig-study")).toHaveText("Study 2 reels");
+    await expect(bar.getByTestId("ig-study")).toHaveClass(/cb-ig-primary/);
+    await pane.getByTestId("ig-tile").first().scrollIntoViewIfNeeded();
+    await expect(bar).toBeInViewport();
+    await pane.getByTestId("ig-tile").last().scrollIntoViewIfNeeded();
+    await expect(bar).toBeInViewport();
+    await shot(page, "E4-study-bar");
+    await bar.getByRole("button", { name: "Clear" }).click();
+    await expect(bar.getByTestId("ig-picked")).toHaveText("Tick reels to study them");
     await expect.poll(prompts, { timeout: 30_000 }).toContain("The person pasted an Instagram link: the profile @natgeo");
 
     // In the chat: a reel link, sent as text only. Nothing opens; Claude is told not to open it.
@@ -240,4 +261,43 @@ test("no bridge: a link card says to connect first", async ({ page }) => {
   await card.getByTestId("link-card-plain").click();
   await expect(page.getByTestId("script-start-wait")).toBeVisible();
   await expect(page.getByTestId("script-start-input")).toHaveValue("https://www.instagram.com/natgeo/");
+});
+
+test("style pill: pick a style for this video, the agent is told with the next message, new videos remember it", async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await withAgent(page, [
+    { match: "^a customer found a bug", commands: ["say Got it."] },
+  ], {}, async ({ prompts }) => {
+    await page.evaluate(() => {
+      const styles = (window as unknown as { __openreelE2E: { styles: { getState: () => { create: (name: string) => { id: string }; setActive: (id: string | null) => void } } } }).__openreelE2E.styles.getState();
+      styles.setActive(styles.create("Calm talk").id);
+      styles.create("Fast cuts");
+    });
+    const pill = page.getByTestId("style-pill");
+    await expect(pill).toHaveText(/Style: Calm talk/);
+    await pill.click();
+    const menu = page.getByTestId("style-pill-menu");
+    await expect(menu).toContainText("Your styles");
+    await expect(page.getByTestId("style-pill-none")).toContainText("Claude decides from the format");
+    await expect(menu.getByTestId("style-pill-make")).toHaveText("Make a style from videos I like…");
+    await expect(menu.getByTestId("style-pill-manage")).toHaveText("Manage styles");
+    await expect(menu.locator('[aria-checked="true"]')).toContainText("Calm talk");
+    await shot(page, "F5-style-pill");
+    // Arrows and Escape work.
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await pill.click();
+    await menu.getByRole("menuitemradio", { name: /Fast cuts/ }).click();
+    await expect(pill).toHaveText(/Style: Fast cuts/);
+    // The agent hears about it with the next message.
+    await page.getByTestId("script-start-input").fill("a customer found a bug in export");
+    await page.getByTestId("script-start-send").click();
+    await expect.poll(prompts, { timeout: 30_000 }).toContain("changed the style for this video to “Fast cuts”");
+  });
+  // A new video starts with the last pick.
+  await page.goto("/");
+  await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
+  await expect(page.getByTestId("style-pill")).toHaveText(/Style: Fast cuts/, { timeout: 60_000 });
 });

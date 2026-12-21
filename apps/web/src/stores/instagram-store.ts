@@ -10,7 +10,7 @@ import { IgApiError, igDownload, igMore, igProfile, igReel, igToolInstall, igVid
  */
 
 export type IgView = { kind: "profile"; handle: string } | { kind: "reel"; code: string; from?: string } | null;
-export type IgSort = "newest" | "most-viewed";
+export type IgSort = "newest" | "most-liked" | "most-viewed";
 
 export interface IgProblem {
   kind: IgErrorKind;
@@ -36,7 +36,7 @@ export interface ReelState {
 }
 
 /** A question the person answers in the app before the bridge goes on. */
-export type IgAsk = { kind: "login"; label: string } | { kind: "tool"; mb: number | null };
+export type IgAsk = { kind: "login"; label: string; optional?: boolean } | { kind: "tool"; mb: number | null };
 
 export interface StudyProgress {
   codes: string[];
@@ -68,6 +68,8 @@ interface IgState {
   /** Open a link or @name the person pasted. Returns what it was, or null when it isn't Instagram. */
   openLink: (input: string) => InstagramLink | null;
   loadProfile: (handle: string, options?: { useLogin?: boolean; force?: boolean }) => Promise<void>;
+  /** "Sign in to see views": asks the in-app question first, then reloads the profile with the Chrome login. */
+  askSignIn: (handle: string) => void;
   showMore: (handle: string) => Promise<void>;
   openReel: (code: string, from?: string, options?: { useLogin?: boolean }) => Promise<void>;
   /** "Not this one": unticks it and opens the next reel. */
@@ -86,13 +88,17 @@ interface IgState {
 const problem = (error: unknown): IgProblem =>
   error instanceof IgApiError ? { kind: error.kind, message: error.message } : { kind: "network", message: error instanceof Error ? error.message : "Something went wrong." };
 
+/** How many of a profile's newest reels get their likes read, logged out (one request each). */
+export const FILL_LIKES = 12;
+
 /** What to retry once the person answers a question. Not state: a function can't be stored or persisted. */
 let pendingRetry: ((answer: { useLogin?: boolean }) => Promise<void>) | null = null;
 
 /** The posts of a profile, sorted. Most viewed falls back to newest when Instagram gave no views. */
 export function sortedItems(items: readonly IgPost[], sort: IgSort): IgPost[] {
-  if (sort === "newest" || !items.some((item) => item.views !== null)) return [...items];
-  return [...items].sort((a, b) => (b.views ?? -1) - (a.views ?? -1));
+  const key = sort === "most-viewed" ? "views" : sort === "most-liked" ? "likes" : null;
+  if (!key || !items.some((item) => item[key] !== null)) return [...items];
+  return [...items].sort((a, b) => (b[key] ?? -1) - (a[key] ?? -1));
 }
 
 /** The video posts of the profile a reel was opened from, in grid order, for the arrows. */
@@ -119,6 +125,29 @@ export const useInstagramStore = create<IgState>()(
           return true;
         }
         return false;
+      };
+
+      /**
+       * Logged out, Instagram's grid has no likes or exact dates; each reel's own page has them. So the newest
+       * FILL_LIKES video posts are read one after another (the bridge caches each), for the tiles, Most liked and
+       * the usual comparison. It stops at the first refusal, so a rate limit costs one request.
+       */
+      const fillLikes = async (handle: string): Promise<void> => {
+        const wanted = (get().profiles[handle]?.items ?? []).filter((item) => item.likes === null && (item.kind === "reel" || item.kind === "video")).slice(0, FILL_LIKES).map((item) => item.code);
+        for (const code of wanted) {
+          let reel: Awaited<ReturnType<typeof igReel>>;
+          try {
+            reel = await igReel(code);
+          } catch {
+            return;
+          }
+          set((state) => {
+            const current = state.profiles[handle];
+            if (!current) return {};
+            const items = current.items.map((item) => (item.code === code ? { ...item, likes: reel.likes ?? item.likes, views: reel.views ?? item.views, postedAt: reel.postedAt ?? item.postedAt } : item));
+            return { profiles: { ...state.profiles, [handle]: { ...current, items } } };
+          });
+        }
       };
 
       return {
@@ -153,6 +182,7 @@ export const useInstagramStore = create<IgState>()(
           try {
             const profile = await igProfile(`@${handle}`, { useLogin: options.useLogin });
             set((state) => ({ profiles: { ...state.profiles, [handle]: { profile, items: profile.items, cursor: profile.cursor, loading: false, loadingMore: false, signedIn: profile.signedIn } } }));
+            void fillLikes(handle);
           } catch (error) {
             const asked = !options.useLogin && needs(error, `@${handle}`, (answer) => get().loadProfile(handle, { ...answer, force: true }));
             const shown = problem(error);
@@ -226,6 +256,10 @@ export const useInstagramStore = create<IgState>()(
           }),
         clearTicks: () => set({ ticked: [] }),
         setSort: (sort) => set({ sort }),
+        askSignIn: (handle) => {
+          pendingRetry = (answer) => get().loadProfile(handle, { ...answer, force: true });
+          set({ ask: { kind: "login", label: `@${handle}`, optional: true } });
+        },
         setMyHandle: (handle) => set({ myHandle: handle.replace(/^@/, "").trim().toLowerCase().slice(0, 30) }),
 
         answer: async (yes) => {
@@ -235,6 +269,8 @@ export const useInstagramStore = create<IgState>()(
           set({ ask: null });
           if (!ask || !retry) return;
           if (!yes) {
+            // An optional sign-in ("Sign in to see views") leaves what's loaded as it is.
+            if (ask.kind === "login" && ask.optional) return;
             if (ask.kind === "login") set({ notice: "Cobble didn't use your login. Paste reel links from public accounts, or drop the video file in." });
             else set({ notice: "Cobble didn't download yt-dlp. Drop the video file in instead." });
             // Show the views their plain "couldn't open" state.

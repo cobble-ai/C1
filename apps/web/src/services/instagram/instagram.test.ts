@@ -108,6 +108,10 @@ describe("studying", () => {
     expect(prompt).toContain("study_reel");
     expect(prompt).toContain("Take the structure, not the words");
     expect(prompt).toContain("Never say a reel did well unless its numbers show it");
+    // Part 4: after studying, a summary tied to the story, then format cards that name the reel as their source.
+    expect(prompt).toContain("how it fits the story");
+    expect(prompt).toContain("offer_formats");
+    expect(prompt).toContain('source "inspiration"');
   });
 });
 

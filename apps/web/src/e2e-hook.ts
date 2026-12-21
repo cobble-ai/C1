@@ -1,4 +1,5 @@
 import { useVoiceOverStore } from "./services/voiceover/voiceover-recorder";
+import { useStyleStore } from "./stores/style-store";
 import { useProjectStore } from "./stores/project-store";
 import { useObjectMaskStore } from "./stores/object-mask-store";
 import { getEffectsBridge } from "./bridges/effects-bridge";
@@ -148,6 +149,8 @@ export async function prepareE2EHook(): Promise<void> {
 export function installE2EHook(): void {
   (window as unknown as { __openreelE2E?: unknown }).__openreelE2E = {
     project: useProjectStore,
+    /** Saved styles (prompt 20's style pill e2e makes two). */
+    styles: useStyleStore,
     /** The browser's speech model, loaded from this build's model host (VITE_COBBLE_MODEL_BASE). */
     speech: () => import("./services/source-transcripts/browser-whisper"),
     /** Object mask tool and Remove Object UI state (tracking tolerance, running analysis). */

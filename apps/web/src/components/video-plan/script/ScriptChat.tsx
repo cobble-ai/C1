@@ -1,3 +1,4 @@
+import { StylePill } from "./StylePill";
 import { useEffect, useSyncExternalStore } from "react";
 import { useT } from "@openreel/i18n/react";
 import { usePanel } from "../../../agent-bridge/agent-panel";
@@ -89,7 +90,7 @@ export function ScriptChat() {
         after={thread.length ? <ul className="cb-script-choices" style={{ listStyle: "none", padding: 0 }}>{thread.map((item) => item.node)}</ul> : null}
         aboveComposer={open ? <TinyQuestionCard question={open} where="chat" /> : null}
         attachmentView={(attachments) => <SentAttachments attachments={attachments} />}
-        composer={<PlanBox variant="chat" placeholder={t("Reply to Claude, or drop a screenshot or a video for Claude to see")} label={t("Reply to Claude")}
+        composer={<PlanBox variant="chat" placeholder={t("Reply to Claude, or drop a screenshot or a video for Claude to see")} label={t("Reply to Claude")} pill={<StylePill />}
           onSend={({ text, attachments, context }) => usePanel.getState().send(text, { context, attachments })} />}
       />
     </section>

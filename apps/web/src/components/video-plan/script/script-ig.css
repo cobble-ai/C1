@@ -104,8 +104,12 @@
 
 /* study */
 .cb-ig-studybar { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px; padding: 12px 0; background: var(--surface-1); border-top: 1px solid var(--line); }
-.cb-ig-studyrow { display: flex; gap: 8px; }
-.cb-ig-studyrow .cb-ig-btn:first-child { flex: 1; }
+.cb-ig-studyrow { display: flex; align-items: center; gap: 8px; }
+.cb-ig-studyrow .cb-sp { flex: 1; }
+.cb-ig-picked { font-size: 14px; font-weight: 600; color: var(--text); }
+.cb-ig-studyrow .cb-ig-picked:only-of-type { font-weight: 400; color: var(--text-muted); }
+.cb-ig-usual { margin: 0; font-size: 14px; font-weight: 600; color: var(--text); }
+.cb-ig-signin { margin-left: auto; min-height: 44px; }
 .cb-ig-progress p { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
 
 /* ask */
@@ -121,13 +125,13 @@
 /* studied */
 .cb-ig-studied h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
 .cb-ig-studied ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.cb-ig-card { display: flex; flex-direction: column; gap: 12px; flex: 1; padding: 20px; border-radius: var(--ig-r-xl); background: var(--surface-1); border: 1px solid var(--line); color: var(--text); font-size: 13px; }
+.cb-ig-card { display: flex; flex-direction: row; align-items: flex-start; gap: 16px; flex: 1; padding: 20px; border-radius: var(--ig-r-xl); background: var(--surface-1); border: 1px solid var(--line); color: var(--text); font-size: 13px; }
 .cb-ig-studied .cb-ig-card { background: var(--surface-2); border-color: transparent; }
-.cb-ig-card-top { display: flex; gap: 12px; align-items: flex-start; }
-.cb-ig-card-frame { width: 56px; aspect-ratio: 9 / 16; flex: none; border: 1px solid var(--line); border-radius: var(--ig-r-s); background: var(--footage-bg); overflow: hidden; }
+.cb-ig-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.cb-ig-card-frame { width: 88px; aspect-ratio: 9 / 16; flex: none; border: 1px solid var(--line); border-radius: var(--ig-r-s); background: var(--footage-bg); overflow: hidden; }
 .cb-ig-card-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .cb-ig-breakdown { margin: 0; display: flex; flex-direction: column; gap: 8px; }
-.cb-ig-breakdown div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; }
+.cb-ig-breakdown div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px; }
 .cb-ig-breakdown dt { color: var(--text-muted); }
 .cb-ig-breakdown dd { margin: 0; line-height: 1.4; }
 .cb-ig-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }

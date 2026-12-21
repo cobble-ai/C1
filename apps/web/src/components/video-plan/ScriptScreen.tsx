@@ -8,6 +8,7 @@
  * Panels appear only when they have something: the dock once there is a line, the Shot list tab once there are
  * shots. "Ready to edit →" sits in the header on every stage (prompt 20). Nobody arranges panels by hand.
  */
+import { StylePill } from "./script/StylePill";
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, PanelLeftOpen, PanelRightOpen, Redo2, Undo2 } from "lucide-react";
 import { checkScript, estimateLength, openGapCount, type PlanLine, type ScriptWarning } from "@openreel/core";
@@ -199,7 +200,7 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
   const pane = { state, lines, warnings, seconds: length.seconds, rate, onPause, onGap, onFix: agent ? onFix : undefined, docRef: doc };
 
   let main: React.ReactNode;
-  if (starting) main = <ScriptStart onWriteMyself={writeMyself} />;
+  if (starting) main = <ScriptStart onWriteMyself={writeMyself} pill={<StylePill />} />;
   else if (dock === "full") main = <ScriptPage {...pane} agent={agent} onAsk={() => setAsk({ selection: currentSelection() })} />;
   else main = (
     <div className="cb-s2-work" data-dock={dock}>

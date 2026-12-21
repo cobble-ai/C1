@@ -66,9 +66,12 @@ describe("the Inspiration tab", () => {
     const profile = screen.getByTestId("ig-profile");
     expect(profile.textContent).toContain("National Geographic");
     expect(profile.textContent).toContain("280M followers");
-    // Logged out there are no views: one note, and Most viewed can't be picked.
-    expect(screen.getAllByText("Views show when you're signed in")).toHaveLength(1);
-    expect((screen.getByTestId("ig-sort-views") as HTMLButtonElement).disabled).toBe(true);
+    // Logged out there are no views: no Most viewed, and a quiet "Sign in to see views" that asks first.
+    expect(screen.queryByTestId("ig-sort-most-viewed")).toBeNull();
+    fireEvent.click(screen.getByTestId("ig-sign-in"));
+    expect(useInstagramStore.getState().ask).toEqual({ kind: "login", label: "@natgeo", optional: true });
+    await useInstagramStore.getState().answer(false);
+    expect(useInstagramStore.getState().profiles.natgeo.error).toBeUndefined();
     expect(screen.getByTestId("ig-more")).toBeTruthy();
     expect(await screen.findByTestId("ig-tool")).toBeTruthy();
   });

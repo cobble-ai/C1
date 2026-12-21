@@ -3,6 +3,7 @@
  * The agent is the person's own (Claude Code or Codex through the companion); Cobble makes no model call itself and
  * the agent needs no instructions beyond these and the tool descriptions.
  */
+import { styleChangeContext, useVideoStyle } from "../stores/video-style-store";
 import { getBridgeSnapshot } from "../agent-bridge/client";
 import { setPanelContext, usePanel } from "../agent-bridge/agent-panel";
 import { currentScriptRules } from "./script-rules-store";
@@ -102,7 +103,10 @@ export function installScriptContext(): () => void {
     const plain = takeLinksAsText();
     const links = plain ? plainLinkContext(prompt) : linkContext(prompt);
     if (links && !plain) openLinksIn(prompt);
-    return links ? `${scriptContext(first, prompt)}\n${links}` : scriptContext(first, prompt);
+    const projectId = useProjectStore.getState().project.id;
+    const style = styleChangeContext(projectId);
+    if (style) useVideoStyle.getState().told(projectId);
+    return [scriptContext(first, prompt), links, style].filter(Boolean).join("\n");
   });
 }
 

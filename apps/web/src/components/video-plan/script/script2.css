@@ -339,3 +339,14 @@ button.cb-s3-card:hover:not(:disabled) { border-color: var(--text-muted); }
 .cb-lc-strip { display: flex; gap: 4px; }
 .cb-lc-strip-img { width: 28px; height: 50px; border-radius: 4px; object-fit: cover; background: var(--footage-bg, #000); display: block; }
 .cb-lc-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+
+/* The style pill (prompt 20, part 5). */
+.cb-pb-pill { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text-muted); font: inherit; font-size: 13px; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cb-pb-pill:hover { color: var(--text); background: var(--surface-2); }
+.cb-pb-pill svg { width: 14px; height: 14px; flex: none; }
+.cb-pb-stylemenu { width: 300px; max-height: min(420px, 60vh); overflow-y: auto; }
+.cb-pb-stylemenu button { justify-content: space-between; }
+.cb-pb-stylemenu button > span { flex: 1; }
+.cb-pb-menu-h { margin: 0; padding: 8px 12px 4px; font-size: 12px; color: var(--text-muted); }
+.cb-pb-menu-rule { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
+.cb-pb-menu .cb-pb-tick { color: var(--accent); }
