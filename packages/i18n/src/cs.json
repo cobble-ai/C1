@@ -8176,5 +8176,10 @@
   "Download it?": "Stáhnout ho?",
   "Or drop a reel's video file here.": "Nebo sem přetáhni video reelu.",
   "Choose a file": "Vybrat soubor",
-  "Study reels I like": "Prostudovat reely, které se mi líbí"
+  "Study reels I like": "Prostudovat reely, které se mi líbí",
+  "e.g. why I stopped letting AI edit my videos": "např. proč jsem přestal nechávat AI stříhat moje videa",
+  "e.g. a user DM'd me that export broke, or paste an Instagram link": "např. uživatel mi napsal, že mu nefunguje export, nebo vložte odkaz z Instagramu",
+  "Open the link": "Otevřít odkaz",
+  "Instagram link. It opens next to your script, where you pick reels to study.": "Odkaz z Instagramu. Otevře se vedle scénáře, kde si vyberete reels ke studiu.",
+  "Your script and shot list build up as you chat.": "Scénář a seznam záběrů vznikají během chatu."
 }

@@ -2,7 +2,7 @@
   "rules": [
     {
       "allowed": {
-        "origins": ["https://cobble.pages.dev"],
+        "origins": ["https://cobble-390.pages.dev"],
         "methods": ["GET", "HEAD"],
         "headers": ["range"]
       },

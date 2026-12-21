@@ -5,7 +5,7 @@
  *   view     chat (the default for a new person) or doc (the script as a page, the chat folded away)
  *   dock     auto until the person picks: hidden while there is no line, then it slides in at "side"
  *            closed (a small "Script · 5" button stays in the header) or side (about 45% of the width)
- *   sidebar  auto (open from 1200 px wide, collapsed below), or what the person last chose
+ *   sidebar  auto (collapsed: the work comes first; the header's panel button opens it), or what the person last chose
  */
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -15,7 +15,6 @@ export type DockWidth = "auto" | "closed" | "side";
 export type SidebarChoice = "auto" | "open" | "closed";
 export type DockTab = "script" | "shots" | "inspiration";
 
-export const SIDEBAR_AUTO_MIN_WIDTH = 1200;
 export const PHONE_MAX_WIDTH = 720;
 
 export interface ScriptLayout {
@@ -34,9 +33,9 @@ export function dockShown(layout: Pick<ScriptLayout, "view" | "dock">, lines: nu
   return layout.dock === "closed" ? "closed" : "side";
 }
 
-export function sidebarOpen(choice: SidebarChoice, width: number): boolean {
-  if (width <= PHONE_MAX_WIDTH) return choice === "open";
-  return choice === "auto" ? width >= SIDEBAR_AUTO_MIN_WIDTH : choice === "open";
+/** Collapsed until the person opens it, at every width; then what they last chose. */
+export function sidebarOpen(choice: SidebarChoice, _width?: number): boolean {
+  return choice === "open";
 }
 
 /** ⌘\ and the header toggle: Chat ↔ Doc. Leaving Doc view puts the dock back at its side width. */

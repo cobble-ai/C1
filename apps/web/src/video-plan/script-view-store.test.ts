@@ -38,9 +38,9 @@ describe("the view toggle", () => {
 });
 
 describe("the sidebar", () => {
-  it("is open from 1200 px and collapsed below by default; the person's choice wins", () => {
-    expect(sidebarOpen("auto", 1440)).toBe(true);
-    expect(sidebarOpen("auto", 1280)).toBe(true);
+  it("is collapsed by default at every width; the person's choice wins", () => {
+    expect(sidebarOpen("auto", 1440)).toBe(false);
+    expect(sidebarOpen("auto", 1280)).toBe(false);
     expect(sidebarOpen("auto", 1100)).toBe(false);
     expect(sidebarOpen("closed", 1440)).toBe(false);
     expect(sidebarOpen("open", 1100)).toBe(true);

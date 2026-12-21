@@ -8176,5 +8176,10 @@
   "Download it?": "İndirilsin mi?",
   "Or drop a reel's video file here.": "Ya da bir reel'in video dosyasını buraya bırak.",
   "Choose a file": "Dosya seç",
-  "Study reels I like": "Beğendiğim reel'leri incele"
+  "Study reels I like": "Beğendiğim reel'leri incele",
+  "e.g. why I stopped letting AI edit my videos": "ör. videolarımı neden artık yapay zekâya kurgulatmıyorum",
+  "e.g. a user DM'd me that export broke, or paste an Instagram link": "ör. bir kullanıcı dışa aktarmanın bozulduğunu yazdı ya da bir Instagram bağlantısı yapıştırın",
+  "Open the link": "Bağlantıyı aç",
+  "Instagram link. It opens next to your script, where you pick reels to study.": "Instagram bağlantısı. Senaryonun yanında açılır; incelenecek reel'leri orada seçersiniz.",
+  "Your script and shot list build up as you chat.": "Senaryonuz ve çekim listeniz siz sohbet ettikçe oluşur."
 }

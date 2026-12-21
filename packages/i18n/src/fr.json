@@ -8176,5 +8176,10 @@
   "Download it?": "Le télécharger ?",
   "Or drop a reel's video file here.": "Ou dépose ici le fichier vidéo d'un reel.",
   "Choose a file": "Choisir un fichier",
-  "Study reels I like": "Étudier des reels que j'aime"
+  "Study reels I like": "Étudier des reels que j'aime",
+  "e.g. why I stopped letting AI edit my videos": "ex. pourquoi j'ai arrêté de laisser l'IA monter mes vidéos",
+  "e.g. a user DM'd me that export broke, or paste an Instagram link": "ex. un utilisateur m'a écrit que l'export a planté, ou collez un lien Instagram",
+  "Open the link": "Ouvrir le lien",
+  "Instagram link. It opens next to your script, where you pick reels to study.": "Lien Instagram. Il s'ouvre à côté de votre script, où vous choisissez les reels à étudier.",
+  "Your script and shot list build up as you chat.": "Votre script et votre liste de plans se construisent pendant que vous discutez."
 }

@@ -46,21 +46,33 @@
 .cb-s2-side-foot { border-top: 1px solid var(--line); padding-top: 8px; }
 .cb-s2-scrim { display: none; }
 
-/* start */
-.cb-s2-start { margin: auto; width: min(560px, calc(100% - 32px)); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 32px 0; }
-.cb-s2-start h1.cb-display { font-size: 44px; margin: 0; }
-.cb-s2-start-sub { margin: 0; color: var(--text-muted); font-size: 15px; line-height: 1.5; max-width: 440px; }
-.cb-s2-start-mic { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 12px 0 4px; }
-.cb-s2-bigmic { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); transition: transform var(--dur) var(--ease); }
-.cb-s2-bigmic:hover:not(:disabled) { transform: scale(1.04); }
-.cb-s2-bigmic svg { width: 36px; height: 36px; stroke-width: 2; }
-.cb-s2-bigmic[data-state="recording"] { box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 22%, transparent); animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
-.cb-s2-or { margin: 6px 0 0; color: var(--text-muted); font-size: 13px; }
-.cb-s2-start-type { display: flex; gap: 6px; width: 100%; padding: 6px 6px 6px 16px; border: 1px solid var(--line); border-radius: var(--radius-button); background: var(--surface-1); }
-.cb-s2-start-type:focus-within { border-color: var(--text-muted); }
-.cb-s2-start-type input { flex: 1; min-width: 0; min-height: 40px; background: transparent; border: 0; color: var(--text); font: inherit; font-size: 15px; }
-.cb-s2-start-type input:focus { outline: none; }
-.cb-s2-start-links { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; margin: 4px 0 0; }
+/* start: a heading, one chat box (mic and send inside it, send the one orange thing), chips for the other ways in */
+.cb-s2-start { margin: auto; width: min(600px, calc(100% - 32px)); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; padding: 32px 0; }
+.cb-s2-start h1.cb-display { font-size: 32px; line-height: 1.05; margin: 0; }
+.cb-s2-start-sub { margin: 0 0 8px; color: var(--text-muted); font-size: 15px; line-height: 1.5; max-width: 480px; text-wrap: balance; }
+.cb-s2-start-box { width: 100%; display: flex; flex-direction: column; gap: 4px; padding: 12px 12px 8px 16px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface-1); text-align: left; transition: border-color var(--dur) var(--ease); }
+.cb-s2-start-box:focus-within { border-color: var(--text-muted); }
+.cb-s2-start-box textarea { width: 100%; min-height: 64px; max-height: 200px; resize: none; background: transparent; border: 0; padding: 4px 0; color: var(--text); font: inherit; font-size: 15px; line-height: 1.5; field-sizing: content; }
+.cb-s2-start-box textarea:focus { outline: none; }
+.cb-s2-start-box textarea::placeholder { color: var(--text-muted); }
+.cb-s2-start-boxbar { display: flex; align-items: center; gap: 8px; }
+.cb-s2-start-conn { flex: 1; min-width: 0; display: flex; align-items: center; color: var(--text-muted); font-size: 12px; }
+.cb-s2-start-boxbar .cb-icon { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); color: var(--text-muted); }
+.cb-s2-start-boxbar .cb-icon:hover:not(:disabled) { color: var(--text); background: var(--surface-2); }
+.cb-s2-start-boxbar .cb-icon svg { width: 16px; height: 16px; }
+.cb-s2-start-send { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); transition: transform 100ms var(--ease), opacity 100ms var(--ease); }
+.cb-s2-start-send:active:not(:disabled) { transform: scale(0.98); }
+.cb-s2-start-send:disabled { background: var(--surface-2); color: var(--text-muted); cursor: default; }
+.cb-s2-start-send svg { width: 18px; height: 18px; stroke-width: 2; }
+.cb-s2-start-linkhint { margin: -4px 0 0; display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 13px; }
+.cb-s2-start-linkhint svg { width: 16px; height: 16px; color: var(--accent-text); flex: none; }
+.cb-s2-start-chips { width: max-content; max-width: calc(100vw - 64px); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.cb-s2-startchip { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-1); color: var(--text); font-size: 13px; transition: background 100ms var(--ease), border-color 100ms var(--ease); }
+.cb-s2-startchip:hover { background: var(--surface-2); border-color: var(--text-muted); }
+.cb-s2-startchip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); border-color: transparent; }
+.cb-s2-startchip svg { width: 16px; height: 16px; color: var(--text-muted); flex: none; }
+.cb-s2-start-foot .cb-link { font-size: 13px; }
+.cb-s2-start-foot { margin: 8px 0 0; color: var(--text-muted); font-size: 13px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 4px; }
 .cb-s2-start-connect { display: flex; justify-content: center; }
 .cb-s2-mainbtn { min-height: 48px; padding: 0 22px; border-radius: var(--radius-button); font-weight: 600; font-size: 15px; }
 .cb-s2-micerr { color: var(--text-muted); font-size: 12px; }
@@ -169,7 +181,7 @@
 @media (max-width: 720px) {
   .cb-s2-side { position: absolute; z-index: 40; inset: 0 auto 0 0; width: min(300px, 86vw); }
   .cb-s2-scrim { display: block; position: absolute; inset: 0; z-index: 39; background: rgb(0 0 0 / 0.5); }
-  .cb-s2-start h1.cb-display { font-size: 34px; }
+  .cb-s2-start h1.cb-display { font-size: 28px; }
   .cb-s2-bar { gap: 4px; padding: 0 8px; flex-wrap: wrap; }
   .cb-s2-docgrid { padding: 8px 14px 120px; }
 }
@@ -189,7 +201,6 @@
   .cb-s2-dock-scroll { padding-left: 16px; }
   .cb-s2 .cb-script-lead { padding-left: 10px; }
 }
-.cb-s2-start-status { margin-top: 18px; display: flex; justify-content: center; color: var(--text-muted); font-size: 12px; }
 
 /* Every control is at least 44 px to tap (the repo's a11y rule, checked in cobble-plan-a11y.spec.ts). */
 .cb-s2-icon { width: 44px; height: 44px; }
