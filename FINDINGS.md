@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 19
+
+See [reference/p19-report.md](reference/p19-report.md): Instagram links in Cobble (what opens logged out, the Inspiration tab, studying reels into breakdowns, Claude using them as named sources, your own profile), and what was not tested signed in.
+
 ## Prompt 18
 
 See [reference/p18-report.md](reference/p18-report.md): scripting like a creator does (What happened this week?, then Angle → Format & hook → Script → Shots with the brief above the script), the bridge version check, and the Sonnet proof on the Cheesy Carl message.
