@@ -138,24 +138,43 @@ export async function studyOne(code: string, fromProfile: string | undefined, re
   const entry = cached ?? (await igDownload(input));
   const reel = ig.reels[code]?.reel ?? entry.reel ?? (await igReel(input));
   const file = await igVideo(code);
-  const board = useInspirationStore.getState();
-  const item = board.addStudied(sourceFrom(reel, fromProfile));
+  const item = useInspirationStore.getState().addStudied(sourceFrom(reel, fromProfile));
+  return studyVideo(item, file, report, deps);
+}
+
+/** The steps every studied video goes through: words, cuts, the card, frames. The video file itself is not kept. */
+async function studyVideo(item: InspirationItem, file: File, report: (step: string) => void, deps: StudyDeps): Promise<InspirationItem> {
+  const source = item.source!;
   try {
     const reading = await (deps.read ?? readVideo)(file, deps.options ?? {}, (step) => report(step === "Listening to what you said" ? "Listening" : step));
     const said = reading.words ?? [];
-    words.set(code, said);
+    words.set(source.code, said);
     useInspirationStore.getState().setReading(item.id, cardFromReading(reading), reading.notes);
     report("Picking frames");
     const shots = await (deps.grab ?? grabFrames)(file, frameTimes(reading.seconds, reading.cutTimes ?? []));
-    frames.set(code, shots);
-    useInspirationStore.getState().setStudied(item.id, {
-      transcript: said.length ? timedTranscript(said) : "",
-      source: { ...sourceFrom(reel, fromProfile), cutTimes: reading.cutTimes ?? [] },
-    });
+    frames.set(source.code, shots);
+    useInspirationStore.getState().setStudied(item.id, { transcript: said.length ? timedTranscript(said) : "", source: { ...source, cutTimes: reading.cutTimes ?? [] } });
   } catch (error) {
-    useInspirationStore.getState().setFailed(item.id, `@${reel.handle}'s reel could not be studied: ${error instanceof Error ? error.message : "unknown error"}.`);
+    useInspirationStore.getState().setFailed(item.id, `${source.platform === "file" ? source.name : `@${source.handle}'s reel`} could not be studied: ${error instanceof Error ? error.message : "unknown error"}.`);
   }
   return useInspirationStore.getState().items.find((i) => i.id === item.id) ?? item;
+}
+
+/**
+ * A reel the person dropped in as a file (the fallback that always works, bridge or not): studied the same way, with
+ * no numbers (a file has none). The file is read in the browser and let go.
+ */
+export async function studyFile(file: File, deps: StudyDeps = {}): Promise<InspirationItem> {
+  const code = `file-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const item = useInspirationStore.getState().addStudied({ platform: "file", code, url: "", handle: "", name: file.name.slice(0, 120), views: null, likes: null, comments: null, postedAt: null, thumb: "" });
+  const set = (step: string, active = true) => useInstagramStore.getState().setStudy({ codes: [code], done: active ? 0 : 1, step, active, problems: [] });
+  set("Listening");
+  const done = await studyVideo({ ...item, videoKept: false }, file, (step) => set(step), deps);
+  useInspirationStore.getState().setStudied(item.id, { videoKept: false });
+  const agent = deps.agentReady?.() ?? false;
+  if (done.status === "ready" && agent && deps.askAgent?.([done])) set("Writing the breakdown", false);
+  else set(done.status === "ready" && !agent ? NO_AGENT_NOTE : "", false);
+  return done;
 }
 
 /** "Study 3 reels": one at a time, with the progress line. */
@@ -192,6 +211,7 @@ export async function studyReels(codes: readonly string[], deps: StudyDeps = {})
 export async function framesFor(code: string, cutTimes: readonly number[], seconds: number, grab: typeof grabFrames = grabFrames): Promise<StudyFrame[]> {
   const kept = frames.get(code);
   if (kept?.length) return kept;
+  if (code.startsWith("file-")) throw new Error("A dropped file is not kept; its frames are gone after a reload.");
   const file = await igVideo(code);
   const made = await grab(file, frameTimes(seconds, cutTimes));
   frames.set(code, made);

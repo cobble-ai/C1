@@ -6,7 +6,7 @@ import { findInstagramLinks, type InstagramLink } from "@openreel/agent-bridge/i
 import { useInstagramStore } from "../../stores/instagram-store";
 import { usePanel } from "../../agent-bridge/agent-panel";
 import { agentReady } from "../../video-plan/script-context";
-import { breakdownPrompt, studyReels } from "./study";
+import { breakdownPrompt, studyFile, studyReels } from "./study";
 import { openInspirationTab } from "../../video-plan/script-view-store";
 
 /** Open a pasted link in the Inspiration tab. Returns the link, or null when it isn't Instagram. */
@@ -41,6 +41,15 @@ export function installInstagram(): () => void {
       askAgent: (items) => usePanel.getState().send(breakdownPrompt(items)),
     });
   };
+  const onFile = (event: Event) => {
+    const file = (event as CustomEvent<{ file?: File }>).detail?.file;
+    if (!file) return;
+    void studyFile(file, { agentReady: () => agentReady() && !usePanel.getState().running(), askAgent: (items) => usePanel.getState().send(breakdownPrompt(items)) });
+  };
   window.addEventListener("cobble:ig-study", onStudy);
-  return () => window.removeEventListener("cobble:ig-study", onStudy);
+  window.addEventListener("cobble:ig-study-file", onFile);
+  return () => {
+    window.removeEventListener("cobble:ig-study", onStudy);
+    window.removeEventListener("cobble:ig-study-file", onFile);
+  };
 }

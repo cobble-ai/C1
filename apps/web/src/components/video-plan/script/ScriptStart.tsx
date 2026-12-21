@@ -7,6 +7,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { ArrowUp } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
+import { openInspirationTab } from "../../../video-plan/script-view-store";
 import { AgentBridgeChip } from "../../../agent-bridge/AgentBridgeChip";
 import { usePanel } from "../../../agent-bridge/agent-panel";
 import { getBridgeSnapshot, subscribeBridge } from "../../../agent-bridge/client";
@@ -38,6 +39,7 @@ export function ScriptStart({ onWriteMyself }: { onWriteMyself: () => void }) {
     <p className="cb-s2-start-links">
       <button type="button" className="cb-link" data-testid="script-start-paste" onClick={() => setPaste(true)}>{t("Paste a script I wrote")}</button>
       <button type="button" className="cb-link" data-testid="script-start-clips" onClick={() => goAddClips(projectId)}>{t("I've filmed already: add clips")}</button>
+      <button type="button" className="cb-link" data-testid="script-start-inspiration" onClick={() => openInspirationTab()}>{t("Study reels I like")}</button>
     </p>
   );
 

@@ -62,7 +62,7 @@ describe("the Inspiration tab", () => {
     fireEvent.change(screen.getByTestId("ig-paste"), { target: { value: "https://www.instagram.com/natgeo/?igsh=abc" } });
     fireEvent.submit(screen.getByTestId("ig-paste").closest("form")!);
     await waitFor(() => expect(screen.getAllByTestId("ig-tile")).toHaveLength(12));
-    expect(api.igProfile).toHaveBeenCalledWith("natgeo", expect.anything());
+    expect(api.igProfile).toHaveBeenCalledWith("@natgeo", expect.anything());
     const profile = screen.getByTestId("ig-profile");
     expect(profile.textContent).toContain("National Geographic");
     expect(profile.textContent).toContain("280M followers");

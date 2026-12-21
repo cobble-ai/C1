@@ -14,6 +14,7 @@ const fail = (text: string): AgentResult => ({ text, isError: true });
 export function reelNumbers(item: InspirationItem): string {
   const source = item.source;
   if (!source) return "";
+  if (source.platform === "file") return "none (a dropped file)";
   const parts = [
     source.views === null ? "views not shown (Instagram hides them when signed out)" : `${compact(source.views)} views`,
     source.likes === null ? "likes hidden" : `${compact(source.likes)} likes`,
@@ -26,6 +27,7 @@ export function reelNumbers(item: InspirationItem): string {
 function sourceLine(item: InspirationItem): string {
   const source = item.source;
   if (!source) return "";
+  if (source.platform === "file") return " A reel the person dropped in as a file: no numbers.";
   return ` From Instagram: @${source.handle}'s reel ${source.url}${source.fromProfile ? `, studied from @${source.fromProfile}'s profile` : ""}. Numbers: ${reelNumbers(item)}.`;
 }
 

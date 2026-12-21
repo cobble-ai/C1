@@ -3,6 +3,7 @@ import { expect, type Page } from "@playwright/test";
 import { startBridgeHttp, type BridgeHttp } from "../../../packages/agent-bridge/src/http";
 import { PairingGate } from "../../../packages/agent-bridge/src/pairing";
 import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
+import type { IgService } from "../../../packages/agent-bridge/src/ig-http";
 
 /** A companion for a test: it binds a free port, never 47321, and stops no other process. */
 
@@ -45,12 +46,12 @@ export class Mcp {
 export interface Companion { http: BridgeHttp; relay: EditorRelay; token: string; mcp: (client?: string) => Mcp; close: () => Promise<void> }
 
 /** Start a companion with the token the page shows. Pair with `expectPaired`. */
-export async function startCompanion(page: Page, port: number): Promise<Companion> {
+export async function startCompanion(page: Page, port: number, options: { instagram?: IgService } = {}): Promise<Companion> {
   const token = (await page.getByTestId("agent-bridge-token").first().textContent({ timeout: 30_000 }) ?? "").trim();
   const gate = new PairingGate();
   gate.arm(token);
   const relay = new EditorRelay(gate);
-  const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [new URL(page.url()).origin] });
+  const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [new URL(page.url()).origin], instagram: options.instagram });
   return {
     http, relay, token,
     mcp: (client) => new Mcp(`http://127.0.0.1:${port}/mcp`, token, client),

@@ -609,7 +609,7 @@ async function offerFormats(input: Record<string, unknown>): Promise<AgentResult
       const item = findInspiration(inspiration, sourceName);
       if (!item) return fail(`Not done. Card ${i + 1} says it is from their inspiration board, but there is no item “${sourceName ?? ""}” on it${inspiration.length ? "" : " (the board is empty)"}. Use source common unless it really comes from an item there.`);
       named = item.name;
-      if (item.source) reel = reelFor(item, (await import("../stores/instagram-store")).useInstagramStore.getState());
+      if (item.source?.platform === "instagram") reel = reelFor(item, (await import("../stores/instagram-store")).useInstagramStore.getState());
     }
     const why = str(c.why)?.trim();
     cards.push({ format, hook, length: length.slice(0, 30), ...(why ? { why: why.slice(0, 120) } : {}), source, ...(named ? { sourceName: named } : {}), ...(reel ? { reel } : {}) });

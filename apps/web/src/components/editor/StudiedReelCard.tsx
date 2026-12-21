@@ -47,10 +47,10 @@ export function StudiedReelCard({ item }: { item: InspirationItem }) {
   const deleteAll = async () => {
     setBusy("all");
     setError("");
-    if (!item.videoKept) {
+    if (!item.videoKept || source.platform === "file") {
       // The video is gone already: the notes go now, and the cache is asked to forget the rest if it can.
       store().remove(item.id);
-      void igCacheDelete(source.code, false).catch(() => undefined);
+      if (source.platform !== "file") void igCacheDelete(source.code, false).catch(() => undefined);
       return;
     }
     try {
@@ -68,7 +68,7 @@ export function StudiedReelCard({ item }: { item: InspirationItem }) {
       <div className="cb-ig-card-top">
         <span className="cb-ig-card-frame"><IgImage url={source.thumb} className="cb-ig-thumb" /></span>
         <div className="cb-ig-card-who">
-          <p className="cb-ig-name">{source.handle ? `@${source.handle}` : t("Instagram")}</p>
+          <p className="cb-ig-name">{source.platform === "file" ? source.name : source.handle ? `@${source.handle}` : t("Instagram")}</p>
           <p className="cb-ig-stats">
             {source.views !== null && <span className="cb-ig-num"><Eye aria-hidden />{t("{count} views", { count: compact(source.views) })}</span>}
             {source.likes !== null && <span className="cb-ig-num"><Heart aria-hidden />{t("{count} likes", { count: compact(source.likes) })}</span>}

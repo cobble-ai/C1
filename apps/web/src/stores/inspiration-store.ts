@@ -32,7 +32,8 @@ export interface InspirationItem {
 
 /** A studied reel's origin. Numbers are null when Instagram didn't give them (views, always, logged out). */
 export interface ReelSource {
-  platform: "instagram";
+  /** "file": a reel the person dropped in (no numbers, no link). */
+  platform: "instagram" | "file";
   code: string;
   url: string;
   handle: string;
@@ -156,8 +157,8 @@ export const useInspirationStore = create<InspirationState>()(
         const item: InspirationItem = {
           id: newId(),
           kind: "video",
-          name: `@${source.handle || "instagram"}'s reel ${source.code}`.slice(0, 120),
-          url: source.url,
+          name: (source.platform === "file" ? source.name : `@${source.handle || "instagram"}'s reel ${source.code}`).slice(0, 120),
+          ...(source.url ? { url: source.url } : {}),
           note: "",
           addedAt: Date.now(),
           status: "reading",

@@ -289,6 +289,40 @@ function ToolLine() {
   );
 }
 
+/** The fallback that always works, bridge or not: drop a reel's video file in (or pick it) and Cobble studies it. */
+function DropFile() {
+  const t = useT();
+  const [over, setOver] = useState(false);
+  const [problem, setProblem] = useState("");
+  const busy = useInstagramStore((s) => Boolean(s.study?.active));
+  const take = (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("video/") && !/\.(mp4|mov|m4v|webm)$/i.test(file.name)) {
+      setProblem(t("{name} is not a video.", { name: file.name }));
+      return;
+    }
+    setProblem("");
+    window.dispatchEvent(new CustomEvent(IG_FILE_EVENT, { detail: { file } }));
+  };
+  return (
+    <div className="cb-ig-drop" data-over={over || undefined} data-testid="ig-drop"
+      onDragOver={(event) => { event.preventDefault(); setOver(true); }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(event) => { event.preventDefault(); setOver(false); take(event.dataTransfer.files); }}>
+      <span>{t("Or drop a reel's video file here.")}</span>
+      <label className="cb-ig-btn" data-quiet>
+        {t("Choose a file")}
+        <input type="file" accept="video/*" className="sr-only" data-testid="ig-file" disabled={busy} onChange={(event) => { take(event.target.files); event.target.value = ""; }} />
+      </label>
+      {problem && <p className="cb-ig-error" role="alert">{problem}</p>}
+    </div>
+  );
+}
+
+/** A dropped video file, for the study pipeline (services/instagram/install.ts listens). */
+export const IG_FILE_EVENT = "cobble:ig-study-file";
+
 function Studied() {
   const t = useT();
   const items = useInspirationStore((s) => s.items);
@@ -318,6 +352,8 @@ export function InstagramPane() {
           <p>{t("Instagram opens through your Cobble bridge. Connect it first")}</p>
           <AgentBridgeChip />
         </div>
+        <DropFile />
+        <StudyBar solid />
         <Studied />
       </div>
     );
@@ -334,6 +370,7 @@ export function InstagramPane() {
       {view?.kind === "reel" && <ReelView code={view.code} />}
       {!view && <p className="cb-ig-note cb-ig-empty">{t("A profile shows its newest reels here. A reel link opens the reel.")}</p>}
       <StudyBar solid={view?.kind !== "reel"} />
+      {view?.kind !== "reel" && <DropFile />}
       <Studied />
       <ToolLine />
       <AskDialog />

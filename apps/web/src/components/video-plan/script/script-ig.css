@@ -132,3 +132,9 @@
 .cb-ig-breakdown dd { margin: 0; line-height: 1.4; }
 .cb-ig-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
 .cb-ig-card-actions .cb-ig-btn { font-size: 13px; padding: 0 12px; }
+
+/* The dropped-file fallback: always there, bridge or not. */
+.cb-ig-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px; min-height: 44px; border: 1px dashed var(--line); border-radius: var(--ig-r-m); color: var(--text-muted); font-size: 13px; }
+.cb-ig-drop[data-over] { border-color: var(--accent); color: var(--text); }
+.cb-ig-drop label { cursor: pointer; }
+.cb-ig-drop .cb-ig-error { flex-basis: 100%; }

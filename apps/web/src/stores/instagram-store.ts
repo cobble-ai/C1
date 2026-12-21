@@ -151,7 +151,7 @@ export const useInstagramStore = create<IgState>()(
           const empty: ProfileState = { items: [], cursor: null, signedIn: false, loading: false, loadingMore: false };
           set((state) => ({ profiles: { ...state.profiles, [handle]: { ...empty, ...current, loading: true, loadingMore: false, error: undefined } } }));
           try {
-            const profile = await igProfile(handle, { useLogin: options.useLogin });
+            const profile = await igProfile(`@${handle}`, { useLogin: options.useLogin });
             set((state) => ({ profiles: { ...state.profiles, [handle]: { profile, items: profile.items, cursor: profile.cursor, loading: false, loadingMore: false, signedIn: profile.signedIn } } }));
           } catch (error) {
             const asked = !options.useLogin && needs(error, `@${handle}`, (answer) => get().loadProfile(handle, { ...answer, force: true }));
@@ -166,7 +166,7 @@ export const useInstagramStore = create<IgState>()(
           if (!current?.cursor || current.loadingMore) return;
           set((state) => ({ profiles: { ...state.profiles, [handle]: { ...current, loadingMore: true, error: undefined } } }));
           try {
-            const more = await igMore(handle, current.cursor, { useLogin: current.signedIn });
+            const more = await igMore(`@${handle}`, current.cursor, { useLogin: current.signedIn });
             set((state) => {
               const now = state.profiles[handle] ?? current;
               const seen = new Set(now.items.map((item) => item.code));
