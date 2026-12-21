@@ -43,3 +43,14 @@ describe("script detection", () => {
     expect(guessScript("just a thought", RATE)).toBeNull();
   });
 });
+
+describe("a pasted script with a label on its first line", () => {
+  it("keeps one script line per written line", () => {
+    const lines = ["HOOK: I launched my app and nobody came.", "Then one DM changed everything.", "Now that user is my biggest fan."];
+    const guess = guessScript(lines.join("\n"), RATE);
+    expect(guess?.lines).toBe(3);
+    expect(guess?.plan.lines.map((line) => line.text)).toEqual(["I launched my app and nobody came.", "Then one DM changed everything.", "Now that user is my biggest fan."]);
+    expect(guess?.plan.lines[0].role).toBe("hook");
+    expect(new Set(guess?.plan.lines.map((line) => line.id)).size).toBe(3);
+  });
+});

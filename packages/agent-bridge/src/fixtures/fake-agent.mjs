@@ -12,6 +12,7 @@
 // In <json>, $clip0, $clip1 … are clip ids from read_timeline and $textTrack is the text track.
 // FAKE_AGENT_LOG=<file> appends each run's argv, prompt and system prompt (from --append-system-prompt-file) as one JSON line.
 // FAKE_AGENT_CONFIG_LOG=<file> appends the connector command from --mcp-config.
+// FAKE_AGENT_RESULTS_LOG=<file> appends each tool result (its text and how many images) as one JSON line.
 // FAKE_AGENT_SIGNED_OUT=1 makes `auth status` say nobody is signed in.
 // FAKE_AGENT_PLAYBOOK=<file> is a JSON list of { "match": "<regex>", "commands": ["call …", "say …"] }: the first rule
 // whose regex matches the prompt adds its commands, so a test can type plain words. $lineId is the first
@@ -84,7 +85,8 @@ function mcpClient() {
     async call(name, args) {
       const reply = await request("tools/call", { name, arguments: args });
       const text = (reply.result?.content ?? []).filter((part) => part.type === "text").map((part) => part.text).join("\n") || reply.error?.message || "";
-      return { text, isError: reply.result?.isError === true || Boolean(reply.error) };
+      const images = (reply.result?.content ?? []).filter((part) => part.type === "image");
+      return { text, images, isError: reply.result?.isError === true || Boolean(reply.error) };
     },
     close() { child.stdin.end(); child.kill(); },
   };
@@ -118,6 +120,7 @@ async function call(tool, args) {
   const toolId = `toolu_fake_${(n += 1)}`;
   assistant([{ type: "tool_use", id: toolId, name: `mcp__cobble__${tool}`, input: args }]);
   const result = await client.call(tool, args);
+  if (process.env.FAKE_AGENT_RESULTS_LOG) appendFileSync(process.env.FAKE_AGENT_RESULTS_LOG, `${JSON.stringify({ tool, text: result.text, isError: Boolean(result.isError), images: result.images?.length ?? 0 })}\n`);
   out({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolId, content: result.text, is_error: result.isError }] }, parent_tool_use_id: null, session_id: sessionId });
   return result;
 }

@@ -23,13 +23,11 @@ export const onlyLinks = (text: string): boolean => findInstagramLinks(text).len
 
 export interface ScriptStartProps {
   onWriteMyself: () => void;
-  /** Inside the box: the script bar and link cards (parts 2 and 3). */
-  inside?: (text: string, setText: (text: string) => void) => ReactNode;
   pill?: ReactNode;
   at?: (text: string, setText: (text: string) => void, input: HTMLTextAreaElement | null) => ReactNode;
 }
 
-export function ScriptStart({ onWriteMyself, inside, pill, at }: ScriptStartProps) {
+export function ScriptStart({ onWriteMyself, pill, at }: ScriptStartProps) {
   const t = useT();
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
   const cli = usePanel((s) => s.cli);
@@ -48,14 +46,14 @@ export function ScriptStart({ onWriteMyself, inside, pill, at }: ScriptStartProp
         testId="script-start-box"
         label={ask}
         placeholder={hasIdea ? t("e.g. why I stopped letting AI edit my videos") : t("What happened? Or paste a script, a reel link, or drop files")}
-        inside={inside}
         pill={pill}
         at={at}
-        onSend={async ({ text, attachments, context }) => {
+        onSend={async ({ text, attachments, context, plain }) => {
           if (!ready) { setWaiting(true); return false; }
           setWaiting(false);
-          // A link on its own opens in the Inspiration tab; Claude hears about it, but it isn't the story.
+          // A link on its own is not the story: sent as text ("Just send the link"), or opened in the Inspiration tab.
           if (!hasIdea && !attachments.length && onlyLinks(text)) {
+            if (plain) return usePanel.getState().send(text);
             openInstagramLink(findInstagramLinks(text)[0].url);
             return usePanel.getState().send(text);
           }

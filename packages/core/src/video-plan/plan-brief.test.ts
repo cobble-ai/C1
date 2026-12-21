@@ -144,3 +144,17 @@ describe("the parser and the plan check ignore the brief", () => {
     expect(b).toEqual(a);
   });
 });
+
+describe("Script: yours (prompt 20)", () => {
+  it("is kept across changes, allows lines without a format, and tells the agent not to rewrite", () => {
+    const pasted = nextBrief(undefined, { stage: "script", yours: true }, 5);
+    expect(pasted).toMatchObject({ stage: "script", yours: true });
+    expect(briefAllowsLines(pasted)).toBe(true);
+    const later = nextBrief(pasted, { format: { text: "Storytime", by: "person" } }, 5);
+    expect(later.yours).toBe(true);
+    expect(describeBrief(later)).toMatch(/Never rewrite, reorder or shorten their lines unless they ask/);
+    expect(briefPatchProblem({ yours: true })).toBeNull();
+    expect(briefPatchProblem({ yours: "yes" })).toMatch(/true or false/);
+    expect(briefProblem({ ...pasted, yours: 1 })).toMatch(/true or false/);
+  });
+});

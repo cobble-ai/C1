@@ -35,7 +35,20 @@ export interface ScriptGuess {
 /** What "Use it as my script" would make: the plan parser's lines (the person's words, kept exactly) and the length. */
 export function guessScript(text: string, rate: SpeakingRate): ScriptGuess | null {
   if (!looksLikeScript(text)) return null;
-  const parsed = parsePlanText(normalisePaste(text));
-  if (!parsed.plan.lines.length) return null;
-  return { lines: parsed.plan.lines.length, seconds: estimateLength(parsed.plan.lines, rate).seconds, plan: parsed.plan };
+  const clean = normalisePaste(text);
+  let plan = parsePlanText(clean).plan;
+  // "HOOK: words" with the words on the same line labels that line only. The parser reads a label as a section
+  // heading and runs the next lines into it; a pasted script means one line per written line, so read them one by one.
+  const written = clean.split("\n").filter((line) => line.trim());
+  const inline = written.some((line) => INLINE_LABEL.test(line)) && written.every((line) => !LABEL_ONLY.test(line));
+  if (inline && plan.lines.length < written.length) {
+    const lines = written.flatMap((line, index) => parsePlanText(line, { makeId: () => `${plan.id}-l${index + 1}` }).plan.lines);
+    plan = { ...plan, lines };
+  }
+  if (!plan.lines.length) return null;
+  return { lines: plan.lines.length, seconds: estimateLength(plan.lines, rate).seconds, plan };
 }
+
+/** A label with words after it on the same line ("HOOK: I launched…"), and a label alone on its line ("## Hook"). */
+const INLINE_LABEL = /^\s*(?:\*\*|__|\[)?\s*(?:hook|intro|opening|setup|context|problem|story|body|twist|payoff|reveal|cta|call to action|outro|ending|end|close)\s*(?:\*\*|__|\])?\s*[:\-–—]\s*\S/i;
+const LABEL_ONLY = /^\s*(?:#{1,6}\s*|\*\*|__|\[)?\s*(?:hook|intro|opening|setup|context|problem|story|body|twist|payoff|reveal|cta|call to action|outro|ending|end|close)\s*(?:\*\*|__|\])?\s*:?\s*$/i;

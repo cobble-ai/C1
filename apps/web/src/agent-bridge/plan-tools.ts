@@ -637,7 +637,11 @@ async function offerFormats(input: Record<string, unknown>): Promise<AgentResult
 export async function handlePlanTool(tool: string, args: Record<string, unknown>): Promise<AgentResult> {
   if (!useProjectStore.getState().hasOpenProject) return fail("Not done. Open a project in Cobble first.");
   if (tool === "plan_read") return { text: describePlan(planState()) };
-  if (tool === "plan_set") return planSet(args);
+  if (tool === "plan_set") {
+    // Prompt 20: the person's own pasted script is never rewritten as a whole; single lines change only when asked.
+    if (planState()?.plan.brief?.yours) return fail("Not done. This is the person's own script (they pasted it), so it is not rewritten as a whole. Change single lines with plan_edit_line only when they ask; otherwise offer what is missing (format and hook if not clear, then shots with plan_set_layout).");
+    return planSet(args);
+  }
   if (tool === "plan_edit_line") return planEditLine(args);
   if (tool === "plan_insert_line") return planInsert(args);
   if (tool === "plan_remove_line") return planRemove(args);

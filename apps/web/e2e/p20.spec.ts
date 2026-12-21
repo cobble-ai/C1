@@ -1,0 +1,243 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { AgentRuns } from "../../../packages/agent-bridge/src/agent-runs";
+import { writeSession } from "../../../packages/agent-bridge/src/session-file";
+import { expectPaired, freePort, startCompanion } from "./cobble-bridge";
+import { FIXTURE_PATH } from "./global-setup";
+import { instagramStandIn, type StandIn } from "./ig-standin";
+
+/**
+ * Prompt 20 end to end, with a stand-in agent and (where it says) a stand-in Instagram behind the real bridge routes.
+ *   media while planning: a video and an image are attachments, the agent reads frames and a transcript, Study as
+ *     inspiration works, and New video shows no clips from them;
+ *   a pasted script: Use it as my script keeps the person's words, a whole rewrite is refused, Ready to edit;
+ *   links: a profile card, Open profile; Just send the link; no bridge says connect first.
+ * P20_SHOTS=<dir> saves pictures.
+ */
+const FAKE = fileURLToPath(new URL("../../../packages/agent-bridge/src/fixtures/fake-agent.mjs", import.meta.url));
+const CONNECTOR = fileURLToPath(new URL("../../../packages/agent-bridge/bin/cobble-mcp.mjs", import.meta.url));
+const SHOTS = process.env.P20_SHOTS;
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAkAAAAQCAIAAABLKsIUAAAAE0lEQVR4nGN48egaLsQwKjfo5QDfNnoQWFhOhwAAAABJRU5ErkJggg==", "base64");
+
+type Hook = { __openreelE2E: { project: { getState: () => { project: { mediaLibrary: { items: unknown[] }; timeline: { tracks: Array<{ clips: unknown[] }> }; videoPlan?: { plan: { lines: Array<{ text: string }>; brief?: { yours?: boolean; stage?: string } } } } } } } };
+
+export async function shot(page: Page, name: string, part?: Locator) {
+  if (!SHOTS) return;
+  mkdirSync(SHOTS, { recursive: true });
+  await page.waitForTimeout(300);
+  if (part) await part.screenshot({ path: join(SHOTS, `${name}.png`) });
+  else await page.screenshot({ path: join(SHOTS, `${name}.png`) });
+}
+
+async function planAVideo(page: Page, port: number) {
+  await page.addInitScript(() => {
+    localStorage.setItem("openreel-onboarding-complete", "true");
+    localStorage.setItem("openreel-mograph-tour-complete", "true");
+  });
+  await page.goto(`/?bridgePort=${port}`);
+  await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
+  await expect(page.getByTestId("script-start")).toBeVisible({ timeout: 60_000 });
+}
+
+const projectNow = (page: Page) => page.evaluate(() => {
+  const project = (window as unknown as Hook).__openreelE2E.project.getState().project;
+  return {
+    media: project.mediaLibrary.items.length,
+    clips: project.timeline.tracks.reduce((n, track) => n + track.clips.length, 0),
+    lines: project.videoPlan?.plan.lines.map((line) => line.text) ?? [],
+    brief: project.videoPlan?.plan.brief ?? null,
+  };
+});
+
+interface Run { prompts: () => string; results: () => Array<{ tool: string; text: string; isError: boolean; images: number }>; standIn?: StandIn }
+
+async function withAgent(page: Page, rules: Array<{ match: string; commands: string[] }>, options: { instagram?: boolean }, body: (run: Run) => Promise<void>) {
+  const port = await freePort();
+  await planAVideo(page, port);
+  const work = mkdtempSync(join(tmpdir(), "cobble-p20-"));
+  const playbook = join(work, "playbook.json");
+  writeFileSync(playbook, JSON.stringify(rules));
+  const standIn = options.instagram ? instagramStandIn(FIXTURE_PATH) : undefined;
+  const companion = await startCompanion(page, port, standIn ? { instagram: standIn.service } : {});
+  const sessionFile = join(work, "session.json");
+  writeSession(sessionFile, { token: companion.token, bridgePort: port, editorUrl: page.url(), pid: process.pid });
+  const log = join(work, "agent.log");
+  const results = join(work, "results.log");
+  const runs = new AgentRuns({ relay: companion.relay, sessionFile, connector: CONNECTOR, workDir: join(work, "work"), env: { ...process.env, COBBLE_AGENT_CLI: FAKE, FAKE_AGENT_PLAYBOOK: playbook, FAKE_AGENT_LOG: log, FAKE_AGENT_RESULTS_LOG: results } });
+  try {
+    await expectPaired(page);
+    await runs.check();
+    await expect(page.getByTestId("script-start").getByRole("heading")).toHaveText("What happened this week?", { timeout: 30_000 });
+    await body({
+      prompts: () => (existsSync(log) ? readFileSync(log, "utf8") : ""),
+      results: () => (existsSync(results) ? readFileSync(results, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line)) : []),
+      standIn,
+    });
+  } finally {
+    runs.stopAll();
+    await companion.close();
+  }
+}
+
+test("media while planning: a video and an image are references for Claude, Study as inspiration works, and New video gets no clips from them", async ({ page }) => {
+  test.setTimeout(600_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await withAgent(page, [
+    { match: "^this is the bug a user DM'd me about", commands: ['call read_reference {"id":"ref-1"}', 'call read_reference {"id":"ref-2"}', "say I see the export dialog and the error. That's the bug, not footage."] },
+    { match: "^I picked a reel to study", commands: ["say Noted."] },
+  ], {}, async ({ results, prompts }) => {
+    const before = await projectNow(page);
+    const box = page.getByTestId("script-start-box");
+    await page.getByTestId("plan-box-plus").click();
+    await expect(page.getByTestId("plan-box-menu")).toContainText("For Claude to see. Never used as clips.");
+    await shot(page, "E3-plus-menu");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("plan-box-menu")).toHaveCount(0);
+    await page.getByTestId("plan-box-media-input").setInputFiles([
+      { name: "bug.png", mimeType: "image/png", buffer: PNG },
+      { name: "three-scenes.mp4", mimeType: "video/mp4", buffer: readFileSync(FIXTURE_PATH) },
+    ]);
+    const cards = box.getByTestId("plan-attachment");
+    await expect(cards).toHaveCount(2);
+    await expect(cards.nth(0)).toHaveAttribute("data-kind", "image");
+    await expect(cards.nth(1)).toHaveAttribute("data-kind", "video");
+    await expect(cards.nth(1)).toHaveAttribute("data-status", "ready", { timeout: 300_000 });
+    await expect(cards.nth(1)).toContainText(/0:\d\d/);
+    await shot(page, "E4-attachments", box);
+    await page.getByTestId("script-start-input").fill("this is the bug a user DM'd me about");
+    await page.getByTestId("script-start-send").click();
+
+    // The message shows both files; the agent was told they are references and read them: the image, and frames and a transcript.
+    const sent = page.getByTestId("message-attachments").first();
+    await expect(sent.getByTestId("plan-attachment")).toHaveCount(2, { timeout: 30_000 });
+    await expect.poll(prompts, { timeout: 30_000 }).toContain("These are references, not footage");
+    await expect.poll(() => results().filter((r) => r.tool === "read_reference").length, { timeout: 60_000 }).toBe(2);
+    const [image, video] = results().filter((r) => r.tool === "read_reference");
+    expect(image).toMatchObject({ isError: false, images: 1 });
+    expect(image.text).toContain("an image the person added while planning");
+    expect(video.isError).toBe(false);
+    expect(video.images).toBeGreaterThan(2);
+    expect(video.text).toMatch(/Frames at: 0\.0 s/);
+    expect(video.text).toMatch(/Transcript:|Nothing is said in it/);
+    await shot(page, "E5-sent-attachments");
+
+    // Study as inspiration: the breakdown on the board; nothing else.
+    await sent.getByTestId("plan-attachment-study").click();
+    await expect(sent.getByTestId("plan-attachment-studied")).toBeVisible({ timeout: 300_000 });
+    const board = await page.evaluate(() => JSON.parse(localStorage.getItem("cobble-inspiration") ?? "{}").state?.items ?? []);
+    expect(board.some((item: { name: string; source?: { platform: string } }) => item.name === "three-scenes.mp4" && item.source?.platform === "file")).toBe(true);
+
+    // Nothing reached the project: no media, no clips.
+    const after = await projectNow(page);
+    expect(after.media).toBe(before.media);
+    expect(after.clips).toBe(before.clips);
+
+    // Ready to edit with no plan asks first; New video then shows no clips from the planning files.
+    await page.getByTestId("script-ready-edit").click();
+    await expect(page.getByTestId("script-ready-ask")).toContainText("No plan yet. Edit without one?");
+    await page.getByTestId("script-ready-anyway").click();
+    await expect(page).toHaveURL(/new-video\?projectId=/, { timeout: 15_000 });
+    await expect(page.getByTestId("new-video-screen")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("new-video-screen")).not.toContainText("three-scenes.mp4");
+    await expect(page.getByTestId("new-video-screen")).not.toContainText("bug.png");
+    const atNewVideo = await projectNow(page);
+    expect(atNewVideo.media).toBe(before.media);
+    expect(atNewVideo.clips).toBe(before.clips);
+    await shot(page, "E6-new-video-no-clips");
+  });
+});
+
+const SCRIPT = [
+  "HOOK: I launched my app and nobody came.",
+  "Then one DM changed everything.",
+  "A user said the export broke on their wedding video.",
+  "I fixed it live, on a call, in 40 minutes.",
+  "Now that user is my biggest fan.",
+];
+
+test("a pasted script: Use it as my script keeps my words, a whole rewrite is refused, Ready to edit opens New video", async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await withAgent(page, [
+    { match: "^I pasted my own script", commands: [`call plan_set ${JSON.stringify({ lines: [{ text: "A better hook", layout: "face-close" }] })}`, "say It reads as a storytime, about 20 s. Want shots for it?"] },
+  ], {}, async ({ results, prompts }) => {
+    // Pasted from a doc: vertical tabs and line separators are line breaks.
+    await page.getByTestId("script-start-input").fill(SCRIPT.join("\u000b"));
+    const bar = page.getByTestId("script-bar");
+    await expect(bar).toContainText("Looks like a script");
+    await expect(bar).toContainText("5 lines");
+    await expect(bar).toContainText(/about \d+ s/);
+    // One orange action: the bar's, not send.
+    await expect(page.getByTestId("script-start-send")).not.toHaveAttribute("data-main", /.*/);
+    await shot(page, "E7-script-bar");
+    await page.getByTestId("script-bar-use").click();
+
+    // The person's words, one line each; the HOOK label becomes the line's part, not words.
+    const WORDS = [SCRIPT[0].replace("HOOK: ", ""), ...SCRIPT.slice(1)];
+    await expect.poll(async () => (await projectNow(page)).lines, { timeout: 30_000 }).toEqual(WORDS);
+    expect((await projectNow(page)).brief).toMatchObject({ yours: true, stage: "script" });
+    await expect(page.getByTestId("stage-strip")).toHaveAttribute("data-stage", "script", { timeout: 30_000 });
+    await expect.poll(prompts, { timeout: 30_000 }).toContain("Do not rewrite, reorder or shorten their lines unless they ask");
+    await expect.poll(() => results().find((r) => r.tool === "plan_set"), { timeout: 60_000 }).toMatchObject({ isError: true });
+    expect((await projectNow(page)).lines).toEqual(WORDS);
+    await shot(page, "E8-own-script");
+
+    await expect(page.getByTestId("script-ready-edit")).toHaveAttribute("data-state", "ready");
+    await expect(page.getByTestId("script-ready-edit")).toHaveAttribute("data-solid", "true");
+    await page.getByTestId("script-ready-edit").click();
+    await expect(page).toHaveURL(/new-video\?projectId=/, { timeout: 15_000 });
+  });
+});
+
+test("links: a profile card opens the profile; Just send the link sends it as text", async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await withAgent(page, [
+    { match: "instagram\\.com/natgeo", commands: ["say That's @natgeo's profile. Tick the reels you like and press Study."] },
+    { match: "instagram\\.com/reel/", commands: ["say A reel link, noted."] },
+  ], { instagram: true }, async ({ prompts }) => {
+    await page.getByTestId("script-start-input").fill("https://www.instagram.com/natgeo/?igsh=abc");
+    const card = page.getByTestId("link-card");
+    await expect(card).toHaveAttribute("data-kind", "ig-profile");
+    await expect(card).toContainText("@natgeo");
+    await expect(card.getByTestId("link-card-numbers")).toContainText("followers", { timeout: 30_000 });
+    await expect(card.getByTestId("link-card-strip").locator("img, span")).toHaveCount(5, { timeout: 30_000 });
+    await expect(card.getByTestId("link-card-open")).toHaveText("Open profile");
+    await shot(page, "E1-profile-card", page.getByTestId("script-start-box"));
+    await card.getByTestId("link-card-open").click();
+    const pane = page.getByTestId("ig-pane");
+    await expect(pane.getByTestId("ig-profile")).toContainText("@natgeo", { timeout: 30_000 });
+    await expect.poll(prompts, { timeout: 30_000 }).toContain("The person pasted an Instagram link: the profile @natgeo");
+
+    // In the chat: a reel link, sent as text only. Nothing opens; Claude is told not to open it.
+    const chat = page.locator(".cb-s2-chat textarea");
+    await chat.fill("https://www.instagram.com/reel/Dg9JAcch-b6/");
+    const reelCard = page.locator(".cb-s2-chat").getByTestId("link-card");
+    await expect(reelCard).toHaveAttribute("data-kind", "ig-reel");
+    await expect(reelCard.getByTestId("link-card-numbers")).toContainText("likes", { timeout: 30_000 });
+    await expect(reelCard.getByTestId("link-card-numbers")).not.toContainText("views");
+    await shot(page, "E2-reel-card", reelCard);
+    await reelCard.getByTestId("link-card-plain").click();
+    await expect.poll(prompts, { timeout: 30_000 }).toContain("chose not to open it in Cobble");
+    await expect(pane.getByTestId("ig-reel")).toHaveCount(0);
+  });
+});
+
+test("no bridge: a link card says to connect first", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await planAVideo(page, await freePort());
+  await page.getByTestId("script-start-input").fill("https://www.instagram.com/natgeo/");
+  const card = page.getByTestId("link-card");
+  await expect(card.getByTestId("link-card-problem")).toHaveText("Connect Claude Code to open Instagram links");
+  await expect(card.getByTestId("link-card-plain")).toBeVisible();
+  await expect(card.getByTestId("link-card-open")).toHaveCount(0);
+  await shot(page, "E9-no-bridge-card", page.getByTestId("script-start-box"));
+  // Just send the link keeps the message and says what is missing.
+  await card.getByTestId("link-card-plain").click();
+  await expect(page.getByTestId("script-start-wait")).toBeVisible();
+  await expect(page.getByTestId("script-start-input")).toHaveValue("https://www.instagram.com/natgeo/");
+});

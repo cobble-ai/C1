@@ -24,6 +24,26 @@ export function linkContext(prompt: string): string {
   return `The person pasted an Instagram link: ${what}. Cobble opened it in the Inspiration tab next to the script. Say in one short sentence what it is and that they can pick reels there to study (tick them, then Study, or open one and Use as inspiration). Then stop and wait for them to pick. Never ask to open Instagram yourself, and never open other links or accounts: only links the person gave.`;
 }
 
+let plainNext = false;
+
+/** "Just send the link" (prompt 20, part 3): the next message's links are sent as text, not opened in Cobble. */
+export function sendLinksAsText(): void {
+  plainNext = true;
+}
+
+/** True once, after sendLinksAsText. */
+export function takeLinksAsText(): boolean {
+  const was = plainNext;
+  plainNext = false;
+  return was;
+}
+
+/** The words for Claude when the person chose to send a link as text only. */
+export function plainLinkContext(prompt: string): string {
+  if (!findInstagramLinks(prompt).length && !/https?:\/\//.test(prompt)) return "";
+  return "The person sent a link as text and chose not to open it in Cobble. Talk about it if they ask; never open it, study it or ask to open Instagram yourself.";
+}
+
 /** Open the links in a message the person sent (the first profile, else the first reel). */
 export function openLinksIn(prompt: string): void {
   const links = findInstagramLinks(prompt);

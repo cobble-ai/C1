@@ -10,7 +10,7 @@ import { planState } from "./plan-commands";
 import { briefAllowsLines, describeBrief, lineLabels, type PlanBrief, type PlanLine, type ScriptWarning } from "@openreel/core";
 import { useProjectStore } from "../stores/project-store";
 import { useScriptUi } from "./script-store";
-import { linkContext, openLinksIn } from "../services/instagram/install";
+import { linkContext, openLinksIn, plainLinkContext, takeLinksAsText } from "../services/instagram/install";
 
 /** "Just write it", typed or tapped (also in brief.ts, which imports this file). */
 export const isJustWriteText = (text: string): boolean => /^\s*(ok(ay)?[,.]?\s+)?(just|please just)\s+write\s+(it|the script)\b/i.test(text);
@@ -99,8 +99,9 @@ export function scriptContext(firstMessage: boolean, prompt = ""): string {
 export function installScriptContext(): () => void {
   return setPanelContext((first, prompt) => {
     if (isJustWriteText(prompt)) useScriptUi.getState().setJustWrite(useProjectStore.getState().project.id, true);
-    const links = linkContext(prompt);
-    if (links) openLinksIn(prompt);
+    const plain = takeLinksAsText();
+    const links = plain ? plainLinkContext(prompt) : linkContext(prompt);
+    if (links && !plain) openLinksIn(prompt);
     return links ? `${scriptContext(first, prompt)}\n${links}` : scriptContext(first, prompt);
   });
 }

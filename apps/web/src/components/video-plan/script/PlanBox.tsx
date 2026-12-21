@@ -3,7 +3,8 @@
  * outside, like Claude's: the words, attachments as cards above them, and a toolbar under them (+, the style pill,
  * the mic, send). Images and videos added here (drop, +, paste) are references for Claude, never clips (part 6).
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lengthWords } from "@openreel/core";
 import { ArrowUp, FileText, Film, Image as ImageIcon, Link2, Loader2, Plus, Sparkles, Square, X } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { usePanel } from "../../../agent-bridge/agent-panel";
@@ -13,9 +14,17 @@ import { addPlanFiles, isPlanMedia, referencesContext, studyRefAsInspiration } f
 import { breakdownPrompt } from "../../../services/instagram/study";
 import { agentReady } from "../../../video-plan/script-context";
 import { MicButton } from "./MicButton";
+import { LinkCards } from "./LinkCards";
+import { carded, findPastedLinks, type PastedLink } from "../../../services/links/pasted-links";
+import { guessScript } from "../../../video-plan/script-detect";
+import { useAsMyScript } from "../../../video-plan/own-script";
+import { useSpeakingRate } from "../../../video-plan/speaking-rate-store";
+import { openInstagramLink, sendLinksAsText, takeLinksAsText } from "../../../services/instagram/install";
 
 export interface PlanBoxSend {
   text: string;
+  /** "Just send the link": the links go as text, not opened in Cobble. */
+  plain?: boolean;
   attachments: MessageAttachment[];
   /** Words for the agent about the attachments. */
   context: string;
@@ -29,8 +38,6 @@ export interface PlanBoxProps {
   onSend: (message: PlanBoxSend) => boolean | Promise<boolean>;
   /** Text to put in the box (a chip, the mic): each new n replaces what is there. */
   fill?: { text: string; n: number };
-  /** Above the toolbar, inside the box: the script bar and the link cards (parts 2 and 3). */
-  inside?: (text: string, setText: (text: string) => void) => ReactNode;
   /** In the toolbar after +: the style pill (part 5). */
   pill?: ReactNode;
   /** The @ menu (part 7): given the text and the caret, it may show itself and change the text. */
@@ -87,7 +94,20 @@ export function SentAttachments({ attachments }: { attachments: readonly Message
   return <ul className="cb-pb-atts cb-pb-atts-sent" data-testid="message-attachments">{attachments.map((item) => <AttachmentCard key={item.id} attachment={item} />)}</ul>;
 }
 
-export function PlanBox({ variant, placeholder, label, onSend, fill, inside, pill, at, disabled, testId }: PlanBoxProps) {
+/** "Looks like a script · 9 lines · about 40 s  [Use it as my script]  [Just talk about it]" (part 2). */
+function ScriptBar({ lines, seconds, onUse, onTalk }: { lines: number; seconds: number; onUse: () => void; onTalk: () => void }) {
+  const t = useT();
+  return (
+    <div className="cb-pb-scriptbar" data-testid="script-bar" role="status">
+      <FileText aria-hidden />
+      <span className="cb-pb-scriptbar-text"><b>{t("Looks like a script")}</b> · {t(lines === 1 ? "1 line" : "{n} lines", { n: String(lines) })} · {t("about {length}", { length: lengthWords(seconds) })}</span>
+      <button type="button" className="cb-lc-btn cb-main" data-solid data-testid="script-bar-use" onClick={onUse}>{t("Use it as my script")}</button>
+      <button type="button" className="cb-lc-btn" data-quiet data-testid="script-bar-talk" onClick={onTalk}>{t("Just talk about it")}</button>
+    </div>
+  );
+}
+
+export function PlanBox({ variant, placeholder, label, onSend, fill, pill, at, disabled, testId }: PlanBoxProps) {
   const t = useT();
   const projectId = useProjectStore((s) => s.project.id);
   const running = usePanel((s) => s.running());
@@ -102,6 +122,9 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, inside, pil
   const input = useRef<HTMLTextAreaElement>(null);
   const mediaPicker = useRef<HTMLInputElement>(null);
   const scriptPicker = useRef<HTMLInputElement>(null);
+  const rate = useSpeakingRate();
+  const links = useMemo(() => carded(findPastedLinks(text)), [text]);
+  const script = useMemo(() => (links.length ? null : guessScript(text, rate)), [links.length, text, rate]);
   const attached: PlanRef[] = draftIds.map((id) => refs.find((ref) => ref.id === id)).filter((ref): ref is PlanRef => Boolean(ref));
 
   useEffect(() => { if (fill) { setText(fill.text); input.current?.focus(); } }, [fill]);
@@ -116,15 +139,26 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, inside, pil
     setNote(other ? t("Only images, videos and .txt or .md scripts can be added here.") : "");
   };
 
-  const send = async () => {
+  const send = async (plain = false): Promise<boolean> => {
     const words = text.trim();
-    if ((!words && !attached.length) || running || disabled) return;
+    if ((!words && !attached.length) || running || disabled) return false;
     const attachments = attached.map(attachmentOf);
-    const ok = await onSend({ text: words || t("Here are some files."), attachments, context: referencesContext(attachments) });
+    if (plain) sendLinksAsText();
+    const ok = await onSend({ text: words || t("Here are some files."), attachments, context: referencesContext(attachments), ...(plain ? { plain } : {}) });
+    if (plain && !ok) takeLinksAsText();
     if (ok) {
       setText("");
       usePlanRefs.getState().clearDraft();
     }
+    return ok;
+  };
+  const openLink = async (link: PastedLink) => {
+    openInstagramLink(link.url);
+    // Claude hears about it and waits; with no agent, the link has done its job once it is open.
+    if (!(await send())) setText((was) => findPastedLinks(was).every((item) => item.url === link.url) && !was.replace(/\S*(?:instagram\.com|instagr\.am)\S*/gi, "").trim() ? "" : was);
+  };
+  const useScript = async () => {
+    if (await useAsMyScript(text, rate)) setText("");
   };
 
   const submitLink = () => {
@@ -173,7 +207,8 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, inside, pil
           if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
         }}
       />
-      {inside?.(text, setText)}
+      <LinkCards links={links} actions={{ onOpen: (link) => void openLink(link), onPlain: () => void send(true) }} />
+      {script && <ScriptBar lines={script.lines} seconds={script.seconds} onUse={() => void useScript()} onTalk={() => void send()} />}
       {note && <p className="cb-pb-note" role="status">{note}</p>}
       {linkField && (
         <div className="cb-pb-linkfield" data-testid="plan-box-linkfield">
@@ -195,7 +230,16 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, inside, pil
           {menu && (
             <>
               <div className="cb-pb-scrim" onClick={() => setMenu(false)} />
-              <div className="cb-pb-menu" role="menu" data-testid="plan-box-menu">
+              <div className="cb-pb-menu" role="menu" data-testid="plan-box-menu"
+                ref={(menuEl) => { menuEl?.querySelector<HTMLButtonElement>("button")?.focus(); }}
+                onKeyDown={(event) => {
+                  event.stopPropagation();
+                  const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button"));
+                  const at = items.indexOf(document.activeElement as HTMLButtonElement);
+                  if (event.key === "Escape") { event.preventDefault(); setMenu(false); }
+                  else if (event.key === "ArrowDown") { event.preventDefault(); items[(at + 1) % items.length]?.focus(); }
+                  else if (event.key === "ArrowUp") { event.preventDefault(); items[(at - 1 + items.length) % items.length]?.focus(); }
+                }}>
                 <button type="button" role="menuitem" data-testid="plan-box-add-media" onClick={() => { setMenu(false); mediaPicker.current?.click(); }}>
                   <ImageIcon aria-hidden /><span><b>{t("Images or videos")}</b><small>{t("For Claude to see. Never used as clips.")}</small></span>
                 </button>
@@ -217,7 +261,7 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, inside, pil
         {running && variant === "chat" ? (
           <button type="button" className="cb-pb-send" data-testid="agent-panel-stop" aria-label={t("Stop")} onClick={() => usePanel.getState().stop(running.id)}><Square aria-hidden /></button>
         ) : (
-          <button type="submit" className="cb-pb-send" data-testid={variant === "start" ? "script-start-send" : "agent-panel-send"} data-main={variant === "start" || undefined} aria-label={t("Send")} disabled={!canSend}><ArrowUp aria-hidden /></button>
+          <button type="submit" className="cb-pb-send" data-testid={variant === "start" ? "script-start-send" : "agent-panel-send"} data-main={(variant === "start" && !links.length && !script) || undefined} aria-label={t("Send")} disabled={!canSend}><ArrowUp aria-hidden /></button>
         )}
       </div>
     </form>

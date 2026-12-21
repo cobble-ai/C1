@@ -29,6 +29,8 @@ export interface PlanBrief {
   readonly stage: BriefStage;
   /** The furthest stage reached; stages before it are done and can be clicked to go back. */
   readonly reached: BriefStage;
+  /** "Script: yours" (prompt 20): the person pasted their own script. Claude never rewrites its lines unasked. */
+  readonly yours?: boolean;
 }
 
 /** What may change in one go: any field (null clears it), and the stage when it is set by hand. */
@@ -38,6 +40,7 @@ export interface BriefPatch {
   readonly format?: BriefLine | null;
   readonly hook?: BriefLine | null;
   readonly stage?: BriefStage;
+  readonly yours?: boolean;
 }
 
 /** A brief line can be this long; anything longer is a script, not a brief. */
@@ -66,6 +69,7 @@ export function briefProblem(value: unknown): string | null {
     const problem = lineProblem(brief[field], field);
     if (problem) return problem;
   }
+  if (brief.yours !== undefined && typeof brief.yours !== "boolean") return "The brief's yours must be true or false.";
   if (!isStage(brief.stage)) return "The brief's stage must be angle, format, script or shots.";
   if (!isStage(brief.reached)) return "The brief's reached stage must be angle, format, script or shots.";
   return null;
@@ -75,13 +79,14 @@ export function briefProblem(value: unknown): string | null {
 export function briefPatchProblem(value: unknown): string | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return "The brief change must be an object.";
   const patch = value as Record<string, unknown>;
-  const unknownKey = Object.keys(patch).find((k) => k !== "stage" && !(BRIEF_FIELDS as readonly string[]).includes(k));
+  const unknownKey = Object.keys(patch).find((k) => k !== "stage" && k !== "yours" && !(BRIEF_FIELDS as readonly string[]).includes(k));
   if (unknownKey) return `The brief has no field ${unknownKey}.`;
   for (const field of BRIEF_FIELDS) {
     if (patch[field] === null) continue;
     const problem = lineProblem(patch[field], field);
     if (problem) return problem;
   }
+  if (patch.yours !== undefined && typeof patch.yours !== "boolean") return "yours must be true or false.";
   if (patch.stage !== undefined && !isStage(patch.stage)) return "The stage must be angle, format, script or shots.";
   return null;
 }
@@ -114,7 +119,8 @@ export function nextBrief(prev: PlanBrief | undefined, patch: BriefPatch, lineCo
     else if (natural === "script" && lineCount > 0) stage = later(reachedBefore, "script");
     else stage = natural;
   }
-  return { ...fields, stage, reached: later(reachedBefore, stage) };
+  const yours = "yours" in patch ? patch.yours : prev?.yours;
+  return { ...fields, stage, reached: later(reachedBefore, stage), ...(yours ? { yours: true } : {}) };
 }
 
 /** A stage is done once it is behind the furthest stage reached, or its choice is made. */
@@ -131,7 +137,7 @@ export function stageOfField(field: BriefField): BriefStage {
 
 /** True when script lines may be written: angle, format and hook are chosen (by the person or as Claude's pick). */
 export function briefAllowsLines(brief: PlanBrief | undefined): boolean {
-  return !brief || Boolean(brief.angle && brief.format && brief.hook);
+  return !brief || Boolean(brief.yours) || Boolean(brief.angle && brief.format && brief.hook);
 }
 
 /** The brief as plain lines for the agent: each line, who chose it, and the stage. */
@@ -142,5 +148,6 @@ export function describeBrief(brief: PlanBrief | undefined): string {
     const line = brief[f];
     return `${label[f]}: ${line ? `“${line.text}”${line.by === "claude" ? " (Claude's pick)" : ""}` : "not chosen yet"}`;
   });
+  if (brief.yours) rows.push("Script: the person's own, pasted. Never rewrite, reorder or shorten their lines unless they ask; offer only what is missing (format and hook if not clear, then shots).");
   return [`Brief, stage ${brief.stage}:`, ...rows].join("\n");
 }
