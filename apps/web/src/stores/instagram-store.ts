@@ -137,7 +137,7 @@ export const useInstagramStore = create<IgState>()(
         for (const code of wanted) {
           let reel: Awaited<ReturnType<typeof igReel>>;
           try {
-            reel = await igReel(code);
+            reel = await igReel(`https://www.instagram.com/reel/${code}/`);
           } catch {
             return;
           }

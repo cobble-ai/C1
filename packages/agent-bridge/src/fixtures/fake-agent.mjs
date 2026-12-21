@@ -103,10 +103,13 @@ const LINE_ID = /lineId ([A-Za-z0-9_]*[-\d][A-Za-z0-9_-]*)/;
 const namedLine = LINE_ID.exec(ownPart)?.[1] ?? LINE_ID.exec(prompt)?.[1] ?? /lineId ([A-Za-z0-9_-]+)/.exec(prompt)?.[1] ?? "";
 // $inspId is the first inspiration item id named in the prompt (a reel the person picked to study).
 const namedInspiration = /\b(insp-[a-z0-9]+-[a-z0-9]+)\b/.exec(ownPart || prompt)?.[1] ?? "";
+// $inspId2: the second, for a prompt that picks two reels.
+const namedInspiration2 = [...new Set([...(ownPart || prompt).matchAll(/\b(insp-[a-z0-9]+-[a-z0-9]+)\b/g)].map((m) => m[1]))][1] ?? "";
 const commands = [...(rule?.commands ?? []), ...prompt.split("\n").map((line) => line.trim().replace(/^\d+\.\s*/, "")).filter((line) => /^(call|say|sleep|fail|signedout)\b/.test(line))];
 let client = null;
 const names = { clips: [], textTrack: "" };
 let n = 0;
+let lastSaid = "";
 // Usage like the real CLI's: "context N" in the prompt sets the tokens in context; otherwise 1,000 per 4,000 characters
 // plus 20,000 of instructions. The result names a 200,000-token window for the fake model.
 const contextLine = /^context (\d+)$/m.exec(prompt);
@@ -129,7 +132,7 @@ let failure = "";
 for (const line of commands) {
   const [word, ...rest] = line.split(" ");
   const tail = rest.join(" ");
-  if (word === "say") assistant([{ type: "text", text: tail }]);
+  if (word === "say") { assistant([{ type: "text", text: tail }]); lastSaid = tail; }
   if (word === "sleep") await new Promise((resolve) => setTimeout(resolve, Number(tail)));
   if (word === "fail") { failure = tail || "It failed."; break; }
   if (word === "signedout") {
@@ -144,12 +147,14 @@ for (const line of commands) {
       names.clips = [...timeline.text.matchAll(/Clip (\S+) media/g)].map((match) => match[1]);
       names.textTrack = /Track (\S+) “[^”]*” \(text/.exec(timeline.text)?.[1] ?? "";
     }
-    raw = raw.replace(/\$clip(\d)/g, (_, index) => names.clips[Number(index)] ?? "").replace(/\$textTrack/g, names.textTrack).replace(/\$lineId/g, namedLine).replace(/\$inspId/g, namedInspiration);
+    raw = raw.replace(/\$clip(\d)/g, (_, index) => names.clips[Number(index)] ?? "").replace(/\$textTrack/g, names.textTrack).replace(/\$lineId/g, namedLine).replace(/\$inspId2/g, namedInspiration2).replace(/\$inspId/g, namedInspiration);
     await call(tool, JSON.parse(raw));
   }
 }
 client?.close();
-const said = failure || "Finished.";
+// FAKE_AGENT_RESULT_LAST_SAY=1: the result is the last thing said, as with the real CLI (whose result is its final
+// text); otherwise "Finished.".
+const said = failure || (process.env.FAKE_AGENT_RESULT_LAST_SAY === "1" && lastSaid) || "Finished.";
 if (!failure) assistant([{ type: "text", text: said }]);
 out({ type: "result", subtype: failure ? "error_during_execution" : "success", is_error: Boolean(failure), result: said, session_id: sessionId, num_turns: n + 1, duration_ms: 1, usage: usage(), modelUsage: { fake: { contextWindow: 200_000 } } });
 process.exit(failure ? 1 : 0);

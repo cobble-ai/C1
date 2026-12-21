@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 20
+
+See [reference/p20-report.md](reference/p20-report.md): the Plan box (start and chat), media on Plan as references for Claude and never clips, Ready to edit, a pasted script kept word for word, link cards, the Inspiration tab's study bar, likes and sign-in, the style pill, `@`, and study speed.
+
 ## Prompt 19
 
 See [reference/p19-report.md](reference/p19-report.md): Instagram links in Cobble (what opens logged out, the Inspiration tab, studying reels into breakdowns, Claude using them as named sources, your own profile), and what was not tested signed in.

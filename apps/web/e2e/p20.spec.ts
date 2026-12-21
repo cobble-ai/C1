@@ -66,7 +66,7 @@ async function withAgent(page: Page, rules: Array<{ match: string; commands: str
   writeSession(sessionFile, { token: companion.token, bridgePort: port, editorUrl: page.url(), pid: process.pid });
   const log = join(work, "agent.log");
   const results = join(work, "results.log");
-  const runs = new AgentRuns({ relay: companion.relay, sessionFile, connector: CONNECTOR, workDir: join(work, "work"), env: { ...process.env, COBBLE_AGENT_CLI: FAKE, FAKE_AGENT_PLAYBOOK: playbook, FAKE_AGENT_LOG: log, FAKE_AGENT_RESULTS_LOG: results } });
+  const runs = new AgentRuns({ relay: companion.relay, sessionFile, connector: CONNECTOR, workDir: join(work, "work"), env: { ...process.env, COBBLE_AGENT_CLI: FAKE, FAKE_AGENT_PLAYBOOK: playbook, FAKE_AGENT_LOG: log, FAKE_AGENT_RESULTS_LOG: results, FAKE_AGENT_RESULT_LAST_SAY: "1" } });
   try {
     await expectPaired(page);
     await runs.check();
@@ -350,5 +350,72 @@ test("@ in the box: Inspiration › an item becomes a chip, and the agent gets i
     await expect.poll(prompts, { timeout: 30_000 }).toContain("pointed at these with @");
     expect(prompts()).toContain("@natgeo's reel Dg9JAcch-b6 is on their inspiration board");
     expect(prompts()).toContain("115385 likes");
+  });
+});
+
+test("the whole way: a profile link, Open profile, tick 2, Study, a summary tied to the story, a format card naming the reel, a draft, Ready to edit, New video", async ({ page }) => {
+  test.setTimeout(900_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const reel = "@natgeo's reel Dg9JAcch-b6";
+  const breakdown = (hook: string) => ({ hook, format: "Nature b-roll with a short voice-over", pace: "A cut every few seconds", captions: "None seen", roll: "All b-roll", length: "About 6 s", payoff: "The last scene", numbers: "115.4K likes", whyItWorked: "A guess: the reveal comes last." });
+  const formats = { cards: [
+    { format: "Reveal at the end", hook: "Nobody came. Then this.", length: "about 15 s", why: "both reels save the payoff for the last shot", source: "inspiration", sourceName: reel },
+    { format: "Storytime", hook: "I launched last week and nobody came.", length: "about 30 s", source: "common" },
+  ] };
+  const draft = { lines: [{ role: "hook", text: "Nobody came. Then this." }, { text: "Last week I launched to an empty room." }, { role: "end", text: "Then one DM changed it." }] };
+  await withAgent(page, [
+    { match: "^Format: Reveal at the end", commands: [`call plan_set ${JSON.stringify(draft)}`, "say The draft is in."] },
+    { match: "^I picked 2 reels to study", commands: [
+      'call study_reel {"id":"$inspId"}', `call study_reel ${JSON.stringify({ id: "$inspId", breakdown: breakdown("Opens on the reef") })}`,
+      'call study_reel {"id":"$inspId2"}', `call study_reel ${JSON.stringify({ id: "$inspId2", breakdown: breakdown("Opens on a face") })}`,
+      'call set_brief {"story":"I launched last week and nobody came","angle":"Nobody came, then one DM changed it"}',
+      `call offer_formats ${JSON.stringify(formats)}`,
+      "say Both keep the payoff for the last shot and stay under 10 s. That fits your launch story: show the empty room first, the DM last.",
+    ] },
+    { match: "^I launched last week and nobody came", commands: ["say That's @natgeo's profile. Tick the reels you like and press Study."] },
+  ], { instagram: true }, async ({ prompts }) => {
+    await page.getByTestId("script-start-input").fill("I launched last week and nobody came. https://www.instagram.com/natgeo/");
+    const card = page.getByTestId("link-card");
+    await card.getByTestId("link-card-open").click();
+    const pane = page.getByTestId("ig-pane");
+    await expect(pane.getByTestId("ig-tile")).toHaveCount(12, { timeout: 30_000 });
+    // Likes come in one reel page at a time; the usual comparison needs 6+.
+    const reels = await pane.getByTestId("ig-tick").count();
+    expect(reels).toBeGreaterThanOrEqual(7);
+    await expect(pane.getByTestId("ig-tile-likes")).toHaveCount(reels, { timeout: 60_000 });
+    const reelCodes = await pane.locator('[data-testid="ig-tile"]:is([data-kind="reel"], [data-kind="video"])').evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute("data-code") ?? ""));
+    await pane.locator(`[data-testid="ig-tile"][data-code="${reelCodes[1]}"]`).locator(".cb-ig-open").click();
+    // Every stand-in reel answers with the same page, so this one is "about their usual".
+    await expect(pane.getByTestId("ig-usual")).toContainText("their usual likes (their last 6 average 115.4K)", { timeout: 30_000 });
+    await shot(page, "E3-reel-usual", pane.getByTestId("ig-reel"));
+    await pane.getByTestId("ig-reel").getByRole("button", { name: /Back to @natgeo/ }).click();
+    for (const code of reelCodes.slice(0, 2)) await pane.locator(`[data-testid="ig-tile"][data-code="${code}"]`).getByTestId("ig-tick").check();
+    const bar = pane.getByTestId("ig-studybar");
+    await expect(bar.getByTestId("ig-picked")).toHaveText("2 picked");
+    await bar.getByTestId("ig-study").click();
+    await expect(pane.getByTestId("ig-study-progress")).toContainText("Studying", { timeout: 30_000 });
+    await shot(page, "E5-studying");
+    // Two breakdown cards, each with the rows the prompt names.
+    const cards = pane.getByTestId("insp-breakdown");
+    await expect(cards).toHaveCount(2, { timeout: 600_000 });
+    await expect(cards.first()).toContainText("A-roll / B-roll");
+    await expect(cards.first()).toContainText("Why it may have worked (a guess)");
+    await shot(page, "E6-breakdown", pane.getByTestId("ig-studied").first());
+    expect(prompts()).toContain("how it fits the story");
+    // The summary, then the format card naming the reel as its source.
+    await expect(page.locator(".cb-s2-chat")).toContainText("Both keep the payoff for the last shot", { timeout: 60_000 });
+    const source = page.getByTestId("format-source").first();
+    await expect(source).toContainText("@natgeo's reel", { timeout: 60_000 });
+    await shot(page, "E8-format-card", page.getByTestId("format-card").first());
+    await page.getByTestId("format-pick").first().click();
+    await expect.poll(async () => (await projectNow(page)).lines, { timeout: 60_000 }).toEqual(draft.lines.map((line) => line.text));
+    await page.getByRole("tab", { name: "Script" }).click();
+    await expect(page.getByTestId("script-dock").getByTestId("script-row")).toHaveCount(3);
+    const ready = page.getByTestId("script-ready-edit");
+    await expect(ready).toHaveAttribute("data-state", "ready");
+    await expect(ready).toHaveAttribute("data-solid", "true");
+    await shot(page, "F9-ready-to-edit");
+    await ready.click();
+    await expect(page).toHaveURL(/new-video/, { timeout: 30_000 });
   });
 });
