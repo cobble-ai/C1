@@ -46,7 +46,8 @@ export function connectionLine(snapshot: ReturnType<typeof getBridgeSnapshot>, c
   return { ok: false, text: `${bridgeText(snapshot)} · ${cliText(cli)}` };
 }
 
-export function AgentBridgeChip() {
+/** `compact`: the header pill ("● Claude Code", or Connect / Restart the bridge), prompt 20. */
+export function AgentBridgeChip({ compact = false }: { compact?: boolean } = {}) {
   const t = useT();
   const snapshot = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
   const cli = usePanel((state) => state.cli);
@@ -80,16 +81,18 @@ export function AgentBridgeChip() {
   };
 
   return (
-    <div data-testid="agent-bridge-chip" data-connected={line.ok} data-bridge={snapshot.status} className="cb-conn">
+    <div data-testid="agent-bridge-chip" data-connected={line.ok} data-bridge={snapshot.status} data-compact={compact || undefined} className="cb-conn">
       <span className="cb-dot" data-ok={line.ok} aria-hidden />
-      <span className="min-w-0 flex-1 truncate" role="status" title={line.text}>{line.text}</span>
+      {compact
+        ? <><span className="sr-only" role="status">{line.text}</span>{line.ok && <span className="min-w-0 truncate" aria-hidden title={line.text}>{cli?.name ?? line.text}</span>}</>
+        : <span className="min-w-0 flex-1 truncate" role="status" title={line.text}>{line.text}</span>}
       <code className="sr-only" data-testid="agent-bridge-token">{snapshot.token}</code>
       {line.outdated && (
         <Popover>
           <PopoverTrigger asChild>
             <button type="button" className="cb-chip" data-testid="agent-restart">{t("Restart the bridge")}</button>
           </PopoverTrigger>
-          <PopoverContent side="top" align="end" className="flex w-[280px] flex-col gap-3 rounded-panel p-4">
+          <PopoverContent side={compact ? "bottom" : "top"} align="end" className="flex w-[280px] flex-col gap-3 rounded-panel p-4">
             {snapshot.managed ? (
               <>
                 <p className="text-ui-xs text-fg-2">{t("Stop Cobble in its terminal with Ctrl+C, then run it again:")}</p>
@@ -119,7 +122,7 @@ export function AgentBridgeChip() {
           <PopoverTrigger asChild>
             <button type="button" className="cb-chip" data-testid="agent-connect" aria-label={t("Connect an agent")}>{t("Connect")}</button>
           </PopoverTrigger>
-          <PopoverContent side="top" align="end" className="flex w-[280px] flex-col gap-3 rounded-panel p-4">
+          <PopoverContent side={compact ? "bottom" : "top"} align="end" className="flex w-[280px] flex-col gap-3 rounded-panel p-4">
             <h2 className="text-ui-sm font-semibold text-fg">{t("Connect an agent")}</h2>
             <p className="text-ui-xs text-fg-2">{t("Copy the command, then paste it into your agent’s terminal once. It connects to this project and nothing leaves your computer.")}</p>
             <button type="button" className="cb-btn" data-primary onClick={() => void copy()}>

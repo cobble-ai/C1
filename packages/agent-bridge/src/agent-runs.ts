@@ -116,6 +116,7 @@ export const MODE_INSTRUCTIONS: Record<AgentMode | "apply", string> = {
 function instructions(mode: AgentMode | "apply", playbook: string, inVersion: boolean): string {
   return [
     "You were started from the agent panel inside Cobble Desktop. Work only through the cobble tools. The person reads your replies in a small panel: answer in one or two short, plain sentences. Never show JSON, tool names, ids, tokens or file paths. Say clips or footage, never takes.",
+    "Files the person adds while planning are references: a bug to explain, a video they like, a screenshot. Never treat them as footage, never offer to edit them, and never put them in the plan's shots. Footage comes in only after they press Ready to edit.",
     MODE_INSTRUCTIONS[mode],
     inVersion ? "This plan is applied in a new version of its own, so the main version stays as it was. Every call is kept to that version for you." : "",
     playbook,

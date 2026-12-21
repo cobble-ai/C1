@@ -164,8 +164,9 @@ test("the whole journey with no agent: Plan a video → … → the end screen �
   await typeScript(page, shoot.key.plan.map((line) => line.text));
   await shot(page, "06-script");
 
-  // ---- Ready to film → Film --------------------------------------------------------------------------------------
-  await page.getByTestId("script-to-film").click();
+  // ---- Film (the path bar's Film step; Ready to edit replaced Ready to film in prompt 20) -------------------------
+  await expect(page.getByTestId("script-ready-edit")).toHaveAttribute("data-state", "ready");
+  await page.getByTestId("path-film-open").click();
   await expect(page.getByTestId("film-screen")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("path-plan")).toHaveAttribute("data-state", "done");
   await expect(page.getByTestId("path-film")).toHaveAttribute("data-state", "current");
@@ -176,7 +177,7 @@ test("the whole journey with no agent: Plan a video → … → the end screen �
   await page.getByTestId("path-plan").getByRole("button").click();
   await expect(page.getByTestId("script-screen")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("script-text")).toHaveCount(shoot.key.plan.length);
-  await page.getByTestId("script-to-film").click();
+  await page.getByTestId("path-film").getByRole("button").click();
   await expect(page.getByTestId("film-screen")).toBeVisible({ timeout: 30_000 });
 
   // ---- I've filmed it: add clips → New video ---------------------------------------------------------------------------

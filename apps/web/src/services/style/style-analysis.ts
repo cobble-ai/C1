@@ -66,7 +66,7 @@ export interface AnalysisOptions {
   signal?: AbortSignal;
 }
 
-async function transcribeHere(file: File, onProgress: (fraction: number) => void): Promise<TimedWord[]> {
+export async function transcribeHere(file: File, onProgress: (fraction: number) => void): Promise<TimedWord[]> {
   const { transcribeMediaItem } = await import("../source-transcripts/transcribe");
   const { cues } = await transcribeMediaItem({ id: crypto.randomUUID(), name: file.name, type: "video", blob: file, metadata: { duration: 0 } } as unknown as MediaItem, {
     onProgress: (fraction) => onProgress(fraction ?? 0),

@@ -1,6 +1,6 @@
 /*
  * The Script screen, prompt 17: a chat with a script beside it. Brand tokens only (docs/brand/tokens.css); the one
- * solid orange per view is the start's mic (with an agent), "Write it yourself" (without one) or "Ready to film".
+ * solid orange per view is the start box's send or "Ready to edit" once the script is ready (prompt 20).
  */
 .cb-s2 { display: flex; flex-direction: column; height: 100%; width: 100%; background: var(--bg); color: var(--text); font-size: 14px; }
 .cb-s2 :is(a, button, input, textarea, select):focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
@@ -46,34 +46,80 @@
 .cb-s2-side-foot { border-top: 1px solid var(--line); padding-top: 8px; }
 .cb-s2-scrim { display: none; }
 
-/* start: a heading, one chat box (mic and send inside it, send the one orange thing), chips for the other ways in */
-.cb-s2-start { margin: auto; width: min(600px, calc(100% - 32px)); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; padding: 32px 0; }
+/* start (prompt 20, part 1): heading, one line, the box, three chips, "or write it yourself →" */
+.cb-s2-start { margin: auto; width: min(640px, calc(100% - 32px)); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; padding: 32px 0; }
 .cb-s2-start h1.cb-display { font-size: 32px; line-height: 1.05; margin: 0; }
 .cb-s2-start-sub { margin: 0 0 8px; color: var(--text-muted); font-size: 15px; line-height: 1.5; max-width: 480px; text-wrap: balance; }
-.cb-s2-start-box { width: 100%; display: flex; flex-direction: column; gap: 4px; padding: 12px 12px 8px 16px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface-1); text-align: left; transition: border-color var(--dur) var(--ease); }
-.cb-s2-start-box:focus-within { border-color: var(--text-muted); }
-.cb-s2-start-box textarea { width: 100%; min-height: 64px; max-height: 200px; resize: none; background: transparent; border: 0; padding: 4px 0; color: var(--text); font: inherit; font-size: 15px; line-height: 1.5; field-sizing: content; }
-.cb-s2-start-box textarea:focus { outline: none; }
-.cb-s2-start-box textarea::placeholder { color: var(--text-muted); }
-.cb-s2-start-boxbar { display: flex; align-items: center; gap: 8px; }
-.cb-s2-start-conn { flex: 1; min-width: 0; display: flex; align-items: center; color: var(--text-muted); font-size: 12px; }
-.cb-s2-start-boxbar .cb-icon { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); color: var(--text-muted); }
-.cb-s2-start-boxbar .cb-icon:hover:not(:disabled) { color: var(--text); background: var(--surface-2); }
-.cb-s2-start-boxbar .cb-icon svg { width: 16px; height: 16px; }
-.cb-s2-start-send { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); transition: transform 100ms var(--ease), opacity 100ms var(--ease); }
-.cb-s2-start-send:active:not(:disabled) { transform: scale(0.98); }
-.cb-s2-start-send:disabled { background: var(--surface-2); color: var(--text-muted); cursor: default; }
-.cb-s2-start-send svg { width: 18px; height: 18px; stroke-width: 2; }
-.cb-s2-start-linkhint { margin: -4px 0 0; display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 13px; }
-.cb-s2-start-linkhint svg { width: 16px; height: 16px; color: var(--accent-text); flex: none; }
-.cb-s2-start-chips { width: max-content; max-width: calc(100vw - 64px); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.cb-s2-start .cb-pb { width: 100%; }
+.cb-s2-start-wait { margin: -4px 0 0; color: var(--text-muted); font-size: 13px; }
+.cb-s2-start-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .cb-s2-startchip { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-1); color: var(--text); font-size: 13px; transition: background 100ms var(--ease), border-color 100ms var(--ease); }
 .cb-s2-startchip:hover { background: var(--surface-2); border-color: var(--text-muted); }
 .cb-s2-startchip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); border-color: transparent; }
 .cb-s2-startchip svg { width: 16px; height: 16px; color: var(--text-muted); flex: none; }
-.cb-s2-start-foot .cb-link { font-size: 13px; }
-.cb-s2-start-foot { margin: 8px 0 0; color: var(--text-muted); font-size: 13px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 4px; }
+.cb-s2-start-write { font-size: 13px; color: var(--text-muted); }
 .cb-s2-start-connect { display: flex; justify-content: center; }
+
+/* the box (prompt 20): the same on the start and in the chat */
+.cb-pb { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 8px 16px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface-1); text-align: left; transition: border-color var(--dur) var(--ease); }
+.cb-pb:focus-within { border-color: var(--text-muted); }
+.cb-pb[data-drop] { border-color: var(--accent); border-style: dashed; }
+.cb-pb textarea { width: 100%; min-height: 48px; max-height: 240px; resize: none; background: transparent; border: 0; padding: 4px 0; color: var(--text); font: inherit; font-size: 15px; line-height: 1.5; field-sizing: content; }
+.cb-pb[data-variant="chat"] textarea { min-height: 24px; font-size: 14px; }
+.cb-pb textarea:focus { outline: none; }
+.cb-pb textarea::placeholder { color: var(--text-muted); }
+.cb-pb-bar { display: flex; align-items: center; gap: 8px; }
+.cb-pb-icon, .cb-pb .cb-icon { width: 44px; height: 44px; flex: none; display: inline-grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--text-muted); }
+.cb-pb-icon:hover:not(:disabled), .cb-pb .cb-icon:hover:not(:disabled) { color: var(--text); background: var(--surface-2); }
+.cb-pb-icon svg, .cb-pb .cb-icon svg { width: 16px; height: 16px; }
+.cb-pb-send { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--bg); transition: transform 100ms var(--ease); }
+.cb-pb-send[data-main] { background: var(--accent); color: var(--on-accent); }
+.cb-pb-send:active:not(:disabled) { transform: scale(0.98); }
+.cb-pb-send:disabled { background: var(--surface-2); color: var(--text-muted); cursor: default; }
+.cb-pb-send svg { width: 18px; height: 18px; stroke-width: 2; }
+.cb-pb-note { margin: 0; color: var(--text-muted); font-size: 12px; }
+.cb-pb-plus { position: relative; }
+.cb-pb-scrim { position: fixed; inset: 0; z-index: 30; }
+.cb-pb-menu { position: absolute; z-index: 31; bottom: 52px; left: 0; width: 280px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius-button); background: var(--surface-2); display: flex; flex-direction: column; }
+.cb-pb-menu button { min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: var(--radius-control); text-align: left; color: var(--text); }
+.cb-pb-menu button:hover, .cb-pb-menu button:focus-visible { background: var(--surface-1); }
+.cb-pb-menu svg { width: 18px; height: 18px; color: var(--text-muted); flex: none; }
+.cb-pb-menu span { display: flex; flex-direction: column; min-width: 0; }
+.cb-pb-menu b { font-weight: 500; font-size: 13px; }
+.cb-pb-menu small { color: var(--text-muted); font-size: 12px; }
+.cb-pb-linkfield { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--bg); }
+.cb-pb-linkfield > svg { width: 16px; height: 16px; color: var(--text-muted); flex: none; }
+.cb-pb-linkfield input { flex: 1; min-width: 0; min-height: 44px; background: transparent; border: 0; color: var(--text); font: inherit; font-size: 14px; }
+.cb-pb-linkfield input:focus { outline: none; }
+.cb-pb-chipbtn { min-height: 44px; padding: 0 14px; border-radius: var(--radius-control); background: var(--surface-2); color: var(--text); font-size: 13px; }
+.cb-pb-chipbtn:disabled { opacity: 0.45; }
+
+/* attachments: cards above the words, and under a sent message */
+.cb-pb-atts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.cb-pb-atts-sent { justify-content: flex-end; margin: 4px 0 8px; }
+.cb-pb-att { position: relative; display: flex; align-items: center; gap: 12px; padding: 8px 40px 8px 8px; border-radius: var(--radius-button); background: var(--surface-2); max-width: 320px; min-width: 200px; }
+.cb-pb-att-thumb { width: 48px; height: 48px; flex: none; border-radius: 6px; background: var(--footage-bg, #000); display: grid; place-items: center; overflow: hidden; color: var(--text-muted); }
+.cb-pb-att-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.cb-pb-att-thumb svg { width: 18px; height: 18px; }
+.cb-pb-att-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.cb-pb-att-name { font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-pb-att-meta { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-muted); }
+.cb-pb-att-meta svg { width: 12px; height: 12px; }
+.cb-pb-att-study { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -12px 0; padding: 0; font-size: 12px; color: var(--text); text-decoration: underline; text-underline-offset: 3px; background: transparent; }
+.cb-pb-att-study svg { width: 12px; height: 12px; color: var(--text-muted); }
+.cb-pb-att-study:disabled { opacity: 0.5; }
+.cb-pb-att-x { position: absolute; top: 2px; right: 2px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: var(--text-muted); }
+.cb-pb-att-x:hover { color: var(--text); background: var(--surface-1); }
+.cb-pb-att-x svg { width: 14px; height: 14px; }
+.cb-mono { font-family: var(--font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; }
+
+/* the chat's box sits at the foot of the thread */
+.cb-s2-chat .cb-pb { margin: 0 12px 12px; }
+
+/* the header: Claude Code as a small pill, then Ready to edit → */
+.cb-s2-conn .cb-conn { min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; color: var(--text-muted); gap: 6px; background: transparent; }
+.cb-s2-conn .cb-conn .cb-chip { min-height: 28px; }
+.cb-s2-ready .cb-script-btn svg { width: 14px; height: 14px; }
 .cb-s2-mainbtn { min-height: 48px; padding: 0 22px; border-radius: var(--radius-button); font-weight: 600; font-size: 15px; }
 .cb-s2-micerr { color: var(--text-muted); font-size: 12px; }
 
@@ -217,7 +263,7 @@
 .cb-s2 .cb-link, .cb-s2-pop .cb-link { min-height: 44px; display: inline-flex; align-items: center; }
 
 /* Prompt 18: the stage strip, the angle and format cards, the brief. No orange fills here: the one solid orange
-   stays on the start's mic or Ready to film. Orange is only the current stage's 2px underline and a tick. */
+   stays on the start's send or Ready to edit. Orange is only the current stage's 2px underline and a tick. */
 .cb-s3-strip { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); flex: none; flex-wrap: wrap; }
 .cb-s3-strip ol { display: flex; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; flex-wrap: wrap; }
 .cb-s3-strip li { display: inline-flex; align-items: center; gap: 2px; }

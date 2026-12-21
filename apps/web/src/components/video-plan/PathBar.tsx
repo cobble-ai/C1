@@ -10,6 +10,7 @@ import { useT } from "@openreel/i18n/react";
 import { useProjectStore } from "../../stores/project-store";
 import { useUIStore } from "../../stores/ui-store";
 import { openPlanCheck } from "../../video-plan/plan-check-actions";
+import { goFilm } from "../../video-plan/journey-actions";
 import { pathSteps, showsPath, STEP_LABEL, type StageFacts, type StepId } from "../../video-plan/project-stage";
 import { useOpenProjectFacts } from "../../video-plan/stage-facts";
 import "../first-run/journey.css";
@@ -51,6 +52,9 @@ export const PathBarView: React.FC<{ facts: StageFacts; current: StepId; project
             <li key={step.id} data-testid={`path-${step.id}`} data-state={step.state}>
               {step.state === "done" && projectId ? (
                 <button type="button" className="cb-path-step" data-state="done" aria-label={t("{step}: done. Go back to it", { step: label })} onClick={() => goToStep(step.id, projectId)}>{inner}</button>
+              ) : step.id === "film" && current === "plan" && step.state === "todo" && projectId ? (
+                // Prompt 20: Ready to edit replaced Ready to film; the shot checklist stays one click away here.
+                <button type="button" className="cb-path-step" data-state="todo" data-testid="path-film-open" aria-label={t("Film: open the shot checklist")} onClick={() => goFilm(projectId)}>{inner}</button>
               ) : (
                 <span className="cb-path-step" data-state={step.state} aria-current={step.state === "current" ? "step" : undefined} title={step.state === "optional" ? t("Optional: you filmed first") : undefined}>{inner}</span>
               )}

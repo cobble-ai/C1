@@ -4,6 +4,7 @@
  * line, say "just write it". Each choice is saved on the plan (plan/setBrief, one undo step) and, with an agent
  * connected, goes to it as the person's next message.
  */
+import type { MessageAttachment } from "../stores/plan-refs-store";
 import { BRIEF_STAGES, nextBrief, stageOfField, type BriefField, type BriefLine, type BriefPatch, type BriefStage, type PlanBrief } from "@openreel/core";
 import { usePanel } from "../agent-bridge/agent-panel";
 import { useProjectStore } from "../stores/project-store";
@@ -36,8 +37,14 @@ export function previewBrief(patch: BriefPatch): PlanBrief {
 
 const hasDraft = () => (planState()?.plan.lines.length ?? 0) > 0;
 
+/** What the box adds to a message: files attached while planning (references) and the words for the agent about them. */
+export interface SendExtras {
+  context?: string;
+  attachments?: MessageAttachment[];
+}
+
 /** The person told what happened (the start box or the mic). The brief starts at Angle with their words as the story. */
-export async function tellStory(words: string): Promise<boolean> {
+export async function tellStory(words: string, extras: SendExtras = {}): Promise<boolean> {
   const text = words.trim();
   if (!text) return false;
   if (!agentReady() || usePanel.getState().running()) return false;
@@ -47,16 +54,16 @@ export async function tellStory(words: string): Promise<boolean> {
   // Saved first, so the agent's context already has the story and the stage.
   await saveBrief(story ? { story: person(story), stage: "angle" } : { stage: "angle" }, "Tell the story");
   if (skip) useScriptUi.getState().setJustWrite(projectId(), true);
-  return usePanel.getState().send(text);
+  return usePanel.getState().send(text, extras);
 }
 
 /** "I already have an idea": the idea is the angle, and the brief starts at Format & hook. */
-export async function startWithIdea(words: string): Promise<boolean> {
+export async function startWithIdea(words: string, extras: SendExtras = {}): Promise<boolean> {
   const text = words.trim();
   if (!text) return false;
   if (!agentReady() || usePanel.getState().running()) return false;
   await saveBrief({ angle: person(text) }, "Start with an idea");
-  return usePanel.getState().send(`I already have an idea: ${text}`);
+  return usePanel.getState().send(`I already have an idea: ${text}`, extras);
 }
 
 /** "Just write it" (a chip, or the words typed): skip to the script; Claude fills the brief lines left as its picks. */

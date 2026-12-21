@@ -1,16 +1,15 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { Loader2, Mic, Square } from "lucide-react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useT } from "@openreel/i18n/react";
-import { AgentBridgeChip } from "../../../agent-bridge/AgentBridgeChip";
 import { usePanel } from "../../../agent-bridge/agent-panel";
 import { getBridgeSnapshot, subscribeBridge } from "../../../agent-bridge/client";
 import { useProjectStore } from "../../../stores/project-store";
-import { useDictation } from "../../../video-plan/dictation";
 import { SCRIPT_OPENING_QUESTION } from "../../../video-plan/script-context";
 import { useScriptUi, type ScriptChoice } from "../../../video-plan/script-store";
 import { sendWhenFree } from "../../../video-plan/tiny-questions";
 import { AgentPanel } from "../../editor/AgentPanel";
 import { TinyQuestionCard } from "./TinyQuestionCard";
+export { MicButton } from "./MicButton";
+import { PlanBox, SentAttachments } from "./PlanBox";
 import { OfferCard, StageStrip } from "./BriefParts";
 import { useVideoPlan } from "../../../video-plan/plan-commands";
 
@@ -41,24 +40,6 @@ function Choice({ choice }: { choice: ScriptChoice }) {
   );
 }
 
-/** The composer's mic: tap to talk, tap again to stop; the words land in the input box. */
-export function MicButton({ onText }: { onText: (text: string) => void }) {
-  const t = useT();
-  const mic = useDictation(onText);
-  if (!mic.supported) return null;
-  const label = mic.state === "recording" ? t("Stop and use what I said") : mic.state === "transcribing" ? t("Working out the words…") : t("Talk instead of typing");
-  return (
-    <>
-      <button type="button" className="cb-icon" data-testid="script-mic" data-state={mic.state}
-        aria-label={label} title={label} aria-pressed={mic.state === "recording"} disabled={mic.state === "transcribing"} onClick={mic.toggle}>
-        {mic.state === "recording" ? <Square aria-hidden /> : mic.state === "transcribing" ? <Loader2 aria-hidden className="cb-spin" /> : <Mic aria-hidden />}
-      </button>
-      {mic.state === "recording" && <span className="sr-only" role="status">{t("Listening")}</span>}
-      {mic.error && <span className="cb-s2-micerr" role="status" data-testid="script-mic-error">{t(mic.error)}</span>}
-    </>
-  );
-}
-
 /**
  * The chat in the middle of the Script screen (Chat view): the editor's own agent panel, the same chat for this
  * project, in Claude's style. Craft choices sit in the thread; a tiny question is pinned above the input box.
@@ -71,7 +52,6 @@ export function ScriptChat() {
   const offers = useScriptUi((s) => s.offers);
   const brief = useVideoPlan()?.plan.brief;
   const question = useScriptUi((s) => s.question);
-  const [draft, setDraft] = useState<{ text: string; n: number } | undefined>(undefined);
   const mine = choices.filter((c) => c.projectId === projectId);
   const myOffers = offers.filter((o) => o.projectId === projectId);
   // Choices and cards in the order they were offered.
@@ -94,8 +74,7 @@ export function ScriptChat() {
     return (
       <section className="cb-s2-chat" aria-label={t("Chat")} data-testid="script-chat">
         <div className="cb-script-connect" data-testid="script-connect">
-          <p>{t("Connect Claude Code to get help writing")}</p>
-          <AgentBridgeChip />
+          <p>{t("Connect Claude Code (top right) to get help writing")}</p>
           <p className="cb-s2-muted">{t("You can write the script by hand without it.")}</p>
         </div>
       </section>
@@ -106,12 +85,12 @@ export function ScriptChat() {
       {brief && <StageStrip brief={brief} />}
       <AgentPanel
         hideHeader
-        placeholder={t("Reply to Claude")}
         emptyState={<p className="cb-script-empty-q" data-testid="script-opening-question">{t(SCRIPT_OPENING_QUESTION)}</p>}
         after={thread.length ? <ul className="cb-script-choices" style={{ listStyle: "none", padding: 0 }}>{thread.map((item) => item.node)}</ul> : null}
         aboveComposer={open ? <TinyQuestionCard question={open} where="chat" /> : null}
-        composerExtra={<MicButton onText={(text) => setDraft((was) => ({ text, n: (was?.n ?? 0) + 1 }))} />}
-        draft={draft}
+        attachmentView={(attachments) => <SentAttachments attachments={attachments} />}
+        composer={<PlanBox variant="chat" placeholder={t("Reply to Claude, or drop a screenshot or a video for Claude to see")} label={t("Reply to Claude")}
+          onSend={({ text, attachments, context }) => usePanel.getState().send(text, { context, attachments })} />}
       />
     </section>
   );

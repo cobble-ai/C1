@@ -181,7 +181,7 @@ function statusOf(card: RunCard, now: number): string {
   return `${done} · ${notMade}`;
 }
 
-function Reply({ card, onContinue }: { card: RunCard; onContinue: (card: RunCard) => void }) {
+function Reply({ card, onContinue, attachmentView }: { card: RunCard; onContinue: (card: RunCard) => void; attachmentView?: AgentPanelProps["attachmentView"] }) {
   const t = useT();
   const panel = usePanel();
   const versions = useVersions((state) => state.set);
@@ -203,6 +203,7 @@ function Reply({ card, onContinue }: { card: RunCard; onContinue: (card: RunCard
         {card.apply ? <span className="text-fg-2">{card.apply.versionName ? t("Apply the plan in “{name}”:", { name: card.apply.versionName }) : t("Apply the plan:")} </span> : null}
         {card.fromTerminal ? card.prompt : card.apply ? card.plan?.summary ?? card.prompt : card.prompt}
       </p>
+      {card.attachments?.length && attachmentView ? attachmentView(card.attachments) : null}
       <div className="cb-msg-agent">
         <p data-testid="agent-card-status" role="status" className="cb-reply-status">
           {live && <span className="cb-pulse" />}
@@ -350,9 +351,13 @@ export interface AgentPanelProps {
   hideHeader?: boolean;
   /** Words to put in the input box (the mic's transcript): each new value replaces what is there. */
   draft?: { text: string; n: number };
+  /** Replaces the input box and the connection line under it (the Plan screen's own box). */
+  composer?: ReactNode;
+  /** Shows the files attached to a message (the Plan screen's attachment cards). */
+  attachmentView?: (attachments: NonNullable<RunCard["attachments"]>) => ReactNode;
 }
 
-export function AgentPanel({ emptyState, after, placeholder, aboveComposer, composerExtra, hideHeader, draft }: AgentPanelProps = {}) {
+export function AgentPanel({ emptyState, after, placeholder, aboveComposer, composerExtra, hideHeader, draft, composer, attachmentView }: AgentPanelProps = {}) {
   const t = useT();
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
   const panel = usePanel();
@@ -424,13 +429,14 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
           </div>
         ) : (
           <ol ref={list} className="cb-thread">
-            {panel.cards.map((card) => <Reply key={card.id} card={card} onContinue={(item) => { setContinuing(item); input.current?.focus(); }} />)}
+            {panel.cards.map((card) => <Reply key={card.id} card={card} attachmentView={attachmentView} onContinue={(item) => { setContinuing(item); input.current?.focus(); }} />)}
           </ol>
         )}
         {after}
       </div>
       <AgentStatus />
       {aboveComposer}
+      {composer ?? (<>
       <div
         className="cb-composer"
         data-drop={dragging || undefined}
@@ -492,6 +498,7 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
         </div>
       </div>
       <AgentBridgeChip />
+      </>)}
     </section>
   );
 }

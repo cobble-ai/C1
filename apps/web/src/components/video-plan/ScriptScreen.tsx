@@ -6,11 +6,11 @@
  * hook → Script → Shots) and the dock holds the brief above the script. Everything works by hand with no agent connected.
  *
  * Panels appear only when they have something: the dock once there is a line, the Shot list tab once there are
- * shots, "Ready to film" once every line has words. Nobody arranges panels by hand.
+ * shots. "Ready to edit →" sits in the header on every stage (prompt 20). Nobody arranges panels by hand.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { PanelLeftOpen, PanelRightOpen, Redo2, Undo2 } from "lucide-react";
-import { checkScript, estimateLength, openGapCount, type PlanBrief, type PlanLine, type ScriptWarning } from "@openreel/core";
+import { ArrowRight, PanelLeftOpen, PanelRightOpen, Redo2, Undo2 } from "lucide-react";
+import { checkScript, estimateLength, openGapCount, type PlanLine, type ScriptWarning } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import { getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../agent-bridge/client";
 import { installAgentPanel, usePanel } from "../../agent-bridge/agent-panel";
@@ -23,7 +23,11 @@ import { useScriptRules } from "../../video-plan/script-rules-store";
 import { dockShown, isAskKey, isViewToggleKey, PHONE_MAX_WIDTH, sidebarOpen, useScriptView } from "../../video-plan/script-view-store";
 import { openGapQuestion } from "../../video-plan/tiny-questions";
 import { installSpeakingRateRecorder, useSpeakingRate } from "../../video-plan/speaking-rate-store";
-import { goFilm } from "../../video-plan/journey-actions";
+import { goAddClips } from "../../video-plan/journey-actions";
+import { readyToEditState } from "../../video-plan/ready-to-edit";
+import { AgentBridgeChip } from "../../agent-bridge/AgentBridgeChip";
+import { addPlanFiles } from "../../services/plan-refs/plan-refs";
+import { usePlanRefs } from "../../stores/plan-refs-store";
 import "../editor/shell/shell.css";
 import "./script/script.css";
 import "./script/script2.css";
@@ -51,35 +55,44 @@ function useWidth(): number {
   return width;
 }
 
-/** Every line has words: the script can be filmed. */
-export const readyToFilm = (lines: readonly PlanLine[]): boolean => lines.length > 0 && lines.every((l) => l.text.trim().length > 0);
-
-/** With a brief, the script is ready to film from the Script stage on (the shots are planned, or being planned). */
-export const briefReady = (brief: PlanBrief | undefined): boolean => !brief || brief.stage === "script" || brief.stage === "shots";
-
-function ReadyToFilm({ lines, projectId, brief }: { lines: readonly PlanLine[]; projectId: string; brief: PlanBrief | undefined }) {
+/**
+ * Ready to edit →, at the right of the header on every Plan stage: quiet while planning, the one orange action once
+ * the script has lines and no gaps. It opens New video (Clips) with the plan attached; with gaps or no plan it asks first.
+ */
+function ReadyToEdit({ lines, projectId }: { lines: readonly PlanLine[]; projectId: string }) {
   const t = useT();
   const [asking, setAsking] = useState(false);
-  const gaps = openGapCount(lines);
-  if (!readyToFilm(lines) || !briefReady(brief)) return null;
-  const go = () => void flushAll().then(() => goFilm(projectId));
+  const ready = readyToEditState(lines);
+  const go = () => void flushAll().then(() => goAddClips(projectId));
   return (
     <span className="cb-s2-ready">
-      <button type="button" className={gaps ? "cb-script-btn" : "cb-script-btn cb-main"} data-solid={!gaps || undefined} data-testid="script-to-film" data-gaps={gaps || undefined}
-        onClick={() => (gaps ? setAsking((on) => !on) : go())}>
-        {gaps ? t(gaps === 1 ? "{count} gap left" : "{count} gaps left", { count: String(gaps) }) : t("Ready to film")}
+      <button type="button" className={ready.state === "ready" ? "cb-script-btn cb-main" : "cb-script-btn"} data-solid={ready.state === "ready" || undefined}
+        data-testid="script-ready-edit" data-state={ready.state} aria-expanded={ready.state === "ready" ? undefined : asking}
+        onClick={() => (ready.state === "ready" ? go() : setAsking((on) => !on))}>
+        {t("Ready to edit")} <ArrowRight aria-hidden />
       </button>
-      {asking && gaps > 0 && (
-        <span className="cb-s2-gapask" role="dialog" aria-label={t("Gaps left")} data-testid="script-gaps-ask">
-          <p>{t(gaps === 1 ? "One fact is still missing. Film anyway? You can say it in your own words." : "Some facts are still missing. Film anyway? You can say them in your own words.")}</p>
+      {asking && ready.state !== "ready" && (
+        <span className="cb-s2-gapask" role="dialog" aria-label={t("Ready to edit")} data-testid="script-ready-ask">
+          <p>{ready.state === "gaps"
+            ? t(ready.gaps === 1 ? "1 gap left in the script. Edit anyway?" : "{count} gaps left in the script. Edit anyway?", { count: String(ready.gaps) })
+            : t("No plan yet. Edit without one?")}</p>
           <span className="cb-s2-gapask-row">
-            <button type="button" className="cb-script-btn" data-testid="script-gaps-fill" onClick={() => {
-              setAsking(false);
-              const line = lines.find((l) => openGapCount([l]) > 0);
-              const gap = line?.gaps?.find((g) => line.text.includes(`[${g.label}]`));
-              if (line && gap) openGapQuestion(line.id, gap.id);
-            }}>{t("Fill it in")}</button>
-            <button type="button" className="cb-script-btn" data-testid="script-gaps-go" onClick={go}>{t("Film anyway")}</button>
+            {ready.state === "gaps" ? (
+              <>
+                <button type="button" className="cb-script-btn" data-testid="script-ready-anyway" onClick={go}>{t("Edit anyway")}</button>
+                <button type="button" className="cb-script-btn" data-testid="script-ready-fill" onClick={() => {
+                  setAsking(false);
+                  const line = lines.find((l) => openGapCount([l]) > 0);
+                  const gap = line?.gaps?.find((g) => line.text.includes(`[${g.label}]`));
+                  if (line && gap) openGapQuestion(line.id, gap.id);
+                }}>{t("Fill it first")}</button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="cb-script-btn" data-testid="script-ready-anyway" onClick={go}>{t("Edit without a plan")}</button>
+                <button type="button" className="cb-script-btn" data-testid="script-ready-stay" onClick={() => setAsking(false)}>{t("Stay and plan")}</button>
+              </>
+            )}
           </span>
         </span>
       )}
@@ -196,7 +209,14 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
   );
 
   return (
-    <div className="editor-shell cb-script cb-s2" data-testid="script-screen" data-view={starting ? "start" : view.view} data-dock={dock} data-phone={phone || undefined}>
+    <div className="editor-shell cb-script cb-s2" data-testid="script-screen"
+      onDragOver={(event) => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
+      onDrop={(event) => {
+        // Files dropped anywhere on Plan are references for Claude, attached to the message being written. Never clips.
+        if (event.defaultPrevented || !event.dataTransfer.files.length) return;
+        event.preventDefault();
+        usePlanRefs.getState().attach(addPlanFiles(event.dataTransfer.files, projectId).map((ref) => ref.id));
+      }} data-view={starting ? "start" : view.view} data-dock={dock} data-phone={phone || undefined}>
       <header className="cb-s2-bar">
         {!sideOpen && (
           <button type="button" className="cb-s2-icon" data-testid="script-sidebar-open" aria-label={t("Show your videos")} title={t("Show your videos")} onClick={() => view.setSidebar(true)}><PanelLeftOpen aria-hidden /></button>
@@ -218,7 +238,8 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
             <button type="button" className="cb-s2-icon" data-testid="script-redo" onClick={redo} aria-label={t("Redo")} title={t("Redo")}><Redo2 aria-hidden /></button>
           </>
         )}
-        <ReadyToFilm lines={lines} projectId={projectId} brief={brief} />
+        <span className="cb-s2-conn"><AgentBridgeChip compact /></span>
+        <ReadyToEdit lines={lines} projectId={projectId} />
       </header>
       <PathBar current="plan" />
       <div className="cb-s2-body" data-sidebar={sideOpen || undefined}>

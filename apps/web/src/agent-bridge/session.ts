@@ -968,6 +968,8 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (PICTURE_TOOLS.has(tool)) return handlePictureTool(tool, input);
   if (PLAN_TOOLS.has(tool)) return handlePlanTool(tool, input);
   if (INSPIRATION_TOOLS.has(tool)) return handleInspirationTool(tool, input);
+  // Lazy: plan-refs reaches the bridge client through the study tools.
+  if (tool === "read_reference") return (await import("../services/plan-refs/plan-refs")).readReference(input);
   if (PLAN_MATCH_TOOLS.has(tool)) return handlePlanMatchTool(tool, input);
   if (CUT_PLAN_TOOLS.has(tool)) return handleCutTool(tool, input);
   if (CHECK_TOOLS.has(tool)) return handleCheckTool(tool);

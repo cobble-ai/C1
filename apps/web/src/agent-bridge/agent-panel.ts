@@ -1,3 +1,4 @@
+import type { MessageAttachment } from "../stores/plan-refs-store";
 import { create } from "zustand";
 import type { AgentCliStatus, AgentMode, AgentModelId, RunEvent } from "@openreel/agent-bridge/protocol";
 import { AGENT_MODELS, isAgentModel } from "@openreel/agent-bridge";
@@ -31,6 +32,8 @@ export interface PanelPlan {
 export interface RunCard {
   id: string;
   prompt: string;
+  /** Files attached on the Plan screen (references, never footage): shown as cards under the message. */
+  attachments?: MessageAttachment[];
   mode: AgentMode;
   /** A run that carries out a plan. */
   apply?: { steps: string[]; versionId?: string; versionName?: string; fromCard: string };
@@ -107,7 +110,7 @@ interface PanelState {
   check: () => void;
   /** Start a request. Returns false when it could not be sent. */
   /** `context`: words for the agent only, put ahead of the request; the chat shows just the prompt. */
-  send: (prompt: string, options?: { resume?: string; context?: string }) => boolean;
+  send: (prompt: string, options?: { resume?: string; context?: string; attachments?: MessageAttachment[] }) => boolean;
   stop: (id: string) => void;
   retry: (id: string) => boolean;
   apply: (id: string, inNewVersion: boolean) => boolean;
@@ -437,7 +440,8 @@ export const usePanel = create<PanelState>((set, get) => ({
     const resume = options?.resume ?? chatSession(get().cards);
     const carry = !resume ? get().carry : undefined;
     const context = [carry ? `A summary of the conversation before this one:\n\n${carry}` : "", options?.context?.trim() ?? ""].filter(Boolean).join("\n\n");
-    const started = begin({ id: newId(), prompt: text, mode: get().mode, ...(resume ? { resume } : {}), ...(context ? { context } : {}) });
+    const attachments = options?.attachments?.length ? { attachments: options.attachments } : {};
+    const started = begin({ id: newId(), prompt: text, mode: get().mode, ...(resume ? { resume } : {}), ...(context ? { context } : {}), ...attachments });
     if (started && carry) set({ carry: undefined });
     return started;
   },

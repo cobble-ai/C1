@@ -98,7 +98,7 @@ test("stand-in agent: what happened, 3 angles, pick, formats, edit the hook, pic
     { match: "^i just launched and there's this guy called cheesy carl", commands: ["call read_profile {}", `call offer_angles ${JSON.stringify(ANGLES)}`] },
   ], async () => {
     const start = page.getByTestId("script-start");
-    await expect(start).toContainText("A DM, a bug, a win, a number. Anything. Cobble finds the video in it.");
+    await expect(start).toContainText("A DM, a bug, a win, a number. Or paste a script you wrote.");
     await expect(page.getByTestId("script-start-idea")).toHaveText("I already have an idea");
     await shot(page, "1-start");
     await page.getByTestId("script-start-input").fill(STORY);
@@ -113,7 +113,7 @@ test("stand-in agent: what happened, 3 angles, pick, formats, edit the hook, pic
     await expect(dock.getByTestId("brief-story")).toContainText("cheesy carl");
     await expect(dock.getByTestId("brief-angle")).toContainText("Not chosen yet");
     await expect(dock.getByTestId("script-row")).toHaveCount(0);
-    await expect(page.getByTestId("script-to-film")).toHaveCount(0);
+    await expect(page.getByTestId("script-ready-edit")).toHaveAttribute("data-state", "no-plan");
     await expect(page.getByTestId("just-write-it")).toBeVisible();
     await expect(page.getByTestId("angle-mix")).toBeVisible();
     await expect(page.getByTestId("angle-else")).toBeVisible();
@@ -149,7 +149,7 @@ test("stand-in agent: what happened, 3 angles, pick, formats, edit the hook, pic
     await expect(strip).toHaveAttribute("data-stage", "shots");
     for (const stage of ["angle", "format", "script"]) await expect(page.getByTestId(`stage-${stage}`)).toHaveAttribute("data-done", "true");
     expect((await plan(page)).lines[2].shotNote).toBe("screen time-lapse of the fix, 20 s → 4 s");
-    await expect(page.getByTestId("script-to-film")).toHaveText("1 gap left");
+    await expect(page.getByTestId("script-ready-edit")).toHaveAttribute("data-state", "gaps");
     await shot(page, "4-script");
     await dock.getByTestId("script-tab-shots").click();
     await expect(dock.getByText("screen time-lapse of the fix, 20 s → 4 s")).toBeVisible();
@@ -158,8 +158,8 @@ test("stand-in agent: what happened, 3 angles, pick, formats, edit the hook, pic
     await dock.getByTestId("script-gap").click();
     await page.getByTestId("tiny-question").getByTestId("tiny-question-option").filter({ hasText: "Auto captions" }).click();
     await expect.poll(async () => (await plan(page)).lines[2].text).toBe("So I built auto captions");
-    await expect(page.getByTestId("script-to-film")).toHaveText("Ready to film");
-    await expect(page.getByTestId("script-to-film")).toHaveAttribute("data-solid", "true");
+    await expect(page.getByTestId("script-ready-edit")).toHaveAttribute("data-state", "ready");
+    await expect(page.getByTestId("script-ready-edit")).toHaveAttribute("data-solid", "true");
     await shot(page, "6-ready");
 
     // A done stage can be clicked to go back: its cards open again to pick from.
@@ -202,6 +202,6 @@ test("stand-in agent: I already have an idea goes straight to Format & hook with
     await expect(strip).toHaveAttribute("data-stage", "script");
     const { brief } = await plan(page);
     expect(brief).toMatchObject({ angle: { by: "person" }, format: { text: "Storytime", by: "person" }, hook: { text: "4 days ago I launched my startup and…", by: "person" } });
-    await expect(page.getByTestId("script-to-film")).toHaveText("Ready to film");
+    await expect(page.getByTestId("script-ready-edit")).toHaveAttribute("data-state", "ready");
   });
 });

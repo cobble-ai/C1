@@ -95,3 +95,15 @@ export function openInspirationTab(): void {
   const { dock } = useScriptView.getState();
   useScriptView.setState({ tab: "inspiration", inspirationOpen: true, view: "chat", dock: dock === "closed" ? "side" : dock });
 }
+
+/** "Study reels I like": the Inspiration tab, with its paste field focused once it is on screen. */
+export function focusInspirationPaste(): void {
+  openInspirationTab();
+  let tries = 0;
+  const focus = () => {
+    const field = document.getElementById("cb-ig-paste") as HTMLInputElement | null;
+    if (field) field.focus();
+    else if (++tries < 30) requestAnimationFrame(focus);
+  };
+  requestAnimationFrame(focus);
+}

@@ -40,25 +40,26 @@ const FIVE = [
   "Follow along for the second launch",
 ];
 
-test("no agent: start, Write it yourself, five lines, Ready to film", async ({ page }) => {
+test("no agent: start, Write it yourself, five lines, Ready to edit", async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await planAVideo(page, await freePort());
   const start = page.getByTestId("script-start");
-  await expect(start.getByRole("heading")).toHaveText("Write your script");
-  await expect(start).toContainText("Connect Claude Code to get help writing");
-  // Nothing else on the start: no dock, no rows, no check panel, no Ready to film.
+  await expect(start.getByRole("heading")).toHaveText("What happened this week?");
+  // Prompt 20: Claude Code's status is in the header ("Connect" with no bridge); Ready to edit is there, quiet.
+  await expect(page.getByTestId("agent-connect")).toBeVisible();
+  await expect(page.getByTestId("script-ready-edit")).toHaveAttribute("data-state", "no-plan");
+  await expect(page.getByTestId("script-ready-edit")).not.toHaveAttribute("data-solid", /.*/);
+  // Nothing else on the start: no dock, no rows.
   await expect(page.getByTestId("script-dock")).toHaveCount(0);
   await expect(page.getByTestId("script-row")).toHaveCount(0);
-  await expect(page.getByTestId("script-to-film")).toHaveCount(0);
-  await expect(page.getByTestId("script-start-mic")).toHaveCount(0);
   await page.getByTestId("script-write-myself").click();
 
   await expect(page.getByTestId("script-page")).toBeVisible();
   await expect(page.getByTestId("script-row")).toHaveCount(1);
   await expect(page.getByTestId("script-label").first()).toHaveText("Hook");
   await expect(page.getByTestId("script-text").first()).toBeFocused();
-  await expect(page.getByTestId("script-to-film")).toHaveCount(0);
+  await expect(page.getByTestId("script-ready-edit")).toHaveAttribute("data-state", "no-plan");
   await page.keyboard.type(FIVE[0]);
   for (const line of FIVE.slice(1)) {
     await page.keyboard.press("Enter");
@@ -77,8 +78,9 @@ test("no agent: start, Write it yourself, five lines, Ready to film", async ({ p
   await page.getByTestId("script-dock-open").click();
   await page.getByTestId("script-dock-expand").click();
   await expect(page.getByTestId("script-page")).toBeVisible();
-  await page.getByTestId("script-to-film").click();
-  await expect(page).toHaveURL(/\/film$/, { timeout: 15_000 });
+  await expect(page.getByTestId("script-ready-edit")).toHaveAttribute("data-solid", "true");
+  await page.getByTestId("script-ready-edit").click();
+  await expect(page).toHaveURL(/new-video\?projectId=/, { timeout: 15_000 });
 });
 
 test("stand-in agent: what happened, angle cards, Just write it, draft with Claude's picks, ⌘K suggestion, Doc view margin question, Ready to film", async ({ page }) => {
@@ -113,7 +115,7 @@ test("stand-in agent: what happened, angle cards, Just write it, draft with Clau
     await runs.check();
     const start = page.getByTestId("script-start");
     await expect(start.getByRole("heading")).toHaveText("What happened this week?", { timeout: 30_000 });
-    await expect(start).toContainText("A DM, a bug, a win, a number. Anything. Cobble finds the video in it.");
+    await expect(start).toContainText("A DM, a bug, a win, a number. Or paste a script you wrote.");
     await page.getByTestId("script-start-input").fill("A video about what I'd do differently after launching my app");
     await page.getByTestId("script-start-send").click();
 
@@ -133,8 +135,11 @@ test("stand-in agent: what happened, angle cards, Just write it, draft with Clau
     await expect(page.getByTestId("stage-strip")).toHaveAttribute("data-stage", "shots");
     await expect(dock.getByTestId("script-tab-shots")).toBeVisible();
     await expect(dock.getByTestId("script-gap")).toHaveText("what changed?");
-    await expect(page.getByTestId("script-to-film")).toHaveText("1 gap left");
-    await expect(page.getByTestId("script-to-film")).not.toHaveAttribute("data-solid", /.*/);
+    await expect(page.getByTestId("script-ready-edit")).toHaveAttribute("data-state", "gaps");
+    await expect(page.getByTestId("script-ready-edit")).not.toHaveAttribute("data-solid", /.*/);
+    await page.getByTestId("script-ready-edit").click();
+    await expect(page.getByTestId("script-ready-ask")).toContainText("1 gap left in the script. Edit anyway?");
+    await page.getByTestId("script-ready-edit").click();
 
     // ⌘K on a selected line: the suggestion comes back on the line, struck through and beside, never applied by itself.
     const hook = dock.getByTestId("script-row").first().getByTestId("script-text");
@@ -167,15 +172,15 @@ test("stand-in agent: what happened, angle cards, Just write it, draft with Clau
     await expect(margin).toContainText("What changed it?");
     await margin.getByTestId("tiny-question-option").filter({ hasText: "Talking to users" }).click();
     await expect.poll(async () => (await planLines(page))[2].text).toBe("The thing that changed it was talking to users");
-    await expect(page.getByTestId("script-to-film")).toHaveText("Ready to film");
+    await expect(page.getByTestId("script-ready-edit")).toHaveAttribute("data-state", "ready");
     // No gap ever reaches the cut as literal text.
     const spoken = await page.evaluate(async () => {
       const plan = (window as unknown as Hook).__openreelE2E.project.getState().project.videoPlan.plan;
       return plan.lines.map((l: { text: string }) => l.text).join(" | ");
     });
     expect(spoken).not.toMatch(/[[\]]/);
-    await page.getByTestId("script-to-film").click();
-    await expect(page).toHaveURL(/\/film$/, { timeout: 15_000 });
+    await page.getByTestId("script-ready-edit").click();
+    await expect(page).toHaveURL(/new-video\?projectId=/, { timeout: 15_000 });
   } finally {
     runs.stopAll();
     await companion.close();

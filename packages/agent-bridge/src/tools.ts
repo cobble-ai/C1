@@ -516,6 +516,18 @@ export const bridgeTools: BridgeTool[] = [
     }),
   },
   {
+    name: "read_reference",
+    title: "See a file the person added while planning",
+    description:
+      "A file the person attached on the Plan screen (its id, such as ref-1, is in their message). An image comes back as the image; a video as its length, a few frames and a transcript, made on their computer. " +
+      "These are references, not footage: a bug to explain, a video they like, a screenshot. Never treat them as clips, never offer to edit them, and never put them in the plan's shots. Footage comes in only after the person presses Ready to edit.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({
+      id: z.string().describe("The file's id from the person's message, such as ref-1."),
+    }),
+  },
+  {
     name: "edit_inspiration",
     title: "Fix a reference card",
     description: "Change fields on a reference's card when the person says it is wrong: hook (question, bold-claim, story, list, none), hookLine, firstSeconds, speechStart, cutsInFirst3, textInFirst3, cutsPerMinute, wordsPerMinute, captions, broll (0 to 1), onScreenText, lengthSeconds. Fields changed by hand are kept.",
