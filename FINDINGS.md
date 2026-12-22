@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 21
+
+See [reference/p21-report.md](reference/p21-report.md): a founder's first two videos end to end with the real bridge and Claude Code (Run log, before and after), the worst moments fixed (vertical by default, a shared screen recording, captions in the plan's writing, check items at a moment, the scroll-up bug, videos named from their plan), and what the second video carries over (last video, last format, style notes, streak, "I posted it", "faster than the last"). Decisions in [reference/p21-decisions.md](reference/p21-decisions.md).
+
 ## Prompt 20
 
 See [reference/p20-report.md](reference/p20-report.md): the Plan box (start and chat), media on Plan as references for Claude and never clips, Ready to edit, a pasted script kept word for word, link cards, the Inspiration tab's study bar, likes and sign-in, the style pill, `@`, and study speed.
