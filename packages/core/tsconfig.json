@@ -11,5 +11,5 @@
     }
   },
   "include": ["src"],
-  "exclude": ["src/wasm/**/assembly"]
+  "exclude": ["src/wasm/**/assembly", "src/eval/**/*.test.ts"]
 }
