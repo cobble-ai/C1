@@ -117,4 +117,4 @@
    - Codex and Cursor;
    - light mode;
    - the e2e suite outside the plan specs.
-10. **Draft PR:** PR_LINK
+10. **Draft PR:** https://github.com/cobble-ai/C1/pull/1
