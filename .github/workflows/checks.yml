@@ -1,0 +1,39 @@
+name: Checks
+
+# Runs on every pull request and on main. Uses no secrets, by design.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Typecheck, translations and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - run: pnpm install --frozen-lockfile
+
+      # Some tests need xmllint and ffmpeg and fail without them.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libxml2-utils ffmpeg
+
+      - run: pnpm typecheck
+      - run: pnpm check:i18n:ui
+      - run: pnpm build:wasm
+      - run: pnpm test

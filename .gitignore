@@ -60,6 +60,8 @@ docs/*
 !docs/early-access-message.md
 !docs/brand/
 !docs/brand/**
+!docs/design/
+!docs/design/**
 !docs/early-access/
 !docs/early-access/**
 .worktrees/

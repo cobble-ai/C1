@@ -1,0 +1,18 @@
+# Pre-ship checklist
+
+Tick every line, in **light and dark**, before merging anything visual.
+
+## Every screen
+- [ ] I know its mode: Tool, Moment or Stage (P4). Everything on it belongs to that mode.
+- [ ] One solid-orange fill (C1). No white text on orange (C3).
+- [ ] Errors use `danger` with an icon and words, never orange (C4).
+- [ ] Texture: none in Tool; at most one moment elsewhere; never under text or footage (X2–X5).
+- [ ] Mascot: only on Moments, one, sitting on something real, light-mode file in light mode (K2, K3, K7).
+- [ ] Motion: only on state changes, no loops, interruptible, reduced motion works (M1, M6, M8, M11).
+- [ ] Type: display only at 24px+ and not in dense UI; timecodes in mono with tabular numbers (T1, T3, T4).
+- [ ] Copy: no "takes", real numbers, a verb on every button (V2, V3, V7).
+- [ ] Tokens only: no raw hex values in the code.
+- [ ] Contrast meets Q1 in both modes. Touch targets 44+.
+
+## The review tests (`core/11-quality.md`)
+- [ ] Squint · [ ] Orange count · [ ] Mode · [ ] Logo swap · [ ] Honesty · [ ] Sunlight (iOS) · [ ] Small size · [ ] Other mode

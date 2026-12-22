@@ -1,79 +1,31 @@
-## Description
+## What changed
 
-<!-- Provide a clear description of what this PR does -->
+<!-- One or two lines. One topic per pull request. -->
 
-## Related Issue
+## Why
 
-<!-- Link to the issue this PR addresses -->
-Fixes #(issue number)
+<!-- The problem it solves for a founder making their second video, or the decision it follows. -->
 
-## Type of Change
+## Screenshots
 
-<!-- Check all that apply -->
-- [ ] Bug fix (non-breaking change that fixes an issue)
-- [ ] New feature (non-breaking change that adds functionality)
-- [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
-- [ ] Documentation update
-- [ ] Performance improvement
-- [ ] Code refactoring
-- [ ] Test coverage improvement
+<!-- Before and after for anything people see (1440×900). Write "None" if nothing visible changed. -->
 
-## Changes Made
+## Checks I ran
 
-<!-- List the specific changes made in this PR -->
--
--
--
+- [ ] `pnpm typecheck`: PASS / FAIL / not run
+- [ ] `pnpm check:i18n:ui`: PASS / FAIL / not run
+- [ ] `pnpm test` (or the packages I touched: ___): PASS / FAIL / not run
+- [ ] End-to-end test for anything people click: added / not needed because ___
+- [ ] Tried it by hand on: Mac / Windows, Chrome / Edge
 
-## Testing
+**NOT TESTED:** <!-- anything you couldn't check, and why -->
 
-<!-- Describe how you tested these changes -->
+## Touches anything on the "Ask Peter first" list?
 
-**Test Plan:**
-- [ ] All existing tests pass (`pnpm test`)
-- [ ] TypeScript compiles without errors (`pnpm typecheck`)
-- [ ] Added new tests for new functionality
-- [ ] Manually tested in browser
+<!-- No, or which item, and where Peter said yes. See docs/team/WORKING-TOGETHER.md. -->
 
-**Browsers Tested:**
-- [ ] Chrome
-- [ ] Edge
-- [ ] Other: ___________
+## What Peter does now
 
-## Screenshots/Videos
-
-<!-- Add screenshots or videos for UI changes -->
-<!-- Delete this section if not applicable -->
-
-**Before:**
-
-
-**After:**
-
-
-## Checklist
-
-<!-- Ensure all items are complete before submitting -->
-- [ ] My code follows the project's coding style (see [CONTRIBUTING.md](../CONTRIBUTING.md))
-- [ ] I have performed a self-review of my own code
-- [ ] I have commented complex/non-obvious code
-- [ ] I have updated relevant documentation
-- [ ] My changes generate no new warnings or errors
-- [ ] I have removed all `console.log` statements and debug code
-- [ ] New and existing tests pass locally
-- [ ] I have checked my code builds successfully
-
-## Additional Context
-
-<!-- Add any other context about the PR here -->
-
----
-
-**Note:** This PR will be reviewed by Claude AI within 24 hours. Claude will:
-- Run automated checks (TypeScript, tests, linting)
-- Provide detailed code review feedback
-- Approve or request changes
-
-Final approval and merge requires human review from Augustus.
-
-Learn more about our [AI-managed workflow](CLAUDE_WORKFLOW.md).
+<!-- The exact steps to try it, in order: the branch, the commands, the link, what to click. -->
+- Do now:
+- Optional:

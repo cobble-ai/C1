@@ -1,0 +1,57 @@
+# 10 · Components
+
+Intent and key numbers. The code holds the exact implementation.
+
+## Buttons
+
+| Kind | Look | Use |
+|---|---|---|
+| Primary | `accent` fill, `on-accent` text, 600 weight, `radius-l`, 52 tall (44 in dense Tool) | The one main action per view (C1) |
+| Secondary | `surface-1` fill, `line` border (light) or `surface-2` fill (dark), `text` | The other way in |
+| Quiet | Text only, `text` or `accent-text` | Undo, See all, Skip |
+| Danger | `danger` text (quiet) or `danger` fill with `on-danger` text (confirm step only) | Delete, Discard |
+
+- **U1 Always** one primary per view. **U2 Never** a disabled primary as the only button; explain what's missing instead.
+- **U3** Pressed: darken fills 8%, scale 0.98, `dur-instant`. Focus: 2px `accent` ring with a 2px gap.
+
+## Inputs
+
+- `surface-1` fill, `line` border in light, none in dark; `radius-m`; 44 tall.
+- **U4 Always** a visible label (or an accessible one for chat boxes). Placeholder text is an example, never the label.
+- **U5** Error state: `danger` border plus a line of `danger` text below. Never only red.
+
+## Chips and toggles
+
+- Chips: `radius-s`, `surface-2`; selected = `accent` 2px ring or `accent` fill with `on-accent` text (one selected-fill group per view).
+- Toggles: platform-native where it exists (iOS switch tinted `accent`).
+
+## Progress
+
+- **U6** Moment progress: a dotted fill (`dither-dot`) on a `surface-2` track, `ease-linear`, the mascot riding the fill point.
+- **U7** Tool progress (export, upload in a toolbar): a plain 2px `accent` line. No dots in Tool mode (X3).
+- **U8** Steps (path bar): done = muted with an `accent-text` check; current = solid `accent` pill; upcoming = muted outline. Moves left to right (P6).
+
+## Timeline
+
+- Clip blocks `surface-2`, `radius-s`; selected clip: 2px `accent` ring; playhead: 2px `accent`, full height, `ease-linear`.
+- Captions and music tracks: `line` blocks, thinner.
+- **U9 Never** texture, mascot or display type on the timeline.
+
+## Chat
+
+| Speaker | Look |
+|---|---|
+| The person | `surface-2` bubble, right-aligned |
+| Claude (the person's own) | No bubble, left-aligned text, labelled "Claude" in `text-muted` |
+| Cobble (system actions, e.g. "I cut 5 silences") | A result row: `accent-text` check icon, the result in `text`, an Undo quiet button |
+
+- **U10 Never** the mascot in chat (K4). **U11 Always** results with real numbers (V2) and an Undo.
+
+## Cards and lists
+
+- Cards: `surface-1`, `radius-xl`, 20–28 padding; media well inset with nested radius (L4).
+- Lists: rows on `bg` separated by space (dark) or a `line` divider (light dense lists). Row height 56–72.
+
+## Toasts
+
+- `surface-2` (dark) / `text` with `bg` text (light, inverted for visibility), `radius-l`, bottom of screen, one line plus one quiet action. 4 s, then gone. Never stack more than one.

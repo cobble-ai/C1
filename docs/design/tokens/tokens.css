@@ -1,0 +1,120 @@
+/* Cobble design tokens. Generated from tokens.json. Don't edit by hand. */
+:root {
+  color-scheme: light dark;
+  --bg: #121110;
+  --surface-1: #1A1817;
+  --surface-2: #232120;
+  --line: #2E2B29;
+  --text: #F3EFEA;
+  --text-muted: #A39E98;
+  --accent: #F65A24;
+  --accent-text: #F65A24;
+  --on-accent: #121110;
+  --danger: #F0646A;
+  --on-danger: #121110;
+  --bone: #EAE0CC;
+  --ink: #2A1206;
+  --footage-bg: #000000;
+  --dither-dot: #F65A24;
+  --dither-dot-size: 1.6px;
+  --dither-grid: 9px;
+  --dither-fine-dot: 1.1px;
+  --dither-fine-grid: 6px;
+  --dither-strength: 1;
+  --font-display: "Nunito", ui-rounded, system-ui, sans-serif;
+  --font-display-weight: 900;
+  --font-ui: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --display-tracking: -0.03em;
+  --space-0: 4px;
+  --space-1: 8px;
+  --space-2: 12px;
+  --space-3: 16px;
+  --space-4: 20px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --space-10: 128px;
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 14px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --dur-instant: 100ms;
+  --dur-fast: 180ms;
+  --dur-base: 240ms;
+  --dur-slow: 360ms;
+  --dur-stage-min: 600ms;
+  --dur-stage-max: 1200ms;
+  --ease-snap: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #F5F4F1;
+    --surface-1: #FFFFFF;
+    --surface-2: #ECEAE6;
+    --line: #D9D6D1;
+    --text: #171514;
+    --text-muted: #625C57;
+    --accent: #F65A24;
+    --accent-text: #B8410F;
+    --on-accent: #171514;
+    --danger: #C62F36;
+    --on-danger: #FFFFFF;
+    --bone: #EAE0CC;
+    --ink: #2A1206;
+    --footage-bg: #000000;
+    --dither-dot: #E4521D;
+    --dither-dot-size: 1.4px;
+    --dither-grid: 9px;
+    --dither-fine-dot: 1.0px;
+    --dither-fine-grid: 6px;
+    --dither-strength: 0.7;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #F5F4F1;
+  --surface-1: #FFFFFF;
+  --surface-2: #ECEAE6;
+  --line: #D9D6D1;
+  --text: #171514;
+  --text-muted: #625C57;
+  --accent: #F65A24;
+  --accent-text: #B8410F;
+  --on-accent: #171514;
+  --danger: #C62F36;
+  --on-danger: #FFFFFF;
+  --bone: #EAE0CC;
+  --ink: #2A1206;
+  --footage-bg: #000000;
+  --dither-dot: #E4521D;
+  --dither-dot-size: 1.4px;
+  --dither-grid: 9px;
+  --dither-fine-dot: 1.0px;
+  --dither-fine-grid: 6px;
+  --dither-strength: 0.7;
+}
+
+/* Dither: put on an empty, aria-hidden element behind media (never behind text, rule X2). */
+.dither {
+  background-image: radial-gradient(circle, var(--dither-dot) var(--dither-dot-size), transparent calc(var(--dither-dot-size) + 0.4px));
+  background-size: var(--dither-grid) var(--dither-grid);
+  opacity: var(--dither-strength);
+  -webkit-mask-image: radial-gradient(ellipse 90% 100% at 50% 112%, #000 28%, transparent 74%);
+  mask-image: radial-gradient(ellipse 90% 100% at 50% 112%, #000 28%, transparent 74%);
+  pointer-events: none;
+}
+.dither-fine {
+  background-image: radial-gradient(circle, var(--dither-dot) var(--dither-fine-dot), transparent calc(var(--dither-fine-dot) + 0.3px));
+  background-size: var(--dither-fine-grid) var(--dither-fine-grid);
+  opacity: var(--dither-strength);
+  -webkit-mask-image: linear-gradient(to top, #000, transparent);
+  mask-image: linear-gradient(to top, #000, transparent);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
