@@ -351,7 +351,9 @@ export function compareCutToPlan(
     items.push({
       id: `auto-change:${change.id}`,
       kind: "auto-change",
-      state: change.status === "open" ? "open" : "kept",
+      // A face position taken as a guess (no face detection) is not a change to approve one line at a time: it is shown,
+      // not counted, so the person is not asked "Fine?" for every close-up.
+      state: change.status !== "open" ? "kept" : change.kind === "face-assumed" ? "info" : "open",
       severity: "warning",
       ...(change.lineId ? { lineId: change.lineId } : {}),
       ...(label ? { label } : {}),

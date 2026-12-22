@@ -139,8 +139,87 @@ const lineName = (label: string) => (label === "Hook" ? "The hook" : label === "
 const lineNameLower = (label: string) => (label === "Hook" ? "the hook" : label === "End" ? "the end" : `line ${label}`);
 const secs = (value: number) => `${round(value, 1)} s`;
 
+/**
+ * The plan's spelling of its words, by their lower-case letters: captions say "Slack", not the transcript's "slack"
+ * (prompt 21). Only capitals the person wrote mid-sentence count (a name), not a sentence's first word.
+ */
+export function planSpelling(text: string): ReadonlyMap<string, string> {
+  const map = new Map<string, string>();
+  const words = text.split(/\s+/);
+  words.forEach((raw, index) => {
+    const word = raw.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+    const sentenceStart = index === 0 || /[.!?]["”’)]*$/.test(words[index - 1]);
+    if (word && !sentenceStart && /\p{Lu}/u.test(word)) map.set(word.toLowerCase(), word);
+  });
+  return map;
+}
+/** A transcript word in the plan's spelling, its punctuation kept. */
+export function spelled(text: string, spelling: ReadonlyMap<string, string>): string {
+  return text.replace(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu, (word) => {
+    const planned = spelling.get(word.toLowerCase());
+    return planned && planned !== word ? planned : word;
+  });
+}
+
+const bare = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+/**
+ * Caption words in the plan's own writing (prompt 21): the transcript says "i built my habit tracker" with no
+ * capitals or full stops when the recogniser drops them. The transcript's words are lined up with the line's words
+ * (longest common run, by letters only); a word that lines up takes the plan's spelling, capitals and punctuation,
+ * and the rest keep the transcript's, with mid-sentence names spelled as the plan does and "i" as "I".
+ */
+export function captionTexts(heard: readonly string[], planText: string): string[] {
+  const planned = planText.split(/\s+/).filter(Boolean);
+  const a = heard.map(bare);
+  const b = planned.map(bare);
+  // lcs[i][j]: the longest common run of a[i..] and b[j..].
+  const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i -= 1) {
+    for (let j = b.length - 1; j >= 0; j -= 1) {
+      lcs[i][j] = a[i] && a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+    }
+  }
+  const spelling = planSpelling(planText);
+  const out = heard.map((word) => spelled(word, spelling).replace(/^i(?=$|[^\p{L}])/u, "I"));
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] && a[i] === b[j]) {
+      out[i] = planned[j];
+      i += 1;
+      j += 1;
+    } else if (lcs[i + 1][j] >= lcs[i][j + 1]) i += 1;
+    else j += 1;
+  }
+  // A line ends a sentence: its last word takes the plan's closing mark, so a caption never runs into the next line.
+  const close = planned[planned.length - 1]?.match(/[.!?…]+["”’)]*$/)?.[0];
+  const last = out.length - 1;
+  if (close && last >= 0 && !/[.!?…]["”’)]*$/.test(out[last])) out[last] = `${out[last].replace(/[,;:]+$/, "")}${close}`;
+  return out;
+}
+
 function overlaps(used: ReadonlyMap<string, Array<[number, number]>>, mediaId: string, from: number, to: number): boolean {
   return (used.get(mediaId) ?? []).some(([a, b]) => Math.min(b, to) - Math.max(a, from) > 0.02);
+}
+/**
+ * Where a picture can start when the part asked for is already used by another line (two lines sharing one screen
+ * recording): the first moment after `from` with `length` free, or the most free time there is (at least 1 s). None
+ * when the file has no free part left.
+ */
+export function freePictureStart(used: ReadonlyMap<string, Array<[number, number]>>, mediaId: string, from: number, length: number, duration: number): number | undefined {
+  const taken = [...(used.get(mediaId) ?? [])].sort((a, b) => a[0] - b[0]);
+  const end = duration > 0 ? duration : Infinity;
+  const starts = [from, ...taken.map(([, b]) => b).filter((b) => b > from)];
+  let best: { at: number; room: number } | undefined;
+  for (const at of starts) {
+    if (at >= end - 0.02) continue;
+    const next = taken.map(([a]) => a).filter((a) => a > at + 0.02).sort((a, b) => a - b)[0] ?? end;
+    if (overlaps(used, mediaId, at, Math.min(at + 0.05, end))) continue;
+    const room = Math.min(next, end) - at;
+    if (room >= length - 0.02) return at;
+    if (!best || room > best.room) best = { at, room };
+  }
+  return best && best.room >= 1 ? best.at : undefined;
 }
 function use(used: Map<string, Array<[number, number]>>, mediaId: string, from: number, to: number) {
   const list = used.get(mediaId) ?? [];
@@ -435,12 +514,31 @@ export function buildCutFromPlan(
     let picture: PictureChoice | undefined;
     let pictureSpan: ClipSpan | undefined;
     if (PICTURE_LAYOUTS.has(layout)) {
-      const span = match.picture;
-      const media = span ? mediaOf.get(span.mediaId) : undefined;
-      if (!span || !media) {
+      const asked = match.picture;
+      const media = asked ? mediaOf.get(asked.mediaId) : undefined;
+      let span: ClipSpan | undefined = asked;
+      if (asked && media && overlaps(used, asked.mediaId, asked.sourceIn, asked.sourceIn + Math.min(length, asked.sourceOut - asked.sourceIn))) {
+        // Another line already shows this part (two lines sharing one recording): show the next free part of the same
+        // file, and say so, instead of dropping the picture.
+        const at = media.type === "image" ? undefined : freePictureStart(used, asked.mediaId, asked.sourceIn, length, media.metadata.duration);
+        if (at === undefined) span = undefined;
+        else {
+          const want = at + Math.max(length, asked.sourceOut - asked.sourceIn);
+          span = { ...asked, sourceIn: round(at, 3), sourceOut: round(media.metadata.duration > 0 ? Math.min(media.metadata.duration, want) : want, 3) };
+          autoChanges.push({
+            id: `ac-${line.id}-picture-shared`,
+            lineId: line.id,
+            kind: "picture-shared",
+            text: `${lineName(label)}: another line already shows the start of ${media.name}, so this line shows its next part (from ${secs(at)}).`,
+            status: "open",
+            params: { line: label, name: media.name, from: round(at, 1) },
+          });
+        }
+      }
+      if (!asked || !media) {
         note = `No ${layout === "screen-only" ? "screen recording" : "screen or B-roll"} was picked for this line, so it shows the face.`;
         layout = "face-full";
-      } else if (overlaps(used, span.mediaId, span.sourceIn, span.sourceIn + Math.min(length, span.sourceOut - span.sourceIn))) {
+      } else if (!span) {
         note = "Its picture is already used by another line, so it shows the face.";
         layout = "face-full";
       } else {
@@ -532,10 +630,11 @@ export function buildCutFromPlan(
     }
 
     const captionWords: PlanWord[] = [];
-    for (const word of speech.words) {
+    const written = captionTexts(speech.words.map((word) => word.text), line.text);
+    for (const [index, word] of speech.words.entries()) {
       const s = speechTimeAt(speech, from, word.start);
       const e = speechTimeAt(speech, from, word.end);
-      if (s !== undefined && e !== undefined && e > s) captionWords.push({ text: word.text, start: round(s, 6), end: round(e, 6) });
+      if (s !== undefined && e !== undefined && e > s) captionWords.push({ text: written[index], start: round(s, 6), end: round(e, 6) });
     }
     return {
       clips,

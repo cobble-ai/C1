@@ -64,8 +64,10 @@
 .cb-check-card[data-state="info"], .cb-check-card[data-state="kept"] { opacity: 0.85; }
 .cb-check-title { display: flex; width: 100%; min-height: 44px; align-items: center; gap: 8px; margin: -6px 0 4px; border-radius: 6px; padding: 0; text-align: left; font-size: 14px; font-weight: 600; color: var(--fg); }
 button.cb-check-title:hover span { text-decoration: underline; }
+.cb-check-title > span:first-child { flex: 1; }
 button.cb-check-title:focus-visible { outline: 2px solid var(--emph); outline-offset: 2px; }
-.cb-check-title > span { flex: 1; }
+.cb-check-title > .cb-check-at { flex: none; font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+button.cb-check-title:hover .cb-check-at { text-decoration: none; }
 .cb-check-title > svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--fg-2); }
 .cb-check-card[data-kind="text"] .cb-check-title > span::before,
 .cb-check-card[data-kind="missing"] .cb-check-title > span::before,

@@ -133,7 +133,8 @@ test("copy, size and keyboard on Script, Plan, Making the cut and the editor's p
     await page.getByTestId("script-tab-shots").click();
     findings.push(...await audit(page, "script (shot list)", ['[data-testid="script-screen"]']));
     await page.getByTestId("script-tab-script").click();
-    // The rules are in Your style, from the sidebar's profile menu.
+    // The rules are in Your style, from the sidebar's profile menu (the sidebar starts closed).
+    if (await page.getByTestId("script-sidebar-open").isVisible()) await page.getByTestId("script-sidebar-open").click();
     await page.getByTestId("profile-menu").click();
     await page.getByTestId("menu-style").click();
     findings.push(...await audit(page, "script (your style)", ['[data-testid="your-style"]']));

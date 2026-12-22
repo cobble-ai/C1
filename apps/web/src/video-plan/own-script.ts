@@ -14,7 +14,7 @@ import { guessScript } from "./script-detect";
 
 export const OWN_SCRIPT_MESSAGE = "I pasted my own script. It's in the script now, line by line.";
 export const OWN_SCRIPT_CONTEXT =
-  "The person pasted their own script and pressed Use it as my script: it is already in the plan, in their words. Do not rewrite, reorder or shorten their lines unless they ask. In one short sentence, say what you see (how long it is, what format it reads as), then offer only what is missing: a format and hook with offer_formats if they are not clear from the script, then the shots with plan_set_layout.";
+  "The person pasted their own script and pressed Use it as my script: it is already in the plan, in their words. Do not rewrite, reorder or shorten their lines unless they ask, and do not offer angles: the script is the angle. In one short sentence, say what you see (how long it is, what format it reads as), then offer only what is missing: a format and hook with offer_formats if they are not clear from the script, then the shots with plan_set_layout.";
 
 export async function useAsMyScript(text: string, rate: SpeakingRate): Promise<boolean> {
   const guess = guessScript(text, rate);

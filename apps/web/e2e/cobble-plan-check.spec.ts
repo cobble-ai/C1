@@ -231,7 +231,7 @@ test("the plan check: every item from a scripted edit, Use the plan on one line,
     await expect(change.getByTestId("check-undo")).toHaveText("Undo it");
     await expect(change.getByTestId("check-fine")).toHaveText("Fine");
     const summary = (await page.getByTestId("plan-check-summary").textContent()) ?? "";
-    expect(summary).toMatch(/^1 of 6 lines match\. 5 need a look, Cobble made \d+ changes you didn't ask for, and 1 question is open\.$/);
+    expect(summary).toMatch(/^1 of 6 lines match\. 5 need a look, Cobble made \d+ changes? you didn't ask for, and 1 question is open\.$/);
     const openCount = await panel.locator('[data-testid="check-item"][data-state="open"]').count();
     await expect(page.getByTestId("plan-check-count")).toHaveText(String(openCount));
     await expect(panel.getByTestId("plan-check-matching")).toContainText("1 line matches the plan");
@@ -284,7 +284,7 @@ test("the plan check: every item from a scripted edit, Use the plan on one line,
     });
     expect(reply.isError).toBeFalsy();
     const [first] = reply.text.split("\n");
-    expect(first).toMatch(/^\d of 6 lines match\. \d need a look, Cobble made \d+ changes you didn't ask for, and 1 question is open\.$/);
+    expect(first).toMatch(/^\d of 6 lines match\. \d need a look, Cobble made \d+ changes? you didn't ask for, and 1 question is open\.$/);
     expect(reply.text).toContain("Missing, line 4 (L5");
     expect(reply.text).toContain("Text not heard, the hook (L1");
     expect(reply.text).toContain("build_cut_for_line lineId L1");

@@ -38,11 +38,12 @@ describe("code overlays", () => {
 
   // The Node helper only; the browser sandbox has its own attack tests in real Chrome.
   it("the Node test helper blocks network, storage, the wall clock, and a long loop", () => {
-    expect(renderOverlay("function () { fetch('https://example.com'); }", 0).error).toMatch(/network/);
-    expect(renderOverlay("function () { localStorage.setItem('a', 'b'); }", 0).error).toMatch(/storage/);
-    expect(renderOverlay("function () { Date.now(); }", 0).error).toMatch(/wall clock/);
-    expect(renderOverlay("function () { Math.random(); }", 0).error).toMatch(/randomness/);
-    expect(renderOverlay("function () { while (true) {} }", 0).error).toMatch(/too long/);
+    const error = (frame: ReturnType<typeof renderOverlay>) => ("error" in frame ? frame.error : "");
+    expect(error(renderOverlay("function () { fetch('https://example.com'); }", 0))).toMatch(/network/);
+    expect(error(renderOverlay("function () { localStorage.setItem('a', 'b'); }", 0))).toMatch(/storage/);
+    expect(error(renderOverlay("function () { Date.now(); }", 0))).toMatch(/wall clock/);
+    expect(error(renderOverlay("function () { Math.random(); }", 0))).toMatch(/randomness/);
+    expect(error(renderOverlay("function () { while (true) {} }", 0))).toMatch(/too long/);
   });
 
   it("keeps a broken overlay from throwing, and reloads the same frame", () => {

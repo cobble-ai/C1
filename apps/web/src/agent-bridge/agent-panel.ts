@@ -1,3 +1,4 @@
+import { styleNotesContext } from "../services/style-notes";
 import type { MessageAttachment } from "../stores/plan-refs-store";
 import { create } from "zustand";
 import type { AgentCliStatus, AgentMode, AgentModelId, RunEvent } from "@openreel/agent-bridge/protocol";
@@ -15,6 +16,17 @@ import { addVersions, projectOfVersion, removeVersion, switchToVersion } from ".
  */
 
 export type StepState = "running" | "done" | "not-done" | "refused";
+
+/**
+ * Why a step was not done, for the person: the tool's first line. A refusal that names another tool ("Offer angles
+ * with offer_angles first"), a field name ("sourceName") or the person in the third person ("Their last video…") is
+ * guidance for the agent, not news for the person, so it shows no reason (prompt 21).
+ */
+export function personReason(text: string | undefined): string | undefined {
+  const line = text ? plainWords(text).split("\n")[0] : "";
+  if (!line || /\b[a-z]+_[a-z_]+\b|\b[a-z]+[A-Z][A-Za-z]*\b/.test(line) || /\b(?:the person|their|they)\b/i.test(line)) return undefined;
+  return line;
+}
 
 export interface PanelStep {
   id: string;
@@ -300,7 +312,7 @@ function onRunEvent(id: string, event: RunEvent): void {
             if (step.id !== event.id) return step;
             if (event.refused) return { ...step, state: "refused", reason: `Not done in ${event.refused === "ask" ? "Ask" : "Plan"} mode: this would change the edit.` };
             if (denied) return { ...step, state: "not-done", reason: undefined };
-            if (!event.ok) return { ...step, state: "not-done", reason: event.text ? plainWords(event.text).split("\n")[0] : undefined };
+            if (!event.ok) return { ...step, state: "not-done", reason: personReason(event.text) };
             return { ...step, state: "done" };
           }),
         };
@@ -439,7 +451,7 @@ export const usePanel = create<PanelState>((set, get) => ({
     // Every request in a chat continues that chat's session; New chat starts a fresh one.
     const resume = options?.resume ?? chatSession(get().cards);
     const carry = !resume ? get().carry : undefined;
-    const context = [carry ? `A summary of the conversation before this one:\n\n${carry}` : "", options?.context?.trim() ?? ""].filter(Boolean).join("\n\n");
+    const context = [carry ? `A summary of the conversation before this one:\n\n${carry}` : "", options?.context?.trim() ?? "", styleNotesContext()].filter(Boolean).join("\n\n");
     const attachments = options?.attachments?.length ? { attachments: options.attachments } : {};
     const started = begin({ id: newId(), prompt: text, mode: get().mode, ...(resume ? { resume } : {}), ...(context ? { context } : {}), ...attachments });
     if (started && carry) set({ carry: undefined });

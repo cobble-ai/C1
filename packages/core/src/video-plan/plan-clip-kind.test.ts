@@ -64,7 +64,7 @@ describe("classifyClip", () => {
     }
     expect(classifyClip({ ...base, name: "drumbroll.mp4", words: [], hasCameraInfo: false, frameLooksLikeUi: true })?.kind).toBe("screen");
     // Speech still comes first, and a clip with sound still waits for its words.
-    expect(classifyClip({ ...base, name: "broll.mp4", words: [{ text: "hi", start: 0, end: 8 }] })?.kind).toBe("talking");
+    expect(classifyClip({ ...base, name: "broll.mp4", words: [{ start: 0, end: 8 }] })?.kind).toBe("talking");
     expect(classifyClip({ ...base, name: "broll.mp4" })).toBeNull();
   });
 });

@@ -156,6 +156,20 @@ describe("offer_formats: honest sources", () => {
     expect(cards[1].usual).toBeUndefined();
   });
 
+  it("puts their last video's format first, marked your last one, like that video (prompt 21)", async () => {
+    projects.list = [{ id: "a", name: "Sixteen days to shipped" }];
+    projects.records.a = { videoPlan: { plan: { lines: [], brief: { stage: "shots", reached: "shots", format: { text: "Storytime", by: "person" } } } } };
+    const result = await call("offer_formats", FORMATS);
+    expect(result.isError, result.text).toBeFalsy();
+    expect(result.text).toContain("last video");
+    const cards = useScriptUi.getState().offers.at(-1)!.cards as Array<{ format: string; last?: boolean; source: string; sourceName?: string }>;
+    expect(cards[0]).toMatchObject({ format: "Storytime", last: true, source: "past-video", sourceName: "Sixteen days to shipped" });
+    // Without that format among the cards, the agent is asked once to include it.
+    const without = await call("offer_formats", { cards: [FORMATS.cards[0], { ...FORMATS.cards[0], format: "Demo", hook: "Here it is running." }] });
+    expect(without.isError).toBe(true);
+    expect(without.text).toContain("Sixteen days to shipped");
+  });
+
   it("usualFormat needs 3 videos with the same format", () => {
     const b = (format?: string) => ({ name: "x", format, open: false });
     expect(usualFormat([b("Storytime"), b("storytime"), b("Storytime!")])).toBe("Storytime");

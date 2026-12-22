@@ -1,13 +1,15 @@
 /**
  * The end (#/project/<id>/done), after an export finishes: the video playing with the sound off, "Your video is
- * ready", where the file went (Download again on the web, Reveal in folder in the app), the plan items still open, one
- * optional question for "my numbers", and the main button, "Plan your next video", which starts a new plan-first video
+ * ready", where the file went (Download again on the web, Reveal in folder in the app), the plan items still open, an
+ * "I posted it" tick (Home's streak shows posted days), one optional question for "my numbers" ("Was this one faster
+ * than the last?" from the second video on), and the main button, "Plan your next video", which starts a new plan-first video
  * with the same style on its script screen.
  */
 import React, { useEffect, useState } from "react";
 import { useT } from "@openreel/i18n/react";
 import { useProjectStore } from "../../stores/project-store";
-import { lastExport, saveNumber, SPEEDS, type Speed } from "../../services/journey";
+import { lastExport, previousExport, saveNumber, saveVsLast, SPEEDS, VS_LAST, type Speed, type VsLast } from "../../services/journey";
+import { dayKey, isPosted, togglePosted, usePostedMarks } from "../../services/posted";
 import { lastExportFile } from "../../services/last-export-file";
 import { startPlanCheck, usePlanCheck } from "../../video-plan/plan-check-store";
 import { startPlanVideo } from "../../video-plan/journey-actions";
@@ -16,10 +18,17 @@ import { goToStep } from "./PathBar";
 import { TourMark } from "./TourMark";
 import { Mascot } from "../brand/Mascot";
 import "../first-run/journey.css";
+import "./second-video.css";
 
 const SPEED_LABEL: Record<Speed, string> = {
   "much-faster": "Much faster",
   "a-bit-faster": "A bit faster",
+  "about-the-same": "About the same",
+  slower: "Slower",
+};
+
+const VS_LAST_LABEL: Record<VsLast, string> = {
+  faster: "Faster",
   "about-the-same": "About the same",
   slower: "Slower",
 };
@@ -37,7 +46,12 @@ export const DoneScreen: React.FC = () => {
   const record = lastExport(projectId);
   const file = lastExportFile(record?.at ?? 0);
   const open = usePlanCheck((s) => (s.projectId === projectId ? s.summary?.open ?? 0 : 0));
-  const [answer, setAnswer] = useState<Speed | null>(null);
+  const [answer, setAnswer] = useState<Speed | VsLast | null>(null);
+  // From the second video on, the question compares with the last video instead (prompt 21).
+  const earlier = previousExport(projectId);
+  const marks = usePostedMarks();
+  const postedDay = record ? dayKey(record.at) : "";
+  const posted = record ? isPosted(projectId, postedDay, marks) : false;
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => (hasPlan ? startPlanCheck() : undefined), [hasPlan]);
@@ -89,6 +103,10 @@ export const DoneScreen: React.FC = () => {
                   {revealable && <button type="button" className="cb-btn" data-testid="done-reveal" onClick={() => void window.openreel!.fs.revealInFolder(record.file)}>{t("Reveal in folder")}</button>}
                   {!revealable && file && <button type="button" className="cb-btn" data-testid="done-download" onClick={download}>{t("Download")}</button>}
                 </div>
+                <label className="cb-done-posted">
+                  <input type="checkbox" data-testid="done-posted" checked={posted} onChange={() => togglePosted(projectId, postedDay)} />
+                  {t("I posted it")}
+                </label>
               </>
             )}
             {open > 0 && (
@@ -97,7 +115,21 @@ export const DoneScreen: React.FC = () => {
                 <button type="button" className="cb-btn" data-testid="done-review" onClick={() => goToStep("check-cut", projectId)}>{t("Review")}</button>
               </div>
             )}
-            {record && (
+            {record && earlier && (
+              <section className="cb-done-ask" aria-labelledby="done-vs-last-ask" data-testid="done-vs-last">
+                <h3 id="done-vs-last-ask">{t("Was this one faster than the last?")} <span className="text-fg-2">{t("(optional)")}</span></h3>
+                {answer ? (
+                  <p role="status" data-testid="done-thanks" style={{ margin: 0 }}>{t("Thanks. Saved in this browser; Settings > Export my numbers shares it.")}</p>
+                ) : (
+                  <div className="cb-chips" role="group" aria-labelledby="done-vs-last-ask">
+                    {VS_LAST.map((pick) => (
+                      <button key={pick} type="button" className="cb-chip-pick" data-testid={`done-vs-last-${pick}`} onClick={() => { saveVsLast(projectId, pick); setAnswer(pick); }}>{t(VS_LAST_LABEL[pick])}</button>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+            {record && !earlier && (
               <section className="cb-done-ask" aria-labelledby="done-ask" data-testid="done-ask">
                 <h3 id="done-ask">{t("Compared with how you usually make a video, this was…")} <span className="text-fg-2">{t("(optional)")}</span></h3>
                 {answer ? (

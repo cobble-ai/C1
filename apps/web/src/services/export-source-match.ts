@@ -58,6 +58,10 @@ export function deriveSourceExportMatch(
   if (!source) return null;
 
   const { width, height } = interpretedDisplaySize(source);
+  // "Match source" turned the other way from the edit would undo it (prompt 21: a 1080×1920 reel offered as 640×360 at
+  // the top of the dialog). Only a source with the canvas's orientation is offered.
+  const turn = (w: number, h: number) => Math.sign(Math.round((w / h) * 100) - 100);
+  if (!(width > 0 && height > 0) || turn(width, height) !== turn(project.settings.width, project.settings.height)) return null;
   const frameRate = snapFrameRate(source.metadata.frameRate ?? 0);
 
   return {

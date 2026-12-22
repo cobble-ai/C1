@@ -1,0 +1,31 @@
+/*
+ * Home's streak grid (prompt 21). Design tokens only (docs/design/tokens, with the loaded brand names as the fallback
+ * where a design token isn't loaded yet). Each day is a dot (P5). Quiet: neutrals only, so Plan a video stays Home's one orange (C1). A made
+ * day is text-muted, a posted day full text, an empty day surface-2; the title on each day says it in words (Q4).
+ */
+.cb-streak {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 12px) var(--space-5, 24px);
+  margin: 0 0 var(--space-6, 32px);
+}
+.cb-streak-weeks {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.cb-streak-grid { display: flex; gap: var(--space-0, 4px); }
+.cb-streak-week { display: flex; flex-direction: column; gap: var(--space-0, 4px); }
+.cb-streak-day {
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+.cb-streak-day[data-level="made"] { background: var(--text-muted); }
+.cb-streak-day[data-level="posted"] { background: var(--text); }
+.cb-streak-day[data-level="future"] { background: transparent; border: 1px solid var(--surface-2); }

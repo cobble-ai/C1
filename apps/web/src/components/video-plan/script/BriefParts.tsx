@@ -110,7 +110,7 @@ function sourceWords(card: FormatCard, t: ReturnType<typeof useT>): React.ReactN
     if (card.reel.mine) return card.reel.best && number ? t("like your reel (your best: {number})", { number }) : number ? t("like your reel ({number})", { number }) : t("like your reel");
     return number ? t("like @{handle}'s reel ({number})", { handle: card.reel.handle, number }) : t("like @{handle}'s reel", { handle: card.reel.handle });
   }
-  if (card.source === "past-video" && card.sourceName) return <>{t("like your video")} <em>{card.sourceName}</em></>;
+  if (card.source === "past-video" && card.sourceName) return <>{card.last ? t("like your last video") : t("like your video")} <em>{card.sourceName}</em></>;
   if (card.source === "inspiration") return card.sourceName ? <>{t("from your inspiration board")}: <em>{card.sourceName}</em></> : t("from your inspiration board");
   return t("a common format");
 }
@@ -127,6 +127,7 @@ function FormatCardView({ offer, card, index, open }: { offer: BriefOffer; card:
       <div className="cb-s3-fhead">
         <strong>{card.format}</strong>
         {card.usual && !card.reel?.mine && <span className="cb-s3-tag" data-testid="format-usual">{t("your usual")}</span>}
+        {card.last && !card.usual && !card.reel?.mine && <span className="cb-s3-tag" data-testid="format-last">{t("your last one")}</span>}
         <span className="cb-sp" />
         <span className="cb-s2-muted" data-testid="format-length">{card.length}</span>
       </div>

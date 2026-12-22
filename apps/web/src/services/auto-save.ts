@@ -20,6 +20,8 @@ export interface PlanSummary {
   tagged?: number;
   /** Clips on the timeline. */
   timelineClips?: number;
+  /** The format chosen in the brief, e.g. "Storytime" (prompt 21's "Last video" line; absent when none is chosen). */
+  format?: string;
 }
 
 export function summarisePlan(project: Pick<Project, "videoPlan" | "mediaLibrary"> & { timeline?: Pick<Project["timeline"], "tracks"> }): PlanSummary {
@@ -30,6 +32,7 @@ export function summarisePlan(project: Pick<Project, "videoPlan" | "mediaLibrary
     matched: (project.videoPlan?.matches ?? []).filter((match) => match.status !== "missing").length,
     tagged: clips.filter((clip) => typeof (clip as { metadata?: Record<string, unknown> }).metadata?.planLineId === "string").length,
     timelineClips: clips.length,
+    ...(project.videoPlan?.plan.brief?.format?.text ? { format: project.videoPlan.plan.brief.format.text } : {}),
   };
 }
 

@@ -29,7 +29,15 @@ export interface Journey {
 export type Speed = "much-faster" | "a-bit-faster" | "about-the-same" | "slower";
 export const SPEEDS: readonly Speed[] = ["much-faster", "a-bit-faster", "about-the-same", "slower"];
 
-/** One answer to "Compared with how you usually make a video, this was…". */
+/** The answer to "Was this one faster than the last?" (asked from the second video on, prompt 21). */
+export type VsLast = "faster" | "about-the-same" | "slower";
+export const VS_LAST: readonly VsLast[] = ["faster", "about-the-same", "slower"];
+
+/**
+ * One answer after an export: "Compared with how you usually make a video, this was…" (`answer`, the first video) or
+ * "Was this one faster than the last?" (`vsLast`, from the second video on). Entries saved before prompt 21 have only
+ * `answer`; an entry has at least one of the two.
+ */
 export interface NumberEntry {
   /** ISO date and time of the answer. */
   date: string;
@@ -38,7 +46,8 @@ export interface NumberEntry {
   videoSeconds: number;
   /** From New video to the export finishing, measured by the app; null when New video was never opened. */
   minutesNewVideoToExport: number | null;
-  answer: Speed;
+  answer?: Speed;
+  vsLast?: VsLast;
 }
 
 const JOURNEY_KEY = "cobble-journey";
@@ -112,20 +121,49 @@ export function myNumbers(): NumberEntry[] {
   return Array.isArray(value) ? (value as NumberEntry[]) : [];
 }
 
-/** Saves the answer for this export (one per project export; answering again replaces it). */
+/** Saves the answer for this export (one entry per project export; answering again replaces it). */
 export function saveNumber(projectId: string, answer: Speed, now = Date.now()): NumberEntry {
+  return saveEntry(projectId, { answer }, now);
+}
+
+/** Saves "Was this one faster than the last?" for this export, in the same entry as any other answer to it. */
+export function saveVsLast(projectId: string, vsLast: VsLast, now = Date.now()): NumberEntry {
+  return saveEntry(projectId, { vsLast }, now);
+}
+
+function saveEntry(projectId: string, answers: Pick<NumberEntry, "answer" | "vsLast">, now: number): NumberEntry {
   const journey = journeyOf(projectId);
   const exported = journey.exports?.[0];
+  const sameExport = (known: NumberEntry) => known.projectId === projectId && Boolean(exported) && Date.parse(known.date) >= exported!.at;
+  const earlier = myNumbers().find(sameExport);
   const entry: NumberEntry = {
     date: new Date(now).toISOString(),
     projectId,
     videoSeconds: Math.round((exported?.seconds ?? 0) * 10) / 10,
     minutesNewVideoToExport: journey.newVideoAt !== undefined && exported ? Math.max(0, Math.round(((exported.at - journey.newVideoAt) / 60_000) * 10) / 10) : null,
-    answer,
+    ...(earlier?.answer ? { answer: earlier.answer } : {}),
+    ...(earlier?.vsLast ? { vsLast: earlier.vsLast } : {}),
+    ...answers,
   };
-  const others = myNumbers().filter((known) => !(known.projectId === projectId && exported && Date.parse(known.date) >= exported.at));
+  const others = myNumbers().filter((known) => !sameExport(known));
   write(NUMBERS_KEY, [...others, entry].slice(-LIMIT));
   return entry;
+}
+
+/** Every export of every project, newest first, with its project. */
+export function allExports(journeys: Record<string, Journey> = allJourneys()): (ExportRecord & { projectId: string })[] {
+  return Object.entries(journeys)
+    .flatMap(([projectId, journey]) => (journey.exports ?? []).map((record) => ({ ...record, projectId })))
+    .sort((a, b) => b.at - a.at);
+}
+
+/**
+ * The newest export of another project, before this project's own last export (or before now, when this one has
+ * none yet). Undefined when this is the first video.
+ */
+export function previousExport(projectId: string | undefined, journeys: Record<string, Journey> = allJourneys()): (ExportRecord & { projectId: string }) | undefined {
+  const own = projectId ? journeys[projectId]?.exports?.[0]?.at : undefined;
+  return allExports(journeys).find((record) => record.projectId !== projectId && (own === undefined || record.at < own));
 }
 
 /** The small JSON file "Export my numbers" saves. Names and footage are never in it. */

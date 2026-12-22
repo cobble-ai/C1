@@ -1,6 +1,6 @@
 /**
  * The start of a new video on the Script screen (prompt 20, part 1). Top to bottom, centred: "What happened this
- * week?", one line, the box (the same one the chat uses: +, the style pill, the mic, send), three chips (I already
+ * week?", one line, the last video in one line (prompt 21, when there is one), the box (the same one the chat uses: +, the style pill, the mic, send), three chips (I already
  * have an idea · Study reels I like · I've filmed already) and "or write it yourself →" on its own line. The box
  * takes a pasted script, a reel link or dropped files too. With no agent connected the box still takes a script;
  * talking it through waits for Claude Code (its status sits in the header).
@@ -16,6 +16,7 @@ import { useProjectStore } from "../../../stores/project-store";
 import { goAddClips } from "../../../video-plan/journey-actions";
 import { openInstagramLink } from "../../../services/instagram/install";
 import { startWithIdea, tellStory } from "../../../video-plan/brief";
+import { LastVideo } from "./LastVideo";
 import { PlanBox } from "./PlanBox";
 
 /** The message is only Instagram links (nothing else to tell Claude as the story). */
@@ -40,6 +41,7 @@ export function ScriptStart({ onWriteMyself, pill }: ScriptStartProps) {
     <section className="cb-s2-start" data-testid="script-start" data-agent={ready || undefined}>
       <h1 className="cb-display">{hasIdea ? t("What's the idea?") : t("What happened this week?")}</h1>
       <p className="cb-s2-start-sub" data-testid="script-start-sub">{hasIdea ? t("Say it in a line. Cobble goes straight to formats and hooks.") : t("A DM, a bug, a win, a number. Or paste a script you wrote.")}</p>
+      <LastVideo projectId={projectId} />
       <PlanBox
         variant="start"
         testId="script-start-box"

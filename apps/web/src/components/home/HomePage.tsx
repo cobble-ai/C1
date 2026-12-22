@@ -13,6 +13,7 @@ import { NEXT_ACTION, NEXT_LABEL, projectStage, STAGE_LABEL, type NextAction } f
 import { savedFacts, useJourneys } from "../../video-plan/stage-facts";
 import { ConnectionPill } from "./ConnectionPill";
 import { ProfileMenu } from "./ProfileMenu";
+import { StreakGrid } from "./StreakGrid";
 
 const StyleHost = lazy(() => import("../editor/StyleView").then((m) => ({ default: m.StyleHost })));
 
@@ -243,6 +244,8 @@ export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onPlanV
           <button type="button" data-testid="home-new" disabled={locked} onClick={onNew}>{t("Open a blank editor")}</button>
           {onSample && <button type="button" data-testid="home-sample" disabled={locked} onClick={() => void begin(t("Opening the sample…"), onSample)}>{t("Try the sample shoot (about 2 minutes)")}</button>}
         </div>
+
+        <StreakGrid now={now} />
 
         {error && <p role="alert" className="cb-home-error">{error}</p>}
         {!projects.length ? (
