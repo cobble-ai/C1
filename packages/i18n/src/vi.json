@@ -8265,5 +8265,7 @@
   "Upload from this computer…": "Tải lên từ máy này…",
   "Styles": "Phong cách",
   "Instagram didn't give Cobble the views with your login, so this shows what's public. Try again later.": "Instagram không cho Cobble xem lượt xem bằng đăng nhập của bạn, nên đây là phần công khai. Hãy thử lại sau.",
-  "Model: {name}": "Mô hình: {name}"
+  "Model: {name}": "Mô hình: {name}",
+  "{line}: another line already shows the start of {name}, so this line shows its next part (from {seconds} s).": "{line}: một dòng khác đã dùng phần đầu của {name}, nên dòng này dùng phần tiếp theo (từ giây {seconds}).",
+  "Look at this shot once; it is not counted.": "Hãy xem cảnh này một lần; nó không được tính."
 }

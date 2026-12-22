@@ -143,6 +143,24 @@ describe("speech planning", () => {
 });
 
 describe("buildCutFromPlan", () => {
+  it("two lines sharing one screen recording: the second shows its next part, not the face (prompt 21)", async () => {
+    const project = makeProject();
+    const p = plan();
+    const lines = p.lines.map((line) => (line.id === "L3" ? { ...line, layout: "face-top-screen-bottom" as const } : line));
+    const m = matches().map((match) => (match.lineId === "L3" ? { ...match, picture: { mediaId: "screen", sourceIn: 2, sourceOut: 12 } } : match));
+    const result = buildCutFromPlan(project, { ...p, lines }, m, null, options());
+    const l2 = result.lines.find((line) => line.lineId === "L2")!;
+    const l3 = result.lines.find((line) => line.lineId === "L3")!;
+    expect(l3.layout).toBe("face-top-screen-bottom");
+    expect(l3.note).toBeUndefined();
+    expect(l3.picture!.sourceIn).toBeGreaterThanOrEqual(l2.picture!.sourceIn + (l2.end - l2.start) - 0.02);
+    expect(result.autoChanges.some((change) => change.kind === "picture-shared" && change.lineId === "L3")).toBe(true);
+    await applyBuild(project, result);
+    const screen = placed(project).filter((clip) => clip.mediaId === "screen").sort((a, b) => a.inPoint - b.inPoint);
+    expect(screen.length).toBe(2);
+    expect(screen[1].inPoint).toBeGreaterThanOrEqual(screen[0].outPoint - 0.02);
+  });
+
   it("places lines in plan order, leaves the missing line out, tags every clip", async () => {
     const project = makeProject();
     const result = buildCutFromPlan(project, plan(), matches(), { pauseSeconds: 0.5 }, options());
@@ -376,5 +394,16 @@ describe("gaps never reach the cut", () => {
     expect(json).not.toContain("[how");
     expect(a.actions.length).toBe(b.actions.length);
     expect(a.captionWords).toEqual(b.captionWords);
+  });
+});
+
+describe("caption spelling (prompt 21)", () => {
+  it("takes the plan's capitals for names, keeps punctuation, ignores a sentence's first word", async () => {
+    const { planSpelling, spelled } = await import("./plan-build");
+    const spelling = planSpelling("I stopped opening Slack first thing. Then I use Claude Code.");
+    expect(spelled("slack", spelling)).toBe("Slack");
+    expect(spelled("code.", spelling)).toBe("Code.");
+    expect(spelled("then", spelling)).toBe("then");
+    expect(spelled("i", spelling)).toBe("I");
   });
 });

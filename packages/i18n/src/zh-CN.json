@@ -8265,5 +8265,7 @@
   "Upload from this computer…": "从这台电脑上传…",
   "Styles": "风格",
   "Instagram didn't give Cobble the views with your login, so this shows what's public. Try again later.": "Instagram 没有用你的登录把播放量给 Cobble，这里显示的是公开内容。请稍后再试。",
-  "Model: {name}": "模型：{name}"
+  "Model: {name}": "模型：{name}",
+  "{line}: another line already shows the start of {name}, so this line shows its next part (from {seconds} s).": "{line}：另一行已经用了 {name} 的开头，所以这一行用它后面的部分（从 {seconds} 秒起）。",
+  "Look at this shot once; it is not counted.": "看一眼这个镜头就好；它不计入。"
 }

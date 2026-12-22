@@ -5,6 +5,7 @@
 import { emptyVideoPlan, type MediaKindTag, type VideoPlan } from "@openreel/core";
 import { placeMainFootage } from "../services/footage";
 import { createEditorProject } from "../services/project-creation";
+import { nextCanvas } from "../services/last-canvas";
 import { useProjectStore } from "../stores/project-store";
 import { planAction, planState, runPlanActions } from "./plan-commands";
 
@@ -28,9 +29,12 @@ export function plainImportReason(file: File, message?: string): string {
 /** The name a new video starts with: the first clip's name without its extension. */
 export const videoNameFrom = (files: readonly File[]): string => files[0]?.name.replace(/\.[^.]+$/, "") || "New video";
 
-/** Makes the project a new video lives in (the same project a drop on Home has always made) and returns its id. */
+/**
+ * Makes the project a new video lives in and returns its id. Its canvas is the last exported video's, else a vertical
+ * reel (prompt 21: three cuts in a row came out 16:9 and the person asked for vertical each time).
+ */
 export async function createVideoProject(name: string): Promise<string> {
-  const created = await createEditorProject({ name, settings: { width: 1920, height: 1080, frameRate: 30 } });
+  const created = await createEditorProject({ name, settings: nextCanvas() });
   return created.id;
 }
 

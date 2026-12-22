@@ -84,6 +84,8 @@ function changeText(t: T, item: CheckItem): string {
         : t("{line}: the cut-off word “{word}” at the end was left out.", { line, word: String(p.word) });
     case "face-assumed":
       return t("{line}: the face was taken to be in the upper third of the frame.", { line });
+    case "picture-shared":
+      return t("{line}: another line already shows the start of {name}, so this line shows its next part (from {seconds} s).", { line, name: String(p.name), seconds: String(p.from) });
     case "picture-length": {
       const what: Record<string, string> = {
         first: t("its first part is used"),

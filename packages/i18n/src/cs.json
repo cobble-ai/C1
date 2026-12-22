@@ -8265,5 +8265,7 @@
   "Upload from this computer…": "Nahrát z tohoto počítače…",
   "Styles": "Styly",
   "Instagram didn't give Cobble the views with your login, so this shows what's public. Try again later.": "Instagram Cobblu s vaším přihlášením zhlédnutí nedal, takže tu je jen to veřejné. Zkuste to později.",
-  "Model: {name}": "Model: {name}"
+  "Model: {name}": "Model: {name}",
+  "{line}: another line already shows the start of {name}, so this line shows its next part (from {seconds} s).": "{line}: začátek {name} už ukazuje jiný řádek, proto tento řádek ukazuje jeho další část (od {seconds} s).",
+  "Look at this shot once; it is not counted.": "Podívejte se na tento záběr jednou; nepočítá se."
 }

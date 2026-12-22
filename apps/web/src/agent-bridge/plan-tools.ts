@@ -584,7 +584,10 @@ function reelFor(item: InspirationItem, ig: IgSnapshot): FormatReel | undefined 
 async function offerFormats(input: Record<string, unknown>): Promise<AgentResult> {
   const brief = planState()?.plan.brief;
   const justWrite = Boolean(useScriptUi.getState().justWrite[projectId()]);
-  if (brief && !brief.angle && !justWrite) return fail("Not done. The person has not picked an angle yet. Offer angles with offer_angles first and wait for their pick.");
+  // A script the person wrote and used as theirs already has its angle in its words: formats come straight after it
+  // (prompt 21: this refusal sent the agent back to offering angles for a finished script).
+  const ownScript = Boolean(brief?.yours);
+  if (brief && !brief.angle && !justWrite && !ownScript) return fail("Not done. The person has not picked an angle yet. Offer angles with offer_angles first and wait for their pick.");
   const raw = cardsFrom(input);
   if (!raw) return fail("Not done. Pass 2 or 3 cards.");
   const past = await pastBriefs();

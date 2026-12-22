@@ -8265,5 +8265,7 @@
   "Upload from this computer…": "Importer depuis cet ordinateur…",
   "Styles": "Styles",
   "Instagram didn't give Cobble the views with your login, so this shows what's public. Try again later.": "Instagram n'a pas donné les vues à Cobble avec votre connexion : voici ce qui est public. Réessayez plus tard.",
-  "Model: {name}": "Modèle : {name}"
+  "Model: {name}": "Modèle : {name}",
+  "{line}: another line already shows the start of {name}, so this line shows its next part (from {seconds} s).": "{line} : une autre ligne montre déjà le début de {name}, alors cette ligne en montre la suite (à partir de {seconds} s).",
+  "Look at this shot once; it is not counted.": "Regardez ce plan une fois ; il n'est pas compté."
 }

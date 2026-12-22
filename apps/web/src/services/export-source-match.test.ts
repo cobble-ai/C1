@@ -100,3 +100,11 @@ describe("deriveSourceExportMatch with non-square pixels", () => {
     expect(deriveSourceExportMatch(project)?.width).toBe(1920);
   });
 });
+
+describe("deriveSourceExportMatch orientation (prompt 21)", () => {
+  it("offers no Match source turned the other way from the canvas", () => {
+    expect(deriveSourceExportMatch(makeProject([{ width: 640, height: 360 }], { width: 1080, height: 1920 }))).toBeNull();
+    expect(deriveSourceExportMatch(makeProject([{ width: 2160, height: 3840 }], { width: 1440, height: 1080 }))).toBeNull();
+    expect(deriveSourceExportMatch(makeProject([{ width: 1920, height: 1080 }], { width: 1440, height: 1080 }))).not.toBeNull();
+  });
+});

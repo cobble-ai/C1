@@ -81,6 +81,9 @@ export async function keepCut(item: CheckItem): Promise<Done> {
 export async function useThePlan(lineId: string): Promise<Done> {
   const outcome = await runCutBuild({ lineId, track: false, description: "Use the plan for a line" });
   recheckPlan();
+  // The line was re-cut but still could not follow the plan (no picture for it, say): say why instead of nothing.
+  const built = outcome.ok ? outcome.result.lines.find((line) => line.lineId === lineId) : undefined;
+  if (built?.note) return { ok: false, error: built.note };
   return fromOutcome(outcome);
 }
 

@@ -372,9 +372,28 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
 
   useEffect(() => installAgentPanel(), []);
   useEffect(() => { if (draft) { setText(draft.text); input.current?.focus(); } }, [draft]);
+  // The chat follows what arrives (replies, steps, and the cards an offer puts below them) while the person is at the
+  // bottom. Only the chat's own box scrolls: scrollIntoView would also scroll every box around it, the whole app
+  // included (prompt 20's open bug, seen again in prompt 21).
+  const scroller = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
+  const toEnd = () => { const box = scroller.current; if (box) box.scrollTop = box.scrollHeight; };
   useEffect(() => {
-    list.current?.lastElementChild?.scrollIntoView?.({ block: "end" });
+    following.current = true;
+    toEnd();
   }, [panel.cards.length, running?.steps.length]);
+  useEffect(() => {
+    const box = scroller.current;
+    if (!box || typeof MutationObserver === "undefined") return;
+    const onScroll = () => { following.current = box.scrollHeight - box.scrollTop - box.clientHeight < 96; };
+    const follow = () => { if (following.current) toEnd(); };
+    const changes = new MutationObserver(follow);
+    changes.observe(box, { childList: true, subtree: true, characterData: true });
+    const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(follow);
+    sizes?.observe(box);
+    box.addEventListener("scroll", onScroll, { passive: true });
+    return () => { changes.disconnect(); sizes?.disconnect(); box.removeEventListener("scroll", onScroll); };
+  }, []);
 
   const paired = bridge.status === "paired";
   const ready = paired && panel.cli?.state === "ready";
@@ -413,7 +432,7 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
           <Plus aria-hidden />
         </button>
       </header>}
-      <div className="cb-chat-scroll">
+      <div ref={scroller} className="cb-chat-scroll" data-testid="chat-scroll">
         {paired && <FixSteps />}
         {paired && panel.cli?.state === "checking" && <p className="cb-said">{t("Looking for Claude Code or Codex on this computer…")}</p>}
         {panel.cards.length === 0 && emptyState ? (

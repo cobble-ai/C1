@@ -25,6 +25,9 @@ import { Mascot } from "../../brand/Mascot";
 
 type Run = (work: () => Promise<Done>) => void;
 
+/** Where on the timeline an item is, as 0:12.8: the exact moment the card points at. */
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`;
+
 const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (item: CheckItem) => void; mascot?: boolean }> = ({ item, busy, run, onAddClip, mascot }) => {
   const t = useT();
   const { plan, cut } = itemPlanCut(t, item);
@@ -61,12 +64,13 @@ const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (ite
       {canPreview ? (
         <button type="button" className="cb-check-title" data-testid="check-item-preview" title={t("Play this line in the viewer")} onClick={() => previewLine(item.lineId!)}>
           <span>{itemHeading(t, item)}</span>
+          {item.start !== undefined && <span className="cb-check-at" data-testid="check-item-at">{clock(item.start)}</span>}
           <ChevronRight aria-hidden />
         </button>
       ) : (
         <h3 className="cb-check-title">{itemHeading(t, item)}</h3>
       )}
-      {item.state === "info" && <p className="cb-check-info">{t("You chose this clip, so it is not counted.")}</p>}
+      {item.state === "info" && <p className="cb-check-info">{item.kind === "auto-change" ? t("Look at this shot once; it is not counted.") : t("You chose this clip, so it is not counted.")}</p>}
       <p className="cb-check-line"><span>{t("Plan:")}</span> {plan}</p>
       {mascot ? (
         // Needs you: the mascot, interested, beside the missing line's message.

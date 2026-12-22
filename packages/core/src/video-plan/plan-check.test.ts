@@ -198,7 +198,8 @@ describe("compareCutToPlan", () => {
     const items = check(project, { autoChanges: result.autoChanges });
     const changes = items.filter((i) => i.kind === "auto-change");
     expect(changes.length).toBe(result.autoChanges.length);
-    expect(changes.every((i) => i.state === "open" && i.autoChangeId)).toBe(true);
+    // A face position taken as a guess is shown, not counted (prompt 21); every other change asks the person.
+    expect(changes.every((i) => i.state === (i.params.changeKind === "face-assumed" ? "info" : "open") && i.autoChangeId)).toBe(true);
     const fine = result.autoChanges.map((c, i) => (i === 0 ? { ...c, status: "fine" as const } : c));
     expect(check(project, { autoChanges: fine }).find((i) => i.autoChangeId === fine[0].id)!.state).toBe("kept");
     // Line 3's B-roll is 2.2 s against a 2.1 s line, line 2's screen 2 s: no question. A longer one asks.
@@ -234,7 +235,7 @@ describe("compareCutToPlan", () => {
 describe("summary", () => {
   it("says how many lines match, how many need a look, and the changes nobody asked for", async () => {
     const { project, result } = await built();
-    const items = check(project, { autoChanges: result.autoChanges.slice(0, 1) });
+    const items = check(project, { autoChanges: [{ ...result.autoChanges[0], kind: "pauses-cut" }] });
     const summary = summarizeCheck(lineChecks(project, project.videoPlan!.plan, items), items);
     expect(summary).toMatchObject({ lines: 5, matching: 4, needLook: 1, changes: 1, questions: 0, open: 2 });
     expect(checkSummaryText(summary)).toBe("4 of 5 lines match. 1 needs a look, and Cobble made 1 change you didn't ask for.");

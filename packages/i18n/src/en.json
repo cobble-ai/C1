@@ -8265,5 +8265,7 @@
   "Upload from this computer…": "Upload from this computer…",
   "Styles": "Styles",
   "Instagram didn't give Cobble the views with your login, so this shows what's public. Try again later.": "Instagram didn't give Cobble the views with your login, so this shows what's public. Try again later.",
-  "Model: {name}": "Model: {name}"
+  "Model: {name}": "Model: {name}",
+  "{line}: another line already shows the start of {name}, so this line shows its next part (from {seconds} s).": "{line}: another line already shows the start of {name}, so this line shows its next part (from {seconds} s).",
+  "Look at this shot once; it is not counted.": "Look at this shot once; it is not counted."
 }

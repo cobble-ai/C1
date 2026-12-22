@@ -2,6 +2,7 @@
 import { readCanvas, setCanvas, type CanvasRequest } from "../services/canvas-edit";
 import { CANVAS_RATIOS } from "../services/canvas";
 import { useProjectStore } from "../stores/project-store";
+import { runCutBuild } from "../video-plan/plan-build-apply";
 import type { AgentResult } from "./session";
 
 export const CANVAS_TOOLS = new Set(["edit_canvas"]);
@@ -32,9 +33,19 @@ async function editCanvas(input: Record<string, unknown>): Promise<AgentResult> 
   const result = await setCanvas(request);
   if (!result.ok) return fail(`Not done. ${result.message}`);
   const label = `${result.size.width}×${result.size.height}`;
-  return {
-    text: result.changed
-      ? `Done. The canvas is now ${label}. It is one undo step. The clips keep their place; look at a frame to check the framing.`
-      : `Done. The canvas was already ${label}. Nothing changed.`,
-  };
+  if (!result.changed) return { text: `Done. The canvas was already ${label}. Nothing changed.` };
+  // A cut made from the plan is laid out line by line for the old frame: lay it out again for the new one, by each
+  // line's plan layout, so a ratio change never leaves letterboxed or side-by-side shots behind.
+  const project = useProjectStore.getState().project;
+  const clips = project.timeline.tracks.reduce((n, track) => n + track.clips.length, 0);
+  const built = Object.keys(project.videoPlan?.built?.lines ?? {}).length > 0;
+  if (built) {
+    const rebuilt = await runCutBuild({ track: false, description: "Lay out the cut for the new canvas" });
+    if (rebuilt.ok) {
+      const placed = rebuilt.result.lines.filter((line) => line.status === "placed").length;
+      return { text: `Done. The canvas is now ${label}, and the ${placed} lines of the cut were laid out again for it by their plan layouts (two undo steps). ${clips} clips are on the timeline. Look at a frame to check the framing.` };
+    }
+    return { text: `Done. The canvas is now ${label}, but the cut was not laid out again: ${rebuilt.error} ${clips} clips are on the timeline and keep their place, so look at each line's framing.` };
+  }
+  return { text: `Done. The canvas is now ${label}. It is one undo step. ${clips === 0 ? "The timeline is empty." : `The ${clips} clips on the timeline keep their place; look at a frame to check the framing.`}` };
 }

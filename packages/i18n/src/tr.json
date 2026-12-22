@@ -8265,5 +8265,7 @@
   "Upload from this computer…": "Bu bilgisayardan yükle…",
   "Styles": "Stiller",
   "Instagram didn't give Cobble the views with your login, so this shows what's public. Try again later.": "Instagram girişinle Cobble'a görüntülenmeleri vermedi, bu yüzden herkese açık olanlar gösteriliyor. Daha sonra tekrar dene.",
-  "Model: {name}": "Model: {name}"
+  "Model: {name}": "Model: {name}",
+  "{line}: another line already shows the start of {name}, so this line shows its next part (from {seconds} s).": "{line}: {name} dosyasının başını başka bir satır zaten gösteriyor, bu yüzden bu satır sonraki kısmını gösteriyor ({seconds} sn'den itibaren).",
+  "Look at this shot once; it is not counted.": "Bu çekime bir kez bakın; sayılmıyor."
 }
