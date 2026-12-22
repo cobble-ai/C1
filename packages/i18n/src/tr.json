@@ -8279,5 +8279,18 @@
   "You use the middle of a B-roll clip.": "B-roll klibinin ortasını kullanıyorsunuz.",
   "You use the end of a B-roll clip.": "B-roll klibinin sonunu kullanıyorsunuz.",
   "You like one word per caption.": "Altyazı başına tek kelime seviyorsunuz.",
-  "You like {count} words per caption.": "Altyazı başına {count} kelime seviyorsunuz."
+  "You like {count} words per caption.": "Altyazı başına {count} kelime seviyorsunuz.",
+  "I posted it": "Paylaştım",
+  "Was this one faster than the last?": "Bu bir öncekinden daha mı hızlıydı?",
+  "Last video:": "Son video:",
+  "{seconds} s": "{seconds} sn",
+  "exported {when}": "dışa aktarıldı: {when}",
+  "No videos": "Video yok",
+  "1 video": "1 video",
+  "{count} videos": "{count} video",
+  "{videos}, posted": "{videos}, paylaşıldı",
+  "One video this week starts a streak": "Bu hafta bir video bir seri başlatır",
+  "1 week in a row": "Üst üste 1 hafta",
+  "{count} weeks in a row": "Üst üste {count} hafta",
+  "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}.": "Son {weeks} hafta: {days} günde {videos}, {posted} paylaşıldı. {streak}."
 }

@@ -8279,5 +8279,18 @@
   "You use the middle of a B-roll clip.": "你会用 B-roll 片段的中间部分。",
   "You use the end of a B-roll clip.": "你会用 B-roll 片段的结尾部分。",
   "You like one word per caption.": "你喜欢每条字幕一个词。",
-  "You like {count} words per caption.": "你喜欢每条字幕 {count} 个词。"
+  "You like {count} words per caption.": "你喜欢每条字幕 {count} 个词。",
+  "I posted it": "我已发布",
+  "Was this one faster than the last?": "这次比上一次快吗？",
+  "Last video:": "上一个视频：",
+  "{seconds} s": "{seconds} 秒",
+  "exported {when}": "{when}导出",
+  "No videos": "没有视频",
+  "1 video": "1 个视频",
+  "{count} videos": "{count} 个视频",
+  "{videos}, posted": "{videos}，已发布",
+  "One video this week starts a streak": "本周做一个视频，就开始连续记录",
+  "1 week in a row": "连续 1 周",
+  "{count} weeks in a row": "连续 {count} 周",
+  "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}.": "最近 {weeks} 周：{days} 天里{videos}，已发布 {posted} 个。{streak}。"
 }

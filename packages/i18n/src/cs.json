@@ -8279,5 +8279,18 @@
   "You use the middle of a B-roll clip.": "Používáte prostředek záběru B-roll.",
   "You use the end of a B-roll clip.": "Používáte konec záběru B-roll.",
   "You like one word per caption.": "Máte rádi jedno slovo na titulek.",
-  "You like {count} words per caption.": "Máte rádi {count} slova na titulek."
+  "You like {count} words per caption.": "Máte rádi {count} slova na titulek.",
+  "I posted it": "Zveřejnil jsem to",
+  "Was this one faster than the last?": "Bylo tohle rychlejší než minule?",
+  "Last video:": "Poslední video:",
+  "{seconds} s": "{seconds} s",
+  "exported {when}": "exportováno {when}",
+  "No videos": "Žádná videa",
+  "1 video": "1 video",
+  "{count} videos": "Videí: {count}",
+  "{videos}, posted": "{videos}, zveřejněno",
+  "One video this week starts a streak": "Jedno video tento týden začne sérii",
+  "1 week in a row": "1 týden v řadě",
+  "{count} weeks in a row": "Týdnů v řadě: {count}",
+  "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}.": "Posledních {weeks} týdnů: {videos} ve {days} dnech, zveřejněno {posted}. {streak}."
 }
