@@ -61,6 +61,8 @@ export interface FormatCard {
   sourceName?: string;
   /** The format of their last 3 videos. */
   usual?: boolean;
+  /** The format of their last video (prompt 21: the second video starts from what the first one was). */
+  last?: boolean;
   /** When the source is a reel studied from Instagram: who made it and its real numbers, for "like @name's reel (1.2M views)". */
   reel?: FormatReel;
 }

@@ -555,6 +555,12 @@ async function pastBriefs(limit = 30): Promise<PastBrief[]> {
 
 const sameFormat = (a: string, b: string) => a.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() === b.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
+/** The person's last video that has a format (newest first): its name and format. */
+export function lastFormat(briefs: readonly PastBrief[]): { name: string; format: string } | undefined {
+  const last = briefs.find((b) => !b.open && b.format);
+  return last ? { name: last.name, format: last.format! } : undefined;
+}
+
 /** The format of the person's last 3 videos, when it is the same one. */
 export function usualFormat(briefs: readonly PastBrief[]): string | undefined {
   const last = briefs.filter((b) => !b.open).slice(0, 3);
@@ -631,8 +637,19 @@ async function offerFormats(input: Record<string, unknown>): Promise<AgentResult
       usualNote = ` ${card.format} is their usual (their last 3 videos), so it is shown first.`;
     } else usualNote = ` Their last 3 videos were all ${usual}; it is not among these cards.`;
   }
+  // Otherwise their last video's format comes first, marked "your last one", its source that video (prompt 21). A
+  // set of cards without it is sent back once: the second video starts from what the first one was.
+  const last = usual ? undefined : lastFormat(past);
+  if (last) {
+    const at = cards.findIndex((c) => sameFormat(c.format, last.format));
+    if (at < 0) return fail(`Not done. Their last video, “${last.name}”, was a ${last.format}. Make one of the cards that format, with a hook for this story, source past-video and sourceName “${last.name}”.`);
+    const [card] = cards.splice(at, 1);
+    const honest = card.source === "common" || (card.source === "past-video" && card.sourceName === last.name);
+    cards.unshift({ ...card, last: true, ...(honest ? { source: "past-video" as const, sourceName: last.name } : {}) });
+    usualNote = ` ${card.format}, the format of their last video “${last.name}”, is shown first.`;
+  }
   // "like your reel X (your best: 40k views)" replaces "your usual" when it is the person's own studied reel.
-  if (cards.some((c) => c.reel?.mine)) for (const c of cards) if (c.usual && !c.reel?.mine) delete c.usual;
+  if (cards.some((c) => c.reel?.mine)) for (const c of cards) if ((c.usual || c.last) && !c.reel?.mine) { delete c.usual; delete c.last; }
   useScriptUi.getState().addOffer({ projectId: projectId(), kind: "formats", cards });
   return { text: `Done. ${cards.length} format cards are in the chat; they can edit a hook, ask for 3 more hooks or write their own, then pick.${usualNote} Stop now and wait: their pick comes back as their next message. Write no script lines.` };
 }

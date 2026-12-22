@@ -8267,5 +8267,17 @@
   "Instagram didn't give Cobble the views with your login, so this shows what's public. Try again later.": "Instagram didn't give Cobble the views with your login, so this shows what's public. Try again later.",
   "Model: {name}": "Model: {name}",
   "{line}: another line already shows the start of {name}, so this line shows its next part (from {seconds} s).": "{line}: another line already shows the start of {name}, so this line shows its next part (from {seconds} s).",
-  "Look at this shot once; it is not counted.": "Look at this shot once; it is not counted."
+  "Look at this shot once; it is not counted.": "Look at this shot once; it is not counted.",
+  "your last one": "your last one",
+  "like your last video": "like your last video",
+  "What you change": "What you change",
+  "Nothing yet. After a few videos, what you change in Cobble's cuts shows here, and the next cut starts that way.": "Nothing yet. After a few videos, what you change in Cobble's cuts shows here, and the next cut starts that way.",
+  "Delete this note": "Delete this note",
+  "You trim the start of lines short.": "You trim the start of lines short.",
+  "You end lines a little early.": "You end lines a little early.",
+  "You keep your pauses in.": "You keep your pauses in.",
+  "You use the middle of a B-roll clip.": "You use the middle of a B-roll clip.",
+  "You use the end of a B-roll clip.": "You use the end of a B-roll clip.",
+  "You like one word per caption.": "You like one word per caption.",
+  "You like {count} words per caption.": "You like {count} words per caption."
 }

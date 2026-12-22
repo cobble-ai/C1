@@ -1,3 +1,4 @@
+import { styleNotesContext } from "../services/style-notes";
 import type { MessageAttachment } from "../stores/plan-refs-store";
 import { create } from "zustand";
 import type { AgentCliStatus, AgentMode, AgentModelId, RunEvent } from "@openreel/agent-bridge/protocol";
@@ -449,7 +450,7 @@ export const usePanel = create<PanelState>((set, get) => ({
     // Every request in a chat continues that chat's session; New chat starts a fresh one.
     const resume = options?.resume ?? chatSession(get().cards);
     const carry = !resume ? get().carry : undefined;
-    const context = [carry ? `A summary of the conversation before this one:\n\n${carry}` : "", options?.context?.trim() ?? ""].filter(Boolean).join("\n\n");
+    const context = [carry ? `A summary of the conversation before this one:\n\n${carry}` : "", options?.context?.trim() ?? "", styleNotesContext()].filter(Boolean).join("\n\n");
     const attachments = options?.attachments?.length ? { attachments: options.attachments } : {};
     const started = begin({ id: newId(), prompt: text, mode: get().mode, ...(resume ? { resume } : {}), ...(context ? { context } : {}), ...attachments });
     if (started && carry) set({ carry: undefined });

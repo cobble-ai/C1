@@ -8267,5 +8267,17 @@
   "Instagram didn't give Cobble the views with your login, so this shows what's public. Try again later.": "Instagram girişinle Cobble'a görüntülenmeleri vermedi, bu yüzden herkese açık olanlar gösteriliyor. Daha sonra tekrar dene.",
   "Model: {name}": "Model: {name}",
   "{line}: another line already shows the start of {name}, so this line shows its next part (from {seconds} s).": "{line}: {name} dosyasının başını başka bir satır zaten gösteriyor, bu yüzden bu satır sonraki kısmını gösteriyor ({seconds} sn'den itibaren).",
-  "Look at this shot once; it is not counted.": "Bu çekime bir kez bakın; sayılmıyor."
+  "Look at this shot once; it is not counted.": "Bu çekime bir kez bakın; sayılmıyor.",
+  "your last one": "son seçtiğiniz",
+  "like your last video": "son videonuz gibi",
+  "What you change": "Neyi değiştiriyorsunuz",
+  "Nothing yet. After a few videos, what you change in Cobble's cuts shows here, and the next cut starts that way.": "Henüz bir şey yok. Birkaç videodan sonra Cobble'ın kurgularında neyi değiştirdiğiniz burada görünür ve sonraki kurgu öyle başlar.",
+  "Delete this note": "Bu notu sil",
+  "You trim the start of lines short.": "Satırların başını kısa kesiyorsunuz.",
+  "You end lines a little early.": "Satırları biraz erken bitiriyorsunuz.",
+  "You keep your pauses in.": "Duraklamalarınızı bırakıyorsunuz.",
+  "You use the middle of a B-roll clip.": "B-roll klibinin ortasını kullanıyorsunuz.",
+  "You use the end of a B-roll clip.": "B-roll klibinin sonunu kullanıyorsunuz.",
+  "You like one word per caption.": "Altyazı başına tek kelime seviyorsunuz.",
+  "You like {count} words per caption.": "Altyazı başına {count} kelime seviyorsunuz."
 }

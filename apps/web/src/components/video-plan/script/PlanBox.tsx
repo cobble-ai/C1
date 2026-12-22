@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import { lengthWords } from "@openreel/core";
 import { ArrowUp, FileText, Film, Image as ImageIcon, Link2, Loader2, Plus, Sparkles, Square, X } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
+import { noteSaid } from "../../../services/style-notes";
 import { usePanel } from "../../../agent-bridge/agent-panel";
 import { useProjectStore } from "../../../stores/project-store";
 import { attachmentOf, usePlanRefs, type MessageAttachment, type PlanRef } from "../../../stores/plan-refs-store";
@@ -214,6 +215,7 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, disab
     const ok = await onSend({ text: words || t("Here are some files."), attachments, context, ...(plain ? { plain } : {}) });
     if (plain && !ok) takeLinksAsText();
     if (ok) {
+      if (words) noteSaid(words);
       setText("");
       setMentions([]);
       setAtWord(null);

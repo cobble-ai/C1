@@ -4,6 +4,7 @@
  * group, so the whole build (or one line's rebuild) is one undo step. Progress is kept per project in a small store,
  * so the Making the cut screen and the project card on Home both show it, and the build goes on if the screen is left.
  */
+import { buildPreferences } from "../services/style-notes";
 import { create } from "zustand";
 import {
   buildCutFromPlan,
@@ -113,10 +114,24 @@ export function transcriptsPending(state: ProjectVideoPlan): string[] {
   return [...ids].filter((id) => WAITING.has(entries[id]?.status ?? ""));
 }
 
+/**
+ * The style the build uses: the active style (or the defaults), with what the person's style notes say they change
+ * every time (prompt 21): their pauses kept, their words per caption.
+ */
 function styleValues(): { values: StyleValues; fromStyle: boolean } {
   const style = activeStyle();
-  return style ? { values: style.values, fromStyle: true } : { values: DEFAULT_STYLE, fromStyle: false };
+  const base = style ? style.values : DEFAULT_STYLE;
+  const notes = buildPreferences();
+  const values: StyleValues = {
+    ...base,
+    ...(notes.keepPauses ? { pauseSeconds: Math.max(base.pauseSeconds ?? 0, KEPT_PAUSE) } : {}),
+    ...(notes.wordsPerCaption ? { wordsPerCaption: notes.wordsPerCaption } : {}),
+  };
+  return { values, fromStyle: Boolean(style) || notes.keepPauses };
 }
+
+/** "You keep your pauses in": only pauses longer than this are cut. */
+const KEPT_PAUSE = 2;
 
 /** Caption cues for words already on the timeline, in the style's look (the playbook's defaults without one). */
 export function captionCues(words: readonly PlanWord[], project: Project, values: StyleValues, base?: Subtitle["style"]): Subtitle[] {

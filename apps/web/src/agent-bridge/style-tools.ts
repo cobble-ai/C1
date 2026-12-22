@@ -1,4 +1,5 @@
 import { findStyle, useStyleStore, activeStyle, type NamedStyle } from "../stores/style-store";
+import { styleNotesContext } from "../services/style-notes";
 import {
   BASIS_LABEL,
   checkValue,
@@ -36,8 +37,9 @@ export function styleText(style: NamedStyle, inUse: boolean): string {
 
 export function readStyle(): Reply {
   const { styles, activeId } = useStyleStore.getState();
+  const notes = styleNotesContext();
   if (!styles.length) {
-    return { text: "No style is saved. Cut with the playbook's defaults. The person can make one from their own past videos in Style, in the top bar, or you can save one with update_style." };
+    return { text: ["No style is saved. Cut with the playbook's defaults. The person can make one from their own past videos in Style, in the top bar, or you can save one with update_style.", notes].filter(Boolean).join("\n") };
   }
   const active = activeStyle();
   const others = styles.filter((style) => style.id !== activeId).map((style) => `“${style.name}”`);
@@ -46,6 +48,7 @@ export function readStyle(): Reply {
       active ? styleText(active, true) : "No style is set for first cuts. Name one to apply_style, or set one with update_style (active: true).",
       others.length ? `Other saved styles: ${others.join(", ")}. read_style does not show them in full; apply_style takes a name.` : "",
       "apply_style puts the words per caption, the caption look and the pause length on the cut. How it opens, the cuts a minute and the footage that is not the speaker are for you to follow when you cut.",
+      notes,
     ].filter(Boolean).join("\n"),
   };
 }

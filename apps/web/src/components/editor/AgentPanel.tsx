@@ -13,6 +13,7 @@ import { useProjectStore } from "../../stores/project-store";
 import { useVersions } from "../../stores/versions-store";
 import { AgentStatus } from "./AgentStatus";
 import { useT } from "@openreel/i18n/react";
+import { noteSaid } from "../../services/style-notes";
 import { translateNow } from "@openreel/i18n/translate";
 
 /**
@@ -402,6 +403,7 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
     if (!ready || running) return false;
     const prompt = attached.length ? `${words.trim()}\n\n${translateNow("Attached media, now in the project's media: {names}", { names: attached.join(", ") })}` : words;
     if (!panel.send(prompt, continuing?.sessionId ? { resume: continuing.sessionId } : undefined)) return false;
+    noteSaid(words);
     setText("");
     setAttached([]);
     setContinuing(null);
