@@ -405,5 +405,15 @@ describe("caption spelling (prompt 21)", () => {
     expect(spelled("code.", spelling)).toBe("Code.");
     expect(spelled("then", spelling)).toBe("then");
     expect(spelled("i", spelling)).toBe("I");
+    const { captionTexts } = await import("./plan-build");
+    expect(captionTexts("i built my habit tracker in 16 days by skipping the back end".split(" "), "I built my habit tracker in sixteen days by skipping the backend.")).toEqual(
+      ["I", "built", "my", "habit", "tracker", "in", "16", "days", "by", "skipping", "the", "back", "end."],
+    );
+    expect(captionTexts("first skip the server nothing to host nothing to run".split(" "), "First skip: the server. Nothing to host, nothing to run.").join(" ")).toBe(
+      "First skip: the server. Nothing to host, nothing to run.",
+    );
+    expect(captionTexts(["um", "so", "slack", "first"], "Slack first.")).toEqual(["um", "so", "Slack", "first."]);
+    expect(captionTexts(["shipped", "it"], "Shipped it!")).toEqual(["Shipped", "it!"]);
+    expect(captionTexts(["we", "shipped", "today"], "We shipped it.")).toEqual(["We", "shipped", "today."]);
   });
 });

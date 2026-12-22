@@ -252,6 +252,8 @@ describe("personReason (prompt 21)", () => {
     const { personReason } = await import("./agent-panel");
     expect(personReason("Not done. Open a project in Cobble first.")).toBe("Not done. Open a project in Cobble first.");
     expect(personReason("Not done. The person has not picked an angle yet. Offer angles with offer_angles first and wait for their pick.")).toBeUndefined();
+    expect(personReason("Not done. Their last video, “Kettle”, was a Skip list countdown. Make one of the cards that format.")).toBeUndefined();
+    expect(personReason("Not done. Give sourceName for a past video.")).toBeUndefined();
     expect(personReason(undefined)).toBeUndefined();
   });
 });

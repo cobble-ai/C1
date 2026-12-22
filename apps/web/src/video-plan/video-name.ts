@@ -9,9 +9,11 @@ const MAX = 60;
 /** The plan's name for the video, or "" when the plan has nothing to name it by. */
 export function nameFromPlan(plan: VideoPlan | undefined): string {
   if (!plan) return "";
-  const brief = plan.brief as { angle?: string } | undefined;
+  // The brief keeps each part as { text, by }; older plans kept a plain string.
+  const angle = (plan.brief as { angle?: string | { text?: string } } | undefined)?.angle;
+  const angleText = typeof angle === "string" ? angle : angle?.text ?? "";
   const hook = plan.lines.find((line) => line.role === "hook") ?? plan.lines[0];
-  const source = (brief?.angle?.trim() || hook?.text.trim() || "").replace(/\s+/g, " ");
+  const source = (angleText.trim() || hook?.text.trim() || "").replace(/\s+/g, " ");
   if (!source) return "";
   // The first sentence, shortened at a word, without the closing full stop.
   const sentence = source.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? source;

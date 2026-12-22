@@ -12,6 +12,10 @@ describe("nameFromPlan", () => {
   it("names the video by its angle", () => {
     expect(nameFromPlan(plan({ angle: "Sixteen days from nothing to shipped, and what I skipped" }, "I built it."))).toBe("Sixteen days from nothing to shipped, and what I skipped");
   });
+  it("reads the brief as it is saved, { text, by }", () => {
+    expect(nameFromPlan(plan({ angle: { text: "Sixteen days, told as a countdown", by: "person" } } as never, "x"))).toBe("Sixteen days, told as a countdown");
+  });
+
   it("falls back to the hook's first sentence, without the full stop", () => {
     expect(nameFromPlan(plan(undefined, "Four months ago, I left school to build an app. Tomorrow, I'll find out."))).toBe("Four months ago, I left school to build an app");
   });

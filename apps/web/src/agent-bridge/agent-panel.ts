@@ -19,11 +19,12 @@ export type StepState = "running" | "done" | "not-done" | "refused";
 
 /**
  * Why a step was not done, for the person: the tool's first line. A refusal that names another tool ("Offer angles
- * with offer_angles first") is guidance for the agent, not news for the person, so it shows no reason (prompt 21).
+ * with offer_angles first"), a field name ("sourceName") or the person in the third person ("Their last video…") is
+ * guidance for the agent, not news for the person, so it shows no reason (prompt 21).
  */
 export function personReason(text: string | undefined): string | undefined {
   const line = text ? plainWords(text).split("\n")[0] : "";
-  if (!line || /\b[a-z]+_[a-z_]+\b/.test(line)) return undefined;
+  if (!line || /\b[a-z]+_[a-z_]+\b|\b[a-z]+[A-Z][A-Za-z]*\b/.test(line) || /\b(?:the person|their|they)\b/i.test(line)) return undefined;
   return line;
 }
 

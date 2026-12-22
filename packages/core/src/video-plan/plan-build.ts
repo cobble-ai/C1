@@ -161,6 +161,43 @@ export function spelled(text: string, spelling: ReadonlyMap<string, string>): st
   });
 }
 
+const bare = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+/**
+ * Caption words in the plan's own writing (prompt 21): the transcript says "i built my habit tracker" with no
+ * capitals or full stops when the recogniser drops them. The transcript's words are lined up with the line's words
+ * (longest common run, by letters only); a word that lines up takes the plan's spelling, capitals and punctuation,
+ * and the rest keep the transcript's, with mid-sentence names spelled as the plan does and "i" as "I".
+ */
+export function captionTexts(heard: readonly string[], planText: string): string[] {
+  const planned = planText.split(/\s+/).filter(Boolean);
+  const a = heard.map(bare);
+  const b = planned.map(bare);
+  // lcs[i][j]: the longest common run of a[i..] and b[j..].
+  const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i -= 1) {
+    for (let j = b.length - 1; j >= 0; j -= 1) {
+      lcs[i][j] = a[i] && a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+    }
+  }
+  const spelling = planSpelling(planText);
+  const out = heard.map((word) => spelled(word, spelling).replace(/^i(?=$|[^\p{L}])/u, "I"));
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] && a[i] === b[j]) {
+      out[i] = planned[j];
+      i += 1;
+      j += 1;
+    } else if (lcs[i + 1][j] >= lcs[i][j + 1]) i += 1;
+    else j += 1;
+  }
+  // A line ends a sentence: its last word takes the plan's closing mark, so a caption never runs into the next line.
+  const close = planned[planned.length - 1]?.match(/[.!?…]+["”’)]*$/)?.[0];
+  const last = out.length - 1;
+  if (close && last >= 0 && !/[.!?…]["”’)]*$/.test(out[last])) out[last] = `${out[last].replace(/[,;:]+$/, "")}${close}`;
+  return out;
+}
+
 function overlaps(used: ReadonlyMap<string, Array<[number, number]>>, mediaId: string, from: number, to: number): boolean {
   return (used.get(mediaId) ?? []).some(([a, b]) => Math.min(b, to) - Math.max(a, from) > 0.02);
 }
@@ -593,11 +630,11 @@ export function buildCutFromPlan(
     }
 
     const captionWords: PlanWord[] = [];
-    const spelling = planSpelling(line.text);
-    for (const word of speech.words) {
+    const written = captionTexts(speech.words.map((word) => word.text), line.text);
+    for (const [index, word] of speech.words.entries()) {
       const s = speechTimeAt(speech, from, word.start);
       const e = speechTimeAt(speech, from, word.end);
-      if (s !== undefined && e !== undefined && e > s) captionWords.push({ text: spelled(word.text, spelling), start: round(s, 6), end: round(e, 6) });
+      if (s !== undefined && e !== undefined && e > s) captionWords.push({ text: written[index], start: round(s, 6), end: round(e, 6) });
     }
     return {
       clips,
