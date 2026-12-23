@@ -84,6 +84,15 @@ function claudeParser(): StreamParser {
         if (typeof message.model === "string") model = message.model;
       }
       // Each request of the main conversation reports its usage; the latest one is what the context holds now.
+      // --include-partial-messages: the reply as it is written. Only the agent's own text, never a subagent's.
+      if (message.type === "stream_event" && !message.parent_tool_use_id && isRecord(message.event)) {
+        const event = message.event;
+        if (event.type === "content_block_start" && isRecord(event.content_block) && event.content_block.type === "text") events.push({ kind: "say-delta", text: "", fresh: true });
+        if (event.type === "content_block_delta" && isRecord(event.delta) && event.delta.type === "text_delta" && typeof event.delta.text === "string" && event.delta.text) {
+          events.push({ kind: "say-delta", text: event.delta.text.slice(0, 4000) });
+        }
+        return events;
+      }
       if (message.type === "assistant" && !message.parent_tool_use_id && isRecord(message.message)) {
         const tokens = contextTokens(message.message.usage);
         if (tokens !== null && tokens !== used) {

@@ -11,6 +11,16 @@ function parseAll(kind: "claude" | "codex", lines: string[]) {
 }
 
 describe("Claude Code stream-json", () => {
+  it("streams the reply as it is written (--include-partial-messages), only the agent's own", () => {
+    const parser = createStreamParser("claude");
+    const line = (event: unknown, parent: string | null = null) => parser.line(JSON.stringify({ type: "stream_event", event, parent_tool_use_id: parent, session_id: "s" }));
+    expect(line({ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } })).toEqual([{ kind: "say-delta", text: "", fresh: true }]);
+    expect(line({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "Bread is " } })).toEqual([{ kind: "say-delta", text: "Bread is " }]);
+    expect(line({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "old." } }, "toolu_helper")).toEqual([]);
+    expect(line({ type: "content_block_start", index: 1, content_block: { type: "tool_use", id: "t", name: "x" } })).toEqual([]);
+    expect(line({ type: "message_stop" })).toEqual([]);
+  });
+
   it("reads a real recorded run with no tools: session, the reply, and the result", () => {
     // Recorded with: claude -p "Reply with exactly: hello" --output-format stream-json --verbose --tools "" --strict-mcp-config --no-session-persistence
     const { events, outcome } = parseAll("claude", fixture("claude-stream-hello.jsonl"));

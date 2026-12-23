@@ -112,7 +112,21 @@ export interface RunStart {
   model?: AgentModelId;
   /** Carry out a plan the agent proposed. Edits are allowed for this run whatever the mode. */
   apply?: { steps: string[]; versionId?: string };
+  /**
+   * Continue `resume` in a new session of its own (Claude Code's --fork-session), so the session it came from stays as
+   * it was. The editor forks every turn: each message's session is then the conversation up to it, and a retry or an
+   * edit can go back to the one before without the agent remembering the turns that left the chat.
+   */
+  fork?: boolean;
 }
+
+/** Ask the bridge to restart itself (an editor newer than the bridge). The launcher starts it again. */
+export interface BridgeRestart {
+  type: "bridge-restart";
+}
+
+/** What the bridge exits with when it was asked to restart: the launcher (pnpm cobble, the app) starts it again. */
+export const RESTART_EXIT_CODE = 75;
 
 export interface RunStop {
   type: "run-stop";
@@ -144,6 +158,8 @@ export type RunEvent =
   | { kind: "step"; id: string; tool: string; state: "running" }
   | { kind: "step-end"; id: string; ok: boolean; refused?: AgentMode; text?: string }
   | { kind: "say"; text: string }
+  /** The reply as it is being written: words to add to the text block being written, or a new block (`fresh`). */
+  | { kind: "say-delta"; text: string; fresh?: boolean }
   /**
    * How full the agent's context is, as the agent itself reported it. `used` is the latest request's input tokens
    * plus cache-read and cache-creation tokens (Claude Code's own definition of context in use). `window` is the
@@ -167,7 +183,7 @@ export interface PlanMessage {
   steps: string[];
 }
 
-export type EditorControl = ModeMessage | RunStart | RunStop | CliCheck;
+export type EditorControl = ModeMessage | RunStart | RunStop | CliCheck | BridgeRestart;
 export type EditorMessage = EditorHello | ToolReply | EditorControl;
 export type CompanionMessage = CompanionHello | ToolCall | TurnEnd | CompanionStatus | AgentCliStatus | RunEventMessage | PlanMessage;
 
@@ -209,7 +225,7 @@ export const WHAT_YOU_CAN_DO = [
   "",
   "Colour and sound: apply_color (temperature, tint, exposure, contrast, highlights, shadows, whites, blacks, saturation, hue ranges, shadow and highlight tints; no LUTs), copy_clip_settings (colour, transform, effects, volume, speed from one clip onto others), inspect_color (luma, black and white levels, RGB, saturation, skin tone and clipping of a frame or a region of it), inspect_media (frames from a library file that is not on the timeline), detect_beats and detect_scenes (beats and cuts in a library file, in the file's seconds), denoise_audio, match_loudness (clips to a LUFS target) and apply_audio_effect (eq, compressor, pan, gate, limiter). read_frames also takes a region to look closely at part of the picture.",
   "",
-  "Script and plan (the person's script, line by line, with a shot for each line; each edit is one undo step, ends Done or Not done, and is checked against the plan): plan_read (lines, ids, who wrote each, clip matches, open decisions), plan_set (the whole script), plan_edit_line, plan_insert_line, plan_remove_line, plan_reorder, plan_set_layout (face-close, face-full, face-top-screen-bottom, screen-only, broll-over-voice, custom). A line the person wrote (editedByPerson) is never replaced or removed without asking them first; pass confirmOverwrite only after they said yes. ask_tiny_question asks one fact about the person the script needs (a few words, 2 or 3 short answers; one at a time; never invent the fact, write a gap such as [how many?] in the line and list it in gaps), script_offer_choices offers a craft choice with 2 to 4 buttons (their tap is their next message). Before any script line: offer_angles shows 2 or 3 truly different angle cards built from their story, offer_formats shows 2 or 3 format cards for the chosen angle (each with a hook in their words, a length and an honest source: one of their past videos, their inspiration, or a common format), set_brief records story, angle, format and hook above the script (claudesPick for what you chose after they said just write it). Write no script lines until they picked an angle and a format and hook, unless they say just write it. script_suggest_line shows one inline rewrite under a line (Tab accepts, Esc skips), script_check runs the person's script rules, read_past_videos lists their earlier videos with hook, length, plan and trial results. Scripting also uses read_profile (what they make, how often they post), read_style, read_trial_results and list_inspiration; study_reel reads a reel the person picked from Instagram (frames, transcript, real numbers) and saves your breakdown on its card. You never open Instagram yourself. In Ask mode the plan edits are refused; in Plan mode they wait for Apply.",
+  "Script and plan (the person's script, line by line, with a shot for each line; each edit is one undo step, ends Done or Not done, and is checked against the plan): plan_read (lines, ids, who wrote each, clip matches, open decisions), plan_set (the whole script), plan_edit_line, plan_insert_line, plan_remove_line, plan_reorder, plan_set_layout (face-close, face-full, face-top-screen-bottom, screen-only, broll-over-voice, custom). A line the person wrote (editedByPerson) is never replaced or removed without asking them first; pass confirmOverwrite only after they said yes. ask_tiny_question asks one fact about the person the script needs (a few words, 2 or 3 short answers; one at a time; never invent the fact, write a gap such as [how many?] in the line and list it in gaps), script_offer_choices offers a craft choice with 2 to 4 buttons (their tap is their next message), standing_asks keeps what they asked for that has to wait for a later stage and lists it. Before any script line: offer_angles shows 2 or 3 truly different angle cards built from their story, offer_formats shows 2 or 3 format cards for the chosen angle (each with a hook in their words, a length and an honest source: one of their past videos, their inspiration, or a common format), set_brief records story, angle, format and hook above the script (claudesPick for what you chose after they said just write it). Write no script lines until they picked an angle and a format and hook, unless they say just write it. script_suggest_line shows one inline rewrite under a line (Tab accepts, Esc skips), script_check runs the person's script rules, read_past_videos lists their earlier videos with hook, length, plan and trial results. Scripting also uses read_profile (what they make, how often they post), read_style, read_trial_results and list_inspiration; study_reel reads a reel the person picked from Instagram (frames, transcript, real numbers) and saves your breakdown on its card. You never open Instagram yourself. In Ask mode the plan edits are refused; in Plan mode they wait for Apply.",
   "Views of the plan (canvases, tabs beside the script): canvas_templates (the six built-in views and the person's saved ones, and a template's HTML to start from), canvas_create (from a template or your own self-contained HTML page), canvas_update, canvas_read, canvas_look (a PNG the view draws of itself; look before you say it is done). A view shows the plan and changes it only through cobble.updateLine, setShot, reorder and ask. No network, ever.",
   "Video plan: plan_read_matches (which clip says each plan line, the picture each layout needs, and the unused clips), plan_describe_clips (a one-line description of each Screen and B-roll clip, from frames you looked at), plan_choose_clip (put a clip on a line for the person).",
   "",

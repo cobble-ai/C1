@@ -55,11 +55,11 @@ export async function readBridgeToken(page: Page, timeout = 30_000): Promise<str
   return String(await handle.jsonValue()).trim();
 }
 
-export async function startCompanion(page: Page, port: number, options: { instagram?: IgService } = {}): Promise<Companion> {
-  const token = await readBridgeToken(page);
+export async function startCompanion(page: Page, port: number, options: { instagram?: IgService; stamp?: string; token?: string } = {}): Promise<Companion> {
+  const token = options.token ?? await readBridgeToken(page);
   const gate = new PairingGate();
   gate.arm(token);
-  const relay = new EditorRelay(gate);
+  const relay = new EditorRelay(gate, undefined, options.stamp);
   const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [new URL(page.url()).origin], instagram: options.instagram });
   return {
     http, relay, token,

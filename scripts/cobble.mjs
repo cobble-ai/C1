@@ -153,19 +153,31 @@ const env = { ...process.env, COBBLE_SESSION_FILE: sessionFile, COBBLE_EDITOR_UR
 rmSync(sessionFile, { force: true });
 let stopping = false;
 const children = [];
+// The companion exits with this when the editor asks it to restart (the editor is newer): it starts again from the
+// code on disk. packages/agent-bridge/src/protocol.ts has the same number.
+const RESTART_EXIT_CODE = 75;
 function start(name, command, args, cwd) {
-  const child = spawn(command, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
   let log = "";
   const keep = (chunk) => { log = (log + chunk).slice(-4000); };
-  child.stdout.on("data", keep);
-  child.stderr.on("data", keep);
-  child.on("exit", (code) => {
-    if (stopping) return;
-    console.error(`\nThe ${name} stopped (${code}).\n${log}`);
-    stop(1);
-  });
-  children.push(child);
-  return { child, log: () => log };
+  const run = () => {
+    const child = spawn(command, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
+    child.stdout.on("data", keep);
+    child.stderr.on("data", keep);
+    child.on("exit", (code) => {
+      if (stopping) return;
+      children.splice(children.indexOf(child), 1);
+      if (code === RESTART_EXIT_CODE) {
+        console.log(`The ${name} is restarting with the newest code.`);
+        run();
+        return;
+      }
+      console.error(`\nThe ${name} stopped (${code}).\n${log}`);
+      stop(1);
+    });
+    children.push(child);
+  };
+  run();
+  return { log: () => log };
 }
 function stop(code = 0) {
   if (stopping) return;

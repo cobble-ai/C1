@@ -211,6 +211,21 @@ export const planTools: BridgeTool[] = [
     }),
   },
   {
+    name: "standing_asks",
+    title: "Keep what the person asked for earlier",
+    description:
+      "The chat's standing asks: things the person asked for that can only be done later, such as storyboards before there is a script. " +
+      "Add one when a message asks for something that has to wait (add, when: the stage it needs). When the chat's context says an ask is due, do it without asking again, say so in one line, then mark it done. " +
+      "With nothing passed, lists them. Never ask the person whether they still want a standing ask.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({
+      add: z.string().min(1).max(80).optional().describe("The ask in a few words, in their terms: “storyboards in a view”."),
+      when: z.enum(["angle", "format", "script", "shots"]).optional().describe("The stage at which it can be done. Default shots."),
+      done: z.string().optional().describe("The id of an ask you just did."),
+    }),
+  },
+  {
     name: "script_suggest_line",
     title: "Suggest a rewrite of one line",
     description:
