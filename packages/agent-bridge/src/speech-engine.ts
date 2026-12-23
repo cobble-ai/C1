@@ -382,9 +382,12 @@ export class SpeechEngine {
   private queue: Promise<unknown> = Promise.resolve();
   private readonly cli: () => string | null;
   private readonly spec: ModelSpec;
+  private readonly engineMissing: string;
 
-  constructor(options: { root: string; env?: NodeJS.ProcessEnv; model?: ModelSpec; fetchImpl?: typeof fetch; whisperCli?: string | null }) {
+  /** `engineMissing`: what to say when whisper.cpp isn't here. The one-file bridge has no `pnpm cobble` to point at. */
+  constructor(options: { root: string; env?: NodeJS.ProcessEnv; model?: ModelSpec; fetchImpl?: typeof fetch; whisperCli?: string | null; engineMissing?: string }) {
     const env = options.env ?? process.env;
+    this.engineMissing = options.engineMissing ?? "The on-device speech engine is not set up. Run pnpm cobble again in Terminal to set it up; until then the browser transcribes.";
     this.spec = options.model ?? MODEL;
     this.download = new ModelDownload(this.spec, modelDir(options.root, env), options.fetchImpl);
     this.cli = options.whisperCli !== undefined ? () => options.whisperCli ?? null : () => findWhisperCli(options.root, env);
@@ -395,7 +398,7 @@ export class SpeechEngine {
     const present = this.download.present();
     const state = this.download.state();
     let problem: string | undefined;
-    if (!cli) problem = "The on-device speech engine is not set up. Run pnpm cobble again in Terminal to set it up; until then the browser transcribes.";
+    if (!cli) problem = this.engineMissing;
     else if (state.problem) problem = state.problem;
     else if (!present && !state.downloading) problem = `The speech model is not downloaded yet (${Math.round(this.spec.bytes / 1e6)} MB, once). It downloads by itself when the editor opens.`;
     return {
@@ -431,7 +434,7 @@ export class SpeechEngine {
   private async run(pcm: Buffer, options: TranscribeOptions): Promise<TranscribeResult> {
     if (options.signal?.aborted) throw new SpeechError("Cancelled.", "cancelled");
     const cli = this.cli();
-    if (!cli) throw new SpeechError("The on-device speech engine is not set up. Run pnpm cobble again in Terminal to set it up; until then the browser transcribes.", "engine-missing");
+    if (!cli) throw new SpeechError(this.engineMissing, "engine-missing");
     if (!this.download.present()) throw new SpeechError("The speech model is still downloading. Transcription starts by itself when it is ready.", "model-missing");
     const seconds = pcm.length / 2 / SAMPLE_RATE;
     if (pcm.length < MIN_AUDIO_SECONDS * SAMPLE_RATE * 2) throw new SpeechError("There is no audio to transcribe. Check the clip has sound.", "audio-empty");

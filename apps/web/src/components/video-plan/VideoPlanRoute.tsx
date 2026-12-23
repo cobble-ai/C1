@@ -36,6 +36,13 @@ export const VideoPlanRoute: React.FC<{ route: VideoPlanScreen; projectId?: stri
   const [missing, setMissing] = useState(false);
   const needsProject = route !== "new-video" || Boolean(projectId);
 
+  // Auto-save starts with the open project here too, not only when the editor mounts: a video planned on Script, New
+  // video and Plan was otherwise never saved, so a reload (or closing the tab) before the editor lost the script, the
+  // clips and the plan (prompt 22's stranger test; prompt 21 saw it once and thought it was the dev server).
+  useEffect(() => {
+    if (openId && (!projectId || openId === projectId)) void useProjectStore.getState().initializeAutoSave().catch(console.error);
+  }, [openId, projectId]);
+
   useEffect(() => {
     if (!needsProject || !projectId || openId === projectId) return;
     let live = true;

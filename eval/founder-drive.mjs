@@ -106,6 +106,8 @@ const context = await chromium.launchPersistentContext(profile, {
   viewport: { width: 1440, height: 900 },
   acceptDownloads: true,
   downloadsPath: downloads,
+  // A person can paste what Copy put on the clipboard; the driver reads it the same way.
+  permissions: ["clipboard-read", "clipboard-write"],
 });
 const page = context.pages()[0] ?? (await context.newPage());
 const consoleLines = [];
