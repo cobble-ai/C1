@@ -72,14 +72,15 @@ test("Ask refuses an edit, Plan changes nothing until Apply, Apply is one undo s
 
     // Ask: the edit is refused by the companion, with the plain reason, and nothing changes.
     await ask(page, "ask", `call edit_split {"clipId":"${whole.id}","time":2}`);
-    await expect(lastCard(page).getByTestId("agent-card-status")).toContainText("1 edit was not made in Ask mode");
-    // The steps show in the reply, in small grey text.
+    await expect(lastCard(page)).toHaveAttribute("data-state", "done", { timeout: 30_000 });
+    // The steps show inside the working line, opened, in small grey text.
+    await lastCard(page).getByTestId("agent-work").click();
     await expect(lastCard(page).locator('[data-testid="agent-card-step"][data-state="refused"]')).toContainText("Splitting a clip");
     await expect(lastCard(page).locator('[data-testid="agent-card-step"][data-state="refused"]')).toContainText("Not done in Ask mode: this would change the edit.");
     expect(await clips(page)).toEqual([whole]);
     expect(await undoSteps(page)).toEqual(steps0);
     // Nothing raw reaches what the panel says (the request is the person's own words, here the fake's script).
-    for (const said of [lastCard(page).getByTestId("agent-card-status"), lastCard(page).getByTestId("agent-card-step"), lastCard(page).getByTestId("agent-card-result")]) {
+    for (const said of [lastCard(page).getByTestId("agent-work-label"), lastCard(page).getByTestId("agent-card-step"), lastCard(page).getByTestId("agent-card-result")]) {
       for (const text of await said.allTextContents()) expect(text).not.toMatch(/edit_|read_|mcp__|[{}]/);
     }
 
@@ -110,15 +111,14 @@ test("Ask refuses an edit, Plan changes nothing until Apply, Apply is one undo s
     const steps1 = await undoSteps(page);
     expect(steps1).toEqual([...steps0, `agent-${runId}`]);
     await expect(applied.getByTestId("agent-card-change")).toHaveText("Now 2 clips (was 1).");
-    await applied.getByTestId("agent-card-undo").click();
+    // Prompt 24: no "Undo this request" chip; the editor's own undo takes the whole request back in one step.
+    await page.evaluate(() => (window as unknown as { __openreelE2E: { project: { getState(): { undo(): void } } } }).__openreelE2E.project.getState().undo());
     await expect.poll(() => clips(page)).toEqual([whole]);
     expect(await undoSteps(page)).toEqual(steps0);
-    await expect(applied.getByTestId("agent-card-change")).toHaveText("Undone.");
 
     // Agent: edits directly.
     await ask(page, "agent", `call edit_split {"clipId":"${whole.id}","time":1}`);
     await expect.poll(async () => (await clips(page)).length).toBe(2);
-    await expect(lastCard(page).getByTestId("agent-card-undo")).toBeVisible();
     await expect(lastCard(page).getByTestId("agent-card-result")).toHaveText("Finished.");
   } finally {
     runs.stopAll();
@@ -141,14 +141,16 @@ test("Stop ends a run that is still working, and the panel never looks frozen", 
     await runs.check();
     await panel(page).getByTestId("agent-panel-input").fill("call read_timeline {}\nsleep 60000");
     await panel(page).getByTestId("agent-panel-send").click();
-    const status = lastCard(page).getByTestId("agent-card-status");
-    await expect(status).toContainText("Looking at the timeline");
-    const first = await status.textContent();
+    await expect(lastCard(page).getByTestId("agent-work-label")).toContainText("Looking at the timeline");
+    const time = lastCard(page).getByTestId("agent-work-time");
+    const first = await time.textContent();
     // The elapsed time moves while it works.
-    await expect.poll(() => status.textContent(), { timeout: 5_000 }).not.toBe(first);
-    await panel(page).getByTestId("agent-card-stop").click();
+    await expect.poll(() => time.textContent(), { timeout: 5_000 }).not.toBe(first);
+    await panel(page).getByTestId("agent-panel-stop").click();
     await expect(lastCard(page)).toHaveAttribute("data-state", "stopped", { timeout: 10_000 });
-    await expect(lastCard(page).getByTestId("agent-card-retry")).toBeEnabled();
+    // Stopped early: one line and Continue; Retry is on the person's own message.
+    await expect(lastCard(page).getByTestId("agent-card-cut-short")).toBeVisible();
+    await expect(lastCard(page).getByTestId("agent-card-continue")).toBeEnabled();
     expect(runs.busy()).toBeNull();
   } finally {
     runs.stopAll();

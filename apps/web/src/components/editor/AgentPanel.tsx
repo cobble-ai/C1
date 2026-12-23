@@ -160,6 +160,7 @@ function StepLine({ step }: { step: PanelStep }) {
  */
 function WorkMark({ live, failed, turn }: { live: boolean; failed?: boolean; turn: number }) {
   if (failed) return <CircleAlert size={13} aria-hidden className="cb-work-icon" data-failed />;
+  if (!live) return <Check size={13} aria-hidden className="cb-work-icon" />;
   return <span className="cb-work-mark" data-live={live || undefined} style={{ transform: `rotate(${turn * 90}deg)` }} aria-hidden />;
 }
 
@@ -167,7 +168,8 @@ function WorkMark({ live, failed, turn }: { live: boolean; failed?: boolean; tur
 function workLabel(card: RunCard, now: number): { label: string; time: string } {
   const time = shortElapsed((card.endedAt ?? now) - card.startedAt);
   if (card.state === "starting" || card.state === "running") {
-    const step = [...card.steps].reverse().find((item) => item.state === "running");
+    // The step in hand, or the latest one; "Thinking" before the first.
+    const step = [...card.steps].reverse().find((item) => item.state === "running") ?? card.steps.at(-1);
     return { label: step ? step.words : translateNow("Thinking"), time };
   }
   if (card.state === "stopped") return { label: translateNow("Stopped"), time };
@@ -364,6 +366,9 @@ function Reply({ card, place, extras }: { card: RunCard; place: AgentPanelProps[
       )}
 
       {!live && !card.fromTerminal && result && <p data-testid="agent-card-result" className="cb-result">{result}</p>}
+      {!live && result && !card.fromTerminal && (
+        <div className="cb-reply-acts"><CopyButton text={result} label={t("Copy")} testId="agent-card-copy" /></div>
+      )}
       {failedSteps.map((step) => <p key={step.id} className="cb-said" data-testid="agent-card-failed-step"><X size={12} aria-hidden /> {step.words}: {step.reason}</p>)}
       {!live && card.signedOut && <p className="cb-said">{t("{name} is not signed in. See the steps above.", { name: card.agent })}</p>}
 
@@ -384,9 +389,6 @@ function Reply({ card, place, extras }: { card: RunCard; place: AgentPanelProps[
           <span>{card.state === "stopped" ? t("Stopped before it finished.") : t("This stopped before it finished.")}</span>
           {card.sessionId && !card.apply && <button type="button" className="cb-chip" data-testid="agent-card-continue" disabled={busy} onClick={() => panel.continueRun(card.id)}><CornerDownRight size={12} aria-hidden /> {t("Continue")}</button>}
         </p>
-      )}
-      {!live && result && !card.fromTerminal && (
-        <div className="cb-reply-acts"><CopyButton text={result} label={t("Copy")} testId="agent-card-copy" /></div>
       )}
     </div>
   );

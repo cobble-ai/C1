@@ -744,7 +744,8 @@
 .cb-work:disabled { cursor: default; }
 .cb-work-mark { width: 12px; height: 12px; flex: none; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--cb-muted); transition: transform var(--dur-fast) var(--ease-snap); }
 .cb-work-mark[data-live] { border-top-color: var(--accent); }
-.cb-work-icon { flex: none; color: var(--danger); }
+.cb-work-icon { flex: none; color: var(--cb-muted); }
+.cb-work-icon[data-failed] { color: var(--danger); }
 .cb-work-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cb-work-time { flex: none; font-variant-numeric: tabular-nums; }
 .cb-work-chev { width: 14px; height: 14px; flex: none; transition: transform var(--dur-fast) var(--ease-snap); }
@@ -769,7 +770,7 @@
 .cb-msg-editing { align-self: stretch; max-width: 100%; display: flex; flex-direction: column; gap: 4px; }
 .cb-msg-editing textarea { width: 100%; resize: vertical; min-height: 64px; padding: 8px 10px; border: 1px solid var(--cb-line); border-radius: var(--radius-s); background: var(--bg); color: var(--cb-text); font: inherit; }
 .cb-msg-editing .cb-row-actions { justify-content: flex-end; }
-.cb-reply-acts { display: flex; gap: 0; margin-left: -12px; }
+.cb-reply-acts { display: flex; gap: 0; margin: -6px 0 0 -12px; }
 .cb-cutshort { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--cb-muted); font-size: 13px; }
 .cb-restart, .cb-handedits { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--cb-line); border-radius: var(--radius-m); background: var(--surface-1); color: var(--cb-text); font-size: 13px; }
 .cb-restart p, .cb-handedits p { margin: 0; flex: 1 1 200px; }
