@@ -11,7 +11,7 @@
 import { StylePill } from "./script/StylePill";
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, PanelLeftOpen, PanelRightOpen, Redo2, Undo2 } from "lucide-react";
-import { checkScript, estimateLength, openGapCount, type PlanLine, type ScriptWarning } from "@openreel/core";
+import { checkScript, estimateLength, openGapCount, placeholderTimeline, usableRadio, type PlanLine, type ScriptWarning } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import { getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../agent-bridge/client";
 import { installAgentPanel, usePanel } from "../../agent-bridge/agent-panel";
@@ -107,8 +107,19 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
   const lines: readonly PlanLine[] = useMemo(() => state?.plan.lines ?? [], [state?.plan.lines]);
   const { rules } = useScriptRules();
   const rate = useSpeakingRate();
-  const length = useMemo(() => estimateLength(lines, rate), [lines, rate]);
-  const warnings = useMemo(() => checkScript({ lines, rules, seconds: length.seconds }), [lines, rules, length.seconds]);
+  const estimate = useMemo(() => estimateLength(lines, rate), [lines, rate]);
+  // Prompt 23: once lines are read out (the radio edit), their real lengths count, here and in the on-line check.
+  const radio = state?.radio;
+  const spoken = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const line of lines) {
+      const heard = usableRadio(line, radio);
+      if (heard) out[line.id] = heard.seconds;
+    }
+    return out;
+  }, [lines, radio]);
+  const length = useMemo(() => (Object.keys(spoken).length ? { ...estimate, seconds: placeholderTimeline({ lines }, rate, radio).seconds } : estimate), [estimate, spoken, lines, rate, radio]);
+  const warnings = useMemo(() => checkScript({ lines, rules, seconds: length.seconds, spokenSeconds: spoken }), [lines, rules, length.seconds, spoken]);
   const view = useScriptView();
   const width = useWidth();
   const phone = width <= PHONE_MAX_WIDTH;
@@ -128,7 +139,8 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
   // The dock shows once there is a brief or a line; a brief with no lines yet stays beside the chat. So does the
   // Inspiration tab once a link was pasted (prompt 19).
   const inspiration = view.inspirationOpen;
-  const dock = lines.length ? dockShown(view, lines.length) : brief || inspiration ? (view.dock === "closed" ? "closed" : "side") : "hidden";
+  const canvasOpen = view.tab === "canvas" && Boolean(view.canvasId);
+  const dock = lines.length ? dockShown(view, lines.length) : brief || inspiration || canvasOpen ? (view.dock === "closed" ? "closed" : "side") : "hidden";
   const starting = lines.length === 0 && !chatted && !brief && !inspiration;
 
   // One user of the connection for as long as the screen is open, so the start can talk before the chat shows.

@@ -12,6 +12,15 @@ import { briefAllowsLines, describeBrief, lineLabels, type PlanBrief, type PlanL
 import { useProjectStore } from "../stores/project-store";
 import { useScriptUi } from "./script-store";
 import { linkContext, openLinksIn, plainLinkContext, takeLinksAsText } from "../services/instagram/install";
+import { viewOfferContext } from "./canvas/canvas-store";
+import { previewOfferContext } from "./preview-ui";
+import { standingAsksContext, useStandingAsks } from "./standing-asks";
+
+/**
+ * Prompt 24: something asked for that has to wait for a later stage (storyboards before there is a script) is kept
+ * with standing_asks and done when the plan gets there, without asking again.
+ */
+export const STANDING_RULE = "If their message asks for something that can only be done at a later stage (storyboards or a view before there are shots), keep it with standing_asks add (when: the stage it needs) and say in a few words that you will do it then. Never ask whether they still want it.";
 
 /** "Just write it", typed or tapped (also in brief.ts, which imports this file). */
 export const isJustWriteText = (text: string): boolean => /^\s*(ok(ay)?[,.]?\s+)?(just|please just)\s+write\s+(it|the script)\b/i.test(text);
@@ -41,6 +50,10 @@ const ORDER_RULE = "Don't write script lines until the person has picked an angl
 const SOURCES_RULE = "Angles and formats come from the person's story and their own past videos and inspiration. Say where each format comes from. Never invent research.";
 const CREATIVE_RULE = "Offering angles and formats is the creative part, so make them truly different. The person picks or mixes; you never decide for them.";
 const JUST_WRITE = "They said just write it: choose the angle, format and hook still missing yourself, from their story only, and save them with set_brief, listing each one you chose in claudesPick (they show as Claude's pick). Then write the whole draft with plan_set and plan the shots, in this turn, without offering cards.";
+
+const PREVIEW_RULE = "See it as a video: timeline_preview plays the plan as a video before filming (cards per line, captions); it is the plan. Use the radio edit's real timings over estimates (radio_edit; a guide, never the video's sound unless they choose Use this as voice-over). Pacing advice comes with the numbers it's based on (compare_pacing), and Match its pacing is proposals they accept one by one. Never copy an inspiration's words: take its structure only. Look with timeline_look.";
+
+const VIEWS_RULE = "Views: when they ask to see the plan another way (a storyboard, a checklist, a timeline, captions on a phone, a comparison), make a view with canvas_create: a template when one fits (canvas_templates lists them), your own page when none does or when asked. A view shows the plan and changes it only through its API, never a copy. Look at it with canvas_look before you say it is done.";
 
 /** What to do now, from the brief's stage. */
 function nextStep(brief: PlanBrief | undefined, lineCount: number, justWrite: boolean): string {
@@ -106,7 +119,12 @@ export function installScriptContext(): () => void {
     const projectId = useProjectStore.getState().project.id;
     const style = styleChangeContext(projectId);
     if (style) useVideoStyle.getState().told(projectId);
-    return [scriptContext(first, prompt), links, style].filter(Boolean).join("\n");
+    const stage = planState()?.plan.brief?.stage;
+    // A standing ask ("storyboards in a view") is done when it is due, so the once-only view offer never asks again.
+    const asked = (useStandingAsks.getState().byProject[projectId] ?? []).length > 0;
+    const offerVideo = asked ? "" : previewOfferContext(projectId, stage);
+    const views = asked || offerVideo ? "" : viewOfferContext(projectId, stage);
+    return [scriptContext(first, prompt), links, style, VIEWS_RULE, PREVIEW_RULE, offerVideo, STANDING_RULE, standingAsksContext(projectId, stage), views].filter(Boolean).join("\n");
   });
 }
 

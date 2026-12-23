@@ -1,0 +1,126 @@
+<style>
+html[data-theme="dark"]{color-scheme:dark}html[data-theme="light"]{color-scheme:light}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sl-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);margin:0 0 var(--space-2)}
+.sl-head h1{font-size:18px;font-weight:600;margin:0}
+.sl-count{color:var(--text-muted)}
+.sl-count b{color:var(--text);font-weight:500}
+.sl-msg{color:var(--danger);min-height:0;margin:0 0 var(--space-1)}
+.sl-msg:empty{display:none}
+.sl-empty{color:var(--text-muted);padding:var(--space-5) 0}
+table.sl{width:100%;border-collapse:separate;border-spacing:0 var(--space-1);table-layout:fixed}
+.sl th{font-size:13px;font-weight:500;color:var(--text-muted);text-align:left;padding:0 var(--space-1)}
+.sl td{background:var(--surface-1);padding:var(--space-1);vertical-align:top}
+.sl td:first-child{border-radius:var(--radius-m) 0 0 var(--radius-m);padding-left:var(--space-2)}
+.sl td:last-child{border-radius:0 var(--radius-m) var(--radius-m) 0}
+.sl tr.done td{background:var(--surface-1)}
+.sl tr.done .sl-text{color:var(--text-muted)}
+.c-part{width:52px}.c-type{width:128px}.c-frame{width:40px}.c-note{width:26%}.c-done{width:56px}
+.sl-part{display:flex;align-items:center;min-height:44px;font-weight:600}
+.sl-text,.sl-note,.sl-type{width:100%;min-height:44px;border-radius:var(--radius-s);border:1px solid transparent;background:transparent;padding:var(--space-1);transition:background var(--dur-instant) var(--ease-snap),border-color var(--dur-instant) var(--ease-snap)}
+.sl-text,.sl-note{resize:none;overflow:hidden;field-sizing:content;line-height:1.4;display:block}
+.sl-text:hover,.sl-note:hover,.sl-type:hover{background:var(--surface-2)}
+.sl-text:focus,.sl-note:focus,.sl-type:focus{background:var(--surface-2);border-color:var(--line)}
+.sl-type{border-color:var(--line);padding:var(--space-1) 2px var(--space-1) var(--space-1)}
+.sl-type option{background:var(--surface-1);color:var(--text)}
+.sl-text::placeholder,.sl-note::placeholder{color:var(--text-muted)}
+.sl-secs{display:block;color:var(--text-muted);font-size:12px;padding:0 var(--space-1)}
+.fr{width:18px;height:32px;margin:6px auto 0;border:1.5px solid var(--text-muted);border-radius:3px;position:relative;overflow:hidden;display:block}
+.fr i{position:absolute;display:block}
+.fr .face{border:1.5px solid var(--text-muted);border-radius:50%;left:50%;transform:translateX(-50%)}
+.fr.face-close .face{width:12px;height:12px;top:8px}
+.fr.face-full .face{width:7px;height:7px;top:6px}
+.fr.face-full .body{left:3px;right:3px;top:14px;bottom:-4px;border:1.5px solid var(--text-muted);border-radius:6px 6px 0 0}
+.fr.face-top-screen-bottom .face{width:7px;height:7px;top:3px}
+.fr.face-top-screen-bottom .scr,.fr.screen-only .scr{left:2px;right:2px;background:var(--surface-2);border:1px solid var(--text-muted);border-radius:1px}
+.fr.face-top-screen-bottom .scr{top:14px;bottom:2px}
+.fr.screen-only .scr{top:3px;bottom:3px}
+.fr.broll-over-voice{background:repeating-linear-gradient(135deg,var(--text-muted) 0 1px,transparent 1px 5px)}
+.fr.custom .q{inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text-muted)}
+.sl-check{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;cursor:pointer}
+.sl-check input{width:20px;height:20px;accent-color:var(--accent);cursor:pointer;margin:0}
+.sl-lbl{display:none}
+@media (max-width:559px){
+  table.sl,.sl tbody,.sl tr,.sl td{display:block;width:auto}
+  .sl thead{display:none}
+  .sl tr{background:var(--surface-1);border-radius:var(--radius-l);padding:var(--space-2);margin-bottom:var(--space-2);display:grid;grid-template-columns:auto 1fr auto;gap:var(--space-1);align-items:start}
+  .sl td,.sl td:first-child,.sl td:last-child{background:transparent;padding:0;border-radius:0}
+  .sl td.t-text{grid-column:1/-1;grid-row:2}
+  .sl td.t-type{grid-column:1/3;grid-row:3}
+  .sl td.t-frame{grid-column:3;grid-row:3}
+  .sl td.t-note{grid-column:1/-1;grid-row:4}
+  .sl td.t-part{grid-column:1/3;grid-row:1}
+  .sl td.t-done{grid-column:3;grid-row:1}
+  .sl-lbl{display:block;font-size:12px;color:var(--text-muted);padding:0 var(--space-1)}
+}
+</style>
+<div class="sl-head"><h1>Shot list</h1><span class="sl-count" id="count"></span></div>
+<p class="sl-msg" id="msg" role="status"></p>
+<div id="app"></div>
+<script>
+(function(){
+"use strict";
+var app = document.getElementById("app"), msg = document.getElementById("msg"), countEl = document.getElementById("count");
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
+function secs(s){ return (Math.round((s || 0) * 10) / 10).toFixed(1) + " s"; }
+function frame(layout){
+  var inner = { "face-close":'<i class="face"></i>', "face-full":'<i class="face"></i><i class="body"></i>', "face-top-screen-bottom":'<i class="face"></i><i class="scr"></i>', "screen-only":'<i class="scr"></i>', "broll-over-voice":"", "custom":'<i class="q">?</i>' }[layout];
+  return '<span class="fr ' + esc(inner === undefined ? "custom" : layout) + '" aria-hidden="true">' + (inner === undefined ? '<i class="q">?</i>' : inner) + "</span>";
+}
+function line(id){ var d = cobble.data; if (!d) return null; for (var i = 0; i < d.lines.length; i++) if (d.lines[i].id === id) return d.lines[i]; return null; }
+function done(reply){ msg.textContent = reply && reply.ok === false ? (reply.error || "That change didn't go through.") : ""; }
+function fit(el){ if (el.tagName === "TEXTAREA" && !CSS.supports("field-sizing", "content")) { el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; } }
+
+function render(d){
+  // Keep a field the person is typing in: its text, caret and focus survive a redraw.
+  var a = document.activeElement, keep = a && a.getAttribute && a.getAttribute("data-key") ? { key: a.getAttribute("data-key"), value: a.value, s: a.selectionStart, e: a.selectionEnd, dirty: a.getAttribute("data-dirty") === "1" } : null;
+  var lines = d.lines || [], n = lines.length, k = 0;
+  lines.forEach(function(l){ if (l.done) k++; });
+  countEl.innerHTML = n ? '<b class="mono">' + k + " of " + n + "</b> done" : "";
+  if (!n){ app.innerHTML = '<p class="sl-empty">Write a line first. Your shots show here.</p>'; return; }
+  var opts = function(cur){ return (d.layouts || []).map(function(o){ return '<option value="' + esc(o.id) + '"' + (o.id === cur ? " selected" : "") + ">" + esc(o.name) + "</option>"; }).join(""); };
+  app.innerHTML = '<table class="sl"><thead><tr><th class="c-part">Part</th><th>Line</th><th class="c-type">Shot type</th><th class="c-frame"><span class="sr">Layout</span></th><th class="c-note">Notes</th><th class="c-done">Done</th></tr></thead><tbody>' +
+    lines.map(function(l){
+      var id = esc(l.id);
+      return '<tr class="' + (l.done ? "done" : "") + '" data-id="' + id + '">' +
+        '<td class="t-part"><span class="sl-part">' + esc(l.label) + "</span></td>" +
+        '<td class="t-text"><textarea class="sl-text" rows="1" data-key="text:' + id + '" data-field="text" aria-label="' + esc(l.label) + ' line" placeholder="No words yet">' + esc(l.text) + '</textarea><span class="sl-secs mono">' + secs(l.seconds) + "</span></td>" +
+        '<td class="t-type"><span class="sl-lbl">Shot type</span><select class="sl-type" data-key="layout:' + id + '" data-field="layout" aria-label="' + esc(l.label) + ' shot type">' + opts(l.layout) + "</select></td>" +
+        '<td class="t-frame" title="' + esc(l.layoutName) + '">' + frame(l.layout) + "</td>" +
+        '<td class="t-note"><span class="sl-lbl">Notes</span><textarea class="sl-note" rows="1" data-key="note:' + id + '" data-field="shotNote" aria-label="' + esc(l.label) + ' notes" placeholder="What to film">' + esc(l.shotNote) + '</textarea></td>' +
+        '<td class="t-done"><label class="sl-check"><input type="checkbox" data-field="done" aria-label="' + esc(l.label) + ' done"' + (l.done ? " checked" : "") + "></label></td></tr>";
+    }).join("") + "</tbody></table>";
+  Array.prototype.forEach.call(app.querySelectorAll("textarea"), fit);
+  if (keep){
+    var el = app.querySelector('[data-key="' + keep.key.replace(/"/g, '\\"') + '"]');
+    if (el){
+      if (keep.dirty && el.tagName !== "SELECT"){ el.value = keep.value; el.setAttribute("data-dirty", "1"); fit(el); }
+      el.focus();
+      try { if (el.setSelectionRange && keep.s != null) el.setSelectionRange(keep.s, keep.e); } catch (e) {}
+    }
+  }
+}
+
+function commit(el){
+  var tr = el.closest("tr"); if (!tr) return;
+  var id = tr.getAttribute("data-id"), l = line(id), field = el.getAttribute("data-field"); if (!l) return;
+  el.removeAttribute("data-dirty");
+  if (field === "text"){ var t = el.value.replace(/\s*\n\s*/g, " ").trim(); if (t !== l.text) cobble.updateLine(id, { text: t }).then(done); }
+  else if (field === "shotNote"){ var s = el.value.trim(); if (s !== l.shotNote) cobble.setShot(id, { shotNote: s }).then(done); }
+}
+app.addEventListener("input", function(e){ var el = e.target; if (el.matches(".sl-text,.sl-note")){ el.setAttribute("data-dirty", "1"); fit(el); } });
+app.addEventListener("focusout", function(e){ if (e.target.matches(".sl-text,.sl-note")) commit(e.target); });
+app.addEventListener("keydown", function(e){
+  var el = e.target; if (!el.matches(".sl-text,.sl-note")) return;
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); commit(el); }
+  else if (e.key === "Escape"){ var l = line(el.closest("tr").getAttribute("data-id")); if (l){ el.value = el.matches(".sl-text") ? l.text : l.shotNote; el.removeAttribute("data-dirty"); fit(el); } }
+});
+app.addEventListener("change", function(e){
+  var el = e.target, tr = el.closest("tr"); if (!tr) return;
+  var id = tr.getAttribute("data-id");
+  if (el.matches(".sl-type")) cobble.setShot(id, { layout: el.value }).then(done);
+  else if (el.type === "checkbox") cobble.setShot(id, { done: el.checked }).then(done);
+});
+cobble.onData(render);
+})();
+</script>

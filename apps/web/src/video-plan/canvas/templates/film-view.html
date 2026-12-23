@@ -1,0 +1,116 @@
+<style>
+html[data-theme="dark"]{color-scheme:dark}html[data-theme="light"]{color-scheme:light}
+html,body{height:100%}
+body{display:flex;flex-direction:column}
+#app{flex:1;display:flex;flex-direction:column;min-height:0}
+.fv-top{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-2)}
+.fv-progress{color:var(--text-muted)}
+.fv-progress b{color:var(--text);font-weight:500}
+.fv-bar{height:2px;background:var(--surface-2);margin:var(--space-1) 0 var(--space-3);border-radius:1px;overflow:hidden}
+.fv-bar i{display:block;height:100%;background:var(--accent);transition:width var(--dur-base) linear}
+.fv-shot{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-2);align-items:baseline;color:var(--text-muted);font-size:15px}
+.fv-shot .label{color:var(--text);font-weight:600}
+.fv-shot .type{color:var(--text)}
+.fv-note{margin:var(--space-1) 0 0;color:var(--text-muted);font-size:15px}
+.fv-line{flex:1;display:flex;align-items:center;margin:var(--space-5) 0;min-height:120px}
+.fv-line p{margin:0;font-size:clamp(28px,6.2vw,56px);line-height:1.2;font-weight:600;max-width:24ch;overflow-wrap:anywhere}
+.fv-line p.none{color:var(--text-muted);font-weight:500}
+.fv-done-tag{color:var(--accent-text);font-size:15px}
+.fv-actions{display:grid;grid-template-columns:1fr 2fr 1fr;gap:var(--space-2)}
+.fv-actions button{min-height:56px;border-radius:var(--radius-l);font-weight:600;font-size:16px;transition:background var(--dur-instant) var(--ease-snap),transform var(--dur-instant) var(--ease-snap)}
+.btn-quiet{background:var(--surface-2);border:1px solid var(--line);color:var(--text)}
+.btn-quiet:hover{border-color:var(--text-muted)}
+.btn-quiet:disabled{color:var(--text-muted);cursor:default;border-color:var(--line)}
+.btn-main{background:var(--accent);color:var(--on-accent);border:0}
+.btn-main:hover{background:color-mix(in srgb,var(--accent) 92%,var(--on-accent))}
+.fv-actions button:active{transform:scale(.98)}
+.fv-keys{color:var(--text-muted);font-size:12px;margin:var(--space-2) 0 0;text-align:center}
+.fv-keys kbd{font-family:var(--font-mono)}
+.fv-msg{color:var(--danger);margin:var(--space-1) 0 0;text-align:center}
+.fv-msg:empty{display:none}
+.fv-end{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:var(--space-2)}
+.fv-end h1{font-size:32px;margin:0;font-weight:600}
+.fv-end p{margin:0;color:var(--text-muted)}
+.fv-end button{padding:0 var(--space-5);border-radius:var(--radius-l)}
+.fv-empty{color:var(--text-muted);padding:var(--space-5) 0}
+@media (max-width:480px){
+  .fv-actions{grid-template-columns:1fr 1fr}
+  .fv-actions .btn-main{grid-column:1/-1;grid-row:1;min-height:64px}
+  .fv-keys{display:none}
+}
+@media (prefers-reduced-motion:reduce){.fv-bar i{transition:none}}
+</style>
+<div id="app" aria-live="polite"></div>
+<p class="fv-msg" id="msg" role="status"></p>
+<script>
+(function(){
+"use strict";
+var app = document.getElementById("app"), msg = document.getElementById("msg");
+// UI state only: where the person is. The lines themselves always come from the plan.
+var idx = -1, view = "line", busy = false;
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
+function lines(){ return (cobble.data && cobble.data.lines) || []; }
+// justDone: a line just ticked whose new state may not have come back in the data yet.
+function allDone(justDone){ var ls = lines(); return ls.length > 0 && ls.every(function(l){ return l.done || l.id === justDone; }); }
+function firstUndone(justDone){ var ls = lines(); for (var i = 0; i < ls.length; i++) if (!ls[i].done && ls[i].id !== justDone) return i; return 0; }
+function say(reply){ msg.textContent = reply && reply.ok === false ? (reply.error || "That didn't save. Try again.") : ""; }
+
+function render(){
+  var ls = lines(), n = ls.length;
+  if (!n){ app.innerHTML = '<p class="fv-empty">Write a line first. Your shots show here.</p>'; return; }
+  if (idx < 0){ idx = firstUndone(); if (allDone()) view = "end"; }
+  idx = Math.max(0, Math.min(idx, n - 1));
+  var k = ls.filter(function(l){ return l.done; }).length;
+  if (view === "end"){
+    app.innerHTML = '<div class="fv-end"><h1>All lines filmed.</h1><p><span class="mono">' + k + " of " + n + '</span> lines ticked.</p><button type="button" class="btn-quiet" data-do="again">Start again</button></div>';
+    return;
+  }
+  var l = ls[idx], refocus = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-do");
+  app.innerHTML =
+    '<div class="fv-top"><span class="fv-progress"><b class="mono">' + (idx + 1) + " of " + n + '</b></span><span class="fv-progress"><span class="mono">' + k + " of " + n + "</span> filmed</span></div>" +
+    '<div class="fv-bar" aria-hidden="true"><i style="width:' + Math.round(k / n * 100) + '%"></i></div>' +
+    '<div class="fv-shot"><span class="label">' + esc(l.label) + '</span><span class="type">' + esc(l.layoutName) + '</span><span class="mono">' + (Math.round(l.seconds * 10) / 10).toFixed(1) + " s</span>" + (l.done ? '<span class="fv-done-tag">Filmed</span>' : "") + "</div>" +
+    (l.shotNote ? '<p class="fv-note">' + esc(l.shotNote) + "</p>" : "") +
+    '<div class="fv-line"><p' + (l.text ? "" : ' class="none"') + ">" + (l.text ? esc(l.text) : "No words for this line. Film the shot above.") + "</p></div>" +
+    '<div class="fv-actions">' +
+      '<button type="button" class="btn-quiet" data-do="back"' + (idx === 0 ? " disabled" : "") + ">Back</button>" +
+      '<button type="button" class="btn-main" data-do="got">Got it → next</button>' +
+      '<button type="button" class="btn-quiet" data-do="next"' + (idx === n - 1 ? " disabled" : "") + ">Next</button>" +
+    "</div>" +
+    '<p class="fv-keys"><kbd>←</kbd> <kbd>→</kbd> move · <kbd>Enter</kbd> or <kbd>Space</kbd> got it</p>';
+  if (refocus){ var b = app.querySelector('[data-do="' + refocus + '"]'); if (b && !b.disabled) b.focus(); else { var g = app.querySelector('[data-do="got"]'); if (g) g.focus(); } }
+}
+function move(step){ var n = lines().length; if (view !== "line" || !n) return; idx = Math.max(0, Math.min(n - 1, idx + step)); msg.textContent = ""; render(); }
+function gotIt(){
+  var ls = lines(); if (view !== "line" || !ls.length || busy) return;
+  var l = ls[idx]; busy = true;
+  var go = function(reply){
+    busy = false; say(reply);
+    if (reply && reply.ok === false) return render();
+    var now = lines();
+    if (allDone(l.id)) view = "end";
+    else if (idx >= now.length - 1) idx = firstUndone(l.id);
+    else idx++;
+    render();
+  };
+  if (l.done) go({ ok: true }); else cobble.setShot(l.id, { done: true }).then(go);
+}
+app.addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return;
+  var what = b.getAttribute("data-do");
+  if (what === "back") move(-1);
+  else if (what === "next") move(1);
+  else if (what === "got") gotIt();
+  else if (what === "again"){ view = "line"; idx = 0; render(); var g = app.querySelector('[data-do="got"]'); if (g) g.focus(); }
+});
+document.addEventListener("keydown", function(e){
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  var t = e.target, tag = t && t.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (e.key === "ArrowRight"){ e.preventDefault(); move(1); }
+  else if (e.key === "ArrowLeft"){ e.preventDefault(); move(-1); }
+  else if ((e.key === "Enter" || e.key === " ") && tag !== "BUTTON"){ e.preventDefault(); gotIt(); }
+});
+cobble.onData(function(){ if (view === "end" && !allDone() && !busy) { view = "line"; idx = firstUndone(); } render(); });
+})();
+</script>

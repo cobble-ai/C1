@@ -8,7 +8,9 @@ import { AtMenu, MentionChips, useMentionSources } from "./AtMenu";
 import { atQueryAt, dropAtQuery, insertMention, mentionContext, menuRows, type Mention, type MentionKind, type MenuRow } from "../../../services/mentions/mentions";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { lengthWords } from "@openreel/core";
-import { ArrowUp, FileText, Film, Image as ImageIcon, Link2, Loader2, Plus, Sparkles, Square, X } from "lucide-react";
+import { ArrowUp, ChevronLeft, FileText, Film, Image as ImageIcon, LayoutGrid, Link2, Loader2, PenLine, Plus, Sparkles, Square, X } from "lucide-react";
+import { createCanvas, useMyTemplates } from "../../../video-plan/canvas/canvas-store";
+import { CANVAS_TEMPLATES } from "../../../video-plan/canvas/templates";
 import { useT } from "@openreel/i18n/react";
 import { noteSaid } from "../../../services/style-notes";
 import { usePanel } from "../../../agent-bridge/agent-panel";
@@ -118,6 +120,9 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, disab
   const refs = usePlanRefs((s) => s.refs);
   const [text, setText] = useState("");
   const [menu, setMenu] = useState(false);
+  // "Make a view…" (prompt 22): the + menu shows the views to make instead of the files to add.
+  const [views, setViews] = useState(false);
+  const myTemplates = useMyTemplates((s) => s.templates);
   const [linkField, setLinkField] = useState(false);
   const [link, setLink] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -306,7 +311,7 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, disab
       )}
       <div className="cb-pb-bar">
         <span className="cb-pb-plus">
-          <button type="button" className="cb-pb-icon" data-testid="plan-box-plus" aria-label={t("Add")} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((on) => !on)}><Plus aria-hidden /></button>
+          <button type="button" className="cb-pb-icon" data-testid="plan-box-plus" aria-label={t("Add")} aria-haspopup="menu" aria-expanded={menu} onClick={() => { setViews(false); setMenu((on) => !on); }}><Plus aria-hidden /></button>
           {menu && (
             <>
               <div className="cb-pb-scrim" onClick={() => setMenu(false)} />
@@ -320,6 +325,26 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, disab
                   else if (event.key === "ArrowDown") { event.preventDefault(); items[(at + 1) % items.length]?.focus(); }
                   else if (event.key === "ArrowUp") { event.preventDefault(); items[(at - 1 + items.length) % items.length]?.focus(); }
                 }}>
+                {views ? (
+                  <>
+                    <button type="button" role="menuitem" data-testid="plan-box-views-back" onClick={() => setViews(false)}>
+                      <ChevronLeft aria-hidden /><span><b>{t("Make a view")}</b></span>
+                    </button>
+                    {CANVAS_TEMPLATES.map((template) => (
+                      <button key={template.id} type="button" role="menuitem" data-testid="plan-box-view" data-template={template.id} onClick={() => { setMenu(false); setViews(false); createCanvas({ template: template.id }); }}>
+                        <LayoutGrid aria-hidden /><span><b>{t(template.title)}</b><small>{t(template.description)}</small></span>
+                      </button>
+                    ))}
+                    {myTemplates.map((template) => (
+                      <button key={template.id} type="button" role="menuitem" data-testid="plan-box-view" data-template={template.id} onClick={() => { setMenu(false); setViews(false); createCanvas({ template: template.id }); }}>
+                        <LayoutGrid aria-hidden /><span><b>{template.title}</b><small>{t("Your template")}</small></span>
+                      </button>
+                    ))}
+                    <button type="button" role="menuitem" data-testid="plan-box-view-describe" onClick={() => { setMenu(false); setViews(false); setText(t("Make me a view of this plan: ")); window.setTimeout(() => input.current?.focus(), 0); }}>
+                      <PenLine aria-hidden /><span><b>{t("Describe your own…")}</b><small>{t("Claude makes it for you")}</small></span>
+                    </button>
+                  </>
+                ) : (<>
                 <button type="button" role="menuitem" data-testid="plan-box-add-media" onClick={() => { setMenu(false); mediaPicker.current?.click(); }}>
                   <ImageIcon aria-hidden /><span><b>{t("Images or videos")}</b><small>{t("For Claude to see. Never used as clips.")}</small></span>
                 </button>
@@ -329,6 +354,12 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, disab
                 <button type="button" role="menuitem" data-testid="plan-box-add-link" onClick={() => { setMenu(false); setLinkField(true); }}>
                   <Link2 aria-hidden /><span><b>{t("Instagram link")}</b><small>{t("A profile or a reel")}</small></span>
                 </button>
+                {variant === "chat" && (
+                  <button type="button" role="menuitem" data-testid="plan-box-make-view" onClick={() => setViews(true)}>
+                    <LayoutGrid aria-hidden /><span><b>{t("Make a view…")}</b><small>{t("A storyboard, Film view, shot list and more")}</small></span>
+                  </button>
+                )}
+                </>)}
               </div>
             </>
           )}

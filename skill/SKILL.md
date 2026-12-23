@@ -114,6 +114,10 @@ To bring in a timeline from Final Cut Pro, Premiere, DaVinci Resolve or an OTIO 
 
 The person keeps reels they like on the inspiration board. list_inspiration and read_inspiration show each card; links are references only, so never open or fetch them. "Make a version with this hook structure" is apply_inspiration, then edit_opening in the person's own words, never the reference's. If a card is wrong, fix it with edit_inspiration. "What should I test next?" is suggest_next_test.
 
+## See it as a video
+
+Before filming, timeline_preview plays the plan as a video (a card per line, captions, the video's shape); it is the plan, so moving a card moves the line. After shots, offer once: "Want to see it as a video before you film?" Use the radio edit's real timings over estimates (radio_edit: a voice on this computer reads it, or the person records it; it is never the video's sound unless they choose "Use this as voice-over"). compare_pacing puts a studied reel above the plan; pacing advice comes with the numbers it's based on, and Match its pacing is proposals the person accepts one by one. Never copy an inspiration's words. Look with timeline_look.
+
 ## Modes
 
 The person picks a mode in the editor's agent panel. Cobble enforces it on every call, so work with it, not around it.

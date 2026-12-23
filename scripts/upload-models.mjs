@@ -69,7 +69,16 @@ async function sourceSize(url) {
 
 async function bucketSize(cfg, key) {
   const response = await s3(cfg, "HEAD", key);
-  return response.ok ? Number(response.headers.get("content-length") ?? NaN) : null;
+  if (!response.ok) return null;
+  const length = Number(response.headers.get("content-length") ?? NaN);
+  if (Number.isFinite(length)) return length;
+  // R2's HEAD can come back without a length: ask for the first byte and read the total from Content-Range.
+  const ranged = await s3(cfg, "GET", key, { headers: { range: "bytes=0-0" } });
+  const total = /\/(\d+)\s*$/.exec(ranged.headers.get("content-range") ?? "")?.[1];
+  if (total) return Number(total);
+  // A plain 200 means the whole (small) file came back: count it.
+  if (ranged.status === 200) return (await ranged.arrayBuffer()).byteLength;
+  return null;
 }
 
 /** Reads a fetch body in fixed-size parts. */

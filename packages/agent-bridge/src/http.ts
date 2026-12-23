@@ -8,6 +8,7 @@ import { UNPAIRED_MAX_BYTES, type EditorRelay } from "./relay";
 import { createBridgeServer } from "./mcp";
 import type { SpeechEngine } from "./speech-engine";
 import { handleSpeech, SPEECH_PATHS } from "./speech-http";
+import { handleVoice, VOICE_PATHS, type VoiceDeps } from "./voice-http";
 import { FILE_PATH, handleFile } from "./file-http";
 import { handleInstagram, IG_PREFIX, type IgService } from "./ig-http";
 
@@ -99,6 +100,8 @@ export function startBridgeHttp(options: {
   speech?: SpeechEngine;
   /** Instagram, for links the person pastes. Its routes (/ig/…) are served only when given. */
   instagram?: IgService;
+  /** Prompt 23: the Mac's voices for the radio edit (/voice…). Served only when given; `true` uses `say`. */
+  voice?: VoiceDeps | true;
 }): Promise<BridgeHttp> {
   assertLoopbackHost(BRIDGE_HOST);
   const editors = new Set(options.editorOrigins?.length ? options.editorOrigins : DEFAULT_EDITOR_ORIGINS);
@@ -134,6 +137,21 @@ export function startBridgeHttp(options: {
         }
       }
       await handleSpeech(req, res, options.speech);
+      return;
+    }
+
+    // The radio edit's voices (prompt 23): the pairing token like every other route; only the preflight goes without it.
+    if (options.voice && VOICE_PATHS.has(path)) {
+      if (req.method !== "OPTIONS") {
+        const decision = options.gate.check(bearer(req));
+        if (!decision.ok) {
+          const cors: Record<string, string> = req.headers.origin ? { "access-control-allow-origin": req.headers.origin, vary: "Origin" } : {};
+          res.writeHead(decision.reason === "locked" ? 429 : 401, { "content-type": "application/json", ...cors });
+          res.end(JSON.stringify({ error: "Wrong or missing pairing token." }));
+          return;
+        }
+      }
+      await handleVoice(req, res, options.voice === true ? undefined : options.voice);
       return;
     }
 

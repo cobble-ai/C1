@@ -7,6 +7,7 @@
 //   say <words>          an assistant message
 //   sleep <ms>           wait
 //   fail <words>         end with an error
+//   stream <words>       an assistant message written a word at a time (FAKE_AGENT_STREAM_MS apart, default 120 ms)
 //   signedout            end the way a signed-out CLI does
 //
 // In <json>, $clip0, $clip1 … are clip ids from read_timeline and $textTrack is the text track.
@@ -48,7 +49,9 @@ const systemFile = flag("--append-system-prompt-file");
 const system = systemFile ? readFileSync(systemFile, "utf8") : flag("--append-system-prompt");
 if (process.env.FAKE_AGENT_LOG) appendFileSync(process.env.FAKE_AGENT_LOG, `${JSON.stringify({ argv, prompt, system })}\n`);
 
-const sessionId = flag("--resume") ?? randomUUID();
+// --fork-session: carry on from --resume in a new session, as the real CLI does.
+const sessionId = argv.includes("--fork-session") ? randomUUID() : flag("--resume") ?? randomUUID();
+const partial = argv.includes("--include-partial-messages");
 const config = JSON.parse(readFileSync(flag("--mcp-config"), "utf8")).mcpServers.cobble;
 if (process.env.FAKE_AGENT_CONFIG_LOG) appendFileSync(process.env.FAKE_AGENT_CONFIG_LOG, `${JSON.stringify({ command: config.command, args: config.args })}\n`);
 
@@ -105,9 +108,10 @@ const namedLine = LINE_ID.exec(ownPart)?.[1] ?? LINE_ID.exec(prompt)?.[1] ?? /li
 const namedInspiration = /\b(insp-[a-z0-9]+-[a-z0-9]+)\b/.exec(ownPart || prompt)?.[1] ?? "";
 // $inspId2: the second, for a prompt that picks two reels.
 const namedInspiration2 = [...new Set([...(ownPart || prompt).matchAll(/\b(insp-[a-z0-9]+-[a-z0-9]+)\b/g)].map((m) => m[1]))][1] ?? "";
-const commands = [...(rule?.commands ?? []), ...prompt.split("\n").map((line) => line.trim().replace(/^\d+\.\s*/, "")).filter((line) => /^(call|say|sleep|fail|signedout)\b/.test(line))];
+const commands = [...(rule?.commands ?? []), ...prompt.split("\n").map((line) => line.trim().replace(/^\d+\.\s*/, "")).filter((line) => /^(call|say|stream|sleep|fail|signedout)\b/.test(line))];
 let client = null;
-const names = { clips: [], textTrack: "" };
+// $canvasId: the last view id a tool named in its reply ("(cv-…)"), so a test can look at the view it just made.
+const names = { clips: [], textTrack: "", canvas: "" };
 let n = 0;
 let lastSaid = "";
 // Usage like the real CLI's: "context N" in the prompt sets the tokens in context; otherwise 1,000 per 4,000 characters
@@ -132,7 +136,19 @@ let failure = "";
 for (const line of commands) {
   const [word, ...rest] = line.split(" ");
   const tail = rest.join(" ");
-  if (word === "say") { assistant([{ type: "text", text: tail }]); lastSaid = tail; }
+  if (word === "say" || word === "stream") {
+    if (partial) {
+      // Like the real CLI with --include-partial-messages: the text block's start, its words, then the whole message.
+      out({ type: "stream_event", event: { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }, parent_tool_use_id: null, session_id: sessionId });
+      const parts = word === "stream" ? tail.split(/(?<= )/) : [tail];
+      for (const part of parts) {
+        out({ type: "stream_event", event: { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: part } }, parent_tool_use_id: null, session_id: sessionId });
+        if (word === "stream") await new Promise((resolve) => setTimeout(resolve, Number(process.env.FAKE_AGENT_STREAM_MS ?? 120)));
+      }
+    }
+    assistant([{ type: "text", text: tail }]);
+    lastSaid = tail;
+  }
   if (word === "sleep") await new Promise((resolve) => setTimeout(resolve, Number(tail)));
   if (word === "fail") { failure = tail || "It failed."; break; }
   if (word === "signedout") {
@@ -147,8 +163,9 @@ for (const line of commands) {
       names.clips = [...timeline.text.matchAll(/Clip (\S+) media/g)].map((match) => match[1]);
       names.textTrack = /Track (\S+) “[^”]*” \(text/.exec(timeline.text)?.[1] ?? "";
     }
-    raw = raw.replace(/\$clip(\d)/g, (_, index) => names.clips[Number(index)] ?? "").replace(/\$textTrack/g, names.textTrack).replace(/\$lineId/g, namedLine).replace(/\$inspId2/g, namedInspiration2).replace(/\$inspId/g, namedInspiration);
-    await call(tool, JSON.parse(raw));
+    raw = raw.replace(/\$clip(\d)/g, (_, index) => names.clips[Number(index)] ?? "").replace(/\$textTrack/g, names.textTrack).replace(/\$lineId/g, namedLine).replace(/\$inspId2/g, namedInspiration2).replace(/\$inspId/g, namedInspiration).replace(/\$canvasId/g, names.canvas);
+    const result = await call(tool, JSON.parse(raw));
+    names.canvas = /\b(cv-[a-z0-9]+-[a-z0-9]+)\b/.exec(result.text)?.[1] ?? names.canvas;
   }
 }
 client?.close();

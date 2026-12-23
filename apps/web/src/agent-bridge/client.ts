@@ -24,6 +24,8 @@ export interface BridgeSnapshot {
   root: string;
   /** The paired bridge is older than this editor (its tools differ, or it sent no version): it must be restarted. */
   outdated: boolean;
+  /** The paired bridge's build stamp has been checked (outdated is known). */
+  checked: boolean;
 }
 
 export const MANAGED = import.meta.env?.VITE_COBBLE === "1";
@@ -41,7 +43,8 @@ let agents: string[] = [];
 let skills: string[] = [];
 let root = "";
 let outdated = false;
-let snapshot: BridgeSnapshot = { status, token, port, managed: MANAGED, agents, skills, root, outdated };
+let checked = false;
+let snapshot: BridgeSnapshot = { status, token, port, managed: MANAGED, agents, skills, root, outdated, checked };
 
 let ownStamp: Promise<string> | null = null;
 /**
@@ -117,7 +120,7 @@ function mint(): string {
 }
 
 function emit(): void {
-  snapshot = { status, token, port, managed: MANAGED, agents, skills, root, outdated };
+  snapshot = { status, token, port, managed: MANAGED, agents, skills, root, outdated, checked };
   for (const listener of listeners) listener();
 }
 
@@ -126,6 +129,7 @@ function setStatus(next: BridgeStatus): void {
   if (next !== "paired") {
     agents = [];
     outdated = false;
+    checked = false;
   }
   emit();
 }
@@ -283,9 +287,11 @@ async function onMessage(ws: WebSocket, raw: string, handshake: { nonce: string;
     setStatus("paired");
     for (const listener of controlListeners) listener({ type: "paired" });
     const version = message.version;
+    checked = false;
     void bridgeOutdated(version).then((old) => {
-      if (socket !== ws || status !== "paired" || old === outdated) return;
+      if (socket !== ws || status !== "paired") return;
       outdated = old;
+      checked = true;
       emit();
     }, () => undefined);
     return;
