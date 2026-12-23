@@ -162,6 +162,15 @@ export interface ProjectVideoPlan {
   };
   /** Plan check items the person kept as cut (Part 8): item id → what the cut was then; a new difference shows again. */
   readonly checkKept?: Readonly<Record<string, string>>;
+  /**
+   * Prompt 23: the radio edit, per line id (lengths and who read it; the audio is kept on the device, not here). A
+   * guide, never the video's sound, unless `voiceOver` is on.
+   */
+  readonly radio?: Readonly<Record<string, import("./plan-preview").RadioLine>>;
+  /** The person chose "Use this as voice-over": the radio edit is the video's sound (a faceless video). */
+  readonly voiceOver?: boolean;
+  /** The placeholder timeline was opened ("See it as a video"): the cut builder keeps its lengths for lines still to film. */
+  readonly preview?: { readonly at: number };
 }
 
 /** The metadata key a placed clip carries its plan line id under. */

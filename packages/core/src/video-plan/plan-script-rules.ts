@@ -144,10 +144,16 @@ export interface CheckScriptInput {
   readonly rules?: ScriptRules;
   /** Estimated length in seconds; the length rule is skipped when absent. */
   readonly seconds?: number;
+  /**
+   * Prompt 23: each line's length as the radio edit says it is spoken, by line id. A line within its word limit that
+   * still runs longer than that many words take at the usual rate gets the same check ("About 4.2 s: long for a
+   * first line").
+   */
+  readonly spokenSeconds?: Readonly<Record<string, number>>;
 }
 
 /** Runs the rules and returns the warnings, in script order (whole-script ones last). */
-export function checkScript({ lines, rules = DEFAULT_SCRIPT_RULES, seconds }: CheckScriptInput): ScriptWarning[] {
+export function checkScript({ lines, rules = DEFAULT_SCRIPT_RULES, seconds, spokenSeconds }: CheckScriptInput): ScriptWarning[] {
   const labels = lineLabels(lines);
   const warnings: ScriptWarning[] = [];
   const spoken = lines.map((l) => spokenText(l.text ?? "").trim());
@@ -169,11 +175,17 @@ export function checkScript({ lines, rules = DEFAULT_SCRIPT_RULES, seconds }: Ch
       }
     }
     const count = countWords(text);
+    const said = spokenSeconds?.[line.id];
+    const slow = (limit: number) => said !== undefined && said > Math.round((limit / 2.7) * 10) / 10;
     if (rules.hookWords.on && line.role === "hook" && count > rules.hookWords.limit) {
       warnings.push({ rule: "hookWords", lineId: line.id, label, message: `The hook is ${count} words. Keep it to ${rules.hookWords.limit} or fewer.`, fixable: true });
+    } else if (rules.hookWords.on && line.role === "hook" && slow(rules.hookWords.limit)) {
+      warnings.push({ rule: "hookWords", lineId: line.id, label, message: `The hook takes ${said!.toFixed(1)} s to say. Keep it under ${(Math.round((rules.hookWords.limit / 2.7) * 10) / 10).toFixed(1)} s.`, fixable: true });
     }
     if (rules.lineWords.on && count > rules.lineWords.limit) {
       warnings.push({ rule: "lineWords", lineId: line.id, label, message: `This line is ${count} words. Keep each line to ${rules.lineWords.limit} or fewer.`, fixable: true });
+    } else if (rules.lineWords.on && line.role !== "hook" && slow(rules.lineWords.limit)) {
+      warnings.push({ rule: "lineWords", lineId: line.id, label, message: `This line takes ${said!.toFixed(1)} s to say. Keep each line under ${(Math.round((rules.lineWords.limit / 2.7) * 10) / 10).toFixed(1)} s.`, fixable: true });
     }
   });
 
