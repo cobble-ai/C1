@@ -55,11 +55,13 @@ PR #1 was merged, so both parts start from `origin/main`. Decisions are in `p22-
 - **The Connect chip** is 44 px. `cobble-plan-a11y` passes.
 - **The deploy guard** refuses a project name that isn't in `wrangler pages project list`, and names `cobble` when given `cobble-390`. It prints the deployed and live addresses (5 unit tests). Nothing was deployed.
 
-**Checks:**
+**Checks (all PASS, all run):**
 - `pnpm typecheck`;
-- `pnpm test`;
+- `pnpm test` (web 3966, core 7510, every package);
 - `check:i18n:ui`;
-- the script tests;
-- e2e: `p22-hosted-connect` (3/3, with `VITE_COBBLE_HOSTED=1`), `p22-reload-keeps-plan`, `cobble-plan-a11y`, and `cobble-hosted-setup` (on the hosted e2e build).
-
-The results are at the end.
+- `node --test scripts/pages-project.test.mjs scripts/check-deploy.test.mjs` (8);
+- the bundle check (27/27);
+- e2e:
+  - `p22-hosted-connect` 3/3 (with `VITE_COBBLE_HOSTED=1`);
+  - `cobble-hosted-setup` 3/3 (on the hosted e2e build under `wrangler pages dev`);
+  - journey, sample tour, new video, plan flow, plan view, `cobble-plan-a11y`, `p21-founder-fixes` and `p22-reload-keeps-plan`: 21 passed, 5 skipped (gated on env).

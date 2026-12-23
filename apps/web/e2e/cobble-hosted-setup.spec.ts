@@ -109,10 +109,8 @@ test("the setup screen: download the bridge, run the shown command in an empty f
 
   // A reload of the same tab pairs again with the bridge that is still running: nothing to run again.
   await page.reload();
-  await expect.poll(() => page.evaluate(async () => {
-    const { getBridgeSnapshot } = await import("/src/agent-bridge/client.ts" as string);
-    return getBridgeSnapshot().status as string;
-  }), { timeout: 30_000 }).toBe("paired");
+  // Home's pill says what the bridge is doing (the production build has no /src modules to import).
+  await expect(page.getByTestId("home-agent")).toHaveAttribute("data-bridge", "paired", { timeout: 30_000 });
   bridge.child.kill("SIGINT");
   expect(await bridge.exited).toBe(0);
   expect(bridge.output()).toContain("Cobble's bridge stopped.");

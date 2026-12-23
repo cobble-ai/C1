@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 22
+
+See [reference/p22-report.md](reference/p22-report.md): Claude connects on the hosted site from every entry point (the stranger test made Video 1 with the real Claude Code), the live models bucket is missing 14 of 15 files, a reload no longer loses a planned video, and the Cobble canvas (Part B). Decisions in [reference/p22-decisions.md](reference/p22-decisions.md).
+
 ## Prompt 21
 
 See [reference/p21-report.md](reference/p21-report.md): a founder's first two videos end to end with the real bridge and Claude Code (Run log, before and after), the worst moments fixed (vertical by default, a shared screen recording, captions in the plan's writing, check items at a moment, the scroll-up bug, videos named from their plan), and what the second video carries over (last video, last format, style notes, streak, "I posted it", "faster than the last"). Decisions in [reference/p21-decisions.md](reference/p21-decisions.md).
