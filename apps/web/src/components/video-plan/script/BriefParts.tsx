@@ -4,13 +4,15 @@
  * "Rewrite the script for the new format?". None of these is orange: the one orange action stays where it was.
  */
 import { useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Play } from "lucide-react";
 import { BRIEF_FIELDS, stageDone, stageOfField, type BriefField, type BriefStage, type PlanBrief } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import { usePanel } from "../../../agent-bridge/agent-panel";
 import { useProjectStore } from "../../../stores/project-store";
 import { answerRewrite, editBriefLine, goToStage, JUST_WRITE_IT, justWriteIt, mixAngles, moreHooks, pickAngle, pickFormat, STAGES } from "../../../video-plan/brief";
 import { useScriptUi, type BriefOffer, type FormatCard } from "../../../video-plan/script-store";
+import { useScriptView } from "../../../video-plan/script-view-store";
+import { openPreview } from "../../../video-plan/preview";
 import { compact, igThumb } from "../../../services/instagram/ig-api";
 import { openInstagramLink } from "../../../services/instagram/install";
 
@@ -18,6 +20,19 @@ const STAGE_NAMES: Record<BriefStage, string> = { angle: "Angle", format: "Forma
 const FIELD_NAMES: Record<BriefField, string> = { story: "Story", angle: "Angle", format: "Format", hook: "Hook" };
 
 /** The four stages; done ones are ticked and go back when clicked. "Just write it" while a choice is still open. */
+/** After the shots stage (prompt 23): the plan played as a video before filming. */
+function SeeItAsVideo() {
+  const t = useT();
+  const shots = useProjectStore((s) => (s.project.videoPlan?.plan.lines ?? []).some((l) => l.text.trim() || l.shotNote));
+  const open = useScriptView((s) => s.tab === "video");
+  if (!shots) return null;
+  return (
+    <button type="button" className="cb-chip-s2" data-quiet={open || undefined} data-testid="see-it-as-a-video" aria-pressed={open} onClick={() => void openPreview()}>
+      <Play aria-hidden /> {t("See it as a video")}
+    </button>
+  );
+}
+
 export function StageStrip({ brief }: { brief: PlanBrief }) {
   const t = useT();
   const running = usePanel((s) => Boolean(s.running()));
@@ -43,6 +58,7 @@ export function StageStrip({ brief }: { brief: PlanBrief }) {
           );
         })}
       </ol>
+      {brief.stage === "shots" && <SeeItAsVideo />}
       {choosing && !skipping && (
         <button type="button" className="cb-chip-s2" data-quiet data-testid="just-write-it" disabled={running} onClick={() => void justWriteIt()}>{t(JUST_WRITE_IT)}</button>
       )}

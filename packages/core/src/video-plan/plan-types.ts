@@ -171,6 +171,8 @@ export interface ProjectVideoPlan {
   readonly voiceOver?: boolean;
   /** The placeholder timeline was opened ("See it as a video"): the cut builder keeps its lengths for lines still to film. */
   readonly preview?: { readonly at: number };
+  /** Prompt 23: "Match its pacing": the proposals from comparing a studied reel, each accepted or declined by the person. */
+  readonly pacing?: import("./plan-pacing").PacingState;
 }
 
 /** The metadata key a placed clip carries its plan line id under. */

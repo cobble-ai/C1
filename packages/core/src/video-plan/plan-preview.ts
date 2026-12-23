@@ -185,3 +185,44 @@ export function spokenLimitSeconds(wordLimit: number): number {
 
 /** Words a line says, for the radio edit's prompter. */
 export const prompterWords = (line: Pick<PlanLine, "text">): number => countWords(radioText(line));
+
+const plainWords = (text: string): string[] =>
+  spokenText(text ?? "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s']/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+
+/**
+ * How much of the script the recording said, 0–1: the longest run of the script's words heard in order, over the
+ * script's word count. The radio edit's check asks "Keep it, or redo?" under SAME_ENOUGH.
+ */
+export function heardShare(script: string, heard: string): number {
+  const a = plainWords(script);
+  const b = plainWords(heard);
+  if (!a.length) return 1;
+  if (!b.length) return 0;
+  const row = new Array<number>(b.length + 1).fill(0);
+  for (let i = 1; i <= a.length; i++) {
+    let diagonal = 0;
+    for (let j = 1; j <= b.length; j++) {
+      const above = row[j];
+      row[j] = a[i - 1] === b[j - 1] ? diagonal + 1 : Math.max(row[j], row[j - 1]);
+      diagonal = above;
+    }
+  }
+  return round(row[b.length] / a.length, 2);
+}
+
+/** Below this share of the script's words heard, the recording "sounded different from the script". */
+export const SAME_ENOUGH = 0.6;
+
+/**
+ * The radio edit is a guide. It becomes the video's sound only when the person chose "Use this as voice-over" and
+ * every line with words has its audio (a half-read voice-over would leave silent holes).
+ */
+export function radioIsVoiceOver(state: { readonly voiceOver?: boolean; readonly radio?: Readonly<Record<string, RadioLine>> } | undefined, plan: Pick<VideoPlan, "lines"> | undefined): boolean {
+  if (!state?.voiceOver) return false;
+  const lines = (plan?.lines ?? []).filter((line) => radioText(line));
+  return lines.length > 0 && lines.every((line) => usableRadio(line, state.radio));
+}

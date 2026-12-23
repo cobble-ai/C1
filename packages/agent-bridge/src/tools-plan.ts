@@ -99,6 +99,66 @@ function viewTools(): BridgeTool[] {
   ];
 }
 
+/**
+ * Prompt 23: the plan as a video before filming (the placeholder timeline), the radio edit that times it, and a
+ * studied reel's pacing beside it. Plain labels; never the creator's words.
+ */
+function previewTools(): BridgeTool[] {
+  const lineIds = z.array(z.string()).max(60).optional();
+  return [
+    {
+      name: "timeline_preview",
+      title: "See the plan as a video",
+      description: "Open “See it as a video” beside the chat: the plan played as an animatic before filming, one card per line on the A-roll (the speaker) or B-roll (screen or picture over the voice), with captions, in the video's shape. Returns every card's start and length and whether the length is spoken (the radio edit) or estimated. Use the radio edit's real timings over estimates. After the shots are planned, offer this once: “Want to see it as a video before you film?”.",
+      readOnly: false,
+      destructive: false,
+      inputSchema: z.object({ open: z.boolean().optional().describe("Default true: show it to the person. false only reads the timings.") }),
+    },
+    {
+      name: "radio_edit",
+      title: "Read the script out",
+      description: "The radio edit: the script read out before filming, which sets each card's real length. action voices lists the voices this computer offers (none on hosted or Windows). action read has a voice read lineIds (default: every line not read yet) and saves the timings; it never becomes the video's sound unless the person chooses “Use this as voice-over”. action record opens Read it out for the person to record their own voice (only they can press record). action status gives each line's spoken length.",
+      readOnly: false,
+      destructive: false,
+      inputSchema: z.object({
+        action: z.enum(["status", "voices", "read", "record"]),
+        voice: z.string().optional().describe("A voice id from action voices. Default the first offered."),
+        lineIds,
+      }),
+    },
+    {
+      name: "compare_pacing",
+      title: "Compare with a studied reel",
+      description: "Put a studied reel's timeline above the plan's, on the same time scale, and get the numbers (how often each cuts, when each hook ends, when each payoff lands). Pass proposals to offer “Match its pacing” changes: the person accepts or declines each one; nothing changes until they do. Every proposal says the numbers it is based on (why). Take the reel's structure, never its words: a proposal whose text repeats the reel's transcript is refused.",
+      readOnly: false,
+      destructive: false,
+      inputSchema: z.object({
+        reelId: z.string().optional().describe("An inspiration item id or exact name (list_inspiration). Default the newest studied reel."),
+        proposals: z.array(z.object({
+          title: z.string().min(1).max(120).describe("The change in plain words: Put the payoff before Line 3."),
+          why: z.string().min(1).max(240).describe("The numbers it is based on: theirs lands at 0:26, yours at 0:34."),
+          change: z.object({
+            kind: z.enum(["reorder", "layout", "text"]),
+            lineIds: z.array(z.string()).optional().describe("reorder: every line id once, in the new order."),
+            lineId: z.string().optional().describe("layout or text: the line."),
+            layout: layout.optional(),
+            shotNote: z.string().optional(),
+            text: z.string().optional().describe("text: the line's new words, in the person's own words (shorter, or split), never the reel's."),
+          }),
+        })).max(5).optional(),
+      }),
+    },
+    {
+      name: "timeline_look",
+      title: "Look at the video preview",
+      description: "A picture of “See it as a video”: every card as it plays (the shot drawn, the shot note, the caption) in order with its length, and the reel above it when one is being compared. Look before you talk about how it plays.",
+      readOnly: true,
+      destructive: false,
+      inputSchema: z.object({}),
+    },
+  ];
+}
+
 export const planTools: BridgeTool[] = [
   {
     name: "plan_read",
@@ -311,5 +371,6 @@ export const planTools: BridgeTool[] = [
     }),
   },
   ...viewTools(),
+  ...previewTools(),
 ];
 

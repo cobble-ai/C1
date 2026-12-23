@@ -62,3 +62,28 @@ describe("the placeholder timeline", () => {
     expect(warnings).toEqual([expect.objectContaining({ rule: "hookWords", lineId: "h", message: "The hook takes 5.2 s to say. Keep it under 4.4 s." })]);
   });
 });
+
+describe("the radio edit's check and the voice-over exception", () => {
+  it("measures how much of the script was heard, in order", async () => {
+    const { heardShare, SAME_ENOUGH } = await import("./plan-preview");
+    expect(heardShare("I lost my job on a Tuesday.", "I lost my job on a Tuesday")).toBe(1);
+    expect(heardShare("I lost my job on a Tuesday.", "i lost my job on tuesday")).toBeGreaterThan(SAME_ENOUGH);
+    expect(heardShare("I lost my job on a Tuesday.", "the weather is nice today")).toBeLessThan(SAME_ENOUGH);
+    expect(heardShare("Hello there", "")).toBe(0);
+  });
+
+  it("is never the video's sound unless chosen, and only when every line has its audio", async () => {
+    const { radioIsVoiceOver, radioText } = await import("./plan-preview");
+    const lines = [
+      { id: "a", text: "One two three." },
+      { id: "b", text: "Four five." },
+    ] as never;
+    const plan = { lines } as never;
+    const entry = (text: string) => ({ seconds: 1, by: "voice" as const, forText: radioText({ text }), at: 1 });
+    const radio = { a: entry("One two three."), b: entry("Four five.") };
+    expect(radioIsVoiceOver({ radio }, plan)).toBe(false);
+    expect(radioIsVoiceOver({ radio, voiceOver: true }, plan)).toBe(true);
+    expect(radioIsVoiceOver({ radio: { a: radio.a }, voiceOver: true }, plan)).toBe(false);
+    expect(radioIsVoiceOver({ radio: { ...radio, b: entry("Something else.") }, voiceOver: true }, plan)).toBe(false);
+  });
+});

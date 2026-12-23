@@ -314,6 +314,8 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
     return failed(`${error} Nothing was changed.`);
   }
 
+  // Prompt 23: the read-through is the video's sound only when the person chose "Use this as voice-over".
+  if (!options.lineId && project.videoPlan?.voiceOver) await import("./voice-over").then((m) => m.placeVoiceOver()).catch(() => false);
   report({ stage: "check" });
   await tick();
   const check = checkAgainstPlan(store().project, store().project.videoPlan ?? planNow, result);
