@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 24
+
+See [reference/p24-report.md](reference/p24-report.md): the chat, working properly. Picked choices ran out of sight, a stale bridge refused the view tools, there is now one working line, and checkpoints come with Retry, Edit and versions. Three real runs of Peter's message made a storyboard without asking. Decisions in [reference/p24-decisions.md](reference/p24-decisions.md).
+
 ## Prompt 22
 
 See [reference/p22-report.md](reference/p22-report.md): Claude connects on the hosted site from every entry point (the stranger test made Video 1 with the real Claude Code), the live models bucket is missing 14 of 15 files, a reload no longer loses a planned video, and the Cobble canvas (Part B). Decisions in [reference/p22-decisions.md](reference/p22-decisions.md).
