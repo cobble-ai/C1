@@ -27,7 +27,7 @@ function SeeItAsVideo() {
   const open = useScriptView((s) => s.tab === "video");
   if (!shots) return null;
   return (
-    <button type="button" className="cb-chip-s2" data-quiet={open || undefined} data-testid="see-it-as-a-video" aria-pressed={open} onClick={() => void openPreview()}>
+    <button type="button" className="cb-chip-s2 cb-pv-open" data-quiet={open || undefined} data-testid="see-it-as-a-video" aria-pressed={open} onClick={() => void openPreview()}>
       <Play aria-hidden /> {t("See it as a video")}
     </button>
   );

@@ -81,9 +81,15 @@ export interface RecordingCheck {
 /** What Whisper heard in a recording, and whether it sounded different from the script. */
 export async function checkRecording(blob: Blob, script: string, lineId: string): Promise<RecordingCheck | null> {
   try {
-    const [{ transcribeAudioBlob }, { wordsOfCues }] = await Promise.all([import("../services/source-transcripts/transcribe"), import("./dictation")]);
-    const outcome = await transcribeAudioBlob(blob, { name: "your read-through", id: `radio-${lineId}-${Date.now().toString(36)}` });
-    const heard = wordsOfCues(outcome.cues);
+    // The e2e tests hear through a stand-in (dev builds only): Whisper's model is not downloaded in a test run.
+    const standIn = import.meta.env.DEV ? (globalThis as { __cobbleE2EHear?: (script: string) => string }).__cobbleE2EHear : undefined;
+    let heard: string;
+    if (standIn) heard = standIn(script);
+    else {
+      const [{ transcribeAudioBlob }, { wordsOfCues }] = await Promise.all([import("../services/source-transcripts/transcribe"), import("./dictation")]);
+      const outcome = await transcribeAudioBlob(blob, { name: "your read-through", id: `radio-${lineId}-${Date.now().toString(36)}` });
+      heard = wordsOfCues(outcome.cues);
+    }
     const share = heardShare(script, heard);
     return { heard, share, different: share < SAME_ENOUGH };
   } catch {
