@@ -2,6 +2,8 @@
 
 ## Prompt 24
 
+See [reference/p23-report.md](reference/p23-report.md): see it before you shoot. The plan plays as a video, a read-through times it, a studied reel's pacing sits above it, and prompt 22's request gap is closed. Decisions in [reference/p23-decisions.md](reference/p23-decisions.md).
+
 See [reference/p24-report.md](reference/p24-report.md): the chat, working properly. Picked choices ran out of sight, a stale bridge refused the view tools, there is now one working line, and checkpoints come with Retry, Edit and versions. Three real runs of Peter's message made a storyboard without asking. Decisions in [reference/p24-decisions.md](reference/p24-decisions.md).
 
 ## Prompt 22

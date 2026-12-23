@@ -208,7 +208,7 @@ test("Video 1's story through See it as a video and Compare", async ({ page }) =
     await page.evaluate(async (transcript) => {
       const { useInspirationStore } = await import("/src/stores/inspiration-store.ts" as string);
       useInspirationStore.setState({ items: [{
-        id: "insp-real-p23", kind: "link", name: "The hire nobody warns you about", note: "", addedAt: 1, status: "ready", notes: [], edited: [],
+        id: "insp-real-p23", kind: "video", name: "The hire nobody warns you about", note: "", addedAt: 1, status: "ready", notes: [], edited: [],
         url: "https://www.instagram.com/reel/REALP23/",
         card: { hook: "bold-claim", hookLine: "Nobody tells you this", lengthSeconds: 14 },
         source: { platform: "instagram", code: "REALP23", url: "https://www.instagram.com/reel/REALP23/", handle: "someone", name: "The hire", views: null, likes: null, comments: null, postedAt: null, thumb: "", cutTimes: [1.6, 3.1, 4.9, 6.4, 8.2, 9.8, 11.5] },
@@ -218,11 +218,8 @@ test("Video 1's story through See it as a video and Compare", async ({ page }) =
     }, REEL_WORDS);
     const truth = await page.evaluate(async () => {
       const { comparisonFor } = await import("/src/video-plan/pacing.ts" as string);
-      const { currentPlaceholderTimeline } = await import("/src/video-plan/preview.ts" as string);
-      const { placeholderTimeline } = await import("@openreel/core" as string);
-      const { currentSpeakingRate } = await import("/src/video-plan/speaking-rate-store.ts" as string);
-      const state = (window as unknown as Hook).__openreelE2E.project.getState().project.videoPlan;
-      const estimate = placeholderTimeline(state.plan, currentSpeakingRate());
+      const { currentPlaceholderTimeline, currentEstimatedTimeline } = await import("/src/video-plan/preview.ts" as string);
+      const estimate = currentEstimatedTimeline();
       return { spoken: comparisonFor("insp-real-p23").comparison, spokenSeconds: currentPlaceholderTimeline().seconds, estimateSeconds: estimate.seconds, estimateCutEvery: Math.round((estimate.seconds / estimate.cards.length) * 10) / 10 };
     });
     report.truth = { yoursCutEvery: truth.spoken.yours.cutEvery, yoursPayoff: truth.spoken.yours.payoffAt, spokenSeconds: truth.spokenSeconds, estimateSeconds: truth.estimateSeconds, estimateCutEvery: truth.estimateCutEvery, summary: truth.spoken.summary };

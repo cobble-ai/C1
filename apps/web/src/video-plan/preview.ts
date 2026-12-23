@@ -124,3 +124,9 @@ export async function setVoiceOver(on: boolean): Promise<void> {
 export function unreadLines(timeline: PlaceholderTimeline): string[] {
   return timeline.cards.filter((card) => card.text && card.timing !== "spoken").map((card) => card.lineId);
 }
+
+/** The same plan timed by estimates alone (the real-agent proof compares the two). */
+export function currentEstimatedTimeline(): PlaceholderTimeline {
+  const state = useProjectStore.getState().project.videoPlan;
+  return placeholderTimeline(state?.plan, currentSpeakingRate());
+}

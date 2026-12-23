@@ -240,7 +240,7 @@ test("3: compare with a studied reel, Match its pacing, accept 1 of 3", async ({
     await page.evaluate(async () => {
       const { useInspirationStore } = await import("/src/stores/inspiration-store.ts" as string);
       useInspirationStore.setState({ items: [{
-        id: "insp-p23", kind: "link", name: "The hire nobody warns you about", note: "", addedAt: 1, status: "ready", notes: [], edited: [],
+        id: "insp-p23", kind: "video", name: "The hire nobody warns you about", note: "", addedAt: 1, status: "ready", notes: [], edited: [],
         url: "https://www.instagram.com/reel/P23/",
         card: { hook: "bold-claim", hookLine: "Nobody tells you this", lengthSeconds: 12 },
         source: { platform: "instagram", code: "P23", url: "https://www.instagram.com/reel/P23/", handle: "someone", name: "The hire", views: null, likes: null, comments: null, postedAt: null, thumb: "", cutTimes: [1.5, 3, 4.5, 6, 7.5, 9, 10.5] },
