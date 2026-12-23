@@ -43,3 +43,20 @@ Peter was not asked anything. Each decision below says what I chose and why.
     - `DEPLOY-WEB.md` says the project is `cobble` and `cobble-390` is only its address.
 13. **The founder driver** has `COBBLE_FOUNDER_BRIDGE=none`, so the stranger test runs no companion from the repository: only the downloaded file.
 14. **Bridge port in the stranger test.** The page's default bridge port is 47321, which the standing rules keep free. The stranger test opens the page with `?bridgePort=47420`, and the page's command then carries `--port 47420`. That's the one difference from a real stranger.
+15. **The models bucket is nearly empty.**
+    - On the stranger test's first try, transcription failed. `https://pub-b2856c75df2b46d9a505377060517b36.r2.dev/models/` serves 1 of the 15 files `scripts/upload-models.mjs` mirrors (whisper-tiny's `config.json`). Every whisper-large-v3-turbo file, the editor's default, answers 404.
+    - The downloaded bridge has no whisper.cpp, so on the live site no browser can transcribe today.
+    - Uploading needs Peter's R2 token, so I didn't. It's the first thing in his "do now".
+    - For the rest of the test, I built the site with its model address on a local proxy. The proxy forwards to the same files on Hugging Face (public, no login) and adds the CORS header the bucket gives `cobble-390.pages.dev`.
+    - The bridge's message for a missing speech engine no longer says to run `pnpm cobble`.
+16. **A reload lost the whole video** (stranger test, first try).
+    - Auto-save only started when the editor mounted. So a video planned on Script, New video and Plan was never saved, and a reload brought back a blank project, which auto-save then kept.
+    - Prompt 21 saw this once and blamed the dev server (its decision 17). That was wrong.
+    - Auto-save now starts on those screens once the project is open. `p22-reload-keeps-plan.spec.ts` fails without the fix and passes with it.
+    - The stranger test was then redone from the start: fresh profile, empty folder, and the build with the fix.
+17. **"Chrome is blocking this site"** showed before Connect was pressed, in both tries. The headless profile answered "denied" to the permission query, yet the page paired. The line now shows only after Connect was pressed and nothing paired.
+18. **Person-time for the stranger test.**
+    - It uses prompt 21's model (`eval/founder-stats.mjs`) for the clicks, the three first-run screens and the Connect steps.
+    - The model has no step for the Terminal, so I added 20 s by hand: open Terminal, paste, Enter.
+    - The stats script now takes the export's file as the first download after Export. The bridge download had been read as the export.
+19. **The stranger test's clips.** As in prompt 21 (decisions 4 and 18), the agent wrote a new plan, so the shoot was generated from it: retakes, a false start, a screen recording and B-roll. Footage is synthetic, so the shots in `reference/p22-shots/` contain nothing real.

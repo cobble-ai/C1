@@ -190,7 +190,9 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
     ? t("The bridge is running but hasn't found Claude Code. In Terminal, run claude --version. If that fails, install Claude Code (step 1), then run the command again.")
     : t("Bridge running, looking for Claude Code…");
   else if (step === "missing" || step === "signed-out") waiting = t("Bridge running. Claude Code isn't installed or signed in: see step 1.");
-  else if (permission === "denied") waiting = t("Chrome is blocking this site from reaching your computer. Click the icon at the left of the address bar, open Site settings, set Local network access (or Loopback network) to Allow, then reload this page.");
+  // Only once Connect was pressed and didn't pair: some Chrome profiles report "denied" for a site that still reaches
+  // the bridge (prompt 22's stranger test paired by itself under that answer).
+  else if (permission === "denied" && tried) waiting = t("Chrome is blocking this site from reaching your computer. Click the icon at the left of the address bar, open Site settings, set Local network access (or Loopback network) to Allow, then reload this page.");
   else if (bridge.status === "impostor") waiting = t("Something else answered on the bridge's port, or the bridge was started from another tab. Stop it (Ctrl+C in its window) and run the command above again.");
   else if (bridge.status === "refused") waiting = t("Cobble is open in another tab. Close that one.");
   else if (tried && unreachable) waiting = t("The bridge isn't answering. Check its window says it is running, then press Connect again.");

@@ -36,7 +36,8 @@ for (const [video, list] of byVideo) {
   const idle = ok.filter((step) => step.op === "idle").reduce((n, step) => n + step.took, 0);
   const waitsOther = ok.filter((step) => step.op === "wait").reduce((n, step) => n + step.took, 0);
   const exportClick = ok.find((step) => step.op === "click" && step.s === "export" && /Export Video/.test(step.name ?? ""));
-  const download = list.find((step) => step.op === "download");
+  // The export's file: the first download after the click (the hosted run also downloads cobble-bridge.mjs first).
+  const download = exportClick ? list.find((step) => step.op === "download" && step.at >= exportClick.at) : undefined;
   const exportWait = exportClick && download ? download.at - exportClick.at : 0;
   const person = clicks * 3 + picks * 8 + typed / 4 + replies * 6 + screens * 10;
   const waiting = (idle + waitsOther + exportWait) / 1000;
