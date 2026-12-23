@@ -17,6 +17,10 @@ import { ShotChecklist } from "./ShotChecklist";
 import { TinyQuestionCard } from "./TinyQuestionCard";
 import { BriefBlock } from "./BriefParts";
 import { InstagramPane } from "./InstagramPane";
+import { PreviewPane } from "./PreviewPane";
+import { openPreview } from "../../../video-plan/preview";
+import { exportDraftVideo } from "../../../video-plan/draft-export";
+import { openCompare } from "../../../video-plan/pacing";
 import { CanvasPane, DeletedCanvasNote, useOpenCanvas } from "./CanvasPane";
 import { openCanvas, useCanvases, useCanvasSteps } from "../../../video-plan/canvas/canvas-store";
 
@@ -41,10 +45,12 @@ function Tabs({ lines }: { lines: readonly PlanLine[] }) {
   const shots = hasShots(lines);
   const canvases = useCanvases();
   const canvasId = useScriptView((s) => s.canvasId);
+  const previewed = useProjectStore((s) => Boolean(s.project.videoPlan?.preview));
   return (
     <div className="cb-s2-tabs" role="tablist" aria-label={t("Script, shot list, inspiration or a view")}>
       <button type="button" role="tab" data-testid="script-tab-script" aria-selected={tab === "script" || (tab === "shots" && !shots)} onClick={() => set({ tab: "script" })}>{t("Script")}</button>
       {shots && <button type="button" role="tab" data-testid="script-tab-shots" aria-selected={tab === "shots"} onClick={() => set({ tab: "shots" })}>{t("Shot list")}</button>}
+      {(previewed || tab === "video") && <button type="button" role="tab" data-testid="script-tab-video" aria-selected={tab === "video"} onClick={() => void openPreview()}>{t("Video")}</button>}
       <button type="button" role="tab" data-testid="script-tab-inspiration" aria-selected={tab === "inspiration"} onClick={() => set({ tab: "inspiration" })}>{t("Inspiration")}</button>
       {canvases.map((canvas) => (
         <button key={canvas.id} type="button" role="tab" data-testid="script-tab-canvas" data-canvas-id={canvas.id} aria-selected={tab === "canvas" && canvasId === canvas.id} onClick={() => openCanvas(canvas.id)}>{canvas.title}</button>
@@ -59,6 +65,7 @@ function Body({ props, inMargin }: { props: PaneProps; inMargin: boolean }) {
   const canvas = useOpenCanvas();
   const deleted = useCanvasSteps((s) => s.deleted);
   if (tab === "inspiration") return <InstagramPane />;
+  if (tab === "video" && props.lines.length) return <PreviewPane onExportDraft={exportDraftVideo} onCompare={() => openCompare()} />;
   if (canvas) return <CanvasPane key={canvas.id} canvas={canvas} />;
   if (deleted && tab !== "shots") return <><DeletedCanvasNote />{brief && <BriefBlock brief={brief} />}<ScriptDoc lines={props.lines} warnings={props.warnings} onPause={props.onPause} apiRef={props.docRef} onGap={props.onGap} onFix={props.onFix} rate={props.rate} notesInMargin={inMargin} /></>;
   // Before the script stage the dock holds the brief alone, not empty script rows.

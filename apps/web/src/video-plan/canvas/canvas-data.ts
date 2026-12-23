@@ -5,6 +5,8 @@
  */
 import {
   estimateLength,
+  usableRadio,
+  BREATH_SECONDS,
   LAYOUT_IDS,
   LAYOUT_NAMES,
   lineLabels,
@@ -38,7 +40,9 @@ export function canvasLines(state: ProjectVideoPlan | undefined, rate: SpeakingR
   const ticks = state?.checklist ?? {};
   let start = 0;
   return lines.map((line: PlanLine, i) => {
-    const seconds = round1(estimateLength([line], rate).seconds);
+    // Prompt 23: a line read out (the radio edit) runs as long as it was spoken; the rest are estimates.
+    const heard = usableRadio(line, state?.radio);
+    const seconds = round1(heard ? heard.seconds + BREATH_SECONDS : estimateLength([line], rate).seconds);
     const out: CanvasLine = {
       id: line.id,
       label: labels[i],

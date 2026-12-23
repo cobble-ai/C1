@@ -381,3 +381,4 @@ button.cb-s3-card:hover:not(:disabled) { border-color: var(--text-muted); }
 .cb-canvas-blocked { margin: 8px; padding: 12px; border: 1px solid var(--danger); border-radius: 8px; color: var(--text); }
 .cb-s2-docview > .cb-canvas { padding: 0 12px 12px; }
 .cb-s2-dock-scroll:has(> .cb-canvas) { display: flex; flex-direction: column; padding: 4px 8px 8px; }
+.cb-pb-mention-act { min-height: 36px; min-width: 44px; padding: 0 var(--space-2); border: 0; background: transparent; color: var(--text); text-decoration: underline; font-size: 12px; }

@@ -195,6 +195,10 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   canvas_update: ["Changing a view", "Changed a view", "library"],
   canvas_read: ["Reading a view", "Read a view", "library"],
   canvas_look: ["Looking at the view", "Looked at the view", "library"],
+  timeline_preview: ["Playing the plan as a video", "Played the plan as a video", "library"],
+  radio_edit: ["Reading the script out", "Read the script out", "library"],
+  compare_pacing: ["Comparing with the reel", "Compared with the reel", "library"],
+  timeline_look: ["Looking at the video preview", "Looked at the video preview", "library"],
 };
 
 export function wordsFor(tool: string): { doing: string; did: string; area: WorkArea } {

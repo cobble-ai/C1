@@ -68,6 +68,7 @@ import { applyCaptionLook, captionExtrasFrom, captionExtrasMissing, handlePictur
 import { CANVAS_TOOLS, handleCanvasTool } from "./canvas-tools";
 import { handlePlanTool, PLAN_TOOLS } from "./plan-tools";
 import { VIEW_TOOLS } from "./view-tool-names";
+import { PREVIEW_TOOLS } from "./preview-tool-names";
 import { CUT_PLAN_TOOLS, handleCutTool } from "./cut-tools";
 import { CHECK_TOOLS, handleCheckTool } from "./check-tools";
 
@@ -970,6 +971,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (PLAN_TOOLS.has(tool)) return handlePlanTool(tool, input);
   // Lazy: views reach the project store and the sandbox, which reach back here.
   if (VIEW_TOOLS.has(tool)) return (await import("./view-tools")).handleViewTool(tool, input);
+  if (PREVIEW_TOOLS.has(tool)) return (await import("./preview-tools")).handlePreviewTool(tool, input);
   if (INSPIRATION_TOOLS.has(tool)) return handleInspirationTool(tool, input);
   // Lazy: plan-refs reaches the bridge client through the study tools.
   if (tool === "read_reference") return (await import("../services/plan-refs/plan-refs")).readReference(input);

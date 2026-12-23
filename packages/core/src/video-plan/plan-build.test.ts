@@ -417,3 +417,32 @@ describe("caption spelling (prompt 21)", () => {
     expect(captionTexts(["we", "shipped", "today"], "We shipped it.")).toEqual(["We", "shipped", "today."]);
   });
 });
+
+describe("prompt 23: lines still to film keep their placeholder's length", () => {
+  it("a missing line holds its card's length with a Still to film marker; the rest keep plan order and their real lengths", async () => {
+    const project = makeProject();
+    const result = buildCutFromPlan(project, plan(), matches(), null, options({ stillToFilm: { L4: 2.5 } }));
+    const l4 = result.lines.find((line) => line.lineId === "L4")!;
+    expect(l4).toMatchObject({ status: "missing", stillToFilm: true, clipIds: [] });
+    expect(l4.end - l4.start).toBeCloseTo(2.5, 6);
+    const l5 = result.lines.find((line) => line.lineId === "L5")!;
+    expect(l5.start).toBeCloseTo(l4.end, 6);
+    await applyBuild(project, result);
+    expect(lineOrder(project)).toEqual(["L1", "L2", "L3", "L5"]);
+    const markers = project.timeline.markers.filter((m) => m.label.startsWith("Still to film"));
+    expect(markers).toHaveLength(1);
+    expect(markers[0]).toMatchObject({ label: "Still to film · Line 3", duration: 2.5, comment: "Second, the cuts." });
+    expect(markers[0].time).toBeCloseTo(l4.start, 6);
+  });
+
+  it("without placeholder lengths a missing line places nothing, as before; a rebuild replaces the old markers", async () => {
+    const before = buildCutFromPlan(makeProject(), plan(), matches(), null, options());
+    const l4 = before.lines.find((line) => line.lineId === "L4")!;
+    expect(l4.end).toBe(l4.start);
+    const project = makeProject();
+    const executor = await applyBuild(project, buildCutFromPlan(project, plan(), matches(), null, options({ stillToFilm: { L4: 2.5 } })));
+    await applyBuild(project, buildCutFromPlan(project, plan(), matches(), null, options({ stillToFilm: { L4: 3 } })), executor);
+    const markers = project.timeline.markers.filter((m) => m.label.startsWith("Still to film"));
+    expect(markers.map((m) => m.duration)).toEqual([3]);
+  });
+});

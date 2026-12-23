@@ -117,6 +117,9 @@ export const planTagOf = (clip: { metadata?: Record<string, unknown> }) => clip.
 export const checkLineName = (label: string) => (label === "Hook" ? "The hook" : label === "End" ? "The end" : `Line ${label}`);
 
 /** A layout (or what was read back) in words. */
+/** "0:07", "1:05": a moment on the timeline. */
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
 export function layoutWords(layout: LayoutId | "none" | "unknown"): string {
   if (layout === "none") return "Nothing on screen";
   if (layout === "unknown") return "A layout of its own";
@@ -212,6 +215,8 @@ export function compareCutToPlan(
     const list = tagged.get(line.id) ?? [];
     const base = { lineId: line.id, label, lineText: line.text };
     if (!list.length) {
+      // Prompt 23: a line still to film keeps its place in the cut, under a "Still to film" marker.
+      const hold = (project.timeline.markers ?? []).find((marker) => marker.label === `Still to film · ${label === "Hook" ? "The hook" : label === "End" ? "The end" : `Line ${label}`}`);
       items.push({
         ...base,
         id: `missing:${line.id}`,
@@ -219,8 +224,9 @@ export function compareCutToPlan(
         state: "open",
         severity: "warning",
         plan: line.text ? `“${line.text}”` : layoutWords(line.layout),
-        cut: "Not in the cut.",
-        params: { line: label },
+        cut: hold ? `Still to film, at ${clock(hold.time)}.` : "Not in the cut.",
+        params: { line: label, ...(hold ? { at: clock(hold.time) } : {}) },
+        ...(hold ? { start: round(hold.time, 6), end: round(hold.time + (hold.duration ?? 0), 6) } : {}),
         signature: "missing",
       });
       continue;

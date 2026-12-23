@@ -56,7 +56,7 @@ new AgentRuns({
 gate.arm(newToken());
 const origin = new URL(editorUrl).origin;
 const speech = new SpeechEngine({ root });
-const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [origin], speech, instagram: await instagramService(homedir()) });
+const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [origin], speech, instagram: await instagramService(homedir()), voice: true });
 boundPort = http.port;
 rotate();
 relay.setSkills(installedSkills());
