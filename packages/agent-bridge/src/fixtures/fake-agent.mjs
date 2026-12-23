@@ -107,7 +107,8 @@ const namedInspiration = /\b(insp-[a-z0-9]+-[a-z0-9]+)\b/.exec(ownPart || prompt
 const namedInspiration2 = [...new Set([...(ownPart || prompt).matchAll(/\b(insp-[a-z0-9]+-[a-z0-9]+)\b/g)].map((m) => m[1]))][1] ?? "";
 const commands = [...(rule?.commands ?? []), ...prompt.split("\n").map((line) => line.trim().replace(/^\d+\.\s*/, "")).filter((line) => /^(call|say|sleep|fail|signedout)\b/.test(line))];
 let client = null;
-const names = { clips: [], textTrack: "" };
+// $canvasId: the last view id a tool named in its reply ("(cv-…)"), so a test can look at the view it just made.
+const names = { clips: [], textTrack: "", canvas: "" };
 let n = 0;
 let lastSaid = "";
 // Usage like the real CLI's: "context N" in the prompt sets the tokens in context; otherwise 1,000 per 4,000 characters
@@ -147,8 +148,9 @@ for (const line of commands) {
       names.clips = [...timeline.text.matchAll(/Clip (\S+) media/g)].map((match) => match[1]);
       names.textTrack = /Track (\S+) “[^”]*” \(text/.exec(timeline.text)?.[1] ?? "";
     }
-    raw = raw.replace(/\$clip(\d)/g, (_, index) => names.clips[Number(index)] ?? "").replace(/\$textTrack/g, names.textTrack).replace(/\$lineId/g, namedLine).replace(/\$inspId2/g, namedInspiration2).replace(/\$inspId/g, namedInspiration);
-    await call(tool, JSON.parse(raw));
+    raw = raw.replace(/\$clip(\d)/g, (_, index) => names.clips[Number(index)] ?? "").replace(/\$textTrack/g, names.textTrack).replace(/\$lineId/g, namedLine).replace(/\$inspId2/g, namedInspiration2).replace(/\$inspId/g, namedInspiration).replace(/\$canvasId/g, names.canvas);
+    const result = await call(tool, JSON.parse(raw));
+    names.canvas = /\b(cv-[a-z0-9]+-[a-z0-9]+)\b/.exec(result.text)?.[1] ?? names.canvas;
   }
 }
 client?.close();

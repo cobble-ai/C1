@@ -25,3 +25,4 @@ export * from "./plan-build";
 export * from "./plan-build-layout";
 export * from "./plan-check";
 export * from "./plan-clip-kind";
+export * from "./plan-canvas";

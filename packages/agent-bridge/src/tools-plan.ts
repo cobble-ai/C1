@@ -36,6 +36,69 @@ const lineFields = {
 
 const checkNote = "The reply starts with Done or Not done after the editor compares the plan with what was asked. Treat only Done as success. One call is one undo step.";
 
+/**
+ * Views of the plan (prompt 22, canvases): a storyboard, Film view, a shot list, or a page Claude writes. A canvas
+ * shows the plan and changes it only through cobble.updateLine, setShot, reorder and ask, each checked and undoable.
+ */
+export const CANVAS_TEMPLATE_IDS = ["shot-list", "storyboard", "film-view", "timeline", "phone-preview", "compare"] as const;
+
+const CANVAS_API =
+  "A canvas is one self-contained HTML page (inline <style> and <script> only) run in a sandbox with no network at all: no fetch, no WebSocket, no external images, fonts or scripts, no storage, no window.open, no alert. " +
+  "Its data comes from window.cobble: cobble.onData(fn) calls fn(data) now and after every plan change (re-render from data each time; never keep your own copy of the lines). " +
+  "data: { video:{name}, brief:{story,angle,format,hook}, lines:[{id,label (Hook, 1, 2, End),role,text,layout,layoutName,shotNote,seconds,start,roll ('a' speaker or 'b' other picture),done,yours,thumb?}], totalSeconds, wordsPerSecond, layouts:[{id,name}], style?:{name,captions,notes}, reels:[{id,name,breakdown?,seconds?,shots:[{start,end,text}],frames:[image URLs]}], lastVideo?:{name,lines:[{label,text,seconds,start}]}, username?, theme ('light'|'dark') }. " +
+  "Changes go back only through cobble.updateLine(id, {text?, shotNote?, role?}), cobble.setShot(lineId, {layout?, shotNote?, done?}), cobble.reorder(ids) (every line id once) and cobble.ask(text) (puts words in the chat box for the person to send). Each returns a Promise of {ok, error?}, works only from the person's own click or key, and is one undo step. " +
+  "Style with the CSS variables already on the page (--bg, --surface-1, --surface-2, --line, --text, --text-muted, --accent, --on-accent, --space-1…6, --radius-s/m, --font-ui, --font-mono): at most one solid orange (--accent) main button, every button at least 44 px tall, real <button> and <input> elements, light and dark both work, times in --font-mono.";
+
+function viewTools(): BridgeTool[] {
+  const canvasId = z.string().describe("The view's id, from canvas_create or canvas_read.");
+  return [
+    {
+      name: "canvas_templates",
+      title: "List the views you can make",
+      description: `The six built-in views (canvases) and the person's own saved ones, with ids and what each shows. Pass source with an id to get that template's HTML, to start your own canvas from it. ${CANVAS_API}`,
+      readOnly: true,
+      destructive: false,
+      inputSchema: z.object({ source: z.string().optional().describe("A template id: returns its HTML.") }),
+    },
+    {
+      name: "canvas_create",
+      title: "Make a view of the plan",
+      description: `Make a new view of this video's plan and open it beside the chat, from a template id (${CANVAS_TEMPLATE_IDS.join(", ")}, or one of theirs from canvas_templates) or from your own HTML. Use a template when it fits; write your own when none does or when asked. Look at it with canvas_look before you say it is done. ${CANVAS_API}`,
+      readOnly: false,
+      destructive: false,
+      inputSchema: z.object({
+        title: z.string().min(1).max(60).describe("A short name for the tab, such as Storyboard or Shoot-day checklist."),
+        template: z.string().optional().describe("A template id. Give this or html."),
+        html: z.string().max(300_000).optional().describe("Your own canvas page. Give this or template."),
+      }),
+    },
+    {
+      name: "canvas_update",
+      title: "Change a view",
+      description: `Rename a view and/or replace its page with new HTML (a template view becomes your own page). One step on that view's own undo. Look at it again with canvas_look afterwards. ${CANVAS_API}`,
+      readOnly: false,
+      destructive: false,
+      inputSchema: z.object({ canvasId, title: z.string().min(1).max(60).optional(), html: z.string().max(300_000).optional() }),
+    },
+    {
+      name: "canvas_read",
+      title: "Read a view",
+      description: "This video's views: ids, titles, which template each uses, and, for one view (canvasId), its HTML and any script errors it reported. It does not change anything.",
+      readOnly: true,
+      destructive: false,
+      inputSchema: z.object({ canvasId: canvasId.optional(), withHtml: z.boolean().optional().describe("Include the page's HTML. Default true when canvasId is given.") }),
+    },
+    {
+      name: "canvas_look",
+      title: "Look at a view",
+      description: "A picture of the view as the person sees it, drawn by the view itself inside its sandbox (PNG), plus any script errors. Look before you say a view is done, and fix what looks wrong. width: 390 for a phone, 720 (default) beside the chat.",
+      readOnly: true,
+      destructive: false,
+      inputSchema: z.object({ canvasId, width: z.number().int().min(320).max(1400).optional() }),
+    },
+  ];
+}
+
 export const planTools: BridgeTool[] = [
   {
     name: "plan_read",
@@ -232,4 +295,6 @@ export const planTools: BridgeTool[] = [
       })).min(2).max(3),
     }),
   },
+  ...viewTools(),
 ];
+

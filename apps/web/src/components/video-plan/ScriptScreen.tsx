@@ -128,7 +128,8 @@ export const ScriptScreen: React.FC<{ projectId?: string }> = () => {
   // The dock shows once there is a brief or a line; a brief with no lines yet stays beside the chat. So does the
   // Inspiration tab once a link was pasted (prompt 19).
   const inspiration = view.inspirationOpen;
-  const dock = lines.length ? dockShown(view, lines.length) : brief || inspiration ? (view.dock === "closed" ? "closed" : "side") : "hidden";
+  const canvasOpen = view.tab === "canvas" && Boolean(view.canvasId);
+  const dock = lines.length ? dockShown(view, lines.length) : brief || inspiration || canvasOpen ? (view.dock === "closed" ? "closed" : "side") : "hidden";
   const starting = lines.length === 0 && !chatted && !brief && !inspiration;
 
   // One user of the connection for as long as the screen is open, so the start can talk before the chat shows.

@@ -13,6 +13,7 @@ export { MicButton } from "./MicButton";
 import { PlanBox, SentAttachments } from "./PlanBox";
 import { OfferCard, StageStrip } from "./BriefParts";
 import { useVideoPlan } from "../../../video-plan/plan-commands";
+import { useCanvasAsk } from "../../../video-plan/canvas/canvas-changes";
 
 /** A craft choice (three hooks, say): a card in the thread with one button per option. */
 function Choice({ choice }: { choice: ScriptChoice }) {
@@ -59,6 +60,7 @@ export function ScriptChat() {
   const thread = [...mine.map((c) => ({ at: c.at, node: <Choice key={c.id} choice={c} /> })), ...myOffers.map((o) => ({ at: o.at, node: <OfferCard key={o.id} offer={o} /> }))].sort((a, b) => a.at - b.at);
   const open = question && question.projectId === projectId && question.answered === undefined ? question : null;
   const paired = bridge.status === "paired";
+  const canvasAsk = useCanvasAsk((s) => s.fill);
 
   // Answering by typing closes the open choice.
   useEffect(() => usePanel.subscribe((state, previous) => {
@@ -90,7 +92,7 @@ export function ScriptChat() {
         after={thread.length ? <ul className="cb-script-choices" style={{ listStyle: "none", padding: 0 }}>{thread.map((item) => item.node)}</ul> : null}
         aboveComposer={open ? <TinyQuestionCard question={open} where="chat" /> : null}
         attachmentView={(attachments) => <SentAttachments attachments={attachments} />}
-        composer={<PlanBox variant="chat" placeholder={t("Reply to Claude, or drop a screenshot or a video for Claude to see")} label={t("Reply to Claude")} pill={<StylePill />}
+        composer={<PlanBox variant="chat" placeholder={t("Reply to Claude, or drop a screenshot or a video for Claude to see")} label={t("Reply to Claude")} pill={<StylePill />} fill={canvasAsk ?? undefined}
           onSend={({ text, attachments, context }) => usePanel.getState().send(text, { context, attachments })} />}
       />
     </section>

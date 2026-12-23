@@ -189,6 +189,11 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   plan_describe_clips: ["Describing the clips", "Described the clips", "library"],
   plan_choose_clip: ["Choosing a clip for a line", "Chose a clip for a line", "library"],
   plan_check: ["Checking the cut against the plan", "Checked the cut against the plan", "timeline"],
+  canvas_templates: ["Looking at the views you can make", "Looked at the views you can make", "library"],
+  canvas_create: ["Making a view", "Made a view", "library"],
+  canvas_update: ["Changing a view", "Changed a view", "library"],
+  canvas_read: ["Reading a view", "Read a view", "library"],
+  canvas_look: ["Looking at the view", "Looked at the view", "library"],
 };
 
 export function wordsFor(tool: string): { doing: string; did: string; area: WorkArea } {

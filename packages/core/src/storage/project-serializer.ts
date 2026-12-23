@@ -1,5 +1,6 @@
 import { normalizeBins } from "../media/bins";
 import { migrateVideoPlanState } from "../video-plan/plan-state";
+import { migratePlanCanvases } from "../video-plan/plan-canvas";
 import { normalizeSmartBins } from "../media/smart-bins";
 import type { Project, MediaItem } from "../types";
 import type { IStorageEngine, MediaRecord } from "./types";
@@ -303,6 +304,11 @@ export function normalizeProjectTextStyles(project: Project): Project {
 // on load; every writer now emits instance ids. Idempotent.
 /** A saved video plan in the current shape, or none (projects from before plans existed open with no plan). */
 function normalizeProjectVideoPlan(project: Project): Project {
+  if ("planCanvases" in project) {
+    const planCanvases = migratePlanCanvases(project.planCanvases);
+    const { planCanvases: _canvases, ...others } = project;
+    project = planCanvases ? { ...others, planCanvases } : others;
+  }
   if (!("videoPlan" in project)) return project;
   const videoPlan = migrateVideoPlanState(project.videoPlan);
   const { videoPlan: _raw, ...rest } = project;
