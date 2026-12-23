@@ -127,3 +127,6 @@ apps/web/playwright-report/
 # VST3 host helper (built from native/vst3host by scripts/build-vst3host.mjs); the MIT-licensed SDK is fetched at build time
 apps/desktop/resources/vst3host/
 apps/desktop/.cache/
+
+!docs/team/
+!docs/team/**
