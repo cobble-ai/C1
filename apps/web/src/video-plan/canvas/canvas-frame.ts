@@ -14,7 +14,7 @@ import { useStyleStore } from "../../stores/style-store";
 import { currentSpeakingRate } from "../speaking-rate-store";
 import { handleCanvasCall } from "./canvas-changes";
 import { buildCanvasData, canvasLines, reelShots, styleForCanvas, type CanvasExtras } from "./canvas-data";
-import { CANVAS_SANDBOX, canvasDocument } from "./canvas-runtime";
+import { CANVAS_SANDBOX, HOLDER_DOCUMENT, canvasDocument } from "./canvas-runtime";
 import { canvasHtml } from "./canvas-store";
 import type { CanvasReel } from "./canvas-types";
 
@@ -95,7 +95,10 @@ export async function canvasExtras(): Promise<CanvasExtras> {
 }
 
 export interface CanvasFrameHandle {
+  /** The canvas's own frame (sandboxed), inside the holder. */
   readonly iframe: HTMLIFrameElement;
+  /** The editor's own frame the canvas sits in: its CSP stops the canvas navigating itself away (canvas-runtime.ts). */
+  readonly holder: HTMLIFrameElement;
   /** The canvas's own PNG of itself (data: URL), drawn inside the sandbox. */
   look: (timeoutMs?: number) => Promise<string>;
   /** Errors the canvas's script reported, newest last. */
@@ -109,6 +112,13 @@ export interface CanvasFrameHandle {
 export const liveFrames = new Map<string, CanvasFrameHandle>();
 
 export function mountCanvasFrame(container: HTMLElement, canvas: PlanCanvas, options: { onBlocked?: (why: string) => void; register?: boolean } = {}): CanvasFrameHandle {
+  // Prompt 23: the holder, same-origin with the editor and without scripts. A frame's navigation is checked against
+  // the CSP of the page that holds it before any request goes out, so frame-src 'none' here stops the canvas leaving.
+  const holder = document.createElement("iframe");
+  holder.setAttribute("title", canvas.title);
+  holder.dataset.testid = "canvas-holder";
+  holder.className = "cb-canvas-frame";
+  holder.srcdoc = HOLDER_DOCUMENT;
   const iframe = document.createElement("iframe");
   iframe.setAttribute("sandbox", CANVAS_SANDBOX);
   iframe.setAttribute("referrerpolicy", "no-referrer");
@@ -116,7 +126,7 @@ export function mountCanvasFrame(container: HTMLElement, canvas: PlanCanvas, opt
   iframe.setAttribute("title", canvas.title);
   iframe.dataset.testid = "canvas-frame";
   iframe.dataset.canvasId = canvas.id;
-  iframe.className = "cb-canvas-frame";
+
   let current = canvas;
   let loads = 0;
   let ready = false;
@@ -137,8 +147,7 @@ export function mountCanvasFrame(container: HTMLElement, canvas: PlanCanvas, opt
   };
   const block = (why: string) => {
     stopped = true;
-    iframe.removeAttribute("srcdoc");
-    iframe.src = "about:blank";
+    iframe.remove();
     options.onBlocked?.(why);
   };
 
@@ -188,18 +197,32 @@ export function mountCanvasFrame(container: HTMLElement, canvas: PlanCanvas, opt
   const themeWatch = new MutationObserver(() => void send());
   themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
+  let held = false;
+  let pending: PlanCanvas | null = canvas;
   const load = (canvas: PlanCanvas) => {
     current = canvas;
+    if (!held) { pending = canvas; return; }
     loads = 0;
     ready = false;
     stopped = false;
+    // The page first, then into the holder: one load only (a second means the canvas navigated away).
     iframe.srcdoc = canvasDocument(canvasHtml(canvas), themeNow());
+    const body = holder.contentDocument?.body;
+    if (body && !iframe.isConnected) body.appendChild(iframe);
   };
-  load(canvas);
-  container.appendChild(iframe);
+  holder.addEventListener("load", () => {
+    // Chrome may first fire load for the frame's initial about:blank; the holder is ready once its own page is in.
+    if (held || holder.contentDocument?.URL !== "about:srcdoc") return;
+    held = true;
+    const next = pending;
+    pending = null;
+    if (next) load(next);
+  });
+  container.appendChild(holder);
 
   const handle: CanvasFrameHandle = {
     iframe,
+    holder,
     errors: () => [...errors],
     reload: (next) => load(next),
     look: (timeoutMs = 8000) => new Promise<string>((resolve, reject) => {
@@ -218,7 +241,7 @@ export function mountCanvasFrame(container: HTMLElement, canvas: PlanCanvas, opt
       window.removeEventListener("message", onMessage);
       unsubscribe();
       themeWatch.disconnect();
-      iframe.remove();
+      holder.remove();
       if (liveFrames.get(canvas.id) === handle) liveFrames.delete(canvas.id);
     },
   };
@@ -229,13 +252,13 @@ export function mountCanvasFrame(container: HTMLElement, canvas: PlanCanvas, opt
 /** A picture of a canvas: from the one on screen, or from one drawn off screen at that width. */
 export async function lookAtCanvas(canvas: PlanCanvas, width = 720, height = 1000): Promise<{ png: string; errors: readonly string[] }> {
   const live = liveFrames.get(canvas.id);
-  if (live && live.iframe.isConnected && live.iframe.clientWidth > 0) return { png: await live.look(), errors: live.errors() };
+  if (live && live.holder.isConnected && live.holder.clientWidth > 0) return { png: await live.look(), errors: live.errors() };
   const box = document.createElement("div");
   box.setAttribute("aria-hidden", "true");
   Object.assign(box.style, { position: "fixed", left: "-10000px", top: "0", width: `${width}px`, height: `${height}px`, pointerEvents: "none" });
   document.body.appendChild(box);
   const frame = mountCanvasFrame(box, canvas, { register: false });
-  Object.assign(frame.iframe.style, { width: `${width}px`, height: `${height}px`, border: "0" });
+  Object.assign(frame.holder.style, { width: `${width}px`, height: `${height}px`, border: "0" });
   try {
     // Give its data (frames, thumbnails) a moment to arrive and draw.
     await new Promise((r) => window.setTimeout(r, 600));

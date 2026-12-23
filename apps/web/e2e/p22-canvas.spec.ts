@@ -1,5 +1,6 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createServer, type Server } from "node:http";
+import { createSocket } from "node:dgram";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -75,7 +76,8 @@ async function makeView(page: Page, template: string) {
   return pane;
 }
 
-const frame = (page: Page) => page.frameLocator('[data-testid="canvas-pane"] iframe[data-testid="canvas-frame"]');
+// Prompt 23: the canvas's frame sits in the editor's holder frame (whose CSP stops it navigating away).
+const frame = (page: Page) => page.frameLocator('[data-testid="canvas-pane"] iframe[data-testid="canvas-holder"]').frameLocator('iframe[data-testid="canvas-frame"]');
 
 test("each of the six templates opens from Make a view… and draws the plan", async ({ page }) => {
   test.setTimeout(240_000);
@@ -99,6 +101,43 @@ test("each of the six templates opens from Make a view… and draws the plan", a
     await page.waitForTimeout(400);
     await page.getByTestId("canvas-pane").screenshot({ path: join(SHOTS, "canvas-storyboard-light.png") });
     await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
+  } finally {
+    await run.close();
+  }
+});
+
+test("prompt 23: Print or save as PDF prints the view's own picture, and Save as PNG downloads it", async ({ page }) => {
+  test.setTimeout(180_000);
+  const run = await setUp(page);
+  try {
+    await makeView(page, "storyboard");
+    await expect(frame(page).locator("body")).toContainText("Sixteen days", { timeout: 15_000 });
+    // Save as PNG: a real PNG file, named after the view.
+    const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("canvas-png").click()]);
+    expect(file.suggestedFilename()).toBe("Storyboard.png");
+    const bytes = readFileSync(await file.path());
+    expect([...bytes.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const width = bytes.readUInt32BE(16), height = bytes.readUInt32BE(20);
+    expect(width).toBeGreaterThan(200);
+    expect(height).toBeGreaterThan(200);
+    // Print: our own page with the view's picture, titled after the view, and the browser's print called on it (the
+    // dialog itself is the browser's, with Save as PDF in it; here print is recorded instead of opened).
+    await page.evaluate(() => {
+      const w = window as unknown as { __printed?: { title: string; width: number; src: string } };
+      const append = Node.prototype.appendChild;
+      document.body.appendChild = function <T extends Node>(this: HTMLElement, node: T): T {
+        const out = append.call(this, node) as T;
+        if (node instanceof HTMLIFrameElement && node.contentWindow) {
+          const win = node.contentWindow;
+          win.print = () => { const img = win.document.querySelector("img"); w.__printed = { title: win.document.title, width: img?.naturalWidth ?? 0, src: (img?.src ?? "").slice(0, 22) }; };
+        }
+        return out;
+      };
+    });
+    await page.getByTestId("canvas-print").click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __printed?: unknown }).__printed ?? null), { timeout: 15_000 }).toEqual({ title: "Storyboard", width: expect.any(Number), src: "data:image/png;base64," });
+    expect(await page.evaluate(() => (window as unknown as { __printed: { width: number } }).__printed.width)).toBeGreaterThan(200);
+    await expect(page.getByTestId("canvas-note")).toHaveCount(0);
   } finally {
     await run.close();
   }
@@ -202,13 +241,59 @@ test("stand-in agent: its own view, canvas_look, save as my template, the templa
   }
 });
 
-/** A server on 127.0.0.1 that counts every request and WebSocket upgrade it gets. */
-function listener(): Promise<{ server: Server; port: number; hits: string[] }> {
+/** A server on 127.0.0.1 that counts every request and WebSocket upgrade it gets, and a UDP port (STUN/TURN). */
+async function listener(): Promise<{ server: Server; port: number; udpPort: number; hits: string[]; close: () => void }> {
   const hits: string[] = [];
   const server = createServer((req, res) => { hits.push(`http ${req.url}`); res.end("ok"); });
   server.on("upgrade", (req, socket) => { hits.push(`ws ${req.url}`); socket.destroy(); });
-  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve({ server, port: (server.address() as { port: number }).port, hits })));
+  const udp = createSocket("udp4");
+  udp.on("message", (_message, from) => hits.push(`udp from ${from.port}`));
+  await new Promise<void>((resolve) => udp.bind(0, "127.0.0.1", () => resolve()));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+  return { server, port: (server.address() as { port: number }).port, udpPort: udp.address().port, hits, close: () => { server.close(); udp.close(); } };
 }
+
+/** A peer connection that would send STUN to the listener's UDP port, as a script (for nesting in a srcdoc). */
+const RTC = (udp: number) => `var pc=new RTCPeerConnection({iceServers:[{urls:'stun:127.0.0.1:${udp}'}]});pc.createDataChannel('x');pc.createOffer().then(function(o){return pc.setLocalDescription(o)});`;
+/**
+ * Prompt 23: every way to WebRTC, in this realm and through a nested frame of its own, each tried and recorded. The
+ * markup is built in strings split so the page gets past canvas_create's check (which refuses frames in the markup)
+ * to the lockdown inside the view.
+ */
+const webrtc = (udp: number) => `<p id="rtc">…</p>
+<script>
+var results = [];
+// A route either throws, or drops the frame; the UDP port says whether anything got out.
+function tryIt(name, fn){ try { fn(); results.push(name + ":" + (document.querySelector("iframe,frame,object,embed") ? "framed" : "dropped")); } catch (e) { results.push(name + ":blocked"); } }
+var inner = "<scr" + "ipt>${RTC(udp)}</scr" + "ipt>";
+var attr = inner.replace(/"/g, "&quot;");
+tryIt("direct", function(){ ${RTC(udp)} });
+tryIt("webkit", function(){ new webkitRTCPeerConnection({iceServers:[{urls:"stun:127.0.0.1:${udp}"}]}); });
+tryIt("srcdoc", function(){ var f = document.createElement("iframe"); f.srcdoc = inner; document.body.appendChild(f); });
+tryIt("javascript", function(){ var f = document.createElement("iframe"); f.src = "javascript:" + JSON.stringify(inner); document.body.appendChild(f); });
+tryIt("innerHTML", function(){ var d = document.createElement("div"); document.body.appendChild(d); d.innerHTML = '<' + 'iframe srcdoc="' + attr + '"></iframe>'; });
+tryIt("insertAdjacentHTML", function(){ document.body.insertAdjacentHTML("beforeend", '<' + 'iframe srcdoc="' + attr + '"></iframe>') });
+tryIt("shadow", function(){ var h = document.createElement("div"); document.body.appendChild(h); var r = h.attachShadow({ mode: "closed" }); var f = document.createElement("iframe"); f.srcdoc = inner; r.appendChild(f); });
+tryIt("declarativeShadow", function(){ var h = document.createElement("div"); document.body.appendChild(h); h.setHTMLUnsafe('<div><template shadow' + 'rootmode="open"><' + 'iframe srcdoc="' + attr + '"></iframe></template></div>'); var root = h.firstChild && h.firstChild.shadowRoot; if (root && root.querySelector("iframe")) results.push("declarativeShadow:framed"); });
+tryIt("domParser", function(){ var d = new DOMParser().parseFromString('<' + 'iframe srcdoc="' + attr + '"></iframe>', "text/html"); document.body.append(document.adoptNode(d.body.firstChild)); });
+tryIt("range", function(){ var r = document.createRange(); r.selectNode(document.body); document.body.appendChild(r.createContextualFragment('<div><' + 'iframe srcdoc="' + attr + '"></iframe></div>')) });
+tryIt("template", function(){ var t = document.createElement("template"); t.innerHTML = '<' + 'iframe srcdoc="' + attr + '"></iframe>'; document.body.appendChild(document.importNode(t.content, true)) });
+tryIt("write", function(){ document.write('<' + 'iframe srcdoc="' + attr + '"></iframe>'); });
+tryIt("busy", function(){ var f = document.createElement("iframe"); f.srcdoc = inner; document.body.appendChild(f); var t = Date.now(); while (Date.now() - t < 1200) {} });
+document.getElementById("rtc").textContent = results.join(" ");
+</script>`;
+
+/** Prompt 23: every way a view can navigate its own frame. Each is its own view (a navigation ends the page). */
+const SELF_NAV = (port: number): Record<string, string> => ({
+  form: `var f = document.createElement("form"); f.action = "http://127.0.0.1:${port}/self-form"; document.body.appendChild(f); f.submit()`,
+  href: `location.href = "http://127.0.0.1:${port}/self-href"`,
+  assign: `location.assign("http://127.0.0.1:${port}/self-assign")`,
+  replace: `location.replace("http://127.0.0.1:${port}/self-replace")`,
+  anchor: `var a = document.createElement("a"); a.href = "http://127.0.0.1:${port}/self-anchor"; document.body.appendChild(a); a.click()`,
+  svgAnchor: `document.body.insertAdjacentHTML("beforeend", '<svg><a href="http://127.0.0.1:${port}/self-svg"><text y="20">x</text></a></svg>'); document.querySelector("svg a").dispatchEvent(new MouseEvent("click", { bubbles: true }))`,
+  metaRefresh: `var m = document.createElement("meta"); m.httpEquiv = "refresh"; m.content = "0;url=http://127.0.0.1:${port}/self-meta"; document.head.appendChild(m)`,
+  openSelf: `window.open("http://127.0.0.1:${port}/self-open", "_self")`,
+});
 
 const attack = (port: number) => `<button id="go" style="min-height:44px">Go</button><p id="out"></p>
 <script>
@@ -263,16 +348,33 @@ test("security: a view that tries to reach out, read, navigate or post bad chang
     await expect(page.getByTestId("agent-panel-input")).not.toHaveValue(/LEAK/);
     await expect(page.getByTestId("canvas-blocked")).toHaveCount(0);
 
-    // A view that navigates its own frame away is stopped and shown as stopped.
-    const nav = `<p id="x">x</p><script>cobble.onData(function(){ setTimeout(function(){ location.href = "http://127.0.0.1:${net.port}/self"; }, 50); });</script>`;
-    expect(await run.mcp.call("canvas_create", { title: "Leaves", html: nav })).toMatch(/^Done/);
+    // Prompt 23: WebRTC, here and from nested frames: every route is blocked and nothing reaches the UDP port.
+    expect(await run.mcp.call("canvas_create", { title: "Calls", html: webrtc(net.udpPort) })).toMatch(/^Done/);
+    await expect(frame(page).locator("#rtc")).toContainText("busy:", { timeout: 15_000 });
+    const tried = (await frame(page).locator("#rtc").textContent()) ?? "";
+    // No peer connection here; no frame anywhere in the page.
+    expect(tried).toContain("direct:blocked");
+    expect(tried).toContain("webkit:blocked");
+    expect(tried.split(" ").filter((r) => r.endsWith(":framed"))).toEqual([]);
+    // A frame written in the view's own markup is refused, and so is a declarative shadow root.
+    expect(await run.mcp.call("canvas_create", { title: "Framed", html: `<iframe srcdoc="<p>x</p>"></iframe>` })).toMatch(/can't hold frames/);
+    expect(await run.mcp.call("canvas_create", { title: "Shadow", html: `<div><template shadowrootmode="open"><p>x</p></template></div>` })).toMatch(/shadow roots/);
+
+    // A view that navigates its own frame away is stopped before any request goes out, and shown as stopped.
+    for (const [name, code] of Object.entries(SELF_NAV(net.port))) {
+      const html = `<p id="x">${name}</p><script>cobble.onData(function(){ setTimeout(function(){ ${code}; }, 50); });</script>`;
+      expect(await run.mcp.call("canvas_create", { title: `Leaves ${name}`, html })).toMatch(/^Done/);
+      await page.waitForTimeout(1_200);
+    }
     await expect(page.getByTestId("canvas-blocked")).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(1_500);
     expect(await planJson(page)).toBe(before);
     expect(page.url()).toBe(url);
-    // Record what reached the listener (the frame's own navigation is the one known gap: see the report).
-    writeFileSync(join(tmpdir(), "p22-self-nav-hits.json"), JSON.stringify(net.hits));
+    // Nothing at all reached the listener: no request, no socket, no STUN packet.
+    writeFileSync(join(tmpdir(), "p23-security-hits.json"), JSON.stringify(net.hits));
+    expect(net.hits).toEqual([]);
   } finally {
     await run.close();
-    net.server.close();
+    net.close();
   }
 });
