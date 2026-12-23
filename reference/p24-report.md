@@ -1,6 +1,6 @@
 # Prompt 24: the chat, working properly
 
-**Base: `t3/p22-canvas`** (PR #3, the canvas, isn't merged yet), with `origin/main` merged in. Before any change the typecheck, the build and the full suite passed. Plan and the editor share one chat component (`AgentPanel`). Decisions are in `p24-decisions.md`. Screenshots are in `p24-shots/`.
+**Base: `t3/p22-canvas`** (the canvas isn't on main, and its branch has no open PR), with `origin/main` merged in. Before any change the typecheck, the build and the full suite passed. Plan and the editor share one chat component (`AgentPanel`). Decisions are in `p24-decisions.md`. Screenshots are in `p24-shots/`.
 
 ## Part 1: what was wrong (from Peter's two panel sessions, 22–23 Dec)
 
@@ -81,4 +81,4 @@
    - Touch on a real device.
    - The editor with the real agent.
    - Light theme (the shell has none).
-10. **PR:** PR_LINK
+10. **PR:** https://github.com/cobble-ai/C1/pull/4 (draft, into `t3/p22-canvas`)

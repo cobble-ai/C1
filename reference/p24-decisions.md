@@ -2,7 +2,7 @@
 
 Decisions made without asking, as the goal said, with the reason for each.
 
-1. **Base: `t3/p22-canvas`, with `origin/main` merged in.** `t3/p23-shoot` did not exist yet (the goal runs 24 first), and the canvas is not on main: PR #3 is open, PR #2 is merged. Merging main in brought PR #2's merge commit, and it went in clean. Before any change, the typecheck, the build and the full suite all passed.
+1. **Base: `t3/p22-canvas`, with `origin/main` merged in.** `t3/p23-shoot` did not exist yet (the goal runs 24 first), and the canvas is not on main (its branch has no open PR; PR #2 is merged). Merging main in brought PR #2's merge commit, and it went in clean. Before any change, the typecheck, the build and the full suite all passed.
 2. **A separate worktree** (`~/.t3/worktrees/cobble-desktop/t3-p24-chat`). Peter's main checkout has his own uncommitted `scripts/upload-models.mjs` fix and his running `pnpm cobble`. Neither was touched.
 3. **Every turn forks its session.** Every run after the first passes `--resume <previous> --fork-session`. Each reply's session id is then a fixed snapshot of the conversation up to that reply.
    - Retry and Edit resume the snapshot of the turn before the message. The first message gets a fresh session.
