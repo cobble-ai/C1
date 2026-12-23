@@ -13,7 +13,7 @@ import { persist } from "zustand/middleware";
 export type ScriptView = "chat" | "doc";
 export type DockWidth = "auto" | "closed" | "side";
 export type SidebarChoice = "auto" | "open" | "closed";
-export type DockTab = "script" | "shots" | "inspiration" | "canvas";
+export type DockTab = "script" | "shots" | "inspiration" | "canvas" | "video";
 
 export const PHONE_MAX_WIDTH = 720;
 

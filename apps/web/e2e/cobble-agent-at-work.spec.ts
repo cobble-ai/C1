@@ -2,6 +2,22 @@ import { expect, test, type Page } from "@playwright/test";
 import { openEditor } from "./helpers";
 import { expectPaired, freePort, startCompanion, type Companion, type Mcp } from "./cobble-bridge";
 
+/** Prompt 24: the status words left the chat. What the agent last did, as the activity store holds it. */
+const lastWork = (page: Page) => page.evaluate(async () => {
+  const { useAgentActivity } = await import("/src/stores/agent-activity-store.ts" as string);
+  const { useVersions } = await import("/src/stores/versions-store.ts" as string);
+  const request = useAgentActivity.getState().last;
+  if (!request) return "";
+  const set = useVersions.getState().set;
+  const name = request.versionId === set.currentId ? "" : `${set.versions.find((v: { id: string }) => v.id === request.versionId)?.name ?? ""}: `;
+  return `${name}${request.summary}.`;
+});
+/** Prompt 24: "Show the agent's cursor" moved to Settings; the same switch, set as Settings sets it. */
+const setAnimate = (page: Page, on: boolean) => page.evaluate(async (value) => {
+  const { useAgentActivity } = await import("/src/stores/agent-activity-store.ts" as string);
+  useAgentActivity.getState().setAnimate(value);
+}, on);
+
 /** The agent at work: it moves only for real tool calls, never blocks a person, and is never in an export. */
 
 interface Moved { id: string; ms: number; target: string }
@@ -48,7 +64,7 @@ test("clips slide, new things fade in, and a cursor goes to them, only for real 
     await expect(cursor(page)).toBeVisible();
     await expect(cursor(page)).toHaveAttribute("data-tool", "edit_split");
     await expect(cursor(page)).toHaveText("Split a clip");
-    await expect(page.getByTestId("agent-status")).toContainText("Split a clip.");
+    await expect.poll(() => lastWork(page)).toContain("Split a clip.");
     await page.waitForTimeout(300);
     await moved(page);
 
@@ -135,15 +151,15 @@ test("the off switch and the reduced-motion setting turn it off, and work on ano
     await page.waitForTimeout(300);
     expect(await shift()).toEqual([]);
     await expect(cursor(page)).toHaveCount(0);
-    await expect(page.getByTestId("agent-status")).toContainText("Moved a clip.");
+    await expect.poll(() => lastWork(page)).toContain("Moved a clip.");
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.waitForTimeout(300);
     expect(await shift()).toHaveLength(1);
 
-    await page.getByTestId("agent-animations").uncheck();
+    await setAnimate(page, false);
     expect(await shift()).toEqual([]);
     await expect(cursor(page)).toHaveCount(0);
-    await page.getByTestId("agent-animations").check();
+    await setAnimate(page, true);
     expect(await shift()).toHaveLength(1);
 
     // Two variations are worked on off screen: no cursor here for them, and their line says which.
@@ -153,8 +169,7 @@ test("the off switch and the reduced-motion setting turn it off, and work on ano
     expect(await shift("v2")).toEqual([]);
     expect(await shift("v3")).toEqual([]);
     await expect(cursor(page)).toHaveCount(0);
-    await expect(page.getByTestId("agent-status")).toContainText("Beta: Moved a clip.");
-    await expect(page.getByTestId("agent-status")).not.toContainText("Undo");
+    await expect.poll(() => lastWork(page)).toContain("Beta: Moved a clip.");
     // On screen, only that version's own cursor.
     await page.getByTestId("version-picker").click();
     await page.getByTestId("open-variations").click();
@@ -190,12 +205,12 @@ test("an export is the same with the agent's work showing or not", async ({ page
       made[one].forEach((byte, index) => { if (byte !== made[two][index]) at.push(index); });
       return at.slice(0, 1000);
     }, [a, b]);
-    await page.getByTestId("agent-animations").uncheck();
+    await setAnimate(page, false);
     await exported();
     await exported();
     await page.waitForTimeout(1100);
     await exported();
-    await page.getByTestId("agent-animations").check();
+    await setAnimate(page, true);
     await mcp.call("read_timeline");
     await expect(cursor(page)).toBeVisible();
     const exporting = exported();

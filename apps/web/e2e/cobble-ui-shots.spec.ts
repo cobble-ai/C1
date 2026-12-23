@@ -158,10 +158,10 @@ test("screenshots of each state", async ({ page }) => {
       await expect(panel.getByTestId("agent-panel-mode")).toHaveAttribute("data-value", "agent");
       await panel.getByTestId("agent-panel-input").fill("call read_timeline {}\nsleep 60000");
       await panel.getByTestId("agent-panel-send").click();
-      await expect(panel.getByTestId("agent-card").last().getByTestId("agent-card-status")).toContainText("Looking at the timeline", { timeout: 30_000 });
+      await expect(panel.getByTestId("agent-card").last().getByTestId("agent-work-label")).toContainText("Looking at the timeline", { timeout: 30_000 });
       await page.waitForTimeout(1_500);
       await shot(page, "09-agent-panel-running");
-      await panel.getByTestId("agent-card-stop").click();
+      await panel.getByTestId("agent-panel-stop").click();
     } finally {
       runs.stopAll();
       rmSync(work, { recursive: true, force: true });

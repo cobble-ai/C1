@@ -64,7 +64,7 @@ const relay = new EditorRelay(gate);
 const root = process.env.COBBLE_ROOT ?? fileURLToPath(new URL("../../..", import.meta.url)).replace(/\/$/, "");
 const speech = new SpeechEngine({ root });
 const instagram = await instagramService(homedir());
-const http = await startBridgeHttp({ port, gate, relay, editorOrigins, speech, instagram });
+const http = await startBridgeHttp({ port, gate, relay, editorOrigins, speech, instagram, voice: true });
 console.error(
   `Cobble agent bridge on http://${BRIDGE_HOST}:${http.port}${MCP_PATH} (streamable HTTP) and stdio. ` +
     `The editor connects to ws://${BRIDGE_HOST}:${http.port}/editor. Nothing is written to disk except Instagram reels you study (in ~/.cobble/instagram).`,

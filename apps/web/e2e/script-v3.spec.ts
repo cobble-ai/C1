@@ -108,7 +108,7 @@ test("stand-in agent: what happened, 3 angles, pick, formats, edit the hook, pic
     const strip = page.getByTestId("stage-strip");
     await expect(strip).toHaveAttribute("data-stage", "angle", { timeout: 30_000 });
     await expect(page.getByTestId("angle-card")).toHaveCount(3, { timeout: 30_000 });
-    await expect(page.getByTestId("agent-card").last()).toContainText(/Finding angles|Found angles/);
+    await expect(page.getByTestId("agent-card").last()).toContainText(/Finding angles|found angles/i);
     const dock = page.getByTestId("script-dock");
     await expect(dock.getByTestId("brief-story")).toContainText("cheesy carl");
     await expect(dock.getByTestId("brief-angle")).toContainText("Not chosen yet");
@@ -128,7 +128,7 @@ test("stand-in agent: what happened, 3 angles, pick, formats, edit the hook, pic
     await expect(page.getByTestId("format-card")).toHaveCount(2, { timeout: 30_000 });
     await expect(page.getByTestId("format-source")).toHaveText(["a common format", "a common format"]);
     await expect(page.getByTestId("format-length").first()).toHaveText("about 30 s");
-    await expect(page.getByTestId("agent-card").last()).toContainText(/Picking formats|Picked formats/);
+    await expect(page.getByTestId("agent-card").last()).toContainText(/Picking formats|picked formats/i);
     expect((await plan(page)).lines).toHaveLength(0);
     const hook = page.getByTestId("format-hook").first();
     await hook.fill("Cheesy Carl just messaged me. Come build with me.");

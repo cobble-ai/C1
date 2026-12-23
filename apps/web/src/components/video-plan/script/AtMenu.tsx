@@ -11,6 +11,7 @@ import { atName, canvasMention, inspirationMention, mediaMention, MENTION_GROUPS
 import { useInspirationStore } from "../../../stores/inspiration-store";
 import { useProjectStore } from "../../../stores/project-store";
 import { useStyleStore } from "../../../stores/style-store";
+import { comparableReels, openCompare } from "../../../video-plan/pacing";
 
 const ICON: Record<MentionKind, typeof Palette> = { style: Palette, video: Film, inspiration: Lightbulb, media: FolderOpen, canvas: LayoutGrid };
 
@@ -74,6 +75,8 @@ export function AtMenu({ rows, active, group, onPick, onBack, onHover }: {
 /** The picked items, as chips above the words. */
 export function MentionChips({ mentions, onRemove }: { mentions: readonly Mention[]; onRemove: (index: number) => void }) {
   const t = useT();
+  const reels = useInspirationStore((s) => s.items);
+  const planned = useProjectStore((s) => (s.project.videoPlan?.plan.lines.length ?? 0) > 0);
   if (!mentions.length) return null;
   return (
     <ul className="cb-pb-mentions" data-testid="at-chips">
@@ -82,6 +85,9 @@ export function MentionChips({ mentions, onRemove }: { mentions: readonly Mentio
         return (
           <li key={`${mention.kind}-${mention.id}`} className="cb-pb-mention" data-testid="at-chip" data-kind={mention.kind}>
             <Icon aria-hidden /><span>{atName(mention.name)}</span>
+            {mention.kind === "inspiration" && planned && comparableReels(reels.filter((r) => r.id === mention.id)).length > 0 && (
+              <button type="button" className="cb-pb-mention-act" data-testid="at-chip-compare" onClick={() => openCompare(mention.id)}>{t("Compare")}</button>
+            )}
             <button type="button" className="cb-pb-mention-x" aria-label={t("Remove {name}", { name: mention.name })} onClick={() => onRemove(index)}><X aria-hidden /></button>
           </li>
         );

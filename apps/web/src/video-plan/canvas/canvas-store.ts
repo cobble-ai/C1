@@ -8,7 +8,7 @@ import { persist } from "zustand/middleware";
 import type { PlanCanvas } from "@openreel/core";
 import { useProjectStore } from "../../stores/project-store";
 import { useScriptView } from "../script-view-store";
-import { MAX_CANVAS_HTML } from "./canvas-runtime";
+import { MAX_CANVAS_HTML, canvasHtmlProblem } from "./canvas-runtime";
 import type { MyTemplate } from "./canvas-types";
 import { templateById } from "./templates";
 
@@ -64,6 +64,7 @@ export function createCanvas(input: { title?: string; template?: string; html?: 
     return { error: "Give a template id or the canvas's HTML." };
   }
   if (html !== undefined && html.length > MAX_CANVAS_HTML) return { error: `The page is too long (at most ${MAX_CANVAS_HTML} characters).` };
+  if (html !== undefined && canvasHtmlProblem(html)) return { error: canvasHtmlProblem(html) };
   const now = Date.now();
   const fallback = templateById(input.template)?.title ?? useMyTemplates.getState().templates.find((t) => t.id === input.template)?.title ?? "View";
   const canvas: PlanCanvas = { id: newId("cv"), title: cleanTitle(input.title, fallback), ...(template ? { template } : {}), ...(html !== undefined ? { html } : {}), createdAt: now, updatedAt: now };
@@ -79,6 +80,7 @@ export function updateCanvas(id: string, patch: { title?: string; html?: string 
   if (!was) return { error: "There is no view with that id." };
   if (patch.html !== undefined && (typeof patch.html !== "string" || !patch.html.trim())) return { error: "The page is empty." };
   if (patch.html !== undefined && patch.html.length > MAX_CANVAS_HTML) return { error: `The page is too long (at most ${MAX_CANVAS_HTML} characters).` };
+  if (patch.html !== undefined && canvasHtmlProblem(patch.html)) return { error: canvasHtmlProblem(patch.html) };
   const next: PlanCanvas = {
     ...was,
     ...(patch.title !== undefined ? { title: cleanTitle(patch.title, was.title) } : {}),

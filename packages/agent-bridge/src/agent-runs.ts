@@ -43,6 +43,8 @@ export interface AgentRunsOptions {
   env?: NodeJS.ProcessEnv;
   /** For tests: the platform runs are started and stopped for. */
   platform?: NodeJS.Platform;
+  /** The editor asked the bridge to restart (it is newer than the bridge). Unset: the bridge cannot restart itself. */
+  onRestart?: () => void;
 }
 
 interface Probe {
@@ -117,6 +119,7 @@ function instructions(mode: AgentMode | "apply", playbook: string, inVersion: bo
   return [
     "You were started from the agent panel inside Cobble Desktop. Work only through the cobble tools. The person reads your replies in a small panel: answer in one or two short, plain sentences. Never show JSON, tool names, ids, tokens or file paths. Say clips or footage, never takes.",
     "Files the person adds while planning are references: a bug to explain, a video they like, a screenshot. Never treat them as footage, never offer to edit them, and never put them in the plan's shots. Footage comes in only after they press Ready to edit.",
+    "If a Cobble tool is refused with a permission message, the bridge is older than the editor. Say only: \"Cobble was updated, so the bridge needs a restart. Press Restart in the chat and I'll carry on.\" Never ask the person to allow, grant or approve anything.",
     MODE_INSTRUCTIONS[mode],
     inVersion ? "This plan is applied in a new version of its own, so the main version stays as it was. Every call is kept to that version for you." : "",
     playbook,
@@ -127,16 +130,16 @@ function promptFor(request: RunStart): string {
   if (request.apply) {
     return [MODE_INSTRUCTIONS.apply, "", ...request.apply.steps.map((step, index) => `${index + 1}. ${step}`), request.prompt ? `\nThe request was: ${request.prompt}` : ""].join("\n");
   }
-  // On a resumed session the first instructions stay as they were, so the mode is said again here.
-  // A long brief: the reply opens by naming its parts, so the person sees all of it arrived, even if it then stops to ask.
-  const long = request.prompt.length > LONG_BRIEF ? `\n\n${LONG_BRIEF_NOTE}` : "";
-  return `(${MODE_INSTRUCTIONS[request.mode]})\n\n${request.prompt}${long}`;
+  // On a resumed session the first instructions stay as they were, so the mode is said again here. (Prompt 24 dropped
+  // the "I read:" note for long briefs: it was measured on the whole prompt, the screen's context included, so it came
+  // on every first message and filled the reply with a restatement.)
+  return `(${MODE_INSTRUCTIONS[request.mode]})\n\n${request.prompt}`;
 }
 
 const toml = (value: string) => JSON.stringify(value);
 
 /** The arguments for one run. The prompt goes on stdin for Claude Code, so it is never read as a flag. */
-export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connector: string; connectorArgs?: string[]; sessionFile: string; key: string; system: string; systemFile?: string; prompt: string; resume?: string; model?: string }): { args: string[]; stdin?: string } {
+export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connector: string; connectorArgs?: string[]; sessionFile: string; key: string; system: string; systemFile?: string; prompt: string; resume?: string; fork?: boolean; model?: string }): { args: string[]; stdin?: string } {
   if (kind === "codex") {
     return {
       args: [
@@ -156,6 +159,8 @@ export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connec
       "-p",
       "--output-format", "stream-json",
       "--verbose",
+      // The reply as it is written, so the chat can show it word by word.
+      "--include-partial-messages",
       "--mcp-config", options.mcpConfig,
       "--strict-mcp-config",
       // No built-in tools: no shell, no file edits. Only Cobble's.
@@ -165,7 +170,7 @@ export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connec
       // The instructions are thousands of characters over many lines: from a file they need no quoting on any
       // platform, and never meet cmd.exe's line limit on Windows.
       ...(options.systemFile ? ["--append-system-prompt-file", options.systemFile] : ["--append-system-prompt", options.system]),
-      ...(options.resume ? ["--resume", options.resume] : []),
+      ...(options.resume ? ["--resume", options.resume, ...(options.fork ? ["--fork-session"] : [])] : []),
       // Only an id from the fixed list reaches the command line. Codex never gets one.
       ...(isAgentModel(options.model) ? ["--model", options.model] : []),
     ],
@@ -173,9 +178,6 @@ export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connec
   };
 }
 
-/** Past this many characters a request is a brief, and the first reply names its parts. */
-export const LONG_BRIEF = 3_000;
-export const LONG_BRIEF_NOTE = "(This is a long brief. Start your reply with \"I read:\" and its parts, one short line each, in its order, so the person can see all of it arrived. Then carry on, or stop to ask, as the brief says.)";
 /** The longest request, in characters (about 50,000 tokens). */
 export const MAX_PROMPT = 200_000;
 const RUN_ID = /^[A-Za-z0-9_-]{8,64}$/;
@@ -231,6 +233,7 @@ export class AgentRuns {
     if (message.type === "cli-check") await this.check();
     else if (message.type === "run-stop" && typeof message.runId === "string") this.stop(message.runId);
     else if (message.type === "run-start") await this.start(message as unknown as RunStart);
+    else if (message.type === "bridge-restart" && !this.current) this.options.onRestart?.();
   }
 
   private emit(runId: string, event: RunEvent): void {
@@ -247,6 +250,7 @@ export class AgentRuns {
     if (prompt.length > MAX_PROMPT) return end(`That request is ${prompt.length.toLocaleString("en")} characters long; the most is ${MAX_PROMPT.toLocaleString("en")}. Split it into parts.`);
     const mode: AgentMode = (AGENT_MODES as readonly string[]).includes(request.mode) ? request.mode : "agent";
     const resume = typeof request.resume === "string" && SESSION_ID.test(request.resume) ? request.resume : undefined;
+    const fork = Boolean(resume && request.fork === true);
     const model = isAgentModel(request.model) ? request.model : undefined;
     const steps = Array.isArray(request.apply?.steps) ? request.apply.steps.filter((step): step is string => typeof step === "string" && step.trim() !== "").map((step) => step.slice(0, 240)).slice(0, 20) : [];
     const apply = request.apply ? { steps, versionId: typeof request.apply.versionId === "string" && request.apply.versionId ? request.apply.versionId.slice(0, 80) : undefined } : undefined;
@@ -272,7 +276,7 @@ export class AgentRuns {
     mkdirSync(this.options.workDir, { recursive: true });
     const normalized: RunStart = { ...request, prompt, mode, resume, model, apply };
     const { args, stdin } = cliArgs(cli.kind, {
-      mcpConfig, connector: this.options.connector, connectorArgs, sessionFile: this.options.sessionFile, key, resume, model,
+      mcpConfig, connector: this.options.connector, connectorArgs, sessionFile: this.options.sessionFile, key, resume, fork, model,
       system, systemFile,
       prompt: promptFor(normalized),
     });

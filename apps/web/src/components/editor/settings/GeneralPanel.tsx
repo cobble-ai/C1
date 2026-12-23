@@ -8,6 +8,7 @@ import { EDITING_FRAME_RATE_OPTIONS } from "../editing-frame-rate";
 import { AudioOutputSelect } from "./AudioOutputSelect";
 import { LanguageSection } from "./LanguageSection";
 import { useT } from "@openreel/i18n/react";
+import { useAgentActivity } from "../../../stores/agent-activity-store";
 import { CANVAS_RATIOS, canvasForRatio, firstPictureSize, ratioOf, type CanvasRatioId } from "../../../services/canvas";
 
 const BACKGROUND_SWATCHES = ["#000000", "#FFFFFF", "#1E1E1E", "#2563EB", "#DC2626", "#16A34A", "#F59E0B", "#9333EA", "#DB2777", "#0EA5E9"];
@@ -21,6 +22,22 @@ function PreferenceSelect({ label, value, onChange, options }: { label: string; 
 function PreferenceText({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (value: string) => void; placeholder: string }) {
   const id = useId();
   return <div className="space-y-1.5"><Label htmlFor={id} className="text-xs text-fg-2">{label}</Label><Input id={id} value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder} spellCheck={false} className={controlClass} /></div>;
+}
+
+/** "Show the agent's cursor" (prompt 24 moved it here from the chat). Same default as before. */
+function AgentCursorSection() {
+  const t = useT();
+  const animate = useAgentActivity((state) => state.animate);
+  const setAnimate = useAgentActivity((state) => state.setAnimate);
+  return (
+    <section className="space-y-2" aria-labelledby="agent-cursor-heading">
+      <h3 id="agent-cursor-heading" className="text-sm font-medium">{t("Claude in the editor")}</h3>
+      <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-fg-2">
+        <Checkbox data-testid="agent-animations" checked={animate} aria-label={t("Show the agent's cursor")} onCheckedChange={(value) => setAnimate(value === true)} />
+        <span>{t("Show the agent's cursor and slide clips to where it puts them")}</span>
+      </label>
+    </section>
+  );
 }
 
 export function GeneralPanel() {
@@ -49,6 +66,8 @@ export function GeneralPanel() {
   const aggregatorProviders = SERVICE_REGISTRY.filter(service => service.id === "kie-ai" || service.id === "freepik" || preferences.configuredServices.includes(service.id));
   return <div className="space-y-5 pb-1 text-xs">
     <LanguageSection />
+    <hr className="border-border" />
+    <AgentCursorSection />
     <hr className="border-border" />
     <section className="space-y-3" aria-labelledby="composition-settings-heading">
       <div><h3 id="composition-settings-heading" className="text-sm font-medium">{t("Project Composition")}</h3><p className="mt-1 text-xs leading-5 text-fg-2">{t("The canvas follows your first clip. Change its shape here, or enter a custom size.")}</p></div>

@@ -79,6 +79,8 @@ export class EditorRelay {
     private readonly gate: PairingGate,
     /** The paired editor tab went away. */
     private readonly onRelease: () => void = () => undefined,
+    /** The build stamp sent when the editor pairs. Tests pass another to play an older bridge. */
+    private readonly stamp: string = bridgeStamp(),
   ) {}
 
   /** How many calls are waiting on the editor. Zero once each reply has been handed back. */
@@ -194,7 +196,7 @@ export class EditorRelay {
       clearTimeout(helloTimer);
       this.paired = ws;
       allowLargeMessages(ws);
-      ws.send(JSON.stringify({ type: "paired", version: bridgeStamp() }));
+      ws.send(JSON.stringify({ type: "paired", version: this.stamp }));
       if (this.agents.size || this.skills.length) this.sendStatus(true);
     };
 

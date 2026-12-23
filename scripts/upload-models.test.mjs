@@ -39,7 +39,9 @@ test("mirrors every file, in parts when large, and skips what is already there",
   });
   const objects = new Map();
   const uploads = new Map();
-  const seen = { multipart: 0, single: 0, unsigned: 0 };
+  const seen = { multipart: 0, single: 0, unsigned: 0, ranged: 0 };
+  // R2's HEAD can answer without a length (prompt 24's fix): the second pass plays that.
+  let headWithoutLength = false;
   const s3 = await listen(async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
@@ -53,7 +55,13 @@ test("mirrors every file, in parts when large, and skips what is already there",
     const key = decodeURIComponent(url.pathname.replace(/^\/test-bucket\//, ""));
     if (req.method === "HEAD") {
       const found = objects.get(key);
-      res.writeHead(found ? 200 : 404, found ? { "content-length": found.body.length } : {}).end();
+      if (found && headWithoutLength) res.writeHead(200, { "transfer-encoding": "chunked" }).end();
+      else res.writeHead(found ? 200 : 404, found ? { "content-length": found.body.length } : {}).end();
+    } else if (req.method === "GET" && req.headers.range === "bytes=0-0") {
+      const found = objects.get(key);
+      seen.ranged += 1;
+      if (!found) res.writeHead(404).end();
+      else res.writeHead(206, { "content-range": `bytes 0-0/${found.body.length}`, "content-length": 1 }).end(found.body.subarray(0, 1));
     } else if (req.method === "POST" && url.searchParams.has("uploads")) {
       const id = `u${uploads.size + 1}`;
       uploads.set(id, { key, parts: new Map(), type: req.headers["content-type"], cache: req.headers["cache-control"] });
@@ -98,6 +106,11 @@ test("mirrors every file, in parts when large, and skips what is already there",
     assert.equal(seen.multipart, files.filter((f) => f.file.endsWith(".onnx")).length);
     const again = await main([], () => undefined);
     assert.equal(again.skipped, files.length);
+    // HEAD with no length: the size comes from a ranged GET, so everything is still skipped (it was NaN before).
+    headWithoutLength = true;
+    const third = await main([], () => undefined);
+    assert.equal(third.skipped, files.length);
+    assert.equal(seen.ranged, files.length);
   } finally {
     source.close();
     s3.close();

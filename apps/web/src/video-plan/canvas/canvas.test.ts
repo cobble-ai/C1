@@ -4,7 +4,7 @@ import { useProjectStore } from "../../stores/project-store";
 import { planAction, planState, runPlanActions } from "../plan-commands";
 import { handleCanvasCall, useCanvasAsk } from "./canvas-changes";
 import { buildCanvasData } from "./canvas-data";
-import { CANVAS_CSP, CANVAS_SANDBOX, canvasDocument } from "./canvas-runtime";
+import { CANVAS_CSP, CANVAS_LOCKDOWN, CANVAS_SANDBOX, HOLDER_CSP, HOLDER_DOCUMENT, canvasDocument, canvasHtmlProblem } from "./canvas-runtime";
 import {
   canvasesNow,
   canvasHtml,
@@ -231,5 +231,27 @@ describe("the sandbox", () => {
     expect(doc.match(/Content-Security-Policy/g)).toHaveLength(1);
     expect(doc).not.toContain("<base");
     expect(doc).not.toContain("default-src *");
+  });
+
+  it("prompt 23: the holder's CSP stops navigation (frame-src 'none'), and the lockdown runs before the runtime", () => {
+    expect(HOLDER_CSP).toContain("frame-src 'none'");
+    expect(HOLDER_DOCUMENT).toContain(HOLDER_CSP);
+    expect(HOLDER_DOCUMENT).not.toContain("<script");
+    const doc = canvasDocument("<p>hi</p>");
+    expect(doc.indexOf(CANVAS_LOCKDOWN)).toBeGreaterThan(0);
+    expect(doc.indexOf(CANVAS_LOCKDOWN)).toBeLessThan(doc.indexOf("window.parent.parent"));
+    expect(CANVAS_LOCKDOWN).toMatch(/RTC/);
+  });
+
+  it("prompt 23: frames, plug-ins and declarative shadow roots in a canvas's markup are refused, and neutralised if saved", () => {
+    for (const html of ['<iframe srcdoc="x"></iframe>', "<IFRAME src=a>", "<svg><foreignObject><frame></foreignObject></svg>", "<object data=x>", "<embed src=x>", "<fencedframe>"]) {
+      expect(canvasHtmlProblem(html)).toMatch(/can't hold frames/);
+      expect(canvasDocument(html).split("<body>")[1]).not.toMatch(/<(iframe|frame|object|embed|fencedframe)\b/i);
+    }
+    expect(canvasHtmlProblem('<div><template shadowrootmode="open"><p>x</p></template></div>')).toMatch(/shadow roots/);
+    expect(canvasDocument('<template shadowroot = "open"></template>').split("<body>")[1]).not.toMatch(/shadowroot\s*=/i);
+    // Words are fine.
+    expect(canvasHtmlProblem("<p>an iframe, an object and a frame of mind</p>")).toBe("");
+    expect(createCanvas({ title: "Framed", html: '<iframe srcdoc="x"></iframe>' })).toEqual({ error: "Views can't hold frames or plug-ins (iframe, frame, object, embed)." });
   });
 });

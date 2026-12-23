@@ -116,7 +116,8 @@ describe("offer_angles", () => {
     await call("offer_angles", ANGLES);
     await call("offer_angles", { cards: ANGLES.cards.slice(0, 2) });
     const [first, second] = useScriptUi.getState().offers;
-    expect(first.picked).toBe("else");
+    // Prompt 24: replaced, not answered, so it leaves the chat (only the newest set is live).
+    expect(first.picked).toBe("replaced");
     expect(second.picked).toBeUndefined();
   });
 });
