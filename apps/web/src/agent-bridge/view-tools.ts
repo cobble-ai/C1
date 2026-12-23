@@ -9,7 +9,7 @@ import { canvasesNow, canvasHtml, createCanvas, updateCanvas, useMyTemplates } f
 import { CANVAS_TEMPLATES, templateById } from "../video-plan/canvas/templates";
 import type { AgentResult } from "./session";
 
-export const VIEW_TOOLS = new Set(["canvas_templates", "canvas_create", "canvas_update", "canvas_read", "canvas_look"]);
+export { VIEW_TOOLS } from "./view-tool-names";
 
 const fail = (text: string): AgentResult => ({ text, isError: true });
 const str = (value: unknown) => (typeof value === "string" ? value : undefined);

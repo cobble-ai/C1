@@ -7,7 +7,6 @@
 import type { PlanCanvas } from "@openreel/core";
 import { autoSaveManager } from "../../services/auto-save";
 import { listProjects } from "../../services/projects";
-import { igThumb } from "../../services/instagram/ig-api";
 import { useInspirationStore } from "../../stores/inspiration-store";
 import { useInstagramStore } from "../../stores/instagram-store";
 import { useProjectStore } from "../../stores/project-store";
@@ -59,6 +58,9 @@ async function lastVideo(): Promise<CanvasExtras["lastVideo"]> {
 /** Studied reels and their frames (fetched through the bridge, as the Inspiration tab does), newest first, at most 4. */
 async function reels(): Promise<CanvasReel[]> {
   const items = useInspirationStore.getState().items.filter((i) => i.status !== "failed" && (i.breakdown || i.source)).slice(-4).reverse();
+  if (!items.length) return [];
+  // Lazy: the Instagram client reaches the bridge client, which reaches the agent tools, which reach this file.
+  const { igThumb } = await import("../../services/instagram/ig-api");
   return Promise.all(items.map(async (item) => {
     const thumb = item.source?.thumb ? await igThumb(item.source.thumb).then(blobOf, () => null) : null;
     const b = item.breakdown;

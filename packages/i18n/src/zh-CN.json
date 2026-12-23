@@ -8322,7 +8322,7 @@
   "Save as PNG": "另存为 PNG",
   "Save as my template": "保存为我的模板",
   "Saved. It's in Make a view… for your next videos.": "已保存。之后的视频可在“创建视图…”中使用。",
-  "This view could not be drawn.": "无法绘制此视图。",
+  "This view could not be drawn. Try again.": "无法绘制此视图。请重试。",
   "Undo in this view": "在此视图中撤销",
   "View deleted.": "视图已删除。",
   "View name": "视图名称",

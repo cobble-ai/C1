@@ -91,9 +91,9 @@ export function CanvasPane({ canvas }: { canvas: PlanCanvas }) {
         <button type="button" className="cb-s2-icon" data-testid="canvas-undo" aria-label={t("Undo in this view")} title={t("Undo in this view")} disabled={!canUndoCanvas(canvas.id)} onClick={() => undoCanvas(canvas.id)}><Undo2 aria-hidden /></button>
         <button type="button" className="cb-s2-icon" data-testid="canvas-redo" aria-label={t("Redo in this view")} title={t("Redo in this view")} disabled={!canRedoCanvas(canvas.id)} onClick={() => redoCanvas(canvas.id)}><Redo2 aria-hidden /></button>
         <button type="button" className="cb-s2-icon" data-testid="canvas-print" aria-label={t("Print or save as PDF")} title={t("Print or save as PDF")}
-          onClick={() => void picture().then((png) => printPicture(png, canvas.title), () => say(t("This view could not be drawn.")))}><Printer aria-hidden /></button>
+          onClick={() => void picture().then((png) => printPicture(png, canvas.title), () => say(t("This view could not be drawn. Try again.")))}><Printer aria-hidden /></button>
         <button type="button" className="cb-s2-icon" data-testid="canvas-png" aria-label={t("Save as PNG")} title={t("Save as PNG")}
-          onClick={() => void picture().then((png) => download(png, fileName(canvas.title, "png")), () => say(t("This view could not be drawn.")))}><Download aria-hidden /></button>
+          onClick={() => void picture().then((png) => download(png, fileName(canvas.title, "png")), () => say(t("This view could not be drawn. Try again.")))}><Download aria-hidden /></button>
         <button type="button" className="cb-s2-icon" data-testid="canvas-save-template" aria-label={t("Save as my template")} title={t("Save as my template")}
           onClick={() => { const saved = saveAsMyTemplate(canvas.id); say("error" in saved ? saved.error : t("Saved. It's in Make a view… for your next videos.")); }}><Save aria-hidden /></button>
         <button type="button" className="cb-s2-icon" data-testid="canvas-duplicate" aria-label={t("Duplicate")} title={t("Duplicate")} onClick={() => duplicateCanvas(canvas.id)}><Copy aria-hidden /></button>

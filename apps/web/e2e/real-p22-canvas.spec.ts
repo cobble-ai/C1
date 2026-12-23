@@ -56,7 +56,9 @@ function toolsIn(log: string): string[] {
   const out: string[] = [];
   for (const line of readFileSync(log, "utf8").split("\n")) {
     try {
-      const event = JSON.parse(line);
+      // COBBLE_RUN_LOG keeps each stream line as { runId, line }.
+      const wrapped = JSON.parse(line);
+      const event = typeof wrapped.line === "string" ? JSON.parse(wrapped.line) : wrapped;
       for (const part of event?.message?.content ?? []) if (part.type === "tool_use") out.push(String(part.name).replace("mcp__cobble__", ""));
     } catch { /* not json */ }
   }
