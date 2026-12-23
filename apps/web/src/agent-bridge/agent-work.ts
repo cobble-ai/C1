@@ -177,6 +177,7 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   plan_set_layout: ["Setting a shot", "Set a shot", "library"],
   ask_tiny_question: ["Asking you something", "Asked you something", "library"],
   script_offer_choices: ["Offering a choice", "Offered a choice", "library"],
+  standing_asks: ["Noting what you asked for", "Noted what you asked for", "library"],
   script_suggest_line: ["Suggesting a line", "Suggested a line", "library"],
   script_check: ["Checking the script", "Checked the script", "library"],
   read_past_videos: ["Looking at your past videos", "Looked at your past videos", "library"],

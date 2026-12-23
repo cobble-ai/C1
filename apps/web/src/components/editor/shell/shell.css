@@ -736,3 +736,49 @@
 .cb-conn .cb-chip[data-tall]:hover:not(:disabled)::before { background: var(--cb-hover); }
 .cb-conn .cb-chip[data-tall]:focus-visible { outline: none; }
 .cb-conn .cb-chip[data-tall]:focus-visible::before { outline: 2px solid var(--cb-text); outline-offset: 1px; }
+
+/* Prompt 24: the chat, quiet. One working line where the reply goes, which folds into a one-line summary. */
+.cb-step-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--cb-muted); flex: none; margin-top: 6px; }
+.cb-work { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 44px; max-width: 100%; padding: 0 6px 0 0; background: transparent; color: var(--cb-muted); font-size: 13px; text-align: left; border-radius: var(--radius-s); }
+.cb-work:not(:disabled):hover { color: var(--cb-text); }
+.cb-work:disabled { cursor: default; }
+.cb-work-mark { width: 12px; height: 12px; flex: none; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--cb-muted); transition: transform var(--dur-fast) var(--ease-snap); }
+.cb-work-mark[data-live] { border-top-color: var(--accent); }
+.cb-work-icon { flex: none; color: var(--danger); }
+.cb-work-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-work-time { flex: none; font-variant-numeric: tabular-nums; }
+.cb-work-chev { width: 14px; height: 14px; flex: none; transition: transform var(--dur-fast) var(--ease-snap); }
+.cb-work[aria-expanded="true"] .cb-work-chev { transform: rotate(180deg); }
+.cb-work-open { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 6px 20px; border-left: 1px solid var(--cb-line); margin-left: 5px; }
+.cb-work-note { color: var(--cb-muted); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cb-streaming { color: var(--cb-text); }
+
+.cb-turn-user { display: flex; flex-direction: column; align-items: flex-end; }
+.cb-turn-user .cb-msg-user { margin-bottom: 0; }
+.cb-turn-user .cb-msg-user:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cb-user-row { display: flex; align-items: center; gap: 2px; min-height: 44px; color: var(--cb-muted); font-size: 12px; }
+.cb-user-acts { display: inline-flex; align-items: center; gap: 0; visibility: hidden; opacity: 0; transition: opacity var(--dur-instant) var(--ease-snap); }
+.cb-turn-user:hover .cb-user-acts, .cb-turn-user:focus-within .cb-user-acts { visibility: visible; opacity: 1; }
+@media (hover: none) { .cb-user-acts { visibility: visible; opacity: 1; } }
+.cb-msg-time { padding: 0 6px; white-space: nowrap; }
+.cb-msg-act { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-s); background: transparent; color: var(--cb-muted); }
+.cb-msg-act:hover:not(:disabled) { color: var(--cb-text); background: var(--cb-hover); }
+.cb-msg-act:disabled { opacity: 0.4; }
+.cb-msg-act svg { width: 14px; height: 14px; }
+.cb-versions { display: inline-flex; align-items: center; gap: 0; font-variant-numeric: tabular-nums; }
+.cb-msg-editing { align-self: stretch; max-width: 100%; display: flex; flex-direction: column; gap: 4px; }
+.cb-msg-editing textarea { width: 100%; resize: vertical; min-height: 64px; padding: 8px 10px; border: 1px solid var(--cb-line); border-radius: var(--radius-s); background: var(--bg); color: var(--cb-text); font: inherit; }
+.cb-msg-editing .cb-row-actions { justify-content: flex-end; }
+.cb-reply-acts { display: flex; gap: 0; margin-left: -12px; }
+.cb-cutshort { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--cb-muted); font-size: 13px; }
+.cb-restart, .cb-handedits { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--cb-line); border-radius: var(--radius-m); background: var(--surface-1); color: var(--cb-text); font-size: 13px; }
+.cb-restart p, .cb-handedits p { margin: 0; flex: 1 1 200px; }
+.cb-handedits { align-self: stretch; }
+
+/* Answered choices and cards: the question in grey, the answer under it. Click to change. */
+.cb-answered > button { display: flex; flex-direction: column; gap: 6px; width: 100%; min-height: 44px; padding: 8px 12px; text-align: left; background: transparent; border-left: 2px solid var(--cb-line); border-radius: 0; color: var(--cb-text); }
+.cb-answered > button:hover:not(:disabled) { border-left-color: var(--cb-muted); }
+.cb-answered-pair { display: flex; flex-direction: column; gap: 1px; }
+.cb-answered-q { color: var(--cb-muted); font-size: 12px; }
+.cb-answered-a { font-size: 14px; }
+.cb-answered-open { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }

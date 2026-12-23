@@ -13,6 +13,13 @@ import { useProjectStore } from "../stores/project-store";
 import { useScriptUi } from "./script-store";
 import { linkContext, openLinksIn, plainLinkContext, takeLinksAsText } from "../services/instagram/install";
 import { viewOfferContext } from "./canvas/canvas-store";
+import { standingAsksContext, useStandingAsks } from "./standing-asks";
+
+/**
+ * Prompt 24: something asked for that has to wait for a later stage (storyboards before there is a script) is kept
+ * with standing_asks and done when the plan gets there, without asking again.
+ */
+export const STANDING_RULE = "If their message asks for something that can only be done at a later stage (storyboards or a view before there are shots), keep it with standing_asks add (when: the stage it needs) and say in a few words that you will do it then. Never ask whether they still want it.";
 
 /** "Just write it", typed or tapped (also in brief.ts, which imports this file). */
 export const isJustWriteText = (text: string): boolean => /^\s*(ok(ay)?[,.]?\s+)?(just|please just)\s+write\s+(it|the script)\b/i.test(text);
@@ -109,8 +116,11 @@ export function installScriptContext(): () => void {
     const projectId = useProjectStore.getState().project.id;
     const style = styleChangeContext(projectId);
     if (style) useVideoStyle.getState().told(projectId);
-    const views = viewOfferContext(projectId, planState()?.plan.brief?.stage);
-    return [scriptContext(first, prompt), links, style, VIEWS_RULE, views].filter(Boolean).join("\n");
+    const stage = planState()?.plan.brief?.stage;
+    // A standing ask ("storyboards in a view") is done when it is due, so the once-only view offer never asks again.
+    const asked = (useStandingAsks.getState().byProject[projectId] ?? []).length > 0;
+    const views = asked ? "" : viewOfferContext(projectId, stage);
+    return [scriptContext(first, prompt), links, style, VIEWS_RULE, STANDING_RULE, standingAsksContext(projectId, stage), views].filter(Boolean).join("\n");
   });
 }
 

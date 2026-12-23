@@ -41,12 +41,14 @@ import { currentScriptRules } from "../video-plan/script-rules-store";
 import { isTypingIn, useScriptUi, type AngleCard, type FormatCard, type FormatReel } from "../video-plan/script-store";
 import { findInspiration, useInspirationStore, type InspirationItem } from "../stores/inspiration-store";
 import { currentSpeakingRate } from "../video-plan/speaking-rate-store";
+import { isStage, useStandingAsks } from "../video-plan/standing-asks";
 import type { AgentResult } from "./session";
+import { usePanel } from "./agent-panel";
 
 export const PLAN_TOOLS = new Set([
   "plan_read", "plan_set", "plan_edit_line", "plan_insert_line", "plan_remove_line", "plan_reorder", "plan_set_layout",
   "ask_tiny_question", "script_offer_choices", "script_suggest_line", "script_check", "read_past_videos",
-  "set_brief", "offer_angles", "offer_formats",
+  "set_brief", "offer_angles", "offer_formats", "standing_asks",
 ]);
 
 /** The plan tools that change the plan (the others only read or show). */
@@ -56,6 +58,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const str = (value: unknown) => (typeof value === "string" ? value : undefined);
 const fail = (text: string): AgentResult => ({ text, isError: true });
 const projectId = () => useProjectStore.getState().project.id;
+/** The run that is asking, so its question or cards show inside that reply in the chat (prompt 24). */
+const runOf = (): { runId?: string } => {
+  const id = usePanel.getState().running()?.id;
+  return id ? { runId: id } : {};
+};
 const roleOf = (value: unknown): PlanRole | undefined => (value === "hook" || value === "line" || value === "end" ? value : undefined);
 
 const quote = (text: string) => `“${text.length > 80 ? `${text.slice(0, 77).trimEnd()}…` : text}”`;
@@ -367,7 +374,7 @@ function askTinyQuestion(input: Record<string, unknown>): AgentResult {
       gapId = gap.id;
     }
   }
-  ui.askQuestion({ projectId: id, question, options, ...(lineId ? { lineId } : {}), ...(gapId ? { gapId } : {}) });
+  ui.askQuestion({ projectId: id, question, options, ...(lineId ? { lineId } : {}), ...(gapId ? { gapId } : {}), ...runOf() });
   return { text: `Done. The question is on screen with ${options.length} answers, Type it and Skip. Stop now and wait: their answer comes back as their next message${gapId ? ", and it fills the gap" : ""}.` };
 }
 
@@ -384,8 +391,26 @@ function offerChoices(input: Record<string, unknown>): AgentResult {
   if ((ui.asked[id] ?? 0) >= 3 && !hasLines) {
     return fail("Not done. You have asked 3 questions already. Write the lines now with plan_set, from what you know, and ask again only about a line that is in doubt.");
   }
-  ui.addChoice({ projectId: id, question, options });
+  ui.addChoice({ projectId: id, question, options, ...runOf() });
   return { text: `Done. The question is in the chat with ${options.length} buttons and a box for their own words. Stop now and wait: their tap comes back as their next message.` };
+}
+
+/** Prompt 24: the chat's standing asks (see video-plan/standing-asks.ts). */
+function standingAsks(input: Record<string, unknown>): AgentResult {
+  const id = projectId();
+  const store = useStandingAsks.getState();
+  const done = (str(input.done) ?? "").trim();
+  if (done && !store.done(id, done)) return fail(`Not done. There is no open ask ${done}. Call standing_asks with nothing to list them.`);
+  const add = (str(input.add) ?? "").trim();
+  let note = "";
+  if (add) {
+    const added = store.add(id, add, isStage(input.when) ? input.when : "shots");
+    if (typeof added === "string") return fail(`Not done. ${added}`);
+    note = `Kept “${added.text}” (${added.id}) for ${added.when}. `;
+  }
+  const open = (useStandingAsks.getState().byProject[id] ?? []).filter((ask) => !ask.done);
+  const list = open.length ? `Open asks: ${open.map((ask) => `${ask.id} “${ask.text}” at ${ask.when}`).join("; ")}.` : "No open asks.";
+  return { text: `Done. ${done ? `Marked ${done} done. ` : ""}${note}${list}` };
 }
 
 function suggestLine(input: Record<string, unknown>): AgentResult {
@@ -527,7 +552,7 @@ function offerAngles(input: Record<string, unknown>): AgentResult {
   for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) {
     if (tooAlike(cards[i].title, cards[j].title)) return fail(`Not done. Angles ${i + 1} and ${j + 1} are nearly the same words. Offer truly different ways into the story, not one idea worded twice.`);
   }
-  useScriptUi.getState().addOffer({ projectId: projectId(), kind: "angles", cards });
+  useScriptUi.getState().addOffer({ projectId: projectId(), kind: "angles", cards, ...runOf() });
   return { text: `Done. ${cards.length} angle cards are in the chat, with Mix them and Something else. Stop now and wait: their pick comes back as their next message. Write no script lines.` };
 }
 
@@ -650,7 +675,7 @@ async function offerFormats(input: Record<string, unknown>): Promise<AgentResult
   }
   // "like your reel X (your best: 40k views)" replaces "your usual" when it is the person's own studied reel.
   if (cards.some((c) => c.reel?.mine)) for (const c of cards) if ((c.usual || c.last) && !c.reel?.mine) { delete c.usual; delete c.last; }
-  useScriptUi.getState().addOffer({ projectId: projectId(), kind: "formats", cards });
+  useScriptUi.getState().addOffer({ projectId: projectId(), kind: "formats", cards, ...runOf() });
   return { text: `Done. ${cards.length} format cards are in the chat; they can edit a hook, ask for 3 more hooks or write their own, then pick.${usualNote} Stop now and wait: their pick comes back as their next message. Write no script lines.` };
 }
 
@@ -670,6 +695,7 @@ export async function handlePlanTool(tool: string, args: Record<string, unknown>
   if (tool === "ask_tiny_question") return askTinyQuestion(args);
   if (tool === "script_offer_choices") return offerChoices(args);
   if (tool === "script_suggest_line") return suggestLine(args);
+  if (tool === "standing_asks") return standingAsks(args);
   if (tool === "script_check") return { text: scriptCheckText(planState()) };
   if (tool === "read_past_videos") return readPastVideos(args);
   if (tool === "set_brief") return setBrief(args);

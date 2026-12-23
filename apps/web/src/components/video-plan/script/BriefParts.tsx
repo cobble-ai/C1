@@ -50,17 +50,21 @@ export function StageStrip({ brief }: { brief: PlanBrief }) {
   );
 }
 
-function AngleOffer({ offer }: { offer: Extract<BriefOffer, { kind: "angles" }> }) {
+/** Changing an answer (prompt 24): the pick runs through this, which first takes the chat back to before it. */
+type Repick = (act: () => void | Promise<void>) => void;
+const pickVia = (onPick: Repick | undefined, act: () => void | Promise<void>) => (onPick ? onPick(act) : void act());
+
+function AngleOffer({ offer, reopened, onPick }: { offer: Extract<BriefOffer, { kind: "angles" }>; reopened?: boolean; onPick?: Repick }) {
   const t = useT();
   const running = usePanel((s) => Boolean(s.running()));
-  const open = offer.picked === undefined;
+  const open = offer.picked === undefined || Boolean(reopened);
   return (
     <li className="cb-s3-offer" data-testid="angle-offer" data-offer-id={offer.id} data-open={open || undefined}>
       <p className="cb-s3-offer-q">{t("Which way in?")}</p>
       <div className="cb-s3-cards">
         {offer.cards.map((card, i) => (
           <button key={i} type="button" className="cb-s3-card" data-testid="angle-card" data-picked={offer.picked === i || undefined}
-            disabled={!open || running} onClick={() => void pickAngle(offer, i)}>
+            disabled={!open || running} onClick={() => pickVia(onPick, () => pickAngle(offer, i))}>
             <span className="cb-s3-num" aria-hidden>{i + 1}</span>
             <strong>{card.title}</strong>
             <span className="cb-s2-muted">{card.why}</span>
@@ -69,7 +73,7 @@ function AngleOffer({ offer }: { offer: Extract<BriefOffer, { kind: "angles" }> 
       </div>
       {open && (
         <div className="cb-s3-under">
-          <button type="button" className="cb-chip-s2" data-testid="angle-mix" disabled={running} onClick={() => mixAngles(offer)}>{t("Mix them")}</button>
+          <button type="button" className="cb-chip-s2" data-testid="angle-mix" disabled={running} onClick={() => pickVia(onPick, () => mixAngles(offer))}>{t("Mix them")}</button>
           <button type="button" className="cb-chip-s2" data-quiet data-testid="angle-else" disabled={running} onClick={() => {
             useScriptUi.getState().pickOffer(offer.id, "else");
             document.querySelector<HTMLTextAreaElement>(".cb-s2-chat textarea")?.focus();
@@ -115,7 +119,7 @@ function sourceWords(card: FormatCard, t: ReturnType<typeof useT>): React.ReactN
   return t("a common format");
 }
 
-function FormatCardView({ offer, card, index, open }: { offer: BriefOffer; card: FormatCard; index: number; open: boolean }) {
+function FormatCardView({ offer, card, index, open, onPick }: { offer: BriefOffer; card: FormatCard; index: number; open: boolean; onPick?: Repick }) {
   const t = useT();
   const running = usePanel((s) => Boolean(s.running()));
   const [hook, setHook] = useState(card.hook);
@@ -140,7 +144,7 @@ function FormatCardView({ offer, card, index, open }: { offer: BriefOffer; card:
       <span className="cb-s3-source" data-testid="format-source" data-source={card.source}>{card.reel && <ReelThumb reel={card.reel} />}{sourceWords(card, t)}</span>
       {open && (
         <div className="cb-s3-under">
-          <button type="button" className="cb-chip-s2" data-testid="format-pick" disabled={running || !hook.trim()} onClick={() => void pickFormat(offer, index, hook)}>{t("Use this")}</button>
+          <button type="button" className="cb-chip-s2" data-testid="format-pick" disabled={running || !hook.trim()} onClick={() => pickVia(onPick, () => pickFormat(offer, index, hook))}>{t("Use this")}</button>
           <button type="button" className="cb-chip-s2" data-quiet data-testid="format-own-hook" onClick={() => { setHook(""); setOwn(true); }}>{t("Write my own hook")}</button>
           <button type="button" className="cb-chip-s2" data-quiet data-testid="format-more-hooks" disabled={running} onClick={() => moreHooks(card)}>{t("3 more hooks")}</button>
         </div>
@@ -149,21 +153,21 @@ function FormatCardView({ offer, card, index, open }: { offer: BriefOffer; card:
   );
 }
 
-function FormatOffer({ offer }: { offer: Extract<BriefOffer, { kind: "formats" }> }) {
+function FormatOffer({ offer, reopened, onPick }: { offer: Extract<BriefOffer, { kind: "formats" }>; reopened?: boolean; onPick?: Repick }) {
   const t = useT();
-  const open = offer.picked === undefined;
+  const open = offer.picked === undefined || Boolean(reopened);
   return (
     <li className="cb-s3-offer" data-testid="format-offer" data-offer-id={offer.id} data-open={open || undefined}>
       <p className="cb-s3-offer-q">{t("Which format, and which hook?")}</p>
       <div className="cb-s3-cards">
-        {offer.cards.map((card, i) => <FormatCardView key={`${offer.id}-${i}`} offer={offer} card={card} index={i} open={open} />)}
+        {offer.cards.map((card, i) => <FormatCardView key={`${offer.id}-${i}`} offer={offer} card={card} index={i} open={open} onPick={onPick} />)}
       </div>
     </li>
   );
 }
 
-export function OfferCard({ offer }: { offer: BriefOffer }) {
-  return offer.kind === "angles" ? <AngleOffer offer={offer} /> : <FormatOffer offer={offer} />;
+export function OfferCard({ offer, reopened, onPick }: { offer: BriefOffer; reopened?: boolean; onPick?: Repick }) {
+  return offer.kind === "angles" ? <AngleOffer offer={offer} reopened={reopened} onPick={onPick} /> : <FormatOffer offer={offer} reopened={reopened} onPick={onPick} />;
 }
 
 /** "Rewrite the script for the new format?" Rewrite / Keep my lines. */

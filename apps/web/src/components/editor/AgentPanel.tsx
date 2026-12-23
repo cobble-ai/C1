@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
-  ArrowUp, Ban, Captions, Check, ChevronDown, CircleAlert, Copy, CornerDownRight, History, LayoutGrid, ListChecks, MessageSquare,
-  Paperclip, Plus, RotateCcw, Scissors, Smartphone, Square, Star, Undo2, X,
+  ArrowUp, Ban, Captions, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, CornerDownRight, History, LayoutGrid, ListChecks, MessageSquare,
+  Paperclip, Pencil, Plus, RotateCcw, Scissors, Smartphone, Square, Star, X,
 } from "lucide-react";
 import type { AgentMode, AgentModelId } from "@openreel/agent-bridge/protocol";
 import { AGENT_MODELS } from "@openreel/agent-bridge";
 import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
-import { chatContext, installAgentPanel, openVersion, usePanel, type PanelStep, type RunCard } from "../../agent-bridge/agent-panel";
+import { chatContext, installAgentPanel, openVersion, shortElapsed, summaryOf, usePanel, type PanelStep, type RunCard } from "../../agent-bridge/agent-panel";
 import { AgentBridgeChip } from "../../agent-bridge/AgentBridgeChip";
 import { requestMediaImport } from "../../services/import-request";
-import { useProjectStore } from "../../stores/project-store";
 import { useVersions } from "../../stores/versions-store";
-import { AgentStatus } from "./AgentStatus";
+import { fullTime, relativeTime } from "../../video-plan/relative-time";
 import { useT } from "@openreel/i18n/react";
 import { noteSaid } from "../../services/style-notes";
 import { translateNow } from "@openreel/i18n/translate";
@@ -44,20 +43,11 @@ export const SUGGESTIONS = [
   { text: "Show me three hooks", Icon: LayoutGrid },
 ] as const;
 
-/** The most steps a reply shows before folding the rest. */
-const SHOWN_STEPS = 4;
-
-function clock(ms: number): string {
-  const seconds = Math.max(0, Math.floor(ms / 1000));
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-}
-
-/** Ticks once a second while something runs, so time never looks frozen. */
+/** Ticks while something runs (four times a second, so the timer never looks frozen); once a minute otherwise. */
 function useNow(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (!active) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    const timer = window.setInterval(() => setNow(Date.now()), active ? 250 : 60_000);
     return () => window.clearInterval(timer);
   }, [active]);
   return now;
@@ -154,7 +144,7 @@ function StepLine({ step }: { step: PanelStep }) {
   const icon = step.state === "done" ? <Check size={12} />
     : step.state === "refused" ? <Ban size={12} />
       : step.state === "not-done" ? <X size={12} />
-        : <span className="cb-pulse" />;
+        : <span className="cb-step-dot" />;
   return (
     <li data-testid="agent-card-step" data-state={step.state} className="cb-step">
       <span className="cb-step-icon">{icon}</span>
@@ -163,106 +153,261 @@ function StepLine({ step }: { step: PanelStep }) {
   );
 }
 
-function statusOf(card: RunCard, now: number): string {
-  const elapsed = clock((card.endedAt ?? now) - card.startedAt);
-  if (card.state === "starting") return translateNow("Starting {agent} · {elapsed}", { agent: card.agent, elapsed });
-  if (card.state === "running") {
-    const latest = [...card.steps].reverse().find((step) => step.state === "running") ?? card.steps.at(-1);
-    return `${latest ? `${latest.words}${latest.state === "running" ? "…" : ""}` : translateNow("Thinking…")} · ${elapsed}`;
-  }
-  if (card.fromTerminal) return translateNow("Proposed from Terminal");
-  if (card.state === "stopped") return translateNow("Stopped after {elapsed}", { elapsed });
-  if (card.state === "failed") return translateNow("Not finished · {elapsed}", { elapsed });
-  const refused = card.steps.filter((step) => step.state === "refused").length;
-  const done = translateNow("Done in {elapsed}", { elapsed });
-  if (!refused) return done;
-  const notMade = card.mode === "ask"
-    ? refused === 1 ? translateNow("1 edit was not made in Ask mode") : translateNow("{count} edits were not made in Ask mode", { count: refused })
-    : refused === 1 ? translateNow("1 edit was not made in Plan mode") : translateNow("{count} edits were not made in Plan mode", { count: refused });
-  return `${done} · ${notMade}`;
+/** The mark beside the working line: a small ring that turns while the agent works. */
+/**
+ * The mark beside the working line: a ring with one quarter drawn, which turns a quarter each time a step starts.
+ * It moves only because something happened (docs/design motion M1, M8: no loop); the timer shows time passing.
+ */
+function WorkMark({ live, failed, turn }: { live: boolean; failed?: boolean; turn: number }) {
+  if (failed) return <CircleAlert size={13} aria-hidden className="cb-work-icon" data-failed />;
+  return <span className="cb-work-mark" data-live={live || undefined} style={{ transform: `rotate(${turn * 90}deg)` }} aria-hidden />;
 }
 
-function Reply({ card, onContinue, attachmentView }: { card: RunCard; onContinue: (card: RunCard) => void; attachmentView?: AgentPanelProps["attachmentView"] }) {
+/** What the collapsed line says: live, the current step ("Finding angles 29s"); done, what it did and how long. */
+function workLabel(card: RunCard, now: number): { label: string; time: string } {
+  const time = shortElapsed((card.endedAt ?? now) - card.startedAt);
+  if (card.state === "starting" || card.state === "running") {
+    const step = [...card.steps].reverse().find((item) => item.state === "running");
+    return { label: step ? step.words : translateNow("Thinking"), time };
+  }
+  if (card.state === "stopped") return { label: translateNow("Stopped"), time };
+  const summary = summaryOf(card.steps);
+  if (card.state === "failed") return { label: summary || translateNow("Not finished"), time };
+  return { label: summary || translateNow("Thought"), time };
+}
+
+/** One quiet line where the reply goes: the mark, the label and a running timer; the chevron opens the steps. */
+function WorkLine({ card, now, open, onToggle }: { card: RunCard; now: number; open: boolean; onToggle: () => void }) {
   const t = useT();
-  const panel = usePanel();
-  const versions = useVersions((state) => state.set);
-  // Re-read the undo stack when the history changes.
-  useProjectStore((state) => state.project);
   const live = card.state === "starting" || card.state === "running";
-  const now = useNow(live);
-  const [allSteps, setAllSteps] = useState(false);
-  const busy = Boolean(panel.running());
-  const applyVersion = card.apply?.versionId ? versions.versions.find((version) => version.id === card.apply?.versionId) : undefined;
-  const result = card.result ?? "";
-  const folded = !allSteps && card.steps.length > SHOWN_STEPS ? card.steps.length - SHOWN_STEPS : 0;
-  const steps = folded ? card.steps.slice(-SHOWN_STEPS) : card.steps;
-  const canUndo = panel.canUndo(card.id);
-  const showChange = !live && !card.fromTerminal && Boolean(card.changeWords);
+  const { label, time } = workLabel(card, now);
+  const details = card.steps.length > 0 || (card.notes?.length ?? 0) > 0;
   return (
-    <li data-testid="agent-card" data-state={card.state} data-run-id={card.id} data-session={card.sessionId} className="cb-turn">
-      <p className="cb-msg-user">
+    <button type="button" className="cb-work" data-testid="agent-work" data-state={live ? "live" : card.state} aria-expanded={open}
+      disabled={!details && !live} onClick={onToggle} title={open ? t("Hide the steps") : t("Show the steps")}>
+      <WorkMark live={live} failed={card.state === "failed"} turn={card.steps.length + (card.state === "running" ? 1 : 0)} />
+      <span className="cb-work-label" data-testid="agent-work-label">{label}</span>
+      <span className="cb-work-time" data-testid="agent-work-time">{live ? time : `· ${time}`}</span>
+      {(details || live) && <ChevronDown aria-hidden className="cb-work-chev" />}
+    </button>
+  );
+}
+
+/** Inside the collapsed part: the steps and the agent's own notes between them. */
+function WorkDetails({ card }: { card: RunCard }) {
+  return (
+    <div className="cb-work-open" data-testid="agent-work-details">
+      {card.steps.length > 0 && <ul className="cb-steps">{card.steps.map((step) => <StepLine key={step.id} step={step} />)}</ul>}
+      {(card.notes ?? []).map((note, index) => <p key={index} className="cb-work-note" data-testid="agent-work-note">{note}</p>)}
+    </div>
+  );
+}
+
+function CopyButton({ text, label, testId }: { text: string; label: string; testId: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button type="button" className="cb-msg-act" data-testid={testId} aria-label={label} title={label}
+      onClick={() => void navigator.clipboard?.writeText(text).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1200); }, () => undefined)}>
+      {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+    </button>
+  );
+}
+
+/** The one line for a stale bridge, with Restart. Shown before a run, and when a tool was refused in one. */
+export function RestartLine() {
+  const t = useT();
+  const restart = usePanel((state) => state.restart);
+  const busy = usePanel((state) => Boolean(state.running()));
+  const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
+  const coming = restart === "asked" || bridge.status !== "paired";
+  return (
+    <div className="cb-restart" data-testid="bridge-restart-line" role="status">
+      <p>{t("Cobble updated. Restart the bridge to carry on.")}</p>
+      {restart === "manual" ? (
+        <p className="cb-s2-muted" data-testid="bridge-restart-manual">
+          {bridge.managed ? t("Stop Cobble with Ctrl+C in its Terminal, then run pnpm cobble again.") : t("Stop the bridge with Ctrl+C in its Terminal, download it again and run its command.")}
+        </p>
+      ) : (
+        <button type="button" className="cb-chip" data-testid="bridge-restart" disabled={coming || busy} onClick={() => usePanel.getState().restartBridge()}>
+          <RotateCcw size={12} aria-hidden /> {coming ? t("Restarting…") : t("Restart")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** "This also undoes 2 changes you made yourself." Once, before going back, with the choice to keep them. */
+function HandEditsAsk({ count, onPick }: { count: number; onPick: (keep: boolean | null) => void }) {
+  const t = useT();
+  return (
+    <div className="cb-handedits" role="alertdialog" data-testid="hand-edits-ask">
+      <p>{count === 1 ? t("This also undoes 1 change you made yourself.") : t("This also undoes {count} changes you made yourself.", { count })}</p>
+      <div className="cb-row-actions">
+        <button type="button" className="cb-chip" data-testid="hand-edits-undo" onClick={() => onPick(false)}>{t("Undo them too")}</button>
+        <button type="button" className="cb-chip" data-testid="hand-edits-keep" onClick={() => onPick(true)}>{t("Keep my changes")}</button>
+        <button type="button" className="cb-chip" data-quiet data-testid="hand-edits-cancel" onClick={() => onPick(null)}>{t("Cancel")}</button>
+      </div>
+    </div>
+  );
+}
+
+/** The person's message: its words, and under it on hover or focus when it was sent, Copy, Edit and Retry. */
+function UserMessage({ card, attachmentView }: { card: RunCard; attachmentView?: AgentPanelProps["attachmentView"] }) {
+  const t = useT();
+  const busy = usePanel((state) => Boolean(state.running()));
+  const [editing, setEditing] = useState(false);
+  const [words, setWords] = useState(card.prompt);
+  const [asking, setAsking] = useState<null | { count: number; go: (keep: boolean) => void }>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  useNow(false);
+  useEffect(() => { if (editing) { setWords(card.prompt); box.current?.focus(); } }, [editing, card.prompt]);
+  const versions = card.branches?.length ?? 0;
+  const at = card.branch ?? 0;
+  const own = !card.fromTerminal && !card.apply;
+  // Going back undoes the person's own edits made since: ask once, with the choice to keep them.
+  const goBack = (go: (keep: boolean) => void) => {
+    const count = usePanel.getState().handEdits(card.id);
+    if (count > 0) setAsking({ count, go });
+    else go(false);
+  };
+  const send = () => {
+    const text = words.trim();
+    if (!text) return;
+    goBack((keep) => { if (usePanel.getState().edit(card.id, text, { keep })) setEditing(false); });
+  };
+  if (editing) {
+    return (
+      <div className="cb-msg-user cb-msg-editing" data-testid="message-editing">
+        <textarea ref={box} data-testid="message-edit-input" value={words} rows={3} aria-label={t("Edit your message")} className="select-text"
+          onChange={(event) => setWords(event.target.value)}
+          onKeyDown={(event) => {
+            event.stopPropagation();
+            if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); }
+            if (event.key === "Escape") setEditing(false);
+          }} />
+        {asking && <HandEditsAsk count={asking.count} onPick={(keep) => { const go = asking.go; setAsking(null); if (keep !== null) go(keep); }} />}
+        <div className="cb-row-actions">
+          <button type="button" className="cb-chip" data-quiet data-testid="message-edit-cancel" onClick={() => setEditing(false)}>{t("Cancel")}</button>
+          <button type="button" className="cb-chip" data-testid="message-edit-send" disabled={busy || !words.trim()} onClick={send}>{t("Send")}</button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="cb-turn-user" data-testid="user-message">
+      <p className="cb-msg-user" tabIndex={0}>
         {card.apply ? <span className="text-fg-2">{card.apply.versionName ? t("Apply the plan in “{name}”:", { name: card.apply.versionName }) : t("Apply the plan:")} </span> : null}
         {card.fromTerminal ? card.prompt : card.apply ? card.plan?.summary ?? card.prompt : card.prompt}
       </p>
       {card.attachments?.length && attachmentView ? attachmentView(card.attachments) : null}
-      <div className="cb-msg-agent">
-        <p data-testid="agent-card-status" role="status" className="cb-reply-status">
-          {live && <span className="cb-pulse" />}
-          {(card.state === "failed" || card.state === "stopped") && <CircleAlert size={12} aria-hidden />}
-          <span className="min-w-0 truncate">{statusOf(card, now)}</span>
-        </p>
-        {steps.length > 0 && (
-          <ul className="cb-steps">
-            {folded > 0 && (
-              <li><button type="button" data-testid="agent-card-details" className="cb-link-quiet" aria-expanded={false} onClick={() => setAllSteps(true)}>
-                {folded === 1 ? t("1 earlier step") : t("{count} earlier steps", { count: folded })}
-              </button></li>
-            )}
-            {steps.map((step) => <StepLine key={step.id} step={step} />)}
-          </ul>
+      {asking && <HandEditsAsk count={asking.count} onPick={(keep) => { const go = asking.go; setAsking(null); if (keep !== null) go(keep); }} />}
+      <div className="cb-user-row">
+        {versions > 1 && (
+          <span className="cb-versions" data-testid="message-versions" data-at={at + 1} data-of={versions}>
+            <button type="button" className="cb-msg-act" data-testid="message-version-prev" aria-label={t("Earlier version")} disabled={busy || at === 0}
+              onClick={() => usePanel.getState().showVersion(card.id, at - 1)}><ChevronLeft aria-hidden /></button>
+            <span>{at + 1} / {versions}</span>
+            <button type="button" className="cb-msg-act" data-testid="message-version-next" aria-label={t("Later version")} disabled={busy || at === versions - 1}
+              onClick={() => usePanel.getState().showVersion(card.id, at + 1)}><ChevronRight aria-hidden /></button>
+          </span>
         )}
-        {live && card.said && <p className="cb-said">{card.said}</p>}
-        {card.denied && <p data-testid="agent-card-denied" className="cb-said">{t("Cobble's bridge didn't allow that tool. Restart the bridge, then try again.")}</p>}
-
-        {card.plan && (
-          <div data-testid="agent-card-plan" className="cb-plan">
-            <p className="flex items-center gap-1 font-medium text-fg"><ListChecks size={13} aria-hidden /> {card.plan.summary}</p>
-            <ol className="mt-1 list-decimal space-y-1 pl-5">
-              {card.plan.steps.map((step, index) => <li key={index}>{step}</li>)}
-            </ol>
-            {!card.appliedBy ? (
-              <div className="cb-row-actions">
-                <button type="button" data-testid="agent-card-apply" disabled={busy} className="cb-chip" data-solid onClick={() => panel.apply(card.id, false)}>{t("Apply plan")}</button>
-                <button type="button" data-testid="agent-card-apply-version" disabled={busy} className="cb-chip" onClick={() => panel.apply(card.id, true)}>{t("Apply in a new version")}</button>
-              </div>
-            ) : <p className="mt-2 text-fg-2">{t("Applied below.")}</p>}
-          </div>
-        )}
-
-        {!live && !card.fromTerminal && result && <p data-testid="agent-card-result" className="cb-result">{result}</p>}
-        {!live && card.signedOut && <p className="cb-said">{t("{name} is not signed in. See the steps above.", { name: card.agent })}</p>}
-
-        {showChange && (
-          <div className="cb-differs">
-            <h4>{t("What changed")}</h4>
-            <p data-testid="agent-card-change">{card.undone ? t("Undone.") : card.plan && !card.appliedBy && !card.edits ? t("Nothing has changed yet. Apply the plan to make these edits.") : card.changeWords}</p>
-          </div>
-        )}
-
-        <div className="cb-row-actions">
-          {live && <button type="button" data-testid="agent-card-stop" className="cb-chip" onClick={() => panel.stop(card.id)}><Square size={12} aria-hidden /> {t("Stop")}</button>}
-          {canUndo && (
-            <button type="button" data-testid="agent-card-undo" className="cb-chip" onClick={() => panel.undo(card.id)}>
-              <Undo2 size={12} aria-hidden /> {card.apply?.versionId ? t("Undo (remove the new version)") : t("Undo this request")}
-            </button>
-          )}
-          {applyVersion && !card.undone && !live && versions.currentId !== applyVersion.id && (
-            <button type="button" className="cb-chip" onClick={() => openVersion(applyVersion.id)}>{t("Open the new version")}</button>
-          )}
-          {!live && !card.fromTerminal && <button type="button" data-testid="agent-card-retry" disabled={busy} className="cb-chip" onClick={() => panel.retry(card.id)}><RotateCcw size={12} aria-hidden /> {t("Retry")}</button>}
-          {!live && card.sessionId && !card.apply && <button type="button" data-testid="agent-card-continue" disabled={busy} className="cb-chip" onClick={() => onContinue(card)}><CornerDownRight size={12} aria-hidden /> {t("Continue")}</button>}
-        </div>
+        <span className="cb-user-acts" data-testid="message-actions">
+          <time className="cb-msg-time" data-testid="message-time" dateTime={new Date(card.startedAt).toISOString()} title={fullTime(card.startedAt)}>{relativeTime(card.startedAt)}</time>
+          <CopyButton text={card.prompt} label={t("Copy")} testId="message-copy" />
+          {own && <button type="button" className="cb-msg-act" data-testid="message-edit" aria-label={t("Edit")} title={t("Edit")} disabled={busy} onClick={() => setEditing(true)}><Pencil aria-hidden /></button>}
+          {own && <button type="button" className="cb-msg-act" data-testid="message-retry" aria-label={t("Retry")} title={t("Retry")} disabled={busy}
+            onClick={() => goBack((keep) => usePanel.getState().retry(card.id, { keep }))}><RotateCcw aria-hidden /></button>}
+        </span>
       </div>
+    </div>
+  );
+}
+
+/** A step that failed in a way the person must know about stays outside the collapsed part. */
+const mattersOutside = (step: PanelStep) => step.state === "not-done" && Boolean(step.reason);
+
+function Reply({ card, place, extras }: { card: RunCard; place: AgentPanelProps["place"]; extras?: AgentPanelProps["turnExtras"] }) {
+  const t = useT();
+  const panel = usePanel();
+  const versions = useVersions((state) => state.set);
+  const live = card.state === "starting" || card.state === "running";
+  const now = useNow(live);
+  const [open, setOpen] = useState(false);
+  const busy = Boolean(panel.running());
+  const applyVersion = card.apply?.versionId ? versions.versions.find((version) => version.id === card.apply?.versionId) : undefined;
+  const result = card.result ?? "";
+  const failedSteps = live ? [] : card.steps.filter(mattersOutside);
+  // "What changed" only when the timeline changed, and never on Plan (the script beside the chat shows its own).
+  const timelineEdits = (card.edits ?? 0) > (card.scriptEdits ?? 0);
+  const showChange = place !== "plan" && !live && !card.fromTerminal && timelineEdits && Boolean(card.changeWords) && card.changeWords !== "Nothing on the timeline changed.";
+  const cutShort = card.state === "stopped" || (card.state === "failed" && !card.signedOut && !card.denied);
+  return (
+    <div className="cb-msg-agent">
+      <WorkLine card={card} now={now} open={open} onToggle={() => setOpen((was) => !was)} />
+      {open && <WorkDetails card={card} />}
+      {live && card.streamed && <p className="cb-result cb-streaming" data-testid="agent-card-streaming">{card.streamed}</p>}
+      {card.denied && <RestartLine />}
+
+      {card.plan && (
+        <div data-testid="agent-card-plan" className="cb-plan">
+          <p className="flex items-center gap-1 font-medium text-fg"><ListChecks size={13} aria-hidden /> {card.plan.summary}</p>
+          <ol className="mt-1 list-decimal space-y-1 pl-5">
+            {card.plan.steps.map((step, index) => <li key={index}>{step}</li>)}
+          </ol>
+          {!card.appliedBy ? (
+            <div className="cb-row-actions">
+              <button type="button" data-testid="agent-card-apply" disabled={busy} className="cb-chip" data-solid onClick={() => panel.apply(card.id, false)}>{t("Apply plan")}</button>
+              <button type="button" data-testid="agent-card-apply-version" disabled={busy} className="cb-chip" onClick={() => panel.apply(card.id, true)}>{t("Apply in a new version")}</button>
+            </div>
+          ) : <p className="mt-2 text-fg-2">{t("Applied below.")}</p>}
+        </div>
+      )}
+
+      {!live && !card.fromTerminal && result && <p data-testid="agent-card-result" className="cb-result">{result}</p>}
+      {failedSteps.map((step) => <p key={step.id} className="cb-said" data-testid="agent-card-failed-step"><X size={12} aria-hidden /> {step.words}: {step.reason}</p>)}
+      {!live && card.signedOut && <p className="cb-said">{t("{name} is not signed in. See the steps above.", { name: card.agent })}</p>}
+
+      {showChange && (
+        <div className="cb-differs">
+          <h4>{t("What changed")}</h4>
+          <p data-testid="agent-card-change">{card.undone ? t("Undone.") : card.plan && !card.appliedBy && !card.edits ? t("Nothing has changed yet. Apply the plan to make these edits.") : card.changeWords}</p>
+        </div>
+      )}
+      {applyVersion && !card.undone && !live && versions.currentId !== applyVersion.id && (
+        <div className="cb-row-actions"><button type="button" className="cb-chip" onClick={() => openVersion(applyVersion.id)}>{t("Open the new version")}</button></div>
+      )}
+
+      {extras?.(card)}
+
+      {cutShort && (
+        <p className="cb-cutshort" data-testid="agent-card-cut-short">
+          <span>{card.state === "stopped" ? t("Stopped before it finished.") : t("This stopped before it finished.")}</span>
+          {card.sessionId && !card.apply && <button type="button" className="cb-chip" data-testid="agent-card-continue" disabled={busy} onClick={() => panel.continueRun(card.id)}><CornerDownRight size={12} aria-hidden /> {t("Continue")}</button>}
+        </p>
+      )}
+      {!live && result && !card.fromTerminal && (
+        <div className="cb-reply-acts"><CopyButton text={result} label={t("Copy")} testId="agent-card-copy" /></div>
+      )}
+    </div>
+  );
+}
+
+/** One turn: the person's message, then the reply. */
+function Turn({ card, attachmentView, place, extras }: { card: RunCard; attachmentView?: AgentPanelProps["attachmentView"]; place: AgentPanelProps["place"]; extras?: AgentPanelProps["turnExtras"] }) {
+  return (
+    <li data-testid="agent-card" data-state={card.state} data-run-id={card.id} data-session={card.sessionId} className="cb-turn">
+      <UserMessage card={card} attachmentView={attachmentView} />
+      <Reply card={card} place={place} extras={extras} />
+    </li>
+  );
+}
+
+/** A message held for a stale bridge: the person's words, and the Restart line where the reply will go. */
+function WaitingTurn({ prompt }: { prompt: string }) {
+  return (
+    <li data-testid="agent-card-waiting" className="cb-turn">
+      <div className="cb-turn-user"><p className="cb-msg-user">{prompt}</p></div>
+      <div className="cb-msg-agent"><RestartLine /></div>
     </li>
   );
 }
@@ -356,16 +501,19 @@ export interface AgentPanelProps {
   composer?: ReactNode;
   /** Shows the files attached to a message (the Plan screen's attachment cards). */
   attachmentView?: (attachments: NonNullable<RunCard["attachments"]>) => ReactNode;
+  /** Which screen the chat is on: Plan shows no "What changed" (the script beside it shows its own changes). */
+  place?: "plan" | "editor";
+  /** What a reply put in the chat besides its words (Plan's choices and cards), shown inside that reply. */
+  turnExtras?: (card: RunCard) => ReactNode;
 }
 
-export function AgentPanel({ emptyState, after, placeholder, aboveComposer, composerExtra, hideHeader, draft, composer, attachmentView }: AgentPanelProps = {}) {
+export function AgentPanel({ emptyState, after, placeholder, aboveComposer, composerExtra, hideHeader, draft, composer, attachmentView, place = "editor", turnExtras }: AgentPanelProps = {}) {
   const t = useT();
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
   const panel = usePanel();
   const [text, setText] = useState("");
   const [attached, setAttached] = useState<string[]>([]);
   const [dragging, setDragging] = useState(false);
-  const [continuing, setContinuing] = useState<RunCard | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const filePicker = useRef<HTMLInputElement>(null);
@@ -402,11 +550,10 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
   const send = (words: string) => {
     if (!ready || running) return false;
     const prompt = attached.length ? `${words.trim()}\n\n${translateNow("Attached media, now in the project's media: {names}", { names: attached.join(", ") })}` : words;
-    if (!panel.send(prompt, continuing?.sessionId ? { resume: continuing.sessionId } : undefined)) return false;
+    if (!panel.send(prompt)) return false;
     noteSaid(words);
     setText("");
     setAttached([]);
-    setContinuing(null);
     return true;
   };
   const submit = () => { if (text.trim()) send(text); };
@@ -430,16 +577,16 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
         <h3><MessageSquare aria-hidden />{t("Claude")}</h3>
         <span className="cb-sp" />
         <HistoryButton />
-        <button type="button" className="cb-icon" data-testid="chat-new" aria-label={t("New chat")} title={t("New chat")} disabled={Boolean(running)} onClick={() => { panel.newChat(); setContinuing(null); }}>
+        <button type="button" className="cb-icon" data-testid="chat-new" aria-label={t("New chat")} title={t("New chat")} disabled={Boolean(running)} onClick={() => { panel.newChat(); }}>
           <Plus aria-hidden />
         </button>
       </header>}
       <div ref={scroller} className="cb-chat-scroll" data-testid="chat-scroll">
         {paired && <FixSteps />}
         {paired && panel.cli?.state === "checking" && <p className="cb-said">{t("Looking for Claude Code or Codex on this computer…")}</p>}
-        {panel.cards.length === 0 && emptyState ? (
+        {panel.cards.length === 0 && !panel.waiting && emptyState ? (
           <div data-testid="agent-panel-empty" className="cb-empty">{emptyState}</div>
-        ) : panel.cards.length === 0 ? (
+        ) : panel.cards.length === 0 && !panel.waiting ? (
           <div data-testid="agent-panel-empty" className="cb-empty">
             <p>{t("Ask anything, or start with:")}</p>
             {SUGGESTIONS.map(({ text: words, Icon }) => (
@@ -450,12 +597,12 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
           </div>
         ) : (
           <ol ref={list} className="cb-thread">
-            {panel.cards.map((card) => <Reply key={card.id} card={card} attachmentView={attachmentView} onContinue={(item) => { setContinuing(item); input.current?.focus(); }} />)}
+            {panel.cards.map((card) => <Turn key={card.id} card={card} attachmentView={attachmentView} place={place} extras={turnExtras} />)}
+            {panel.waiting && <WaitingTurn prompt={panel.waiting.prompt} />}
           </ol>
         )}
         {after}
       </div>
-      <AgentStatus />
       {aboveComposer}
       {composer ?? (<>
       <div
@@ -465,12 +612,6 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
         onDragLeave={() => setDragging(false)}
         onDrop={(event) => { if (!event.dataTransfer.files.length) return; event.preventDefault(); setDragging(false); attach(event.dataTransfer.files); }}
       >
-        {continuing && (
-          <p className="cb-composer-note">
-            <CornerDownRight size={12} aria-hidden /> <span className="min-w-0 flex-1 truncate">{t("Continuing “{prompt}”", { prompt: continuing.prompt })}</span>
-            <button type="button" className="cb-icon" data-small aria-label={t("Start fresh instead")} onClick={() => setContinuing(null)}><X aria-hidden /></button>
-          </p>
-        )}
         {attached.length > 0 && (
           <p className="cb-composer-note" data-testid="chat-attached">
             <Paperclip size={12} aria-hidden /><span className="min-w-0 flex-1 truncate">{attached.join(", ")}</span>
@@ -482,7 +623,7 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
           data-testid="agent-panel-input"
           rows={2}
           value={text}
-          placeholder={ready ? placeholder ?? t("Ask, or type what to change") : t("Your agent is not ready yet.")}
+          placeholder={ready ? placeholder ?? t("Reply") : t("Your agent is not ready yet.")}
           title={hint}
           aria-label={t("What should the agent do?")}
           className="select-text"
