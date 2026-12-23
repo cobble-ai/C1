@@ -4,11 +4,12 @@
 //
 //   VITE_COBBLE_MODEL_BASE=https://<your bucket address>/models/ pnpm deploy:cobble
 //   pnpm deploy:cobble --dry-run      # builds and checks, uploads nothing
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveModelBase } from "./lib/model-base.mjs";
+import { deployedAddress, listedProjects, productionAddress, refuseProject } from "./lib/pages-project.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const dist = join(root, "apps/web/dist");
@@ -45,9 +46,29 @@ if (!readFileSync(join(dist, "_headers"), "utf8").includes("X-Robots-Tag: noinde
 }
 
 if (dryRun) {
-  console.log(`Dry run: built ${dist}. Would run: pnpm --filter @openreel/web exec wrangler pages deploy dist --project-name ${project} --branch ${branch}`);
+  console.log(`Dry run: built ${dist}. Would check that the Pages project "${project}" exists, then run: pnpm --filter @openreel/web exec wrangler pages deploy dist --project-name ${project} --branch ${branch}`);
   process.exit(0);
 }
 // wrangler is apps/web's own dependency, so it runs from there (your `pnpm wrangler login` session).
-run("pnpm", ["--filter", "@openreel/web", "exec", "wrangler", "pages", "deploy", "dist", "--project-name", project, "--branch", branch, "--commit-dirty=true"]);
-console.log("Deployed. Now run: node scripts/check-deploy.mjs https://<your site>");
+const wrangler = (args, capture) => spawnSync("pnpm", ["--filter", "@openreel/web", "exec", "wrangler", ...args], { cwd: root, encoding: "utf8", stdio: ["inherit", capture ? "pipe" : "inherit", "inherit"], env: process.env });
+
+// The project must already exist. Wrangler would offer to create a missing one, and a new project is not behind
+// Cloudflare Access. COBBLE_PAGES_PROJECT is the project's name (cobble), never its address (cobble-390).
+const listed = wrangler(["pages", "project", "list"], true);
+if (listed.status !== 0) {
+  console.error("Could not list your Cloudflare Pages projects, so nothing was uploaded. Are you logged in to Wrangler (pnpm wrangler login)?");
+  process.exit(1);
+}
+const projects = listedProjects(listed.stdout);
+const why = refuseProject(projects, project);
+if (why) {
+  console.error(why);
+  process.exit(1);
+}
+
+const upload = wrangler(["pages", "deploy", "dist", "--project-name", project, "--branch", branch, "--commit-dirty=true"], true);
+process.stdout.write(upload.stdout ?? "");
+if (upload.status !== 0) process.exit(upload.status ?? 1);
+const live = branch === "main" ? productionAddress(projects, project) : "";
+console.log(`\nDeployed to ${deployedAddress(upload.stdout) || "(Wrangler did not print the address)"}${live ? `\nLive at ${live}` : ""}`);
+console.log(`Now check it: node scripts/check-deploy.mjs ${live || "https://<your site>"}`);

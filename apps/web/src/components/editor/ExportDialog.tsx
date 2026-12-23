@@ -687,8 +687,8 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
   const projectPreset = useMemo<PlatformExportPreset>(
     () => ({
       id: "project-settings",
-      name: "Project settings",
-      description: "Keep your canvas size and frame rate",
+      name: "Your video",
+      description: "Your video's own shape and frame rate",
       platform: "Custom",
       category: "custom",
       settings: {
@@ -1353,58 +1353,6 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
               </TabsTrigger>
             </TabsList>
 
-            {sourceMatch && activeTab === "presets" && (
-              <div
-                data-testid="quick-export-card"
-                className="flex min-h-[72px] items-center justify-between gap-4 rounded-[10px] border border-accent/30 bg-accent/5 px-4 py-3 [@media(max-height:760px)]:min-h-[52px] [@media(max-height:760px)]:py-2"
-              >
-                <div className="flex min-w-0 items-start gap-3">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent">
-                    <Zap size={16} aria-hidden />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-[13px] font-semibold text-fg">
-                      {t("Match source")}
-                    </div>
-                    <div className="mt-0.5 truncate text-[11px] text-fg-muted">
-                      {sourceMatch.width}×{sourceMatch.height}
-                      {sourceMatch.frameRate
-                        ? t(" · {frameRate} fps", { frameRate: String(sourceMatch.frameRate) })
-                        : ""}
-                      {" · MP4 · "}
-                      {sourceMatch.sourceName}
-                    </div>
-                    {matchSourceWebAdjustment?.wasAdjusted && (
-                      <div className="mt-1 flex items-center gap-1.5 text-[11px] text-status-warning">
-                        <AlertTriangle
-                          size={11}
-                          className="shrink-0"
-                          aria-hidden
-                        />
-                        {t("Browser limit: exports at")}{" "}
-                        {matchSourceWebAdjustment.settings.width}×
-                        {matchSourceWebAdjustment.settings.height} ·{" "}
-                        {matchSourceWebAdjustment.settings.frameRate} fps
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <Button
-                  variant="default"
-                  size="sm"
-                  className="h-7 shrink-0 text-xs"
-                  onClick={handleMatchSourceExport}
-                  type="button"
-                  aria-label={t("Quick Export")}
-                  disabled={duration <= 0}
-                >
-                  <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-                    {<Download size={14} aria-hidden />}
-                  </span>
-                  <span className="truncate">{t("Quick Export")}</span>
-                </Button>
-              </div>
-            )}
           </div>
 
           <TabsContent
@@ -1625,6 +1573,59 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
               </RadioGroup>
             </main>
           </TabsContent>
+          {/* Match source sits below the presets: the first and default choice is the project's own shape (prompt 22). */}
+            {sourceMatch && activeTab === "presets" && (
+              <div
+                data-testid="quick-export-card"
+                className="mx-4 mb-3 flex min-h-[56px] shrink-0 items-center justify-between gap-4 rounded-[10px] border border-border px-4 py-2"
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-bg-2 text-fg-2">
+                    <Zap size={16} aria-hidden />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-semibold text-fg">
+                      {t("Match source")}
+                    </div>
+                    <div className="mt-0.5 truncate text-[11px] text-fg-muted">
+                      {sourceMatch.width}×{sourceMatch.height}
+                      {sourceMatch.frameRate
+                        ? t(" · {frameRate} fps", { frameRate: String(sourceMatch.frameRate) })
+                        : ""}
+                      {" · MP4 · "}
+                      {sourceMatch.sourceName}
+                    </div>
+                    {matchSourceWebAdjustment?.wasAdjusted && (
+                      <div className="mt-1 flex items-center gap-1.5 text-[11px] text-status-warning">
+                        <AlertTriangle
+                          size={11}
+                          className="shrink-0"
+                          aria-hidden
+                        />
+                        {t("Browser limit: exports at")}{" "}
+                        {matchSourceWebAdjustment.settings.width}×
+                        {matchSourceWebAdjustment.settings.height} ·{" "}
+                        {matchSourceWebAdjustment.settings.frameRate} fps
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="min-h-[44px] shrink-0 text-xs"
+                  onClick={handleMatchSourceExport}
+                  type="button"
+                  aria-label={t("Export at the source size")}
+                  disabled={duration <= 0}
+                >
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+                    {<Download size={14} aria-hidden />}
+                  </span>
+                  <span className="truncate">{t("Export at the source size")}</span>
+                </Button>
+              </div>
+            )}
 
           <TabsContent
             value="reduce"

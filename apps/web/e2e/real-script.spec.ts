@@ -9,7 +9,7 @@ import { SpeechEngine } from "../../../packages/agent-bridge/src/speech-engine";
 import { startBridgeHttp } from "../../../packages/agent-bridge/src/http";
 import { PairingGate } from "../../../packages/agent-bridge/src/pairing";
 import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
-import { freePort } from "./cobble-bridge";
+import { freePort, readBridgeToken } from "./cobble-bridge";
 
 /**
  * The real-agent proof (prompt 17, then prompt 18's four stages): the Script screen's start with the real headless
@@ -74,7 +74,7 @@ test("what happened in, angles and formats picked before any line, a draft with 
   await page.goto(`/?bridgePort=${port}`);
   await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
   await expect(page.getByTestId("script-start")).toBeVisible({ timeout: 60_000 });
-  const token = (await page.getByTestId("agent-bridge-token").first().textContent({ timeout: 60_000 }) ?? "").trim();
+  const token = await readBridgeToken(page, 60_000);
   const gate = new PairingGate();
   gate.arm(token);
   const relay = new EditorRelay(gate);

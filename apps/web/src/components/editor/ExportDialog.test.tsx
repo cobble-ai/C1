@@ -61,7 +61,7 @@ describe("ExportDialog", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Quick Export" }));
+    fireEvent.click(screen.getByRole("button", { name: "Export at the source size" }));
 
     expect(onExport).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -160,7 +160,7 @@ describe("ExportDialog", () => {
       />,
     );
     expect(screen.getByRole("button", { name: "Export Video" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Quick Export" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Export at the source size" })).toBeDisabled();
     expect(screen.getByRole("alert")).toHaveTextContent("Add a clip");
     expect(onExport).not.toHaveBeenCalled();
 
@@ -190,7 +190,7 @@ describe("ExportDialog", () => {
       expect.objectContaining({ range: { startTime: 2, endTime: 4 } }),
       "download",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Quick Export" }));
+    fireEvent.click(screen.getByRole("button", { name: "Export at the source size" }));
     expect(onExport).toHaveBeenLastCalledWith(
       expect.objectContaining({ range: { startTime: 2, endTime: 4 } }),
       "download",

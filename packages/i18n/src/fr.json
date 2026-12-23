@@ -8292,5 +8292,20 @@
   "One video this week starts a streak": "Une vidéo cette semaine lance une série",
   "1 week in a row": "1 semaine d’affilée",
   "{count} weeks in a row": "{count} semaines d’affilée",
-  "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}.": "{weeks} dernières semaines : {videos} sur {days} jours, {posted} publiées. {streak}."
+  "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}.": "{weeks} dernières semaines : {videos} sur {days} jours, {posted} publiées. {streak}.",
+  "Export at the source size": "Exporter à la taille de la source",
+  "Command copied": "Commande copiée",
+  "Your bridge is out of date. Download it again, stop the old one with Ctrl+C, and run the command again.": "Votre pont n'est plus à jour. Téléchargez-le à nouveau, arrêtez l'ancien avec Ctrl+C, puis relancez la commande.",
+  "The bridge is running but hasn't found Claude Code. In Terminal, run claude --version. If that fails, install Claude Code (step 1), then run the command again.": "Le pont tourne mais n'a pas trouvé Claude Code. Dans le Terminal, lancez claude --version. Si cela échoue, installez Claude Code (étape 1), puis relancez la commande.",
+  "Bridge running, looking for Claude Code…": "Pont en marche, recherche de Claude Code…",
+  "Bridge running. Claude Code isn't installed or signed in: see step 1.": "Pont en marche. Claude Code n'est pas installé ou pas connecté : voir l'étape 1.",
+  "No bridge yet. Copy the command above, paste it in Terminal, keep that window open, then press Connect.": "Pas encore de pont. Copiez la commande ci-dessus, collez-la dans le Terminal, gardez la fenêtre ouverte, puis appuyez sur Connecter.",
+  "Claude Code isn't signed in. Open Terminal, type claude, press Enter and sign in. Then press Check again.": "Claude Code n'est pas connecté. Ouvrez le Terminal, tapez claude, appuyez sur Entrée et connectez-vous. Puis appuyez sur Vérifier à nouveau.",
+  "Claude Code isn't installed. Paste this line in Terminal, sign in with claude, then press Check again.": "Claude Code n'est pas installé. Collez cette ligne dans le Terminal, connectez-vous avec claude, puis appuyez sur Vérifier à nouveau.",
+  "Cobble goes on by itself when your clips are transcribed.": "Cobble continue tout seul quand vos clips sont transcrits.",
+  "Continue anyway": "Continuer quand même",
+  "Transcribing… {done} of {total}": "Transcription… {done} sur {total}",
+  "Transcribing… {done} of {total}. Lines find their clips as each one finishes.": "Transcription… {done} sur {total}. Les lignes trouvent leurs clips à mesure que chacun se termine.",
+  "Your video": "Votre vidéo",
+  "Your video's own shape and frame rate": "La forme et la cadence de votre vidéo"
 }

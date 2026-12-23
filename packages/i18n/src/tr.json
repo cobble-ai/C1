@@ -8292,5 +8292,20 @@
   "One video this week starts a streak": "Bu hafta bir video bir seri başlatır",
   "1 week in a row": "Üst üste 1 hafta",
   "{count} weeks in a row": "Üst üste {count} hafta",
-  "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}.": "Son {weeks} hafta: {days} günde {videos}, {posted} paylaşıldı. {streak}."
+  "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}.": "Son {weeks} hafta: {days} günde {videos}, {posted} paylaşıldı. {streak}.",
+  "Export at the source size": "Kaynak boyutunda dışa aktar",
+  "Command copied": "Komut kopyalandı",
+  "Your bridge is out of date. Download it again, stop the old one with Ctrl+C, and run the command again.": "Köprünüz güncel değil. Yeniden indirin, eskisini Ctrl+C ile durdurun ve komutu yeniden çalıştırın.",
+  "The bridge is running but hasn't found Claude Code. In Terminal, run claude --version. If that fails, install Claude Code (step 1), then run the command again.": "Köprü çalışıyor ama Claude Code'u bulamadı. Terminal'de claude --version çalıştırın. Başarısız olursa Claude Code'u kurun (1. adım) ve komutu yeniden çalıştırın.",
+  "Bridge running, looking for Claude Code…": "Köprü çalışıyor, Claude Code aranıyor…",
+  "Bridge running. Claude Code isn't installed or signed in: see step 1.": "Köprü çalışıyor. Claude Code kurulu değil ya da oturum açılmamış: 1. adıma bakın.",
+  "No bridge yet. Copy the command above, paste it in Terminal, keep that window open, then press Connect.": "Henüz köprü yok. Yukarıdaki komutu kopyalayın, Terminal'e yapıştırın, pencereyi açık tutun ve Bağlan'a basın.",
+  "Claude Code isn't signed in. Open Terminal, type claude, press Enter and sign in. Then press Check again.": "Claude Code'da oturum açılmamış. Terminal'i açın, claude yazın, Enter'a basın ve oturum açın. Sonra Yeniden denetle'ye basın.",
+  "Claude Code isn't installed. Paste this line in Terminal, sign in with claude, then press Check again.": "Claude Code kurulu değil. Bu satırı Terminal'e yapıştırın, claude ile oturum açın ve Yeniden denetle'ye basın.",
+  "Cobble goes on by itself when your clips are transcribed.": "Klipleriniz yazıya döküldüğünde Cobble kendiliğinden devam eder.",
+  "Continue anyway": "Yine de devam et",
+  "Transcribing… {done} of {total}": "Yazıya dökülüyor… {total} içinden {done}",
+  "Transcribing… {done} of {total}. Lines find their clips as each one finishes.": "Yazıya dökülüyor… {total} içinden {done}. Her biri bittikçe satırlar kliplerini bulur.",
+  "Your video": "Videonuz",
+  "Your video's own shape and frame rate": "Videonuzun kendi şekli ve kare hızı"
 }

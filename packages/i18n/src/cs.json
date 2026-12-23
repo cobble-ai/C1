@@ -8292,5 +8292,20 @@
   "One video this week starts a streak": "Jedno video tento týden začne sérii",
   "1 week in a row": "1 týden v řadě",
   "{count} weeks in a row": "Týdnů v řadě: {count}",
-  "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}.": "Posledních {weeks} týdnů: {videos} ve {days} dnech, zveřejněno {posted}. {streak}."
+  "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}.": "Posledních {weeks} týdnů: {videos} ve {days} dnech, zveřejněno {posted}. {streak}.",
+  "Export at the source size": "Exportovat ve velikosti zdroje",
+  "Command copied": "Příkaz zkopírován",
+  "Your bridge is out of date. Download it again, stop the old one with Ctrl+C, and run the command again.": "Váš most je zastaralý. Stáhněte ho znovu, zastavte starý pomocí Ctrl+C a spusťte příkaz znovu.",
+  "The bridge is running but hasn't found Claude Code. In Terminal, run claude --version. If that fails, install Claude Code (step 1), then run the command again.": "Most běží, ale nenašel Claude Code. V Terminálu spusťte claude --version. Pokud to selže, nainstalujte Claude Code (krok 1) a spusťte příkaz znovu.",
+  "Bridge running, looking for Claude Code…": "Most běží, hledá Claude Code…",
+  "Bridge running. Claude Code isn't installed or signed in: see step 1.": "Most běží. Claude Code není nainstalovaný nebo přihlášený: viz krok 1.",
+  "No bridge yet. Copy the command above, paste it in Terminal, keep that window open, then press Connect.": "Most zatím neběží. Zkopírujte příkaz výše, vložte ho do Terminálu, nechte okno otevřené a stiskněte Připojit.",
+  "Claude Code isn't signed in. Open Terminal, type claude, press Enter and sign in. Then press Check again.": "Claude Code není přihlášený. Otevřete Terminál, napište claude, stiskněte Enter a přihlaste se. Pak stiskněte Zkontrolovat znovu.",
+  "Claude Code isn't installed. Paste this line in Terminal, sign in with claude, then press Check again.": "Claude Code není nainstalovaný. Vložte tento řádek do Terminálu, přihlaste se příkazem claude a stiskněte Zkontrolovat znovu.",
+  "Cobble goes on by itself when your clips are transcribed.": "Cobble pokračuje sám, až budou vaše klipy přepsané.",
+  "Continue anyway": "Přesto pokračovat",
+  "Transcribing… {done} of {total}": "Přepisuje se… {done} z {total}",
+  "Transcribing… {done} of {total}. Lines find their clips as each one finishes.": "Přepisuje se… {done} z {total}. Řádky najdou své klipy, jakmile každý skončí.",
+  "Your video": "Vaše video",
+  "Your video's own shape and frame rate": "Vlastní tvar a snímková frekvence vašeho videa"
 }

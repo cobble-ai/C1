@@ -106,8 +106,11 @@ Docs checked on 2026-12-19:
    pnpm wrangler pages project create cobble --production-branch main
    ```
 
-   If the name is taken, Cloudflare gives a different address such as `cobble-abc.pages.dev`. Then:
-   - use that name in `COBBLE_PAGES_PROJECT=<name>`;
+   If the name is taken, Cloudflare gives a different address such as `cobble-abc.pages.dev`. The project is still
+   called `cobble`; only its address changed. Then:
+   - leave `COBBLE_PAGES_PROJECT` unset. It is the project's **name** (`cobble`), never its address (`cobble-abc`).
+     `pnpm deploy:cobble` refuses a name that isn't one of your projects, because Wrangler would offer to create it and
+     a new project isn't behind Access;
    - put the new address in the CORS file and run step 2.4 again.
 
 2. Build and upload. This is the one command you run each time:
@@ -120,7 +123,8 @@ Docs checked on 2026-12-19:
    - builds the editor with your model address;
    - builds the bridge file and its SHA-256;
    - checks the build has the headers and the bridge;
-   - runs `wrangler pages deploy` to the `main` (production) branch.
+   - checks the Pages project exists (it never makes one);
+   - runs `wrangler pages deploy` to the `main` (production) branch, then prints the address it deployed to.
 
    `pnpm deploy:cobble --dry-run` does everything except the upload.
 

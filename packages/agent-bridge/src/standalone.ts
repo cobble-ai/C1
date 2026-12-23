@@ -103,7 +103,7 @@ async function serve(command: Extract<ReturnType<typeof parseStandaloneArgs>, { 
   const relay = new EditorRelay(gate);
   const runs = new AgentRuns({ relay, sessionFile, connector: SELF, connectorArgs: ["connector"], workDir: join(dir, "agent"), playbook: playbook() });
   // On a Mac the editor can use the on-device speech engine, kept in ~/.cobble. Elsewhere the browser transcribes.
-  const speech = process.platform === "darwin" ? new SpeechEngine({ root: homedir() }) : undefined;
+  const speech = process.platform === "darwin" ? new SpeechEngine({ root: homedir(), engineMissing: "This computer has no on-device speech engine, so the browser transcribes." }) : undefined;
   let http: Awaited<ReturnType<typeof startBridgeHttp>>;
   try {
     http = await startBridgeHttp({ port: command.port, gate, relay, editorOrigins: command.origins, speech, instagram: await instagramService(homedir()) });

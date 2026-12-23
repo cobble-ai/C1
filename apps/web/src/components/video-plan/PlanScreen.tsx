@@ -11,7 +11,7 @@ import { useStyleStore } from "../../stores/style-store";
 import { useSourceTranscripts } from "../../stores/source-transcript-store";
 import { useRouter } from "../../hooks/use-router";
 import { useVideoPlan } from "../../video-plan/plan-commands";
-import { clipStates, startPlanMatching, type ClipState } from "../../video-plan/plan-matching";
+import { clipStates, startPlanMatching, transcribingProgress, type ClipState } from "../../video-plan/plan-matching";
 import { assignClip, chooseSpeech, draftFromClips, dropLine, editLineText, moveLine, reorderLines, setLineLayout } from "../../video-plan/plan-choices";
 import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
 import { errorText, lineName } from "./cut/cut-words";
@@ -55,6 +55,7 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
   const counts = matchCounts(ordered);
   const unused = unusedMedia(ordered, clips.filter((c) => c.kind !== null).map((c) => c.media.id));
   const waiting = clips.filter((c) => c.waiting).length;
+  const transcribing = transcribingProgress(clips);
   const withSpeech = ordered.filter((m) => m.speech && m.status !== "missing").length;
   const missingLines = lines.filter((l) => (matchOf.get(l.id)?.status ?? "missing") === "missing");
 
@@ -242,8 +243,10 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
 
       {state && (
         <footer className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">
-          <span data-testid="plan-counts" className="text-[13px]">
-            {t("{matched} matched · {needs} needs you · {missing} missing", { matched: counts.matched, needs: counts.needsYou, missing: counts.missing })}
+          <span data-testid="plan-counts" data-transcribing={waiting > 0 || undefined} className="text-[13px]">
+            {waiting > 0 && counts.matched === 0
+              ? t("Transcribing… {done} of {total}. Lines find their clips as each one finishes.", { done: transcribing.done, total: transcribing.total })
+              : t("{matched} matched · {needs} needs you · {missing} missing", { matched: counts.matched, needs: counts.needsYou, missing: counts.missing })}
           </span>
           <span className="ml-auto text-[12px] text-fg-2" data-testid="plan-cut-note">
             {withSpeech === 0

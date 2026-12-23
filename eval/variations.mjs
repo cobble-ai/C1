@@ -42,7 +42,7 @@ const t0 = Date.now();
 const log = (line) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s] ${line}`);
 const editorPort = await freePort();
 const bridgePort = await freePort();
-const vite = spawn("pnpm", ["exec", "vite", "--port", String(editorPort), "--strictPort", "--host", "127.0.0.1"], { cwd: web, stdio: "ignore" });
+const vite = spawn("pnpm", ["exec", "vite", "--port", String(editorPort), "--strictPort", "--host", "127.0.0.1"], { cwd: web, stdio: "ignore", env: { ...process.env, VITE_OPENREEL_E2E: "1" } });
 let companion;
 let browser;
 
@@ -96,7 +96,8 @@ async function ask(name, prompt, extra = []) {
 
 let token = "";
 async function pair(page) {
-  token = (await page.getByTestId("agent-bridge-token").first().textContent()).trim();
+  // The page never shows the token (prompt 22); the e2e build's hook gives it to this script's own bridge.
+  token = String(await (await page.waitForFunction(() => window.__openreelE2E?.bridgeToken?.() || false)).jsonValue()).trim();
   companion = spawn("pnpm", ["--filter", "@openreel/agent-bridge", "start", "--", "--port", String(bridgePort)], { cwd: repo, env: { ...process.env, COBBLE_BRIDGE_TOKEN: token, COBBLE_EDITOR_ORIGIN: new URL(page.url()).origin }, stdio: ["pipe", "ignore", "ignore"] });
   await page.waitForFunction(() => document.querySelector('[data-testid="agent-bridge-chip"]')?.textContent.includes("Paired"), undefined, { timeout: 30_000 });
   writeFileSync(join(out, "mcp.json"), JSON.stringify({ mcpServers: { cobble: { type: "http", url: `http://127.0.0.1:${bridgePort}/mcp`, headers: { Authorization: `Bearer ${token}` } } } }), { mode: 0o600 });

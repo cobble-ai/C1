@@ -6,7 +6,7 @@ import { changeBetween, workOf } from "./agent-work";
 import { handleTool } from "./session";
 import { installVersions, onVersion, theCut } from "./version-timeline";
 import { newNonce, proof, sameHex } from "./handshake";
-import { hostedEditor } from "../services/hosted";
+import { bridgeCommands, hostedEditor } from "../services/hosted";
 
 export type BridgeStatus = "offline" | "connecting" | "paired" | "refused" | "impostor";
 
@@ -146,6 +146,12 @@ export function subscribeBridge(listener: Listener): () => void {
  */
 export function connectCommand(): string {
   const origin = window.location.origin;
+  // On a web address there is no repository: the command runs the downloaded cobble-bridge.mjs.
+  if (hostedEditor()) {
+    const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.platform ?? "";
+    const commands = bridgeCommands({ token, origin, port });
+    return /win/i.test(platform) ? commands.windows : commands.unix;
+  }
   const port_ = port === DEFAULT_BRIDGE_PORT ? "" : ` -- --port ${port}`;
   return `COBBLE_BRIDGE_TOKEN=${token} COBBLE_EDITOR_ORIGIN=${origin} pnpm --filter @openreel/agent-bridge start${port_}`;
 }

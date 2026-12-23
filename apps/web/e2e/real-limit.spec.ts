@@ -6,7 +6,7 @@ import { startBridgeHttp } from "../../../packages/agent-bridge/src/http";
 import { PairingGate } from "../../../packages/agent-bridge/src/pairing";
 import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
 import { SpeechEngine } from "../../../packages/agent-bridge/src/speech-engine";
-import { freePort, Mcp } from "./cobble-bridge";
+import { freePort, Mcp, readBridgeToken } from "./cobble-bridge";
 
 /**
  * The limit test (prompt 10, part 3a): every action the person's real brief needs, tried through the agent's own
@@ -54,7 +54,7 @@ test("limit test: the brief's actions on the real footage", async ({ page }) => 
   // Home: start a new project (prompt 10, part 4 removed the format picker).
   const fresh = page.getByTestId("home-new").first();
   if (await fresh.waitFor({ timeout: 30_000 }).then(() => true, () => false)) await fresh.click();
-  const token = (await page.getByTestId("agent-bridge-token").first().textContent({ timeout: 60_000 }) ?? "").trim();
+  const token = await readBridgeToken(page, 60_000);
   const gate = new PairingGate();
   gate.arm(token);
   const relay = new EditorRelay(gate);

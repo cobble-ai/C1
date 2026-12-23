@@ -8,6 +8,7 @@
  * and the kinds as one undo step and opens the plan view.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { clipStates, transcribingProgress } from "../../video-plan/plan-matching";
 import { FolderOpen } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { startAgentBridge } from "../../agent-bridge/client";
@@ -126,6 +127,9 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
     return sent;
   }, [ensureProject, t]);
 
+  // Continue waits for transcription, so the plan never opens on "0 matched" just because the words aren't in yet.
+  const progress = useMemo(() => transcribingProgress(clipStates(items, planState, entries)), [items, planState, entries]);
+  const [waitingToGo, setWaitingToGo] = useState(false);
   const busy = adding.length > 0 || leaving !== "";
   const pastedLines = parsed?.counts.lines ?? 0;
   const why = busy && adding.length > 0 ? t("Wait for your clips to finish adding.")
@@ -151,6 +155,14 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
       setLeaving("");
     }
   };
+
+  // Pressed while transcribing: go on by itself once every clip is transcribed.
+  useEffect(() => {
+    if (waitingToGo && progress.pending === 0 && !why && !busy) {
+      setWaitingToGo(false);
+      void goOn();
+    }
+  }, [waitingToGo, progress.pending, why, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const skip = async () => {
     setLeaving("skip");
@@ -224,9 +236,23 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
         />
       </div>
       <footer className="cb-nv-foot">
-        {error ? <p className="cb-nv-error" role="alert" data-testid="nv-error">{error}</p> : <p className="cb-nv-why" data-testid="nv-why" role="status">{why}</p>}
+        {error ? <p className="cb-nv-error" role="alert" data-testid="nv-error">{error}</p> : <p className="cb-nv-why" data-testid="nv-why" role="status">{why || (waitingToGo && progress.pending > 0 ? t("Cobble goes on by itself when your clips are transcribed.") : "")}</p>}
         <button type="button" className="cb-nv-btn" data-testid="nv-skip" disabled={busy} onClick={() => void skip()}>{t("Skip to editor")}</button>
-        <button type="button" className="cb-nv-btn cb-main" data-solid data-testid="nv-continue" disabled={busy || Boolean(why)} onClick={() => void goOn()}>{t("Continue")}</button>
+        {progress.pending > 0 && !why && (
+          <button type="button" className="cb-nv-btn" data-quiet data-testid="nv-continue-anyway" disabled={busy} onClick={() => void goOn()}>{t("Continue anyway")}</button>
+        )}
+        <button
+          type="button"
+          className="cb-nv-btn cb-main"
+          data-solid
+          data-testid="nv-continue"
+          data-waiting={progress.pending > 0 || undefined}
+          aria-pressed={progress.pending > 0 ? waitingToGo : undefined}
+          disabled={busy || Boolean(why)}
+          onClick={() => (progress.pending > 0 ? setWaitingToGo(true) : void goOn())}
+        >
+          {progress.pending > 0 ? t("Transcribing… {done} of {total}", { done: progress.done, total: progress.total }) : t("Continue")}
+        </button>
       </footer>
     </div>
   );

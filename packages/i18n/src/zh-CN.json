@@ -8292,5 +8292,20 @@
   "One video this week starts a streak": "本周做一个视频，就开始连续记录",
   "1 week in a row": "连续 1 周",
   "{count} weeks in a row": "连续 {count} 周",
-  "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}.": "最近 {weeks} 周：{days} 天里{videos}，已发布 {posted} 个。{streak}。"
+  "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}.": "最近 {weeks} 周：{days} 天里{videos}，已发布 {posted} 个。{streak}。",
+  "Export at the source size": "按源文件尺寸导出",
+  "Command copied": "命令已复制",
+  "Your bridge is out of date. Download it again, stop the old one with Ctrl+C, and run the command again.": "你的桥接程序已过期。请重新下载，用 Ctrl+C 停止旧的，然后再次运行命令。",
+  "The bridge is running but hasn't found Claude Code. In Terminal, run claude --version. If that fails, install Claude Code (step 1), then run the command again.": "桥接程序正在运行，但没有找到 Claude Code。在终端运行 claude --version。如果失败，请安装 Claude Code（第 1 步），然后再次运行命令。",
+  "Bridge running, looking for Claude Code…": "桥接程序正在运行，正在查找 Claude Code…",
+  "Bridge running. Claude Code isn't installed or signed in: see step 1.": "桥接程序正在运行。Claude Code 未安装或未登录：见第 1 步。",
+  "No bridge yet. Copy the command above, paste it in Terminal, keep that window open, then press Connect.": "还没有桥接程序。复制上面的命令，粘贴到终端，保持窗口打开，然后点击连接。",
+  "Claude Code isn't signed in. Open Terminal, type claude, press Enter and sign in. Then press Check again.": "Claude Code 未登录。打开终端，输入 claude，按回车并登录。然后点击再次检查。",
+  "Claude Code isn't installed. Paste this line in Terminal, sign in with claude, then press Check again.": "Claude Code 未安装。把这一行粘贴到终端，用 claude 登录，然后点击再次检查。",
+  "Cobble goes on by itself when your clips are transcribed.": "片段转写完成后，Cobble 会自动继续。",
+  "Continue anyway": "仍然继续",
+  "Transcribing… {done} of {total}": "正在转写… {done}/{total}",
+  "Transcribing… {done} of {total}. Lines find their clips as each one finishes.": "正在转写… {done}/{total}。每个片段转写完成后，台词会找到对应片段。",
+  "Your video": "你的视频",
+  "Your video's own shape and frame rate": "你视频自身的画面比例和帧率"
 }

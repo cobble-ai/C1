@@ -13,7 +13,7 @@ vi.mock("../stores/source-transcript-store", async () => {
 
 import { useProjectStore } from "../stores/project-store";
 import { getSourceTranscriptStore } from "../stores/source-transcript-store";
-import { clipStates, pendingMedia, rematchPlan } from "./plan-matching";
+import { clipStates, pendingMedia, rematchPlan, transcribingProgress } from "./plan-matching";
 
 const media = (id: string, name: string, sound: boolean, duration = 10): MediaItem =>
   ({ id, name, type: "video", fileHandle: null, blob: null, thumbnailUrl: null, waveformData: null, metadata: { duration, channels: sound ? 2 : 0, width: 640, height: 360, frameRate: 30, codec: "h264", sampleRate: 48000, fileSize: 1 } }) as unknown as MediaItem;
@@ -84,5 +84,19 @@ describe("rematchPlan", () => {
     projectStore.setState({ project: { ...projectStore.getState().project, videoPlan: plan([chosen]) } });
     rematchPlan();
     expect(projectStore.getState().project.videoPlan!.matches[0]).toEqual(chosen);
+  });
+});
+
+describe("transcribingProgress", () => {
+  it("counts the clips with sound that are transcribed, of those that will be", () => {
+    const clips = [
+      { waiting: false, words: [] },
+      { waiting: true },
+      { waiting: true },
+      { waiting: false }, // no sound, or could not be transcribed
+      { waiting: false, words: [{ text: "hi", start: 0, end: 1 }] },
+    ];
+    expect(transcribingProgress(clips)).toEqual({ done: 2, total: 4, pending: 2 });
+    expect(transcribingProgress([])).toEqual({ done: 0, total: 0, pending: 0 });
   });
 });
