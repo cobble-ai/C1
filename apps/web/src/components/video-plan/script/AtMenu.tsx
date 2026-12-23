@@ -3,15 +3,16 @@
  * autocomplete); this draws the rows and the chips.
  */
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Film, FolderOpen, Lightbulb, Palette, Upload, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Film, FolderOpen, LayoutGrid, Lightbulb, Palette, Upload, X } from "lucide-react";
+import { useCanvases } from "../../../video-plan/canvas/canvas-store";
 import { useT } from "@openreel/i18n/react";
 import { listProjects, type SavedProject } from "../../../services/projects";
-import { atName, inspirationMention, mediaMention, MENTION_GROUPS, styleMention, videoMention, type Mention, type MentionKind, type MentionSources, type MenuRow } from "../../../services/mentions/mentions";
+import { atName, canvasMention, inspirationMention, mediaMention, MENTION_GROUPS, styleMention, videoMention, type Mention, type MentionKind, type MentionSources, type MenuRow } from "../../../services/mentions/mentions";
 import { useInspirationStore } from "../../../stores/inspiration-store";
 import { useProjectStore } from "../../../stores/project-store";
 import { useStyleStore } from "../../../stores/style-store";
 
-const ICON: Record<MentionKind, typeof Palette> = { style: Palette, video: Film, inspiration: Lightbulb, media: FolderOpen };
+const ICON: Record<MentionKind, typeof Palette> = { style: Palette, video: Film, inspiration: Lightbulb, media: FolderOpen, canvas: LayoutGrid };
 
 /** Everything @ can point at, now. Past videos load when the menu first opens. */
 export function useMentionSources(open: boolean): MentionSources {
@@ -19,6 +20,7 @@ export function useMentionSources(open: boolean): MentionSources {
   const inspiration = useInspirationStore((s) => s.items);
   const media = useProjectStore((s) => s.project.mediaLibrary.items);
   const projectId = useProjectStore((s) => s.project.id);
+  const canvases = useCanvases();
   const [videos, setVideos] = useState<SavedProject[] | null>(null);
   useEffect(() => {
     if (!open || videos) return;
@@ -31,7 +33,8 @@ export function useMentionSources(open: boolean): MentionSources {
     video: (videos ?? []).filter((video) => video.id !== projectId).map(videoMention),
     inspiration: inspiration.filter((item) => item.status !== "failed").map(inspirationMention),
     media: media.map(mediaMention),
-  }), [styles, videos, projectId, inspiration, media]);
+    canvas: canvases.map(canvasMention),
+  }), [styles, videos, projectId, inspiration, media, canvases]);
 }
 
 export function AtMenu({ rows, active, group, onPick, onBack, onHover }: {

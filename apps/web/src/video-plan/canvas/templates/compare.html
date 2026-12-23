@@ -1,0 +1,98 @@
+<style>
+html[data-theme="dark"]{color-scheme:dark}html[data-theme="light"]{color-scheme:light}
+.cp-head h1{font-size:18px;font-weight:600;margin:0 0 var(--space-2)}
+.cp-pick{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:0 0 var(--space-3)}
+.cp-pick button{border-radius:var(--radius-m);border:1px solid var(--line);background:var(--surface-1);color:var(--text);padding:0 var(--space-3);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:border-color var(--dur-instant) var(--ease-snap)}
+.cp-pick button:hover{border-color:var(--text-muted)}
+.cp-pick button[aria-pressed="true"]{border:2px solid var(--accent);background:var(--surface-2);font-weight:600}
+.cp-grid{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);column-gap:var(--space-2);row-gap:0}
+.cp-colhead{font-weight:600;padding:0 0 var(--space-1);position:sticky;top:0;background:var(--bg);z-index:1;font-size:14px}
+.cp-colhead small{display:block;font-weight:400;color:var(--text-muted);font-size:12px}
+.cp-colhead.insp small{color:var(--accent-text)}
+.cp-sec{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:11px;color:var(--text-muted);border-top:1px solid var(--line);padding-top:2px;min-height:26px}
+.cp-band{border-top:1px solid var(--line)}
+.cp-item{margin:3px 0;padding:var(--space-1) var(--space-2);border-radius:var(--radius-s);background:var(--surface-1);display:flex;flex-direction:column;gap:2px;min-width:0;z-index:0}
+.cp-item.mine{background:var(--surface-2)}
+.cp-item.insp{background:var(--surface-1);border:1px dashed var(--line)}
+.cp-item .meta{display:flex;justify-content:space-between;gap:var(--space-1);font-size:12px;color:var(--text-muted)}
+.cp-item .meta b{color:var(--text);font-weight:600}
+.cp-item .t{font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cp-item p{margin:0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.cp-item p.none{color:var(--text-muted)}
+.cp-none{grid-column:3;grid-row:2/-1;position:relative;background:var(--surface-1);margin-top:3px;color:var(--text-muted);padding:var(--space-2);border:1px dashed var(--line);border-radius:var(--radius-m);align-self:start;display:flex;flex-direction:column;gap:var(--space-2);align-items:flex-start}
+.cp-none button{border-radius:var(--radius-m);border:1px solid var(--line);background:var(--surface-2);color:var(--text);padding:0 var(--space-3)}
+.cp-breakdown{margin-top:var(--space-5);background:var(--surface-1);border-radius:var(--radius-xl);padding:var(--space-3)}
+.cp-breakdown h2{font-size:15px;margin:0 0 var(--space-1);font-weight:600}
+.cp-breakdown p{margin:0;color:var(--text-muted)}
+.cp-msg{color:var(--danger)}.cp-msg:empty{display:none}
+.cp-empty{color:var(--text-muted);padding:var(--space-5) 0}
+@media (max-width:480px){.cp-grid{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);column-gap:var(--space-1)}.cp-item{padding:6px}.cp-item p{font-size:12px}.cp-item .meta{flex-direction:column;gap:0}}
+</style>
+<div class="cp-head"><h1>Compare</h1></div>
+<div id="app"></div>
+<p class="cp-msg" id="msg" role="status"></p>
+<script>
+(function(){
+"use strict";
+var app = document.getElementById("app"), msg = document.getElementById("msg");
+var pick = null; // UI state: "reel:<id>" or "last"
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
+function clock(s){ s = Math.max(0, s || 0); var m = Math.floor(s / 60), r = s - m * 60; return m + ":" + (r < 10 ? "0" : "") + r.toFixed(1); }
+function secs(s){ return (Math.round((s || 0) * 10) / 10).toFixed(1) + " s"; }
+
+// Place items on 1-second bands: each starts at its nearest second and spans its length; an item never covers the one before it.
+function place(items){
+  var next = 0;
+  return items.map(function(it){
+    var a = Math.max(Math.round(it.start), next), b = Math.max(a + 1, Math.round(it.start + it.seconds));
+    next = b; return { it: it, a: a, b: b };
+  });
+}
+function render(d){
+  var lines = d.lines || [], reels = (d.reels || []).filter(function(r){ return r.shots && r.shots.length; });
+  var choices = reels.map(function(r){ return { key: "reel:" + r.id, label: "Reel: " + r.name, reel: r }; });
+  if (d.lastVideo && d.lastVideo.lines && d.lastVideo.lines.length) choices.push({ key: "last", label: "Your last video" });
+  if (!lines.length){ app.innerHTML = '<p class="cp-empty">Write a line first. Your shots show here.</p>'; return; }
+  var cur = null;
+  choices.forEach(function(c){ if (c.key === pick) cur = c; });
+  if (!cur && choices.length){ cur = choices[0]; pick = cur.key; }
+
+  var left = place(lines.map(function(l){ return { start: l.start, seconds: l.seconds, label: l.label, text: l.text, extra: l.layoutName }; }));
+  var right = [];
+  if (cur && cur.reel) right = place(cur.reel.shots.map(function(s, i){ return { start: s.start, seconds: Math.max(0, s.end - s.start), label: "Shot " + (i + 1), text: s.text }; }));
+  else if (cur) right = place(d.lastVideo.lines.map(function(l){ return { start: l.start, seconds: l.seconds, label: l.label, text: l.text }; }));
+  var bands = 1;
+  left.concat(right).forEach(function(p){ bands = Math.max(bands, p.b); });
+
+  var html = "";
+  if (choices.length) html += '<div class="cp-pick" role="group" aria-label="Compare with">' + choices.map(function(c){ return '<button type="button" data-key="' + esc(c.key) + '" aria-pressed="' + (c === cur) + '">' + esc(c.label) + "</button>"; }).join("") + "</div>";
+  html += '<div class="cp-grid" style="grid-template-rows:auto repeat(' + bands + ',minmax(26px,auto))">';
+  html += '<div class="cp-colhead" style="grid-column:1;grid-row:1"></div>';
+  html += '<div class="cp-colhead" style="grid-column:2;grid-row:1">This plan<small>' + esc(d.video && d.video.name || "") + ' · <span class="mono">' + secs(d.totalSeconds) + "</span></small></div>";
+  if (cur && cur.reel) html += '<div class="cp-colhead insp" style="grid-column:3;grid-row:1">Inspiration<small>' + esc(cur.reel.name) + (cur.reel.seconds ? ' · <span class="mono">' + secs(cur.reel.seconds) + "</span>" : "") + "</small></div>";
+  else if (cur) html += '<div class="cp-colhead" style="grid-column:3;grid-row:1">Your last video<small>' + esc(d.lastVideo.name) + "</small></div>";
+  else html += '<div class="cp-colhead" style="grid-column:3;grid-row:1">To compare</div>';
+  for (var s = 0; s < bands; s++){
+    html += '<div class="cp-sec" style="grid-column:1;grid-row:' + (s + 2) + '">' + (s % 2 === 0 ? Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60) : "") + "</div>";
+    html += '<div class="cp-band" style="grid-column:2/4;grid-row:' + (s + 2) + '"></div>';
+  }
+  var item = function(col, cls){ return function(p){
+    var it = p.it;
+    return '<div class="cp-item ' + cls + '" style="grid-column:' + col + ";grid-row:" + (p.a + 2) + " / " + (p.b + 2) + '"><span class="meta"><b>' + esc(it.label) + '</b><span class="t">' + clock(it.start) + "–" + clock(it.start + it.seconds) + "</span></span>" +
+      '<p class="' + (it.text ? "" : "none") + '">' + (it.text ? esc(it.text) : esc(it.extra || "No words")) + "</p></div>";
+  }; };
+  html += left.map(item(2, "mine")).join("");
+  if (cur) html += right.map(item(3, cur.reel ? "insp" : "")).join("");
+  else html += '<div class="cp-none">No studied reel or last video yet, so there is nothing to line this plan up against.<button type="button" data-ask="1">Study a reel in the chat</button></div>';
+  html += "</div>";
+  if (cur && cur.reel && cur.reel.breakdown) html += '<section class="cp-breakdown"><h2>Breakdown of the reel</h2><p>' + esc(cur.reel.breakdown) + "</p></section>";
+  app.innerHTML = html;
+}
+app.addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return;
+  if (b.hasAttribute("data-key")){ pick = b.getAttribute("data-key"); render(cobble.data); var f = app.querySelector('[data-key="' + pick.replace(/"/g, '\\"') + '"]'); if (f) f.focus(); }
+  else if (b.hasAttribute("data-ask")) cobble.ask("Study this reel so I can compare it with my plan: ").then(function(r){ msg.textContent = r && r.ok === false ? (r.error || "Couldn't reach the chat.") : ""; });
+});
+cobble.onData(render);
+})();
+</script>

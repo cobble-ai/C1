@@ -13,7 +13,7 @@ import { persist } from "zustand/middleware";
 export type ScriptView = "chat" | "doc";
 export type DockWidth = "auto" | "closed" | "side";
 export type SidebarChoice = "auto" | "open" | "closed";
-export type DockTab = "script" | "shots" | "inspiration";
+export type DockTab = "script" | "shots" | "inspiration" | "canvas";
 
 export const PHONE_MAX_WIDTH = 720;
 
@@ -22,6 +22,8 @@ export interface ScriptLayout {
   dock: DockWidth;
   sidebar: SidebarChoice;
   tab: DockTab;
+  /** The canvas shown when tab is "canvas" (prompt 22). */
+  canvasId?: string;
 }
 
 export const DEFAULT_LAYOUT: ScriptLayout = { view: "chat", dock: "auto", sidebar: "auto", tab: "script" };
@@ -65,7 +67,7 @@ interface ScriptViewState extends ScriptLayout {
 
 export const SCRIPT_VIEW_KEY = "cobble-script-view";
 
-const pick = (s: ScriptLayout): ScriptLayout => ({ view: s.view, dock: s.dock, sidebar: s.sidebar, tab: s.tab });
+const pick = (s: ScriptLayout): ScriptLayout => ({ view: s.view, dock: s.dock, sidebar: s.sidebar, tab: s.tab, ...(s.canvasId ? { canvasId: s.canvasId } : {}) });
 
 export const useScriptView = create<ScriptViewState>()(
   persist(

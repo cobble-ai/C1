@@ -114,7 +114,7 @@ function look(){
   // In a picture, :root is the picture itself: carry the page's token values on its html element.
   var computed = getComputedStyle(root), vars = [];
   for (var p = 0; p < computed.length; p++){ var name = computed[p]; if (name.indexOf("--") === 0) vars.push(name + ":" + computed.getPropertyValue(name)); }
-  vars.push("background:" + getComputedStyle(document.body).backgroundColor || computed.backgroundColor);
+  vars.push("background:" + computed.backgroundColor);
   vars.push("color:" + computed.color, "font-family:" + computed.fontFamily, "width:" + width + "px");
   clone.setAttribute("style", vars.join(";") + ";" + (clone.getAttribute("style") || ""));
   clone.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");

@@ -67,6 +67,7 @@ import { COLOR_AUDIO_EDITS, COLOR_AUDIO_TOOLS, exportWithSettings, handleColorAu
 import { applyCaptionLook, captionExtrasFrom, captionExtrasMissing, handlePictureTool, hasCaptionExtras, hideCaptionsUnderText, PICTURE_TOOLS, textSpans } from "./picture-tools";
 import { CANVAS_TOOLS, handleCanvasTool } from "./canvas-tools";
 import { handlePlanTool, PLAN_TOOLS } from "./plan-tools";
+import { handleViewTool, VIEW_TOOLS } from "./view-tools";
 import { CUT_PLAN_TOOLS, handleCutTool } from "./cut-tools";
 import { CHECK_TOOLS, handleCheckTool } from "./check-tools";
 
@@ -967,6 +968,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (TRIAL_TOOLS.has(tool)) return handleTrialTool(tool, input);
   if (PICTURE_TOOLS.has(tool)) return handlePictureTool(tool, input);
   if (PLAN_TOOLS.has(tool)) return handlePlanTool(tool, input);
+  if (VIEW_TOOLS.has(tool)) return handleViewTool(tool, input);
   if (INSPIRATION_TOOLS.has(tool)) return handleInspirationTool(tool, input);
   // Lazy: plan-refs reaches the bridge client through the study tools.
   if (tool === "read_reference") return (await import("../services/plan-refs/plan-refs")).readReference(input);

@@ -1,0 +1,132 @@
+<style>
+html[data-theme="dark"]{color-scheme:dark}html[data-theme="light"]{color-scheme:light}
+.tl-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-2);margin:0 0 var(--space-1)}
+.tl-head h1{font-size:18px;font-weight:600;margin:0}
+.tl-total{color:var(--text-muted)}
+.tl-hint{color:var(--text-muted);font-size:13px;margin:0 0 var(--space-3)}
+.tl-hint kbd{font-family:var(--font-mono)}
+.tl-msg{color:var(--danger);margin:0 0 var(--space-2)}
+.tl-msg:empty{display:none}
+.tl-empty{color:var(--text-muted);padding:var(--space-5) 0}
+.tl-wrap{display:grid;grid-template-columns:64px 1fr;background:var(--surface-1);border-radius:var(--radius-xl);padding:var(--space-2) var(--space-2) var(--space-2) 0}
+.tl-names{display:grid;grid-template-rows:28px 96px 96px;gap:var(--space-1)}
+.tl-names span{display:flex;align-items:center;padding-left:var(--space-2);color:var(--text-muted);font-size:13px;font-weight:500}
+.tl-scroll{overflow-x:auto;overflow-y:hidden;position:relative;padding-bottom:var(--space-1)}
+.tl-track{position:relative;height:calc(28px + 96px * 2 + var(--space-1) * 2)}
+.tl-ruler{position:absolute;left:0;right:0;top:0;height:28px;border-bottom:1px solid var(--line)}
+.tl-tick{position:absolute;bottom:0;width:1px;height:6px;background:var(--line)}
+.tl-tick.major{height:10px;background:var(--text-muted)}
+.tl-tick span{position:absolute;bottom:12px;left:0;transform:translateX(-50%);font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:11px;color:var(--text-muted);white-space:nowrap}
+.tl-row{position:absolute;left:0;right:0;height:96px;background:var(--bg);border-radius:var(--radius-s)}
+.tl-row.a{top:calc(28px + var(--space-1))}
+.tl-row.b{top:calc(28px + 96px + var(--space-1) * 2)}
+.tl-card{position:absolute;top:6px;height:84px;padding:6px 8px;text-align:left;border:1px solid var(--line);background:var(--surface-2);color:var(--text);border-radius:var(--radius-s);overflow:hidden;display:flex;flex-direction:column;gap:2px;cursor:grab;touch-action:none;user-select:none;transition:transform var(--dur-fast) var(--ease-snap),border-color var(--dur-instant) var(--ease-snap)}
+.tl-card:hover{border-color:var(--text-muted)}
+.tl-card.dragging{cursor:grabbing;z-index:3;transition:none;border-color:var(--accent);box-shadow:none}
+.tl-card .top{display:flex;justify-content:space-between;gap:6px;width:100%;font-size:12px}
+.tl-card .lab{font-weight:600}
+.tl-card .sec{color:var(--text-muted);font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.tl-card .txt{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;width:100%}
+.tl-card .txt.none{color:var(--text-muted)}
+.tl-card.zero{border-style:dashed}
+.tl-ghost{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);display:none;z-index:2}
+@media (prefers-reduced-motion:reduce){.tl-card{transition:none}}
+</style>
+<div class="tl-head"><h1>Timeline before filming</h1><span class="tl-total" id="total"></span></div>
+<p class="tl-hint">Drag a card left or right to change the order. Or focus a card and press <kbd>Alt</kbd> + <kbd>←</kbd> or <kbd>→</kbd>.</p>
+<p class="tl-msg" id="msg" role="status"></p>
+<div id="app"></div>
+<script>
+(function(){
+"use strict";
+var app = document.getElementById("app"), msg = document.getElementById("msg"), totalEl = document.getElementById("total");
+var MIN_W = 84, pps = 60, drag = null, focusId = null;
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
+function secs(s){ return (Math.round((s || 0) * 10) / 10).toFixed(1) + " s"; }
+function clock(s){ var m = Math.floor(s / 60), r = Math.round(s - m * 60); return m + ":" + (r < 10 ? "0" : "") + r; }
+function say(reply){ msg.textContent = reply && reply.ok === false ? (reply.error || "The order didn't change. Try again.") : ""; }
+function ids(){ return ((cobble.data && cobble.data.lines) || []).map(function(l){ return l.id; }); }
+
+function render(d){
+  var lines = d.lines || [];
+  totalEl.innerHTML = lines.length ? 'about <span class="mono">' + secs(d.totalSeconds) + "</span>" : "";
+  if (!lines.length){ app.innerHTML = '<p class="tl-empty">Write a line first. Your shots show here.</p>'; return; }
+  var total = Math.max(d.totalSeconds || 0, 1);
+  var avail = Math.max(240, (document.documentElement.clientWidth || 600) - 32 - 64 - 12 - 12);
+  pps = Math.max(32, Math.min(160, (avail - MIN_W / 2) / total));
+  var end = 0;
+  lines.forEach(function(l){ end = Math.max(end, l.start * pps + Math.max(MIN_W, l.seconds * pps)); });
+  var width = Math.ceil(Math.max(end, total * pps) + 24), ticks = "", step = pps < 60 ? 2 : 1;
+  for (var t = 0; t <= total + 0.001; t += 1){ ticks += '<span class="tl-tick' + (t % (step * (pps < 50 ? 5 : 1)) === 0 || t % 5 === 0 ? " major" : "") + '" style="left:' + (t * pps).toFixed(1) + 'px">' + (t % step === 0 ? "<span" + (t === 0 ? ' style="transform:none"' : "") + ">" + clock(t) + "</span>" : "") + "</span>"; }
+  var card = function(l){
+    var w = Math.max(MIN_W, l.seconds * pps - 4);
+    return '<button type="button" class="tl-card' + (l.seconds ? "" : " zero") + '" data-id="' + esc(l.id) + '" style="left:' + (l.start * pps + 2).toFixed(1) + "px;width:" + w.toFixed(1) + 'px" aria-label="' + esc(l.label) + ", " + esc(l.layoutName) + ", starts " + clock(l.start) + ", " + secs(l.seconds) + '. Alt plus arrow keys to move.">' +
+      '<span class="top"><span class="lab">' + esc(l.label) + '</span><span class="sec">' + secs(l.seconds) + "</span></span>" +
+      '<span class="txt' + (l.text ? "" : " none") + '">' + (l.text ? esc(l.text) : esc(l.shotNote || l.layoutName)) + "</span></button>";
+  };
+  var keepScroll = app.querySelector(".tl-scroll"), sx = keepScroll ? keepScroll.scrollLeft : 0;
+  app.innerHTML = '<div class="tl-wrap"><div class="tl-names"><span></span><span>A-roll</span><span>B-roll</span></div>' +
+    '<div class="tl-scroll"><div class="tl-track" style="width:' + width + 'px"><div class="tl-ruler">' + ticks + "</div>" +
+    '<div class="tl-row a">' + lines.filter(function(l){ return l.roll !== "b"; }).map(card).join("") + "</div>" +
+    '<div class="tl-row b">' + lines.filter(function(l){ return l.roll === "b"; }).map(card).join("") + "</div>" +
+    '<i class="tl-ghost" id="ghost"></i></div></div></div>';
+  var sc = app.querySelector(".tl-scroll"); sc.scrollLeft = sx;
+  if (focusId){ var f = app.querySelector('.tl-card[data-id="' + focusId.replace(/"/g, '\\"') + '"]'); if (f){ f.focus(); f.scrollIntoView({ block: "nearest", inline: "nearest" }); } focusId = null; }
+}
+
+// The new order, by where each card's centre sits on the time axis.
+function orderWith(id, centre){
+  var cards = app.querySelectorAll(".tl-card"), list = [];
+  Array.prototype.forEach.call(cards, function(c){
+    var cid = c.getAttribute("data-id");
+    var x = cid === id ? centre : c.offsetLeft + c.offsetWidth / 2;
+    list.push({ id: cid, x: x, i: ids().indexOf(cid) });
+  });
+  list.sort(function(a, b){ return a.x - b.x || a.i - b.i; });
+  return list.map(function(o){ return o.id; });
+}
+function reorder(next, id){
+  var cur = ids();
+  if (next.join("\n") === cur.join("\n")) return;
+  focusId = id;
+  cobble.reorder(next).then(say);
+}
+app.addEventListener("pointerdown", function(e){
+  var c = e.target.closest(".tl-card"); if (!c || e.button !== 0) return;
+  drag = { el: c, id: c.getAttribute("data-id"), x0: e.clientX, dx: 0, moved: false, pid: e.pointerId };
+  try { c.setPointerCapture(e.pointerId); } catch (err) {}
+});
+app.addEventListener("pointermove", function(e){
+  if (!drag || e.pointerId !== drag.pid) return;
+  drag.dx = e.clientX - drag.x0;
+  if (!drag.moved && Math.abs(drag.dx) < 5) return;
+  drag.moved = true; drag.el.classList.add("dragging");
+  drag.el.style.transform = "translateX(" + drag.dx + "px)";
+  var g = document.getElementById("ghost"), next = orderWith(drag.id, drag.el.offsetLeft + drag.el.offsetWidth / 2 + drag.dx), pos = next.indexOf(drag.id);
+  var after = pos > 0 ? app.querySelector('.tl-card[data-id="' + next[pos - 1].replace(/"/g, '\\"') + '"]') : null;
+  if (g){ g.style.display = "block"; g.style.left = (after ? after.offsetLeft + after.offsetWidth + 1 : 0) + "px"; }
+});
+function endDrag(e, cancel){
+  if (!drag || e.pointerId !== drag.pid) return;
+  var d0 = drag; drag = null;
+  var g = document.getElementById("ghost"); if (g) g.style.display = "none";
+  if (!d0.moved) return;
+  d0.el.classList.remove("dragging"); d0.el.style.transform = "";
+  if (!cancel) reorder(orderWith(d0.id, d0.el.offsetLeft + d0.el.offsetWidth / 2 + d0.dx), d0.id);
+}
+app.addEventListener("pointerup", function(e){ endDrag(e, false); });
+app.addEventListener("pointercancel", function(e){ endDrag(e, true); });
+app.addEventListener("keydown", function(e){
+  var c = e.target.closest && e.target.closest(".tl-card");
+  if (!c || !e.altKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+  e.preventDefault();
+  var id = c.getAttribute("data-id"), next = ids(), i = next.indexOf(id), j = i + (e.key === "ArrowLeft" ? -1 : 1);
+  if (i < 0 || j < 0 || j >= next.length) return;
+  next.splice(i, 1); next.splice(j, 0, id);
+  reorder(next, id);
+});
+var last = 0;
+window.addEventListener("resize", function(){ if (cobble.data && Math.abs(window.innerWidth - last) > 8){ last = window.innerWidth; render(cobble.data); } });
+cobble.onData(function(d){ last = window.innerWidth; render(d); });
+})();
+</script>

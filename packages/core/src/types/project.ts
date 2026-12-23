@@ -195,6 +195,8 @@ export interface Project {
    * projects without a plan and on every project saved before plans existed. Changed only by plan/* actions.
    */
   readonly videoPlan?: import("../video-plan/plan-types").ProjectVideoPlan;
+  /** Views of the plan (prompt 22): storyboard, Film view, Claude's own. Kept beside the plan, with their own undo. */
+  readonly planCanvases?: readonly import("../video-plan/plan-canvas").PlanCanvas[];
 }
 
 export interface MediaLibrary {
