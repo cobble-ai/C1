@@ -105,6 +105,4 @@ The storyboard offer now waits a turn, so two offers never come at once.
 7. A studied reel sits above the plan on one time scale, with its numbers. Match its pacing proposes changes accepted one by one, with numbers, never the reel's words.
 8. Real Sonnet: run 1 passed every check; run 2 offered and compared but quoted one estimate. Founder-run numbers were not rerun.
 9. NOT TESTED: the founder rerun; hosted and Windows (no voice there); a real mic (only Chrome's fake device, with a speech-track fallback); real Whisper on recordings (a stand-in in e2e).
-10. PR: see the line below.
-
-PR: (filled in after it is opened)
+10. PR: https://github.com/cobble-ai/C1/pull/5 (draft, `t3/p23-shoot` into `t3/p24-chat`).
