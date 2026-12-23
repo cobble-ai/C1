@@ -7,6 +7,7 @@ import { translateNow } from "@openreel/i18n/translate";
 import { agentCommands, MANAGED, copyConnectCommand, getBridgeSnapshot, rotateBridgeToken, startAgentBridge, subscribeBridge } from "./client";
 import { usePanel } from "./agent-panel";
 import { BRIDGE_FILE, BRIDGE_URL, bridgeCommands, hostedEditor } from "../services/hosted";
+import { SHOW_SETUP } from "../services/first-run";
 
 const STATUS: Record<ReturnType<typeof getBridgeSnapshot>["status"], string> = {
   offline: "No agent connected",
@@ -80,17 +81,38 @@ export function AgentBridgeChip({ compact = false }: { compact?: boolean } = {})
     window.setTimeout(() => setCopied(false), 1200);
   };
 
+  // On a web address every way to connect is the one hosted setup (download, one command, Connect), prompt 22.
+  if (hosted && !snapshot.managed && !line.ok) {
+    return (
+      <div data-testid="agent-bridge-chip" data-connected={false} data-bridge={snapshot.status} data-compact={compact || undefined} className="cb-conn">
+        <span className="cb-dot" data-ok={false} aria-hidden />
+        {compact
+          ? <span className="sr-only" role="status">{line.text}</span>
+          : <span className="min-w-0 flex-1 truncate" role="status" title={line.text}>{line.text}</span>}
+        <button
+          type="button"
+          className="cb-chip"
+          data-tall
+          data-testid={line.outdated ? "agent-restart" : "agent-connect"}
+          aria-label={line.outdated ? t("Restart the bridge") : t("Connect an agent")}
+          onClick={() => window.dispatchEvent(new Event(SHOW_SETUP))}
+        >
+          {line.outdated ? t("Restart the bridge") : t("Connect")}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div data-testid="agent-bridge-chip" data-connected={line.ok} data-bridge={snapshot.status} data-compact={compact || undefined} className="cb-conn">
       <span className="cb-dot" data-ok={line.ok} aria-hidden />
       {compact
         ? <><span className="sr-only" role="status">{line.text}</span>{line.ok && <span className="min-w-0 truncate" aria-hidden title={line.text}>{cli?.name ?? line.text}</span>}</>
         : <span className="min-w-0 flex-1 truncate" role="status" title={line.text}>{line.text}</span>}
-      <code className="sr-only" data-testid="agent-bridge-token">{snapshot.token}</code>
       {line.outdated && (
         <Popover>
           <PopoverTrigger asChild>
-            <button type="button" className="cb-chip" data-testid="agent-restart">{t("Restart the bridge")}</button>
+            <button type="button" className="cb-chip" data-tall data-testid="agent-restart">{t("Restart the bridge")}</button>
           </PopoverTrigger>
           <PopoverContent side={compact ? "bottom" : "top"} align="end" className="flex w-[280px] flex-col gap-3 rounded-panel p-4">
             {snapshot.managed ? (
@@ -120,7 +142,7 @@ export function AgentBridgeChip({ compact = false }: { compact?: boolean } = {})
       {!line.ok && !line.outdated && (
         <Popover>
           <PopoverTrigger asChild>
-            <button type="button" className="cb-chip" data-testid="agent-connect" aria-label={t("Connect an agent")}>{t("Connect")}</button>
+            <button type="button" className="cb-chip" data-tall data-testid="agent-connect" aria-label={t("Connect an agent")}>{t("Connect")}</button>
           </PopoverTrigger>
           <PopoverContent side={compact ? "bottom" : "top"} align="end" className="flex w-[280px] flex-col gap-3 rounded-panel p-4">
             <h2 className="text-ui-sm font-semibold text-fg">{t("Connect an agent")}</h2>

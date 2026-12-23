@@ -1,4 +1,5 @@
 import { useVoiceOverStore } from "./services/voiceover/voiceover-recorder";
+import { getBridgeSnapshot } from "./agent-bridge/client";
 import { useInspirationStore } from "./stores/inspiration-store";
 import { useStyleStore } from "./stores/style-store";
 import { useProjectStore } from "./stores/project-store";
@@ -150,6 +151,8 @@ export async function prepareE2EHook(): Promise<void> {
 export function installE2EHook(): void {
   (window as unknown as { __openreelE2E?: unknown }).__openreelE2E = {
     project: useProjectStore,
+    /** This tab's pairing token, for a test's own bridge. Never in the page's text (prompt 22); only e2e builds have this. */
+    bridgeToken: () => getBridgeSnapshot().token,
     /** Saved styles (prompt 20's style pill e2e makes two). */
     styles: useStyleStore,
     /** The inspiration board (prompt 20's @ e2e points at an item on it). */

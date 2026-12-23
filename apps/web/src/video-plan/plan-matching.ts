@@ -201,3 +201,13 @@ export function startPlanMatching(delayMs = 150): () => void {
     if (users === 0) stop?.();
   };
 }
+
+/**
+ * How far transcription has got over the clips with sound: `done` of `total` (a clip that could not be transcribed is
+ * neither). Continue on New video and the plan's counts wait on it, so "0 matched" never means "not transcribed yet".
+ */
+export function transcribingProgress(clips: readonly Pick<ClipState, "waiting" | "words">[]): { done: number; total: number; pending: number } {
+  const done = clips.filter((clip) => !clip.waiting && clip.words !== undefined).length;
+  const pending = clips.filter((clip) => clip.waiting).length;
+  return { done, total: done + pending, pending };
+}

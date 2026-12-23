@@ -8292,5 +8292,20 @@
   "One video this week starts a streak": "Một video tuần này sẽ bắt đầu chuỗi",
   "1 week in a row": "1 tuần liên tiếp",
   "{count} weeks in a row": "{count} tuần liên tiếp",
-  "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}.": "{weeks} tuần qua: {videos} trong {days} ngày, {posted} đã đăng. {streak}."
+  "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}.": "{weeks} tuần qua: {videos} trong {days} ngày, {posted} đã đăng. {streak}.",
+  "Export at the source size": "Xuất theo kích thước gốc",
+  "Command copied": "Đã sao chép lệnh",
+  "Your bridge is out of date. Download it again, stop the old one with Ctrl+C, and run the command again.": "Cầu nối của bạn đã cũ. Tải lại, dừng cái cũ bằng Ctrl+C rồi chạy lại lệnh.",
+  "The bridge is running but hasn't found Claude Code. In Terminal, run claude --version. If that fails, install Claude Code (step 1), then run the command again.": "Cầu nối đang chạy nhưng chưa tìm thấy Claude Code. Trong Terminal, chạy claude --version. Nếu lỗi, hãy cài Claude Code (bước 1) rồi chạy lại lệnh.",
+  "Bridge running, looking for Claude Code…": "Cầu nối đang chạy, đang tìm Claude Code…",
+  "Bridge running. Claude Code isn't installed or signed in: see step 1.": "Cầu nối đang chạy. Claude Code chưa được cài hoặc chưa đăng nhập: xem bước 1.",
+  "No bridge yet. Copy the command above, paste it in Terminal, keep that window open, then press Connect.": "Chưa có cầu nối. Sao chép lệnh ở trên, dán vào Terminal, giữ cửa sổ mở rồi nhấn Kết nối.",
+  "Claude Code isn't signed in. Open Terminal, type claude, press Enter and sign in. Then press Check again.": "Claude Code chưa đăng nhập. Mở Terminal, gõ claude, nhấn Enter và đăng nhập. Sau đó nhấn Kiểm tra lại.",
+  "Claude Code isn't installed. Paste this line in Terminal, sign in with claude, then press Check again.": "Claude Code chưa được cài. Dán dòng này vào Terminal, đăng nhập bằng claude rồi nhấn Kiểm tra lại.",
+  "Cobble goes on by itself when your clips are transcribed.": "Cobble sẽ tự tiếp tục khi các clip đã được chép lời.",
+  "Continue anyway": "Vẫn tiếp tục",
+  "Transcribing… {done} of {total}": "Đang chép lời… {done}/{total}",
+  "Transcribing… {done} of {total}. Lines find their clips as each one finishes.": "Đang chép lời… {done}/{total}. Các dòng sẽ tìm clip khi từng clip xong.",
+  "Your video": "Video của bạn",
+  "Your video's own shape and frame rate": "Khung hình và tốc độ khung hình của video bạn"
 }

@@ -712,3 +712,27 @@
   font-size: 12px;
 }
 .cb-ratio-custom .cb-btn { grid-column: 1 / -1; }
+
+/* The connection line's Connect / Restart button: a 44 px target (docs/design) that still looks like a 24 px chip.
+   The button is the tall, transparent hit area; the chip is drawn by ::before, and negative margins keep the line's
+   height. */
+.cb-conn .cb-chip[data-tall] {
+  position: relative;
+  min-height: 44px;
+  margin-block: -10px;
+  border-color: transparent;
+  background: transparent;
+  z-index: 0;
+}
+.cb-conn .cb-chip[data-tall]::before {
+  content: "";
+  position: absolute;
+  inset: 10px 0;
+  border: 1px solid var(--cb-line);
+  border-radius: 7px;
+  z-index: -1;
+}
+.cb-conn .cb-chip[data-tall]:hover:not(:disabled) { background: transparent; }
+.cb-conn .cb-chip[data-tall]:hover:not(:disabled)::before { background: var(--cb-hover); }
+.cb-conn .cb-chip[data-tall]:focus-visible { outline: none; }
+.cb-conn .cb-chip[data-tall]:focus-visible::before { outline: 2px solid var(--cb-text); outline-offset: 1px; }

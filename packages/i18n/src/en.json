@@ -8292,5 +8292,20 @@
   "One video this week starts a streak": "One video this week starts a streak",
   "1 week in a row": "1 week in a row",
   "{count} weeks in a row": "{count} weeks in a row",
-  "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}.": "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}."
+  "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}.": "Last {weeks} weeks: {videos} on {days} days, {posted} posted. {streak}.",
+  "Export at the source size": "Export at the source size",
+  "Command copied": "Command copied",
+  "Your bridge is out of date. Download it again, stop the old one with Ctrl+C, and run the command again.": "Your bridge is out of date. Download it again, stop the old one with Ctrl+C, and run the command again.",
+  "The bridge is running but hasn't found Claude Code. In Terminal, run claude --version. If that fails, install Claude Code (step 1), then run the command again.": "The bridge is running but hasn't found Claude Code. In Terminal, run claude --version. If that fails, install Claude Code (step 1), then run the command again.",
+  "Bridge running, looking for Claude Code…": "Bridge running, looking for Claude Code…",
+  "Bridge running. Claude Code isn't installed or signed in: see step 1.": "Bridge running. Claude Code isn't installed or signed in: see step 1.",
+  "No bridge yet. Copy the command above, paste it in Terminal, keep that window open, then press Connect.": "No bridge yet. Copy the command above, paste it in Terminal, keep that window open, then press Connect.",
+  "Claude Code isn't signed in. Open Terminal, type claude, press Enter and sign in. Then press Check again.": "Claude Code isn't signed in. Open Terminal, type claude, press Enter and sign in. Then press Check again.",
+  "Claude Code isn't installed. Paste this line in Terminal, sign in with claude, then press Check again.": "Claude Code isn't installed. Paste this line in Terminal, sign in with claude, then press Check again.",
+  "Cobble goes on by itself when your clips are transcribed.": "Cobble goes on by itself when your clips are transcribed.",
+  "Continue anyway": "Continue anyway",
+  "Transcribing… {done} of {total}": "Transcribing… {done} of {total}",
+  "Transcribing… {done} of {total}. Lines find their clips as each one finishes.": "Transcribing… {done} of {total}. Lines find their clips as each one finishes.",
+  "Your video": "Your video",
+  "Your video's own shape and frame rate": "Your video's own shape and frame rate"
 }

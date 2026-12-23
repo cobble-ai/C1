@@ -1,8 +1,11 @@
 import { DEFAULT_BRIDGE_PORT } from "@openreel/agent-bridge";
 
 /**
- * The editor served from a real web address (the private Cloudflare Pages site), not `pnpm cobble` on this computer
- * and not the desktop app. There the bridge is one downloaded file the person runs, and the setup screen says how.
+ * The editor served from a web address, not `pnpm cobble` on this computer and not the desktop app. There the bridge
+ * is one downloaded file the person runs, and every way to connect shows how (HostedSetup).
+ * - Any http(s) address that isn't this computer is hosted.
+ * - A production build served from this computer (`wrangler pages dev`, prompt 22's stranger test) is the same site, so
+ *   it is hosted too. Only `pnpm cobble`'s dev server (VITE_COBBLE=1) and the e2e builds are local.
  * VITE_COBBLE_HOSTED=1 forces it on at build time (tests on 127.0.0.1), =0 forces it off.
  */
 export function hostedEditor(
@@ -12,8 +15,10 @@ export function hostedEditor(
   if (env.VITE_COBBLE === "1") return false;
   if (env.VITE_COBBLE_HOSTED === "1") return true;
   if (env.VITE_COBBLE_HOSTED === "0") return false;
-  if (location.protocol !== "https:") return false;
-  return !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  // The desktop app loads from its own scheme.
+  if (location.protocol !== "https:" && location.protocol !== "http:") return false;
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) return true;
+  return env.PROD === true && env.VITE_OPENREEL_E2E !== "1";
 }
 
 export const BRIDGE_FILE = "cobble-bridge.mjs";
@@ -76,4 +81,32 @@ export async function reachBridge(port: number): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Where connecting has got to, in the order a person meets it (prompt 22). */
+export type ConnectStep = "waiting" | "looking" | "missing" | "signed-out" | "outdated" | "connected";
+
+/** After this long on "Waiting for the bridge…" or "looking for Claude Code…", say what is missing instead. */
+export const CONNECT_STUCK_MS = 20_000;
+
+/** The one line that installs Claude Code, from its official page. */
+export const CLAUDE_INSTALL_LINE = "curl -fsSL https://claude.ai/install.sh | bash";
+
+export function connectStep(facts: {
+  status: string;
+  agents: readonly string[];
+  outdated?: boolean;
+  cli: { state: string } | null;
+}): ConnectStep {
+  if (facts.status !== "paired") return "waiting";
+  if (facts.outdated) return "outdated";
+  if (facts.agents.length > 0 || facts.cli?.state === "ready") return "connected";
+  if (facts.cli?.state === "missing") return "missing";
+  if (facts.cli?.state === "signed-out") return "signed-out";
+  return "looking";
+}
+
+/** The command as the page shows it: the pairing token is never in the page's text, only in what Copy puts on the clipboard. */
+export function maskToken(command: string, token: string): string {
+  return token ? command.split(token).join("••••••") : command;
 }

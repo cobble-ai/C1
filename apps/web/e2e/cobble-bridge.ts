@@ -46,8 +46,17 @@ export class Mcp {
 export interface Companion { http: BridgeHttp; relay: EditorRelay; token: string; mcp: (client?: string) => Mcp; close: () => Promise<void> }
 
 /** Start a companion with the token the page shows. Pair with `expectPaired`. */
+/** This tab's pairing token, from the e2e build's hook: the page never shows it (prompt 22). */
+export async function readBridgeToken(page: Page, timeout = 30_000): Promise<string> {
+  const handle = await page.waitForFunction(() => {
+    const hook = (window as unknown as { __openreelE2E?: { bridgeToken?: () => string } }).__openreelE2E;
+    return hook?.bridgeToken?.() || false;
+  }, undefined, { timeout });
+  return String(await handle.jsonValue()).trim();
+}
+
 export async function startCompanion(page: Page, port: number, options: { instagram?: IgService } = {}): Promise<Companion> {
-  const token = (await page.getByTestId("agent-bridge-token").first().textContent({ timeout: 30_000 }) ?? "").trim();
+  const token = await readBridgeToken(page);
   const gate = new PairingGate();
   gate.arm(token);
   const relay = new EditorRelay(gate);

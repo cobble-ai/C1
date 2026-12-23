@@ -9,7 +9,7 @@ import { SpeechEngine } from "../../../packages/agent-bridge/src/speech-engine";
 import { startBridgeHttp } from "../../../packages/agent-bridge/src/http";
 import { PairingGate } from "../../../packages/agent-bridge/src/pairing";
 import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
-import { freePort, Mcp } from "./cobble-bridge";
+import { freePort, Mcp, readBridgeToken } from "./cobble-bridge";
 
 /**
  * The person's real brief on their real footage, with the real headless Claude Code, in Chrome. It never runs in
@@ -105,7 +105,7 @@ test("the real brief on the real footage", async ({ page: throwaway, baseURL }) 
   // Home: start a new project (prompt 10, part 4 removed the format picker).
   const fresh = page.getByTestId("home-new").first();
   if (await fresh.waitFor({ timeout: 30_000 }).then(() => true, () => false)) await fresh.click();
-  const token = (await page.getByTestId("agent-bridge-token").first().textContent({ timeout: 60_000 }) ?? "").trim();
+  const token = await readBridgeToken(page, 60_000);
   const gate = new PairingGate();
   gate.arm(token);
   const relay = new EditorRelay(gate);
@@ -165,7 +165,7 @@ test("the real brief on the real footage", async ({ page: throwaway, baseURL }) 
       await page.reload();
       const tile = page.locator("article, li, div").filter({ hasText: name }).filter({ has: page.getByRole("button", { name: "Open", exact: true }) }).last();
       await tile.getByRole("button", { name: "Open", exact: true }).click({ timeout: 60_000 });
-      const fresh = (await page.getByTestId("agent-bridge-token").first().textContent({ timeout: 60_000 }) ?? "").trim();
+      const fresh = await readBridgeToken(page, 60_000);
       gate.rotate(fresh);
       writeSession(sessionFile, { token: fresh, bridgePort: port, editorUrl: page.url(), pid: process.pid });
       await expect(page.getByTestId("agent-bridge-chip")).toHaveAttribute("data-connected", "true", { timeout: 60_000 });

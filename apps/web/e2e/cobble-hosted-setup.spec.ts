@@ -72,7 +72,11 @@ async function download(page: Page, folder: string): Promise<string> {
   expect(readFileSync(join(DIST, "bridge", "SHA256.txt"), "utf8")).toContain(shown);
   expect(readdirSync(folder)).toEqual(["cobble-bridge.mjs"]);
   await page.getByRole("button", { name: "Mac or Linux (Terminal)" }).click();
-  return (await page.getByTestId("hosted-command-unix").textContent())!;
+  // The page shows the command with the token masked (prompt 22); Copy puts the real one on the clipboard.
+  await expect(page.getByTestId("hosted-command-unix")).toHaveText(/COBBLE_BRIDGE_TOKEN=•••••• node/);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(page.url()).origin });
+  await page.getByTestId("hosted-command-unix-copy").click();
+  return page.evaluate(() => navigator.clipboard.readText());
 }
 
 test("the setup screen: download the bridge, run the shown command in an empty folder, Connect, and a reload stays paired", async ({ page }) => {
@@ -91,7 +95,7 @@ test("the setup screen: download the bridge, run the shown command in an empty f
   expect(command).toBe(command.replace(/\s+/g, " "));
   expect(command).toMatch(new RegExp(`^cd ~/Downloads && COBBLE_BRIDGE_TOKEN=[0-9a-f]{48} node cobble-bridge\\.mjs --editor-origin ${origin.replace(/\./g, "\\.")} --port ${port}$`));
   await page.getByRole("button", { name: "Windows (PowerShell)" }).click();
-  await expect(page.getByTestId("hosted-command-windows")).toHaveText(new RegExp(`^cd "\\$HOME\\\\Downloads"; \\$env:COBBLE_BRIDGE_TOKEN="[0-9a-f]{48}"; node \\.\\\\cobble-bridge\\.mjs --editor-origin ${origin.replace(/\./g, "\\.")} --port ${port}$`));
+  await expect(page.getByTestId("hosted-command-windows")).toHaveText(new RegExp(`^cd "\\$HOME\\\\Downloads"; \\$env:COBBLE_BRIDGE_TOKEN="••••••"; node \\.\\\\cobble-bridge\\.mjs --editor-origin ${origin.replace(/\./g, "\\.")} --port ${port}$`));
 
   const bridge = startBridge(folder, stubs, command.replace(/^cd ~\/Downloads && /, ""));
   await expect.poll(bridge.output, { timeout: 30_000 }).toContain("Cobble's bridge is running");

@@ -9,11 +9,15 @@ import {
   BRIDGE_SHA_URL,
   BRIDGE_URL,
   CLAUDE_CODE_INSTALL_URL,
+  CLAUDE_INSTALL_LINE,
+  CONNECT_STUCK_MS,
   NODE_URL,
   bridgeCommands,
   browserCanReachBridge,
   browserKind,
+  connectStep,
   loopbackPermission,
+  maskToken,
   reachBridge,
 } from "../../services/hosted";
 
@@ -61,25 +65,42 @@ function Step({ id, n, done, title, children }: { id: string; n: number; done: b
   );
 }
 
-function CopyLine({ text, label, testId }: { text: string; label: string; testId: string }) {
+/**
+ * A command and its Copy button. `shown` is what the page says (the pairing token masked); `text` is what goes on the
+ * clipboard, from the button or from selecting and copying by hand. "Command copied" is announced.
+ */
+function CopyLine({ text, shown = text, label, testId }: { text: string; shown?: string; label: string; testId: string }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
+  const done = () => {
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1500);
+  };
   return (
     <div className="flex items-start gap-2">
-      <pre data-testid={testId} className="min-w-0 flex-1 select-text overflow-x-auto whitespace-pre-wrap break-all rounded bg-bg px-2 py-1.5 font-mono text-[11px] text-fg">{text}</pre>
+      <pre
+        data-testid={testId}
+        className="min-w-0 flex-1 select-text overflow-x-auto whitespace-pre-wrap break-all rounded bg-bg px-2 py-1.5 font-mono text-[11px] text-fg"
+        onCopy={(event) => {
+          event.preventDefault();
+          event.clipboardData.setData("text/plain", text);
+          done();
+        }}
+      >
+        {shown}
+      </pre>
       <button
         type="button"
         aria-label={label}
+        data-testid={`${testId}-copy`}
         className="min-h-[44px] shrink-0 px-2 text-xs text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2"
         onClick={() => {
-          void navigator.clipboard?.writeText(text).then(() => {
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1200);
-          }, () => undefined);
+          void navigator.clipboard?.writeText(text).then(done, () => undefined);
         }}
       >
         {copied ? t("Copied") : t("Copy")}
       </button>
+      <span className="sr-only" role="status">{copied ? t("Command copied") : ""}</span>
     </div>
   );
 }
@@ -125,11 +146,23 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   useEffect(() => {
     if (paired && cli?.state !== "ready") checkCli();
   }, [paired, checkCli]); // eslint-disable-line react-hooks/exhaustive-deps
+  const step = connectStep({ status: bridge.status, agents: bridge.agents, outdated: bridge.outdated, cli });
+  // How long this step has lasted: after CONNECT_STUCK_MS on "waiting" or "looking", say what is missing.
+  const [stepSince, setStepSince] = useState(Date.now);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => setStepSince(Date.now()), [step]);
+  useEffect(() => {
+    if (step !== "waiting" && step !== "looking") return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, [step]);
+  const stuck = now - stepSince >= CONNECT_STUCK_MS;
 
   const browserOk = browserCanReachBridge(kind);
-  const agentOk = paired && (cli?.state === "ready" || bridge.agents.length > 0);
-  const downloadDone = downloaded || paired;
-  const allDone = browserOk && agentOk && paired;
+  const agentOk = step === "connected";
+  const bridgeOk = paired && step !== "outdated";
+  const downloadDone = (downloaded || paired) && step !== "outdated";
+  const allDone = browserOk && agentOk;
   useEffect(() => {
     if (!allDone) return;
     setClosing(true);
@@ -151,16 +184,28 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   };
 
   let waiting: string;
-  if (paired) waiting = t("Connected to the bridge on your computer.");
+  if (step === "outdated") waiting = t("Your bridge is out of date. Download it again, stop the old one with Ctrl+C, and run the command again.");
+  else if (step === "connected") waiting = t("Connected · {name}", { name: cli?.name || "Claude Code" });
+  else if (step === "looking") waiting = stuck
+    ? t("The bridge is running but hasn't found Claude Code. In Terminal, run claude --version. If that fails, install Claude Code (step 1), then run the command again.")
+    : t("Bridge running, looking for Claude Code…");
+  else if (step === "missing" || step === "signed-out") waiting = t("Bridge running. Claude Code isn't installed or signed in: see step 1.");
   else if (permission === "denied") waiting = t("Chrome is blocking this site from reaching your computer. Click the icon at the left of the address bar, open Site settings, set Local network access (or Loopback network) to Allow, then reload this page.");
   else if (bridge.status === "impostor") waiting = t("Something else answered on the bridge's port, or the bridge was started from another tab. Stop it (Ctrl+C in its window) and run the command above again.");
   else if (bridge.status === "refused") waiting = t("Cobble is open in another tab. Close that one.");
   else if (tried && unreachable) waiting = t("The bridge isn't answering. Check its window says it is running, then press Connect again.");
+  else if (stuck) waiting = t("No bridge yet. Copy the command above, paste it in Terminal, keep that window open, then press Connect.");
   else waiting = t("Waiting for the bridge…");
 
   let agentLine = t("Install it from its official page and sign in there. Cobble never asks for your Claude login.");
-  if (paired && cli?.state === "signed-out") agentLine = t("Claude Code is installed but not signed in. Open a terminal, type claude, press Enter and sign in. Then press Connect again.");
-  else if (paired && cli?.state === "missing") agentLine = t("The bridge did not find Claude Code on this computer. Install it, open a new terminal, run the command again.");
+  let fixLine = "";
+  if (step === "signed-out") {
+    agentLine = t("Claude Code isn't signed in. Open Terminal, type claude, press Enter and sign in. Then press Check again.");
+    fixLine = "claude";
+  } else if (step === "missing") {
+    agentLine = t("Claude Code isn't installed. Paste this line in Terminal, sign in with claude, then press Check again.");
+    fixLine = CLAUDE_INSTALL_LINE;
+  }
 
   let n = 0;
   const steps = (
@@ -173,13 +218,15 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
           <Step id="claude" n={++n} done={agentOk} title={agentOk ? t("Claude Code is ready") : t("Install Claude Code")}>
             {!agentOk && (
               <>
-                <p>{agentLine}</p>
+                <p data-testid="hosted-agent-line">{agentLine}</p>
+                {fixLine && <CopyLine testId="hosted-fix" text={fixLine} label={t("Copy")} />}
+                {(step === "missing" || step === "signed-out") && <Button type="button" variant="secondary" data-testid="hosted-check" onClick={() => checkCli()}>{t("Check again")}</Button>}
                 <a className="inline-flex min-h-[44px] items-center text-fg underline underline-offset-4" href={CLAUDE_CODE_INSTALL_URL} target="_blank" rel="noreferrer">{t("Claude Code install page")}</a>
               </>
             )}
           </Step>
           <Step id="download" n={++n} done={downloadDone} title={t("Download the bridge")}>
-            {!paired && (
+            {!bridgeOk && (
               <>
                 <a
                   data-testid="hosted-download"
@@ -198,21 +245,21 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
               </>
             )}
           </Step>
-          <Step id="run" n={++n} done={paired} title={t("Run one command")}>
-            {!paired && (
+          <Step id="run" n={++n} done={bridgeOk} title={t("Run one command")}>
+            {!bridgeOk && (
               <>
                 <div role="group" aria-label={t("Your computer")} className="flex gap-3">
                   <button type="button" aria-pressed={os === "unix"} className={`min-h-[44px] ${os === "unix" ? "text-fg underline underline-offset-4" : "hover:text-fg"}`} onClick={() => setOs("unix")}>{t("Mac or Linux (Terminal)")}</button>
                   <button type="button" aria-pressed={os === "windows"} className={`min-h-[44px] ${os === "windows" ? "text-fg underline underline-offset-4" : "hover:text-fg"}`} onClick={() => setOs("windows")}>{t("Windows (PowerShell)")}</button>
                 </div>
                 <p>{os === "windows" ? t("Open PowerShell, paste this and press Enter. Keep the window open while you use Cobble.") : t("Open Terminal, paste this and press Enter. Keep the window open while you use Cobble.")}</p>
-                <CopyLine testId={`hosted-command-${os}`} text={commands[os]} label={t("Copy the command")} />
+                <CopyLine testId={`hosted-command-${os}`} text={commands[os]} shown={maskToken(commands[os], bridge.token)} label={t("Copy the command")} />
                 <p>{t("If you saved the file somewhere other than Downloads, go to that folder first.")}</p>
                 <p>{t("Chrome will ask to let this site talk to the bridge on your computer. Click Allow.")}</p>
                 <Button type="button" data-testid="hosted-connect" onClick={() => void connect()}>{t("Connect")}</Button>
               </>
             )}
-            <p role="status" data-testid="hosted-status" data-state={bridge.status} data-permission={permission}>{waiting}</p>
+            <p role="status" data-testid="hosted-status" data-state={bridge.status} data-step={step} data-stuck={stuck || undefined} data-permission={permission}>{waiting}</p>
           </Step>
         </ol>
   );

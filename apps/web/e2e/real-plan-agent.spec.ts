@@ -8,7 +8,7 @@ import { SpeechEngine } from "../../../packages/agent-bridge/src/speech-engine";
 import { startBridgeHttp } from "../../../packages/agent-bridge/src/http";
 import { PairingGate } from "../../../packages/agent-bridge/src/pairing";
 import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
-import { freePort } from "./cobble-bridge";
+import { freePort, readBridgeToken } from "./cobble-bridge";
 import { importInput } from "./helpers";
 import { makeLineClips, REPO, transcriptStates } from "./plan-flow-lib";
 
@@ -104,7 +104,7 @@ test("the plan flow with the real in-editor agent: write the script, make the cu
   // Pair from the Script screen (as real-script.spec.ts): the token it shows is the one the companion arms.
   await page.evaluate((id) => { location.hash = `#/project/${id}/script`; }, projectId);
   await expect(page.getByTestId("script-screen")).toBeVisible({ timeout: 30_000 });
-  const token = (await page.getByTestId("agent-bridge-token").first().textContent({ timeout: 60_000 }) ?? "").trim();
+  const token = await readBridgeToken(page, 60_000);
   const gate = new PairingGate();
   gate.arm(token);
   const relay = new EditorRelay(gate);

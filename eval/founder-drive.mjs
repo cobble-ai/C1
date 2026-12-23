@@ -67,7 +67,7 @@ async function free(from) {
 }
 
 const editorPort = Number(process.env.COBBLE_FOUNDER_EDITOR_PORT ?? (await free(5410)));
-const bridgePort = await free(47410);
+const bridgePort = Number(process.env.COBBLE_FOUNDER_BRIDGE_PORT ?? (await free(47410)));
 const controlPort = await free(47610);
 const editorUrl = process.env.COBBLE_FOUNDER_URL ?? `http://localhost:${editorPort}/`;
 const sessionFile = join(out, "session.json");
@@ -84,7 +84,12 @@ function start(name, args, cwd) {
   children.push(child);
   return { child, log: () => log };
 }
-const bridge = start("companion", ["node_modules/tsx/dist/cli.mjs", "src/serve.ts", "--port", String(bridgePort)], join(root, "packages/agent-bridge"));
+// COBBLE_FOUNDER_BRIDGE=none (prompt 22's stranger test): no companion from the repository. The person downloads
+// cobble-bridge.mjs from the page and runs the command it shows, on this bridge port (passed as ?bridgePort=).
+const ownBridge = process.env.COBBLE_FOUNDER_BRIDGE !== "none";
+const bridge = ownBridge
+  ? start("companion", ["node_modules/tsx/dist/cli.mjs", "src/serve.ts", "--port", String(bridgePort)], join(root, "packages/agent-bridge"))
+  : { log: () => "ready 0" };
 if (mode === "dev") start("editor", ["node_modules/vite/bin/vite.js", "--port", String(editorPort), "--strictPort", "--host", "localhost"], join(root, "apps/web"));
 for (let i = 0; ; i += 1) {
   if (/ready \d+/.test(bridge.log())) {
