@@ -8361,5 +8361,6 @@
   "1 hour ago": "il y a 1 heure",
   "{count} hours ago": "il y a {count} heures",
   "1 day ago": "il y a 1 jour",
-  "{count} days ago": "il y a {count} jours"
+  "{count} days ago": "il y a {count} jours",
+  "Still to film, at {at}.": "Encore à filmer, à {at}."
 }

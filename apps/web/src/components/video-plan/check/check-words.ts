@@ -107,7 +107,7 @@ export function itemPlanCut(t: T, item: CheckItem): { plan: string; cut: string 
   const p = item.params;
   switch (item.kind) {
     case "missing":
-      return { plan: item.lineText ? quoted(t, item.lineText) : item.plan, cut: t("Not in the cut.") };
+      return { plan: item.lineText ? quoted(t, item.lineText) : item.plan, cut: p.at ? t("Still to film, at {at}.", { at: String(p.at) }) : t("Not in the cut.") };
     case "layout":
       return { plan: layoutText(t, p.planLayout), cut: layoutText(t, p.cutLayout) };
     case "clip":

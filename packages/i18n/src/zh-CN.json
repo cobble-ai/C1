@@ -8361,5 +8361,6 @@
   "1 hour ago": "1 小时前",
   "{count} hours ago": "{count} 小时前",
   "1 day ago": "1 天前",
-  "{count} days ago": "{count} 天前"
+  "{count} days ago": "{count} 天前",
+  "Still to film, at {at}.": "还没拍，在 {at}。"
 }
