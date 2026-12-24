@@ -37,7 +37,8 @@ export function checkRemember(input: { said: string; line: string; kind: "life" 
   if (invented.length) return { ok: false, why: "added", words: invented.join(", ") };
   const plainLine = fold(input.line);
   for (const [inQuote, inLine, name] of HEDGES) if (inQuote.test(said) && !inLine.test(plainLine)) return { ok: false, why: "changed", words: name };
-  const asked = messages.slice(at).some((item) => askedToRemember(item.text));
+  // Said with the thing itself, or straight after it.
+  const asked = messages.slice(at, at + 2).some((item) => askedToRemember(item.text));
   const kind = sensitiveKind(input.said) ?? sensitiveKind(input.line) ?? (input.sensitive ? "marked" as const : null);
   // "Never use the word hustle" is about the videos; only the health, money and relationship words hold it back.
   if (kind && !asked && !(input.kind === "preference" && kind === "someone-else")) return { ok: false, why: "sensitive", kind };

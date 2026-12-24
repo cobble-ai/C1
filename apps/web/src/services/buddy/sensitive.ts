@@ -35,7 +35,7 @@ export function sensitiveKind(text: string): Sensitive | null {
   return null;
 }
 
-/** "Remember that", said to Cobble: "remember that I…", "please remember this", "note that". Not "I can't remember that". */
+/** "Remember that", said to Cobble: "remember that I…", "please remember this". Not "I can't remember that". */
 export function askedToRemember(message: string): boolean {
-  return /(^|[.!?,;:\n–—-]\s*|\b(please|and|so|ok|okay|also|just|cobble|claude|can you|could you|you should|you can)\s+)(remember|save|note|keep)\s+(that|this|it)\b(?!\s+(time|day|one time|when|night)\b)/i.test(message);
+  return /(^|[.!?,;:\n–—-]\s*|\b(please|and|so|ok|okay|also|just|cobble|claude|can you|could you|you should|you can)\s+)remember\s+(that|this|it)\b(?!\s+(time|day|one time|when|night)\b)/i.test(message);
 }

@@ -12,6 +12,19 @@
   --success: var(--accent);
   --info: var(--text-muted);
 
+  /* The spacing steps of docs/design/tokens/tokens.css, value for value. */
+  --space-0: 4px;
+  --space-1: 8px;
+  --space-2: 12px;
+  --space-3: 16px;
+  --space-4: 20px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --space-10: 128px;
+
   /* Steps between the brand surfaces. */
   --line-strong: color-mix(in srgb, var(--line), var(--text) 10%);
   --surface-3: color-mix(in srgb, var(--surface-2), var(--text) 8%);

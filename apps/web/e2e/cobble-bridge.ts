@@ -3,6 +3,7 @@ import { expect, type Page } from "@playwright/test";
 import { startBridgeHttp, type BridgeHttp } from "../../../packages/agent-bridge/src/http";
 import { PairingGate } from "../../../packages/agent-bridge/src/pairing";
 import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
+import type { Buddy } from "../../../packages/agent-bridge/src/buddy";
 import type { IgService } from "../../../packages/agent-bridge/src/ig-http";
 import type { VoiceDeps } from "../../../packages/agent-bridge/src/voice-http";
 
@@ -56,12 +57,12 @@ export async function readBridgeToken(page: Page, timeout = 30_000): Promise<str
   return String(await handle.jsonValue()).trim();
 }
 
-export async function startCompanion(page: Page, port: number, options: { instagram?: IgService; stamp?: string; token?: string; voice?: VoiceDeps | true } = {}): Promise<Companion> {
+export async function startCompanion(page: Page, port: number, options: { instagram?: IgService; stamp?: string; token?: string; voice?: VoiceDeps | true; buddy?: Buddy } = {}): Promise<Companion> {
   const token = options.token ?? await readBridgeToken(page);
   const gate = new PairingGate();
   gate.arm(token);
   const relay = new EditorRelay(gate, undefined, options.stamp);
-  const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [new URL(page.url()).origin], instagram: options.instagram, ...(options.voice ? { voice: options.voice } : {}) });
+  const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [new URL(page.url()).origin], instagram: options.instagram, buddy: options.buddy, ...(options.voice ? { voice: options.voice } : {}) });
   return {
     http, relay, token,
     mcp: (client) => new Mcp(`http://127.0.0.1:${port}/mcp`, token, client),

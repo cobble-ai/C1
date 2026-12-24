@@ -97,6 +97,9 @@ describe("sensitive things", () => {
     expect(check(said, line, [said, "remember that"])).toEqual({ ok: true, asked: true });
     expect(check(said, line, [`Remember that: ${said}`])).toEqual({ ok: true, asked: true });
   });
+  it("the words count for what they were said about, not for everything before", () => {
+    expect(check("my wife hates my videos", "your wife hates your videos", ["my wife hates my videos", "make it shorter", "remember that"])).toMatchObject({ ok: false, why: "sensitive" });
+  });
   it("holds back what the agent marks as sensitive too", () => {
     expect(check("I cried on camera", "you cried on camera", ["I cried on camera"], true)).toMatchObject({ ok: false, why: "sensitive", kind: "marked" });
   });
@@ -105,6 +108,6 @@ describe("sensitive things", () => {
   });
   it("knows when they ask to remember, and when they don't", () => {
     for (const yes of ["remember that", "Please remember this", "ok, remember that I hate jump cuts", "Can you remember that?", "I hate it. Remember that."]) expect(askedToRemember(yes), yes).toBe(true);
-    for (const no of ["I can't remember that", "do you remember that time we shipped", "I don't remember this at all", "I'll always remember that day"]) expect(askedToRemember(no), no).toBe(false);
+    for (const no of ["I can't remember that", "do you remember that time we shipped", "I don't remember this at all", "I'll always remember that day", "keep that line", "save it again"]) expect(askedToRemember(no), no).toBe(false);
   });
 });

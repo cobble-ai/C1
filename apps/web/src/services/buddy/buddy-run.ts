@@ -70,7 +70,7 @@ export function buddyPrompt(reels: readonly BuddyReel[], all: readonly BuddyReel
     waiting.length ? `Already on Home (don't repeat): ${waiting.map((idea) => `“${idea}”`).join("; ")}.` : "",
     "Do this: 1. memory_read for the ids. 2. For each reel with an id, study_reel, then study_reel again with its breakdown (the real numbers only). 3. At most two web searches, only about a topic their past videos are already about, and only if it would help an idea; never about the person, and no name of theirs in the search. 4. ideas with action add, once.",
     own ? "Build each idea on something real from their life or a past video, and join it to what is working when you can." : "",
-    "At least where a fact about them would make the idea theirs and you don't have it, add ask: one tiny question with 2 or 3 short answers. End with one short line.",
+    "Where a fact about them would make the idea theirs and you don't have it, add ask: one tiny question with 2 or 3 short answers. End with one short line.",
   ].filter(Boolean).join("\n\n");
 }
 

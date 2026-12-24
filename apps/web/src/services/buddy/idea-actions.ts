@@ -45,19 +45,30 @@ export function planContext(idea: Idea): string {
   ].filter(Boolean).join("\n");
 }
 
+async function agentBack(ms = 15_000): Promise<boolean> {
+  const until = Date.now() + ms;
+  while (!agentReady() && Date.now() < until) await new Promise((done) => setTimeout(done, 50));
+  return agentReady();
+}
+
 export const PLAN_IDEA = "Plan this idea: ";
 
 /** Plan this: a new video at the angle stage with the idea as its starting point. `here`: use the open, empty one. */
 export async function planIdea(id: string, options: { here?: boolean } = {}): Promise<boolean> {
   const idea = ideaById(id);
   if (!idea) return false;
+  const ready = agentReady();
   const open = useProjectStore.getState().project;
   const empty = !open.videoPlan?.plan.lines.length && !open.videoPlan?.plan.brief;
   const projectId = options.here && empty ? open.id : await startPlanVideo();
   await saveBrief({ story: { text: idea.idea, by: "claude" }, stage: "angle" }, "Start from an idea");
   plannedIdea(id, projectId);
-  if (!agentReady()) return true;
-  // The Plan screen adds its own rules to each message, so it has to be there first.
+  if (!ready) return true;
+  // The Plan screen adds its own rules to each message, so it has to be there first. Opening it pairs with the bridge
+  // again and asks which agent is there, so wait for that too: the first message would be lost in between.
   await onPlanScreen();
+  if (!(await agentBack())) return false;
+  // Another video was opened while waiting: the message is not for that one.
+  if (useProjectStore.getState().project.id !== projectId) return false;
   return usePanel.getState().send(`${PLAN_IDEA}${idea.idea}`, { context: planContext(idea) });
 }

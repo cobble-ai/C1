@@ -70,6 +70,7 @@ export default defineConfig({
       "@openreel/agent-bridge/stamp": path.resolve(__dirname, "../../packages/agent-bridge/src/stamp.ts"),
       "@openreel/agent-bridge/ig-links": path.resolve(__dirname, "../../packages/agent-bridge/src/ig-links.ts"),
       "@openreel/agent-bridge/ig-types": path.resolve(__dirname, "../../packages/agent-bridge/src/ig-types.ts"),
+      "@openreel/agent-bridge/buddy-types": path.resolve(__dirname, "../../packages/agent-bridge/src/buddy-types.ts"),
       "@openreel/agent-bridge": path.resolve(__dirname, "../../packages/agent-bridge/src/index.ts"),
       "@openreel/phone-link/wire": path.resolve(__dirname, "../../packages/phone-link/src/wire.js"),
       "@openreel/ui": path.resolve(__dirname, "../../packages/ui/src"),

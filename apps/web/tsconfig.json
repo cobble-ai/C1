@@ -20,6 +20,7 @@
       "@openreel/agent-bridge/stamp": ["../../packages/agent-bridge/src/stamp.ts"],
       "@openreel/agent-bridge/ig-links": ["../../packages/agent-bridge/src/ig-links.ts"],
       "@openreel/agent-bridge/ig-types": ["../../packages/agent-bridge/src/ig-types.ts"],
+      "@openreel/agent-bridge/buddy-types": ["../../packages/agent-bridge/src/buddy-types.ts"],
       "@openreel/phone-link/wire": ["../../packages/phone-link/src/wire.d.ts"],
       "@openreel/ui": ["../../packages/ui/src/index.ts"],
       "@openreel/ui/*": ["../../packages/ui/src/*"]

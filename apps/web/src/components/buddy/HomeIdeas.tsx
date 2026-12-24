@@ -6,7 +6,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { X } from "lucide-react";
 import { useLanguage, useT } from "@openreel/i18n/react";
-import { BUDDY_LIMITS } from "@openreel/agent-bridge/buddy-types";
 import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
 import { bridgeBehind, usePanel } from "../../agent-bridge/agent-panel";
 import { allExports } from "../../services/journey";
@@ -56,7 +55,7 @@ function StatusLine() {
       {stopped && <p role="status" data-stopped data-testid="buddy-stopped">{t(stopped.message)} {t("It looks again tomorrow.")}</p>}
       <p data-testid="buddy-status">
         {status?.lastRun ? t("Checked {when}.", { when: time(status.lastRun.at) }) : t("Not checked yet.")}{" "}
-        {day && t("Today: {profiles} of {profileLimit} profile checks, {reels} of {reelLimit} reels.", { profiles: day.profileChecks, profileLimit: BUDDY_LIMITS.profileChecks, reels: day.reelStudies, reelLimit: BUDDY_LIMITS.reelStudies })}
+        {status && day && t("Today: {profiles} of {profileLimit} profile checks, {reels} of {reelLimit} reels.", { profiles: day.profileChecks, profileLimit: status.limits.profileChecks, reels: day.reelStudies, reelLimit: status.limits.reelStudies })}
         {!stopped && status?.waiting ? ` ${t("Waiting for Claude to finish first.")}` : ""}
       </p>
       {!stopped && status?.lastRun?.note && <p>{t(status.lastRun.note)}</p>}
