@@ -91,7 +91,9 @@ export async function canvasExtras(): Promise<CanvasExtras> {
   }
   const [reelList, last] = await Promise.all([reels().catch(() => []), lastVideo()]);
   const username = useInstagramStore.getState().myHandle?.trim();
-  return { style: styleForCanvas(active), reels: reelList, lastVideo: last, ...(username ? { username } : {}), thumbs: thumbs as unknown as Record<string, string> };
+  // Lazy: the review reaches the bridge client, which reaches the agent tools, which reach this file.
+  const review = await import("../../cut-review/review-page").then(({ reviewForPage }) => reviewForPage(), () => undefined);
+  return { ...(review ? { review } : {}), style: styleForCanvas(active), reels: reelList, lastVideo: last, ...(username ? { username } : {}), thumbs: thumbs as unknown as Record<string, string> };
 }
 
 export interface CanvasFrameHandle {

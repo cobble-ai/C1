@@ -1,0 +1,40 @@
+<style>
+html[data-theme="dark"]{color-scheme:dark}html[data-theme="light"]{color-scheme:light}
+.rv{max-width:760px}
+.rv h1{font-size:18px;font-weight:600;margin:0 0 var(--space-1)}
+.rv h2{display:flex;align-items:baseline;gap:var(--space-1);font-size:15px;font-weight:600;margin:var(--space-4) 0 var(--space-1)}
+.rv h2 span{font-weight:400;color:var(--text-muted);font-size:13px}
+.rv p{margin:0 0 var(--space-1)}
+.rv-muted{color:var(--text-muted)}
+.rv ul{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-1)}
+.rv li{display:grid;grid-template-columns:22px 48px 1fr;gap:var(--space-1);background:var(--surface-1);border-radius:var(--radius-m);padding:12px var(--space-2);break-inside:avoid}
+.rv li small{display:block;color:var(--text-muted);font-size:13px;margin-top:2px}
+.rv li[data-state="fixed"],.rv li[data-state="ignored"]{color:var(--text-muted)}
+.rv-box{width:16px;height:16px;border:1.5px solid var(--text-muted);border-radius:3px;margin-top:2px;display:grid;place-items:center;font-size:12px;line-height:1}
+.rv dl{display:grid;grid-template-columns:auto 1fr;gap:4px var(--space-2);margin:var(--space-2) 0 0}
+.rv dt{color:var(--text-muted)}.rv dd{margin:0}
+</style>
+<div class="rv" id="app"></div>
+<script>
+(function(){
+"use strict";
+var app = document.getElementById("app");
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
+cobble.onData(function(d){
+  var r = d.review, head = "<h1>Review: " + esc(d.video.name) + "</h1>";
+  if (!r){ app.innerHTML = head + '<p class="rv-muted">Nothing to show yet. Open the cut, press Check the cut and run it, then come back.</p>'; return; }
+  var open = 0;
+  r.lenses.forEach(function(l){ l.findings.forEach(function(f){ if (f.state === "open") open++; }); });
+  var html = head + '<p class="rv-muted">' + (open ? '<span class="mono">' + open + "</span> open" : "Nothing left to fix.") + "</p>";
+  if (r.about) html += "<dl>" + (r.meant ? "<dt>You meant</dt><dd>" + esc(r.meant) + "</dd>" : "") + "<dt>A first-time viewer got</dt><dd>" + esc(r.about) + "</dd></dl>";
+  r.lenses.forEach(function(l){
+    html += "<h2>" + esc(l.name) + "<span>" + (!l.ran ? "not run" : l.findings.length ? "" : "nothing found") + "</span></h2>";
+    if (!l.findings.length) return;
+    html += "<ul>" + l.findings.map(function(f){
+      return '<li data-state="' + esc(f.state) + '"><span class="rv-box" aria-hidden="true">' + (f.state === "fixed" ? "✓" : "") + '</span><span class="mono">' + esc(f.atText) + "</span><span>" + esc(f.text) + (f.state === "open" ? "" : " <b>" + (f.state === "fixed" ? "Fixed" : "Ignored") + "</b>") + (f.detail ? "<small>" + esc(f.detail) + "</small>" : "") + "</span></li>";
+    }).join("") + "</ul>";
+  });
+  app.innerHTML = html;
+});
+})();
+</script>

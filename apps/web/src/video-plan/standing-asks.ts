@@ -8,19 +8,21 @@
 import { create } from "zustand";
 import type { BriefStage } from "@openreel/core";
 
+export type AskStage = BriefStage | "cut";
+
 export interface StandingAsk {
   id: string;
   /** In the person's terms, a few words: "storyboards in a view". */
   text: string;
-  /** The stage at which it can be done. */
-  when: BriefStage;
+  /** The stage at which it can be done; "cut": once there is a cut on the timeline (prompt 25). */
+  when: AskStage;
   done?: boolean;
   at: number;
 }
 
 const KEY = "cobble-standing-asks";
 const STAGES: readonly BriefStage[] = ["angle", "format", "script", "shots"];
-export const isStage = (value: unknown): value is BriefStage => typeof value === "string" && (STAGES as readonly string[]).includes(value);
+export const isStage = (value: unknown): value is AskStage => typeof value === "string" && (value === "cut" || (STAGES as readonly string[]).includes(value));
 /** The most open asks a chat keeps. */
 export const MAX_ASKS = 5;
 
@@ -34,7 +36,7 @@ function load(): Record<string, StandingAsk[]> {
 
 interface AsksState {
   byProject: Record<string, StandingAsk[]>;
-  add: (projectId: string, text: string, when: BriefStage) => StandingAsk | string;
+  add: (projectId: string, text: string, when: AskStage) => StandingAsk | string;
   done: (projectId: string, id: string) => boolean;
   setAll: (projectId: string, asks: StandingAsk[]) => void;
 }
@@ -67,19 +69,26 @@ export const useStandingAsks = create<AsksState>((set, get) => ({
   },
 }));
 
-const reached = (stage: BriefStage | undefined, when: BriefStage) => STAGES.indexOf(stage ?? "angle") >= STAGES.indexOf(when);
+const reached = (stage: BriefStage | undefined, when: AskStage, hasCut: boolean) => (when === "cut" ? hasCut : STAGES.indexOf(stage ?? "angle") >= STAGES.indexOf(when));
 
 /** The open asks of a project, and which of them can be done at this stage. */
-export function openAsks(projectId: string, stage: BriefStage | undefined): { waiting: StandingAsk[]; due: StandingAsk[] } {
+export function openAsks(projectId: string, stage: BriefStage | undefined, hasCut = false): { waiting: StandingAsk[]; due: StandingAsk[] } {
   const open = (useStandingAsks.getState().byProject[projectId] ?? []).filter((ask) => !ask.done);
-  return { waiting: open.filter((ask) => !reached(stage, ask.when)), due: open.filter((ask) => reached(stage, ask.when)) };
+  return { waiting: open.filter((ask) => !reached(stage, ask.when, hasCut)), due: open.filter((ask) => reached(stage, ask.when, hasCut)) };
 }
 
 /** The words for the chat's context: what is waiting, and what to do now without asking. Empty when there are none. */
-export function standingAsksContext(projectId: string, stage: BriefStage | undefined): string {
-  const { waiting, due } = openAsks(projectId, stage);
+export function standingAsksContext(projectId: string, stage: BriefStage | undefined, hasCut = false): string {
+  const { waiting, due } = openAsks(projectId, stage, hasCut);
   const parts: string[] = [];
   if (due.length) parts.push(`Standing asks you can do now: ${due.map((ask) => `“${ask.text}” (${ask.id})`).join(", ")}. Do each now without asking whether they still want it, say so in one line, and mark it done with standing_asks done.`);
   if (waiting.length) parts.push(`Standing asks for later: ${waiting.map((ask) => `“${ask.text}” at ${ask.when}`).join(", ")}. Don't ask about them; they are done when the plan gets there.`);
   return parts.join(" ");
+}
+
+/** What the agent is told once it has built the cut: do what was asked for earlier, or offer the check once. */
+export function afterTheCut(projectId: string): string {
+  const due = openAsks(projectId, "angle", true).due.filter((ask) => ask.when === "cut");
+  if (due.length) return `Standing asks you can do now, since the cut exists: ${due.map((ask) => `“${ask.text}” (${ask.id})`).join(", ")}. Do each now without asking whether they still want it, say so in one line, and mark it done with standing_asks done.`;
+  return "Offer once, in your reply: \"Want me to check it before you export?\" (review_cut, only after they say yes).";
 }

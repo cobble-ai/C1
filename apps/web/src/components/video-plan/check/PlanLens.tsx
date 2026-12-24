@@ -1,19 +1,17 @@
 /**
- * Cut vs your plan: a large panel over the editor's right side (not a screen of its own), so the viewer and the timeline
- * stay in sight. Clicking an item plays that line in the editor's own viewer and selects its clips; "Use the plan"
- * re-cuts that line only, and the change shows at once where the person is working. Opened from the top bar, the Plan
- * tab, the export dialog or an agent with the window event "cobble:plan-check".
+ * The Plan lens of Check the cut (prompt 11's "Cut vs your plan", kept as it was). Clicking an item plays that line in
+ * the editor's own viewer and selects its clips; "Use the plan" re-cuts that line only, and the change shows at once
+ * where the person is working.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { ChevronRight, X } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import type { CheckItem, ClipSpan } from "@openreel/core";
 import { useProjectStore } from "../../../stores/project-store";
 import { getSourceTranscriptStore } from "../../../stores/source-transcript-store";
 import { useVideoPlan } from "../../../video-plan/plan-commands";
 import { startPlanCheck, usePlanCheck } from "../../../video-plan/plan-check-store";
-import { keepCut, markFine, previewLine, removeFromPlan, undoChange, usePlanCheckOpen, useThePlan, type Done } from "../../../video-plan/plan-check-actions";
+import { keepCut, markFine, previewLine, removeFromPlan, undoChange, useThePlan, type Done } from "../../../video-plan/plan-check-actions";
 import { answerDecision } from "../../../video-plan/plan-build-apply";
 import { chooseSpeech, assignClip } from "../../../video-plan/plan-choices";
 import { clipStates } from "../../../video-plan/plan-matching";
@@ -94,7 +92,7 @@ const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (ite
   );
 };
 
-export const PlanCheckPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+export const PlanLens: React.FC<{ onPicking: (open: boolean) => void }> = ({ onPicking }) => {
   const t = useT();
   const projectId = useProjectStore((s) => s.project.id);
   const state = useVideoPlan();
@@ -102,28 +100,12 @@ export const PlanCheckPanel: React.FC<{ onClose: () => void }> = ({ onClose }) =
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [picker, setPicker] = useState<PickerTarget | null>(null);
-  const panel = useRef<HTMLElement>(null);
   useEffect(() => startPlanCheck(), []);
-  // Set up once: focus the panel, close on Esc (the clip picker takes its own Esc first), give the focus back on close.
-  const pickerOpen = useRef(false);
-  pickerOpen.current = !!picker;
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  // The clip picker takes its own Esc first.
   useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    panel.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !pickerOpen.current) {
-        event.stopPropagation();
-        closeRef.current();
-      }
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => {
-      window.removeEventListener("keydown", onKey, true);
-      if (opener?.isConnected) opener.focus();
-    };
-  }, []);
+    onPicking(!!picker);
+    return () => onPicking(false);
+  }, [picker, onPicking]);
 
   const run: Run = useCallback((work) => {
     setBusy(true);
@@ -163,27 +145,13 @@ export const PlanCheckPanel: React.FC<{ onClose: () => void }> = ({ onClose }) =
     });
   };
 
-  return createPortal(
-    <aside
-      ref={panel}
-      tabIndex={-1}
-      className="cb-check-panel"
-      role="complementary"
-      aria-labelledby="plan-check-title"
-      data-testid="plan-check-panel"
-    >
-      <header className="cb-check-head">
-        <div className="min-w-0 flex-1">
-          <h2 id="plan-check-title">{t("Cut vs your plan")}</h2>
-          <div className="cb-check-mascot">
-            <p className="cb-check-summary" data-testid="plan-check-summary">{!state ? t("This video has no plan yet.") : mine?.summary ? summaryText(t, mine.summary) : t("Checking…")}</p>
-            {/* Everything matched: the mascot's wow, beside the words that say so. */}
-            {allMatched && <Mascot mood="wow" size={44} testId="check-mascot" />}
-          </div>
-        </div>
-        <button type="button" className="cb-check-close" aria-label={t("Close")} title={t("Close")} onClick={onClose}><X aria-hidden /></button>
-      </header>
-      <div className="cb-check-body">
+  return (
+    <>
+      <div className="cb-check-mascot">
+        <p className="cb-check-summary" data-testid="plan-check-summary">{!state ? t("This video has no plan yet.") : mine?.summary ? summaryText(t, mine.summary) : t("Checking…")}</p>
+        {/* Everything matched: the mascot's wow, beside the words that say so. */}
+        {allMatched && <Mascot mood="wow" size={44} testId="check-mascot" />}
+      </div>
         {busy && <p className="cb-check-note" role="status">{t("Working on it…")}</p>}
         {error && <p className="cb-check-error" role="alert">{error}</p>}
         {open.map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} mascot={item.id === firstMissing} />)}
@@ -209,7 +177,6 @@ export const PlanCheckPanel: React.FC<{ onClose: () => void }> = ({ onClose }) =
             )}
           </details>
         )}
-      </div>
       {picker && (
         <ClipPicker
           target={picker}
@@ -219,25 +186,6 @@ export const PlanCheckPanel: React.FC<{ onClose: () => void }> = ({ onClose }) =
           onClose={() => setPicker(null)}
         />
       )}
-    </aside>,
-    document.body,
+    </>
   );
-};
-
-/** Opens the panel on "cobble:plan-check"; closes it when the project changes. */
-export const PlanCheckHost: React.FC = () => {
-  const [open, setOpen] = useState(false);
-  const projectId = useProjectStore((s) => s.project.id);
-  useEffect(() => setOpen(false), [projectId]);
-  useEffect(() => {
-    const show = () => setOpen(true);
-    window.addEventListener("cobble:plan-check", show);
-    return () => window.removeEventListener("cobble:plan-check", show);
-  }, []);
-  const close = useCallback(() => setOpen(false), []);
-  useEffect(() => {
-    usePlanCheckOpen.setState({ open });
-    return () => usePlanCheckOpen.setState({ open: false });
-  }, [open]);
-  return open ? <PlanCheckPanel onClose={close} /> : null;
 };

@@ -40,12 +40,12 @@ const checkNote = "The reply starts with Done or Not done after the editor compa
  * Views of the plan (prompt 22, canvases): a storyboard, Film view, a shot list, or a page Claude writes. A canvas
  * shows the plan and changes it only through cobble.updateLine, setShot, reorder and ask, each checked and undoable.
  */
-export const CANVAS_TEMPLATE_IDS = ["shot-list", "storyboard", "film-view", "timeline", "phone-preview", "compare"] as const;
+export const CANVAS_TEMPLATE_IDS = ["shot-list", "storyboard", "film-view", "timeline", "phone-preview", "compare", "review"] as const;
 
 const CANVAS_API =
   "A canvas is one self-contained HTML page (inline <style> and <script> only) run in a sandbox with no network at all: no fetch, no WebSocket, no external images, fonts or scripts, no storage, no window.open, no alert. " +
   "Its data comes from window.cobble: cobble.onData(fn) calls fn(data) now and after every plan change (re-render from data each time; never keep your own copy of the lines). " +
-  "data: { video:{name}, brief:{story,angle,format,hook}, lines:[{id,label (Hook, 1, 2, End),role,text,layout,layoutName,shotNote,seconds,start,roll ('a' speaker or 'b' other picture),done,yours,thumb?}], totalSeconds, wordsPerSecond, layouts:[{id,name}], style?:{name,captions,notes}, reels:[{id,name,breakdown?,seconds?,shots:[{start,end,text}],frames:[image URLs]}], lastVideo?:{name,lines:[{label,text,seconds,start}]}, username?, theme ('light'|'dark') }. " +
+  "data: { video:{name}, brief:{story,angle,format,hook}, lines:[{id,label (Hook, 1, 2, End),role,text,layout,layoutName,shotNote,seconds,start,roll ('a' speaker or 'b' other picture),done,yours,thumb?}], totalSeconds, wordsPerSecond, layouts:[{id,name}], style?:{name,captions,notes}, reels:[{id,name,breakdown?,seconds?,shots:[{start,end,text}],frames:[image URLs]}], lastVideo?:{name,lines:[{label,text,seconds,start}]}, review?:{meant?,about?,lenses:[{id,name,ran,findings:[{at,atText,text,detail?,state}]}]} (the last Check the cut), username?, theme ('light'|'dark') }. " +
   "Changes go back only through cobble.updateLine(id, {text?, shotNote?, role?}), cobble.setShot(lineId, {layout?, shotNote?, done?}), cobble.reorder(ids) (every line id once) and cobble.ask(text) (puts words in the chat box for the person to send). Each returns a Promise of {ok, error?}, works only from the person's own click or key, and is one undo step. " +
   "Style with the CSS variables already on the page (--bg, --surface-1, --surface-2, --line, --text, --text-muted, --accent, --on-accent, --space-1…6, --radius-s/m, --font-ui, --font-mono): at most one solid orange (--accent) main button, every button at least 44 px tall, real <button> and <input> elements, light and dark both work, times in --font-mono.";
 
@@ -55,7 +55,7 @@ function viewTools(): BridgeTool[] {
     {
       name: "canvas_templates",
       title: "List the views you can make",
-      description: `The six built-in views (canvases) and the person's own saved ones, with ids and what each shows. Pass source with an id to get that template's HTML, to start your own canvas from it. ${CANVAS_API}`,
+      description: `The seven built-in views (canvases) and the person's own saved ones, with ids and what each shows. Pass source with an id to get that template's HTML, to start your own canvas from it. ${CANVAS_API}`,
       readOnly: true,
       destructive: false,
       inputSchema: z.object({ source: z.string().optional().describe("A template id: returns its HTML.") }),
@@ -274,14 +274,14 @@ export const planTools: BridgeTool[] = [
     name: "standing_asks",
     title: "Keep what the person asked for earlier",
     description:
-      "The chat's standing asks: things the person asked for that can only be done later, such as storyboards before there is a script. " +
+      "The chat's standing asks: things the person asked for that can only be done later, such as storyboards before there is a script, or checking the cut before there is one. " +
       "Add one when a message asks for something that has to wait (add, when: the stage it needs). When the chat's context says an ask is due, do it without asking again, say so in one line, then mark it done. " +
       "With nothing passed, lists them. Never ask the person whether they still want a standing ask.",
     readOnly: true,
     destructive: false,
     inputSchema: z.object({
       add: z.string().min(1).max(80).optional().describe("The ask in a few words, in their terms: “storyboards in a view”."),
-      when: z.enum(["angle", "format", "script", "shots"]).optional().describe("The stage at which it can be done. Default shots."),
+      when: z.enum(["angle", "format", "script", "shots", "cut"]).optional().describe("The stage at which it can be done; cut means once there is a cut on the timeline (a review of the cut). Default shots."),
       done: z.string().optional().describe("The id of an ask you just did."),
     }),
   },

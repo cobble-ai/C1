@@ -58,7 +58,7 @@ export function soundClips(project: Project): SoundClip[] {
         : words >= 2 ? "voice"
         // A sound file with no words in it, long enough to be a bed: music.
         : track.type === "audio" && clip.duration > 3 ? "music" : "other";
-      return { id: clip.id, role, start: clip.startTime, end: clip.startTime + clip.duration };
+      return { id: clip.id, role, start: clip.startTime, end: clip.startTime + clip.duration, media: clip.mediaId, from: clip.inPoint, ...(clip.metadata?.planLineId ? { key: String(clip.metadata.planLineId) } : {}) };
     }));
 }
 

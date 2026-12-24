@@ -17,8 +17,8 @@
  */
 import type { LayoutId, PlanRole } from "@openreel/core";
 
-export type TemplateId = "shot-list" | "storyboard" | "film-view" | "timeline" | "phone-preview" | "compare";
-export const TEMPLATE_IDS: readonly TemplateId[] = ["shot-list", "storyboard", "film-view", "timeline", "phone-preview", "compare"];
+export type TemplateId = "shot-list" | "storyboard" | "film-view" | "timeline" | "phone-preview" | "compare" | "review";
+export const TEMPLATE_IDS: readonly TemplateId[] = ["shot-list", "storyboard", "film-view", "timeline", "phone-preview", "compare", "review"];
 
 /** A canvas as saved on the project. A template canvas keeps no HTML: it always draws with the current template. */
 export interface PlanCanvas {
@@ -78,6 +78,18 @@ export interface CanvasReel {
   readonly frames: readonly string[];
 }
 
+export interface CanvasReview {
+  /** The brief's angle, and what the first-time viewer got. */
+  readonly meant?: string;
+  readonly about?: string;
+  readonly lenses: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly ran: boolean;
+    readonly findings: readonly { readonly at: number; readonly atText: string; readonly text: string; readonly detail?: string; readonly state: "open" | "fixed" | "ignored" }[];
+  }[];
+}
+
 export interface CanvasData {
   readonly canvas: { readonly id: string; readonly title: string };
   readonly video: { readonly name: string };
@@ -92,6 +104,8 @@ export interface CanvasData {
   readonly reels: readonly CanvasReel[];
   /** The person's last video, for Compare. */
   readonly lastVideo?: { readonly name: string; readonly lines: readonly { readonly label: string; readonly text: string; readonly seconds: number; readonly start: number }[] };
+  /** The last Check the cut (prompt 25), when there was one. */
+  readonly review?: CanvasReview;
   /** The person's Instagram username, when they gave it. */
   readonly username?: string;
   readonly theme: "light" | "dark";

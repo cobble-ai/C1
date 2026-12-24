@@ -138,6 +138,10 @@ export type SoundRole = "voice" | "music" | "other";
 export interface SoundClip extends Span {
   readonly id: string;
   readonly role: SoundRole;
+  /** The file it plays and from where in it, and the plan line it speaks: with them a finding keeps its id when the clip is cut in two. */
+  readonly media?: string;
+  readonly from?: number;
+  readonly key?: string;
 }
 
 export interface SoundInput {
@@ -180,6 +184,9 @@ export interface SoundReport {
   /** How far the gaps' noise sits under the voice, dB, and its own level, dBFS. Null when there is no gap to hear it in. */
   readonly noise: { readonly dbfs: number; readonly under: number } | null;
 }
+
+/** A clip's name in a finding's id: the line it speaks when it has one (a clip cut in two still speaks it). */
+const clipKey = (clips: readonly SoundClip[], id: string): string => clips.find((item) => item.id === id)?.key ?? id;
 
 const finite = (value: number): number | null => (Number.isFinite(value) ? round1(value) : null);
 const overlap = (a: Span, b: Span) => Math.min(a.end, b.end) - Math.max(a.start, b.start);
@@ -256,7 +263,7 @@ export function soundFindings(report: SoundReport, target: SoundTarget = SOUND_T
     out.push({
       id: "sound:level", lens: "sound", kind: quiet ? "too-quiet" : "too-loud", at: voices[0].start,
       text: quiet ? `The whole video is quiet (${off} dB under the target).` : `The whole video is loud (${off} dB over the target).`,
-      detail: `Measured ${report.lufs} LUFS. The target is ${target.lufs} LUFS, give or take ${target.tolerance}.`,
+      detail: `Measured ${report.lufs} LUFS. The target is ${target.lufs} LUFS, plus or minus ${target.tolerance}.`,
       number: { value: report.lufs, unit: "LUFS", target: target.lufs },
       params: { off, lufs: report.lufs, target: target.lufs, tolerance: target.tolerance },
       fix: { kind: "even-out", clipIds: voices.map((clip) => clip.id), toLufs: target.lufs },
@@ -278,7 +285,7 @@ export function soundFindings(report: SoundReport, target: SoundTarget = SOUND_T
     const side = odd === after ? "before" : "after";
     const near = voices.filter((clip) => !flagged.has(clip.id));
     out.push({
-      id: `sound:jump:${odd.id}`, lens: "sound", kind: "jump", at: odd.start, end: odd.end,
+      id: `sound:jump:${clipKey(report.clips, odd.id)}`, lens: "sound", kind: "jump", at: odd.start, end: odd.end,
       text: `The clip at ${momentText(odd.start)} is ${size}${quieter ? "quieter" : "louder"} than the one ${side} it (${diff} dB).`,
       detail: `This clip measures ${odd.lufs} LUFS; the one ${side} it ${other.lufs} LUFS.`,
       number: { value: diff, unit: "dB", target: 0 },
@@ -289,7 +296,7 @@ export function soundFindings(report: SoundReport, target: SoundTarget = SOUND_T
 
   const byClip = new Map<string, SoundReport["clipping"][number][]>();
   for (const span of report.clipping) {
-    const key = span.clipIds.join("+") || "mix";
+    const key = [...new Set(span.clipIds.map((id) => clipKey(report.clips, id)))].join("+") || "mix";
     byClip.set(key, [...(byClip.get(key) ?? []), span]);
   }
   for (const [key, spans] of byClip) {
@@ -309,7 +316,7 @@ export function soundFindings(report: SoundReport, target: SoundTarget = SOUND_T
   for (const place of report.music) {
     if (place.voiceOver >= target.musicUnder) continue;
     out.push({
-      id: `sound:music:${place.clipId}`, lens: "sound", kind: "music", at: place.at, end: place.end,
+      id: `sound:music:${clipKey(report.clips, place.clipId)}`, lens: "sound", kind: "music", at: place.at, end: place.end,
       text: place.voiceOver <= 0 ? `The music at ${momentText(place.at)} is as loud as your voice, or louder.` : `The music at ${momentText(place.at)} is close to the volume of your voice (${place.voiceOver} dB under it).`,
       detail: `Voice ${place.voiceLufs} LUFS, music ${place.musicLufs} LUFS. The voice should be at least ${target.musicUnder} dB louder.`,
       number: { value: place.voiceOver, unit: "dB", target: target.musicFix },
@@ -332,7 +339,7 @@ export function soundFindings(report: SoundReport, target: SoundTarget = SOUND_T
     const length = round1(gap.end - gap.start);
     const clip = [...report.clips].reverse().find((item) => item.role === "voice" && item.start <= gap.start + 0.01);
     out.push({
-      id: `sound:silence:${clip?.id ?? "cut"}:${Math.round((gap.start - (clip?.start ?? 0)) * 2) / 2}`, lens: "sound", kind: "silence", at: gap.start, end: gap.end,
+      id: `sound:silence:${clip ? clip.media ?? clip.id : "cut"}:${Math.round(gap.start - (clip?.start ?? 0) + (clip?.from ?? 0))}`, lens: "sound", kind: "silence", at: gap.start, end: gap.end,
       text: `There is a silence of ${length} seconds at ${momentText(gap.start)}.`,
       detail: `From ${round1(gap.start)} s to ${round1(gap.end)} s. Pauses in speech over ${target.silence} s are listed.`,
       number: { value: length, unit: "s", target: target.silenceKeep },
@@ -351,5 +358,38 @@ export function soundFindings(report: SoundReport, target: SoundTarget = SOUND_T
       fix: { kind: "ask", request: "Reduce the background noise behind the voice, gently, and check the voice still sounds natural." },
     });
   }
-  return out.sort((a, b) => a.at - b.at);
+  // Two pieces of one line with the same trouble are one finding.
+  return out.filter((finding, i) => out.findIndex((other) => other.id === finding.id) === i).sort((a, b) => a.at - b.at);
+}
+
+/**
+ * The same number as the finding's, from a measurement taken after its fix. null when it can't be read from one (a
+ * trimmed silence is counted from the video's length).
+ */
+export function soundNumber(finding: Finding, report: SoundReport): number | null {
+  const lufsOf = (id: string) => report.clips.find((clip) => clip.id === id)?.lufs ?? null;
+  const fix = finding.fix;
+  switch (finding.kind) {
+    case "too-quiet":
+    case "too-loud":
+      return report.lufs;
+    case "jump": {
+      const now = fix?.kind === "even-out" ? lufsOf(fix.clipIds[0]) : null;
+      const voices = report.clips.filter((clip) => clip.role === "voice" && clip.lufs !== null);
+      const at = voices.findIndex((clip) => fix?.kind === "even-out" && clip.id === fix.clipIds[0]);
+      const other = voices[at + (finding.params?.side === "before" ? -1 : 1)]?.lufs ?? null;
+      return now === null || other === null ? null : round1(Math.abs(now - other));
+    }
+    case "clipping":
+    case "clipping-recorded": {
+      const peaks = fix?.kind === "stop-clipping" ? report.clips.filter((clip) => fix.clipIds.includes(clip.id)).flatMap((clip) => (clip.truePeak === null ? [] : [clip.truePeak])) : [];
+      return peaks.length ? Math.max(...peaks) : null;
+    }
+    case "music": {
+      const under = report.music.filter((place) => fix?.kind === "lower-music" && place.clipId === fix.clipId).map((place) => place.voiceOver);
+      return under.length ? Math.min(...under) : null;
+    }
+    default:
+      return null;
+  }
 }

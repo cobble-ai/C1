@@ -20,7 +20,7 @@ import { standingAsksContext, useStandingAsks } from "./standing-asks";
  * Prompt 24: something asked for that has to wait for a later stage (storyboards before there is a script) is kept
  * with standing_asks and done when the plan gets there, without asking again.
  */
-export const STANDING_RULE = "If their message asks for something that can only be done at a later stage (storyboards or a view before there are shots), keep it with standing_asks add (when: the stage it needs) and say in a few words that you will do it then. Never ask whether they still want it.";
+export const STANDING_RULE = "If their message asks for something that can only be done at a later stage (storyboards or a view before there are shots, a check or review of the cut before there is a cut: when cut), keep it with standing_asks add (when: the stage it needs) and say in a few words that you will do it then. Never ask whether they still want it.";
 
 /** "Just write it", typed or tapped (also in brief.ts, which imports this file). */
 export const isJustWriteText = (text: string): boolean => /^\s*(ok(ay)?[,.]?\s+)?(just|please just)\s+write\s+(it|the script)\b/i.test(text);
@@ -123,8 +123,9 @@ export function installScriptContext(): () => void {
     // A standing ask ("storyboards in a view") is done when it is due, so the once-only view offer never asks again.
     const asked = (useStandingAsks.getState().byProject[projectId] ?? []).length > 0;
     const offerVideo = asked ? "" : previewOfferContext(projectId, stage);
+    const hasCut = useProjectStore.getState().project.timeline.tracks.some((track) => track.clips.length > 0);
     const views = asked || offerVideo ? "" : viewOfferContext(projectId, stage);
-    return [scriptContext(first, prompt), links, style, VIEWS_RULE, PREVIEW_RULE, offerVideo, STANDING_RULE, standingAsksContext(projectId, stage), views].filter(Boolean).join("\n");
+    return [scriptContext(first, prompt), links, style, VIEWS_RULE, PREVIEW_RULE, offerVideo, STANDING_RULE, standingAsksContext(projectId, stage, hasCut), views].filter(Boolean).join("\n");
   });
 }
 

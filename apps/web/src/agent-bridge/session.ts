@@ -68,6 +68,7 @@ import { applyCaptionLook, captionExtrasFrom, captionExtrasMissing, handlePictur
 import { CANVAS_TOOLS, handleCanvasTool } from "./canvas-tools";
 import { handlePlanTool, PLAN_TOOLS } from "./plan-tools";
 import { VIEW_TOOLS } from "./view-tool-names";
+import { REVIEW_TOOLS } from "./review-tool-names";
 import { PREVIEW_TOOLS } from "./preview-tool-names";
 import { CUT_PLAN_TOOLS, handleCutTool } from "./cut-tools";
 import { CHECK_TOOLS, handleCheckTool } from "./check-tools";
@@ -353,6 +354,12 @@ async function applyPlan(label: string, project: Project, ranges: TimeRange[]): 
     ),
     error,
   );
+}
+
+/** Cut one stretch out of the open cut, everything after it moving up and the captions following: one undo step. */
+export async function cutStretch(label: string, start: number, end: number): Promise<string | undefined> {
+  const result = await applyPlan(label, projectNow(), [{ start, end }]);
+  return result.isError ? result.text.replace(/^Not done\. /, "") : undefined;
 }
 
 function mediaName(project: Project, mediaId: string): string {
@@ -921,7 +928,7 @@ const CUT_TOOLS = new Set(["remove_silence", "insert_clips", "swap_clip_media", 
 
 /** Tools that change the cut itself. */
 export function changesTheCut(tool: string): boolean {
-  return tool.startsWith("edit_") || COLOR_AUDIO_EDITS.has(tool) || PICTURE_TOOLS.has(tool) || CUT_TOOLS.has(tool) || CUT_PLAN_TOOLS.has(tool) || tool === "apply_style" || tool === "undo" || tool === "redo" || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
+  return tool.startsWith("edit_") || COLOR_AUDIO_EDITS.has(tool) || PICTURE_TOOLS.has(tool) || CUT_TOOLS.has(tool) || CUT_PLAN_TOOLS.has(tool) || tool === "apply_style" || tool === "undo" || tool === "redo" || tool === "fix_finding" || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
 }
 
 /** What the colour, looking and sound tools borrow from here. */
@@ -978,6 +985,8 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (PLAN_MATCH_TOOLS.has(tool)) return handlePlanMatchTool(tool, input);
   if (CUT_PLAN_TOOLS.has(tool)) return handleCutTool(tool, input);
   if (CHECK_TOOLS.has(tool)) return handleCheckTool(tool);
+  // Lazy: the review reaches the bridge client and the panel, which reach back here.
+  if (REVIEW_TOOLS.has(tool)) return (await import("./review-tools")).handleReviewTool(tool, input);
   if (CANVAS_TOOLS.has(tool)) {
     if (offScreen()) return fail("Not done. That version is not on screen. Bring it to the front with switch_version first.");
     return handleCanvasTool(tool, input);

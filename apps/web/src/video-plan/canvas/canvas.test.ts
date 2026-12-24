@@ -199,7 +199,7 @@ describe("canvases on the project", () => {
   });
 
   it("the six templates are there, and each is a page that uses the API", () => {
-    expect(CANVAS_TEMPLATES.map((t) => t.id)).toEqual(["shot-list", "storyboard", "film-view", "timeline", "phone-preview", "compare"]);
+    expect(CANVAS_TEMPLATES.map((t) => t.id)).toEqual(["shot-list", "storyboard", "film-view", "timeline", "phone-preview", "compare", "review"]);
     for (const template of CANVAS_TEMPLATES) {
       expect(template.html, template.id).toContain("cobble.onData");
       expect(template.html, template.id).not.toMatch(/https?:\/\/(?!www\.w3\.org)/);
