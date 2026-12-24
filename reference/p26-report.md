@@ -63,4 +63,4 @@ A fresh profile with prompt 21's two videos and four lines about the founder. Th
 7. **Home:** at most 3 cards with sources, Plan this, Not for me and Later. One nudge a day, about new reels or 5 to 30 days since the last video.
 8. **Real-agent runs (final 3):** 5 ideas, 5 with real sources, 1 made-up fact, 0 copied lines, 5 tiny questions.
 9. **NOT TESTED:** a creator's usual on live numbers (needs a few days), a real block from Instagram, a full 6-hour wait, a web source in a real idea, Windows, the hosted build, real footage, Codex (not used for ideas).
-10. **Draft pull request:** PRLINK
+10. **Draft pull request:** https://github.com/cobble-ai/C1/pull/8
