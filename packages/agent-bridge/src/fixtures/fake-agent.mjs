@@ -130,7 +130,12 @@ const namedInspiration2 = [...new Set([...(ownPart || prompt).matchAll(/\b(insp-
 const commands = [...(rule?.commands ?? []), ...prompt.split("\n").map((line) => line.trim().replace(/^\d+\.\s*/, "")).filter((line) => /^(call|say|stream|sleep|fail|signedout)\b/.test(line))];
 let client = null;
 // $canvasId: the last view id a tool named in its reply ("(cv-…)"), so a test can look at the view it just made.
-const names = { clips: [], textTrack: "", canvas: "" };
+// $memId: the last memory line id ("m-…") a tool named. $reel0, $reel1 …: the reel codes in a buddy run's prompt, and
+// $reelId0 …: their inspiration ids. $question0 …: the ids of viewers' questions in it.
+const names = { clips: [], textTrack: "", canvas: "", memory: "" };
+const buddyReels = [...prompt.matchAll(/^- code (\S+), /gm)].map((match) => match[1]);
+const buddyReelIds = [...prompt.matchAll(/study_reel id (insp-\S+?)[: ]/g)].map((match) => match[1]);
+const buddyQuestions = [...prompt.matchAll(/(\d{5,}) “/g)].map((match) => match[1]);
 let n = 0;
 let lastSaid = "";
 // Usage like the real CLI's: "context N" in the prompt sets the tokens in context; otherwise 1,000 per 4,000 characters
@@ -182,9 +187,11 @@ for (const line of commands) {
       names.clips = [...timeline.text.matchAll(/Clip (\S+) media/g)].map((match) => match[1]);
       names.textTrack = /Track (\S+) “[^”]*” \(text/.exec(timeline.text)?.[1] ?? "";
     }
-    raw = raw.replace(/\$clip(\d)/g, (_, index) => names.clips[Number(index)] ?? "").replace(/\$textTrack/g, names.textTrack).replace(/\$lineId/g, namedLine).replace(/\$inspId2/g, namedInspiration2).replace(/\$inspId/g, namedInspiration).replace(/\$canvasId/g, names.canvas);
+    raw = raw.replace(/\$clip(\d)/g, (_, index) => names.clips[Number(index)] ?? "").replace(/\$textTrack/g, names.textTrack).replace(/\$lineId/g, namedLine).replace(/\$inspId2/g, namedInspiration2).replace(/\$inspId/g, namedInspiration).replace(/\$canvasId/g, names.canvas)
+      .replace(/\$memId/g, names.memory).replace(/\$reelId(\d)/g, (_, index) => buddyReelIds[Number(index)] ?? "").replace(/\$reel(\d)/g, (_, index) => buddyReels[Number(index)] ?? "").replace(/\$question(\d)/g, (_, index) => buddyQuestions[Number(index)] ?? "");
     const result = await call(tool, JSON.parse(raw));
     names.canvas = /\b(cv-[a-z0-9]+-[a-z0-9]+)\b/.exec(result.text)?.[1] ?? names.canvas;
+    names.memory = /\b(m-[a-z0-9]+-[a-z0-9]+)\b/.exec(result.text)?.[1] ?? names.memory;
   }
 }
 client?.close();

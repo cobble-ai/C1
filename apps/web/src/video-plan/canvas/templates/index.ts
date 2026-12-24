@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 /**
- * The seven built-in canvases. Each is an ordinary canvas page (the same sandbox, the same four calls as a canvas Claude
+ * The eight built-in canvases. Each is an ordinary canvas page (the same sandbox, the same four calls as a canvas Claude
  * writes), so Claude can read one's source with canvas_templates and start its own from it.
  */
 import shotList from "./shot-list.html?raw";
@@ -9,6 +9,7 @@ import filmView from "./film-view.html?raw";
 import timeline from "./timeline.html?raw";
 import phonePreview from "./phone-preview.html?raw";
 import compare from "./compare.html?raw";
+import knows from "./knows.html?raw";
 import review from "./review.html?raw";
 import type { TemplateId } from "../canvas-types";
 
@@ -28,6 +29,7 @@ export const CANVAS_TEMPLATES: readonly CanvasTemplate[] = [
   { id: "phone-preview", title: "Phone preview", description: "The hook and captions on a 9:16 phone, with Instagram's buttons as safe zones.", html: phonePreview },
   { id: "compare", title: "Compare", description: "This plan beside a studied reel or your last video, lined up by time.", html: compare },
   { id: "review", title: "Review", description: "What Check the cut found, by lens and time, to print or send.", html: review },
+  { id: "knows", title: "What Cobble knows", description: "What Cobble knows about the person: what they said, how they like things, their videos and saved creators. To look at; they edit and delete in Settings.", html: knows },
 ];
 
 export const templateById = (id: string | undefined): CanvasTemplate | undefined => CANVAS_TEMPLATES.find((t) => t.id === id);

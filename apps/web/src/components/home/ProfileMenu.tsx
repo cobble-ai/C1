@@ -11,16 +11,20 @@ import { syncUrlFromEnv } from "../../services/sync/api";
 import { greetingName, useProfileStore } from "../../stores/profile-store";
 import { SyncControl } from "../sync/SyncControl";
 import { runSetupAgain } from "../first-run/first-run-gate";
+import { KnowsScreen } from "../buddy/KnowsScreen";
 import { openSetup } from "./ConnectionPill";
 
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const t = useT();
   const count = myNumbers().length;
+  const [knows, setKnows] = useState(false);
   useEffect(() => {
+    if (knows) return;
     const key = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [onClose]);
+  }, [onClose, knows]);
+  if (knows) return <KnowsScreen onClose={() => setKnows(false)} />;
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-black/60 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div role="dialog" aria-label={t("Settings")} data-testid="settings-sheet" className="mt-16 w-full max-w-[440px] rounded-[10px] border border-border bg-bg-1 p-4 text-fg">
@@ -32,6 +36,11 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           <h2 className="text-[13px] font-medium">{t("Setup")}</h2>
           <p className="mb-2 text-[12px] text-fg-2">{t("See the welcome screens again: your name, what you make, Claude Code and your style. Your answers are kept.")}</p>
           <button type="button" className="cb-btn" data-testid="settings-run-setup" style={{ minHeight: 44 }} onClick={() => { onClose(); runSetupAgain(); }}>{t("Run setup again")}</button>
+        </section>
+        <section className="border-t border-border py-3">
+          <h2 className="text-[13px] font-medium">{t("What Cobble knows about you")}</h2>
+          <p className="mb-2 text-[12px] text-fg-2">{t("What you told it, the videos you made and the creators you saved. Change or delete any line.")}</p>
+          <button type="button" className="cb-btn" data-testid="settings-knows" style={{ minHeight: 44 }} onClick={() => setKnows(true)}>{t("See what Cobble knows")}</button>
         </section>
         <section className="border-t border-border py-3">
           <h2 className="text-[13px] font-medium">{t("My numbers")}</h2>

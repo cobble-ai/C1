@@ -142,6 +142,22 @@ export async function studyOne(code: string, fromProfile: string | undefined, re
   return studyVideo(item, file, report, deps);
 }
 
+/**
+ * A reel the buddy found (prompt 26): read from the copy the bridge already has. Never asks Instagram for anything, so
+ * the day's limits hold; without the copy there is nothing to read.
+ */
+export async function studyFound(found: Pick<IgReel, "code" | "handle" | "url" | "likes" | "comments" | "views" | "postedAt">, deps: StudyDeps = {}): Promise<InspirationItem | null> {
+  const entry = (await igCacheList()).find((item) => item.id === found.code && item.hasVideo);
+  if (!entry) return null;
+  const file = await igVideo(found.code);
+  const reel = entry.reel;
+  const item = useInspirationStore.getState().addStudied({
+    platform: "instagram", code: found.code, url: found.url, handle: found.handle, name: reel?.name ?? `@${found.handle}`,
+    views: found.views, likes: found.likes, comments: found.comments, postedAt: found.postedAt, thumb: reel?.thumb ?? "", fromProfile: found.handle,
+  });
+  return studyVideo(item, file, () => undefined, deps);
+}
+
 /** The steps every studied video goes through: words, cuts, the card, frames. The video file itself is not kept. */
 async function studyVideo(item: InspirationItem, file: File, report: (step: string) => void, deps: StudyDeps): Promise<InspirationItem> {
   const source = item.source!;

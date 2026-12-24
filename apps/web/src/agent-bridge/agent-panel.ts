@@ -357,6 +357,11 @@ export function setPanelContext(provider: ContextProvider | null): () => void {
   contextProvider = provider;
   return () => { if (contextProvider === provider) contextProvider = null; };
 }
+/** Resolves once the Plan screen is open and adds its context to messages, or after `ms`. */
+export async function onPlanScreen(ms = 5_000): Promise<void> {
+  const until = Date.now() + ms;
+  while (!contextProvider && Date.now() < until) await new Promise((done) => window.setTimeout(done, 50));
+}
 /** Which tool each running step is, kept out of what is shown. */
 const stepTools = new Map<string, string>();
 
@@ -423,6 +428,9 @@ function onRunEvent(id: string, event: RunEvent): void {
         const words = plainWords(event.text);
         return { ...card, said: words, streamed: undefined, notes: words ? [...(card.notes ?? []), words] : card.notes };
       }
+      case "web":
+        // Only the buddy's own runs search the web (prompt 26); buddy-run.ts listens for it.
+        return card;
       case "usage":
         return { ...card, usage: { used: event.used, window: event.window, ...(event.model ? { model: event.model } : {}) } };
       case "end": {

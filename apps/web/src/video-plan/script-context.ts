@@ -14,6 +14,7 @@ import { useScriptUi } from "./script-store";
 import { linkContext, openLinksIn, plainLinkContext, takeLinksAsText } from "../services/instagram/install";
 import { viewOfferContext } from "./canvas/canvas-store";
 import { previewOfferContext } from "./preview-ui";
+import { memorySummary, videosMade } from "../services/buddy/knows";
 import { standingAsksContext, useStandingAsks } from "./standing-asks";
 
 /**
@@ -54,6 +55,13 @@ const JUST_WRITE = "They said just write it: choose the angle, format and hook s
 const PREVIEW_RULE = "See it as a video: timeline_preview plays the plan as a video before filming (cards per line, captions); it is the plan. Use the radio edit's real timings over estimates (radio_edit; a guide, never the video's sound unless they choose Use this as voice-over). Pacing advice comes with the numbers it's based on (compare_pacing), and Match its pacing is proposals they accept one by one. Never copy an inspiration's words: take its structure only. Look with timeline_look.";
 
 const VIEWS_RULE = "Views: when they ask to see the plan another way (a storyboard, a checklist, a timeline, captions on a phone, a comparison), make a view with canvas_create: a template when one fits (canvas_templates lists them), your own page when none does or when asked. A view shows the plan and changes it only through its API, never a copy. Look at it with canvas_look before you say it is done.";
+
+/** Prompt 26: what is known about them, from what they said. The rules are the playbook's, word for word. */
+const MEMORY_RULE = "What you know about them: only what they said, here or before (memory_read has every line). Never present a guess about the person as a fact. Save what the person tells you about their life, quietly, with Undo; sensitive things only when they ask: when a message says something about their life that a later video could use, or how they always want things, call remember with their exact words, and don't mention it.";
+
+/** "Any ideas?", typed on the Plan screen. */
+export const asksForIdeas = (text: string): boolean => /\b(any|got any|have any|some|give me|more|need|want)\s+(new\s+|video\s+|good\s+)*ideas?\b|\bwhat (should|can|could|do) i (make|film|post|talk about|record)\b|\bideas\?\s*$/i.test(text);
+const IDEAS_RULE = "They are asking for ideas. Call ideas first: the ones waiting on Home come with their sources, and they show as cards under your reply, so say one short line and stop. With none waiting, read memory_read and buddy_research (run false), then ideas with action add. Every idea names its source. No source, no idea: ask a tiny question instead. Use structure from other creators, never their words. At most 3 ideas at a time; fewer is better.";
 
 /** What to do now, from the brief's stage. */
 function nextStep(brief: PlanBrief | undefined, lineCount: number, justWrite: boolean): string {
@@ -111,6 +119,8 @@ export function scriptContext(firstMessage: boolean, prompt = ""): string {
 
 /** Make the Script screen's context part of every request in the chat. "Just write it" typed in the chat counts. Returns the cleanup. */
 export function installScriptContext(): () => void {
+  // The summary below is made from what was read last; the videos are read now, before the first message.
+  void videosMade().catch(() => undefined);
   return setPanelContext((first, prompt) => {
     if (isJustWriteText(prompt)) useScriptUi.getState().setJustWrite(useProjectStore.getState().project.id, true);
     const plain = takeLinksAsText();
@@ -125,7 +135,7 @@ export function installScriptContext(): () => void {
     const offerVideo = asked ? "" : previewOfferContext(projectId, stage);
     const hasCut = useProjectStore.getState().project.timeline.tracks.some((track) => track.clips.length > 0);
     const views = asked || offerVideo ? "" : viewOfferContext(projectId, stage);
-    return [scriptContext(first, prompt), links, style, VIEWS_RULE, PREVIEW_RULE, offerVideo, STANDING_RULE, standingAsksContext(projectId, stage, hasCut), views].filter(Boolean).join("\n");
+    return [scriptContext(first, prompt), links, style, VIEWS_RULE, PREVIEW_RULE, MEMORY_RULE, memorySummary(), asksForIdeas(prompt) ? IDEAS_RULE : "", offerVideo, STANDING_RULE, standingAsksContext(projectId, stage, hasCut), views].filter(Boolean).join("\n");
   });
 }
 

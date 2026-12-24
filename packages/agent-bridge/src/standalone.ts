@@ -6,6 +6,7 @@ import { AgentRuns, detectCli } from "./agent-runs";
 import { defaultHost, spawnPlan } from "./cli-command";
 import { runConnector } from "./connector";
 import { startBridgeHttp } from "./http";
+import { buddyFor } from "./buddy-http";
 import { instagramService } from "./ig-http";
 import { PairingGate } from "./pairing";
 import { BRIDGE_HOST } from "./protocol";
@@ -106,7 +107,11 @@ async function serve(command: Extract<ReturnType<typeof parseStandaloneArgs>, { 
   const speech = process.platform === "darwin" ? new SpeechEngine({ root: homedir(), engineMissing: "This computer has no on-device speech engine, so the browser transcribes." }) : undefined;
   let http: Awaited<ReturnType<typeof startBridgeHttp>>;
   try {
-    http = await startBridgeHttp({ port: command.port, gate, relay, editorOrigins: command.origins, speech, instagram: await instagramService(homedir()), voice: true });
+    const instagram = await instagramService(homedir());
+    const buddy = buddyFor(instagram, homedir(), { busy: () => runs.busy() !== null, open: () => relay.isPaired() });
+    http = await startBridgeHttp({ port: command.port, gate, relay, editorOrigins: command.origins, speech, instagram, buddy, voice: true });
+    // Its timer holds nothing open; it goes with the process.
+    buddy.start();
   } catch (error) {
     removeDir();
     const code = (error as { code?: string }).code;

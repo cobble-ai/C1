@@ -31,6 +31,7 @@ export interface CanvasExtras {
   readonly lastVideo?: CanvasData["lastVideo"];
   readonly username?: string;
   readonly review?: CanvasData["review"];
+  readonly memory?: CanvasData["memory"];
   /** Clip thumbnails by line id (Blobs, or data: URLs). */
   readonly thumbs?: Readonly<Record<string, string | Blob>>;
 }
@@ -93,6 +94,7 @@ export function buildCanvasData(input: {
     reels: extras.reels ?? [],
     ...(extras.lastVideo ? { lastVideo: extras.lastVideo } : {}),
     ...(extras.review ? { review: extras.review } : {}),
+    ...(extras.memory ? { memory: extras.memory } : {}),
     ...(extras.username ? { username: extras.username } : {}),
     theme: input.theme,
   };

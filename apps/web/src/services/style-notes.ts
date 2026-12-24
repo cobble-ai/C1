@@ -9,6 +9,8 @@
  */
 import type { Project } from "@openreel/core";
 import { PLAN_LINE_META_KEY } from "@openreel/core";
+import { wasDeleted } from "./buddy/memory";
+import { hashWord } from "./buddy/words";
 
 export type NoteKind = "trim-start" | "trim-end" | "keep-pauses" | "broll-part" | "caption-words" | "said";
 
@@ -53,16 +55,42 @@ export const subscribeStyleNotes = (listener: () => void) => { listeners.add(lis
 
 const patternId = (kind: NoteKind, value?: string | number, text?: string) => kind === "said" ? `said:${(text ?? "").toLowerCase()}` : `${kind}:${value ?? ""}`;
 
+/** What is kept of a deleted note: a pattern's id, or for words they said only a hash of them. */
+const dropKey = (id: string) => (id.startsWith("said:") ? `said#${hashWord(id)}` : id);
+const isDropped = (stored: Stored, id: string) => stored.dropped.includes(dropKey(id)) || stored.dropped.includes(id);
+
 /** The notes that show: seen twice or said, newest first, at most 5. */
 export function styleNotes(): StyleNote[] {
   return read().notes.filter((note) => note.said || note.seen >= 2).sort((a, b) => b.at - a.at).slice(0, MAX_NOTES);
+}
+
+/** Every note that shows, not only the newest 5 (What Cobble knows about you, prompt 26). */
+export function allStyleNotes(): StyleNote[] {
+  return read().notes.filter((note) => note.said || note.seen >= 2).sort((a, b) => b.at - a.at);
+}
+
+/** The person rewrote a note: it is now their own words. The old pattern is not learned again. */
+export function editStyleNote(id: string, words: string, now = Date.now()): boolean {
+  const stored = read();
+  const note = stored.notes.find((item) => item.id === id);
+  const text = words.trim().slice(0, 140);
+  if (!note || !text) return false;
+  const next: StyleNote = { id: patternId("said", undefined, text), kind: "said", text, said: true, seen: 1, projects: [], at: now };
+  write({ notes: [...stored.notes.filter((item) => item.id !== id && item.id !== next.id), next], dropped: [...new Set([...stored.dropped, dropKey(id)])].filter((key) => key !== dropKey(next.id)) });
+  return true;
+}
+
+/** Forget everything: every note goes, and what was said or seen so far is not learned again. */
+export function forgetStyleNotes(): void {
+  const stored = read();
+  write({ notes: [], dropped: [...new Set([...stored.dropped.map(dropKey), ...stored.notes.map((note) => dropKey(note.id))])] });
 }
 
 /** Count one sighting of a pattern (`times` lines in one video count as that many). */
 export function observe(kind: Exclude<NoteKind, "said">, text: string, projectId: string, times = 1, value?: string | number, now = Date.now()): void {
   const stored = read();
   const id = patternId(kind, value);
-  if (stored.dropped.includes(id)) return;
+  if (isDropped(stored, id)) return;
   const existing = stored.notes.find((note) => note.id === id);
   if (existing?.projects.includes(projectId)) return;
   const note: StyleNote = existing
@@ -78,7 +106,7 @@ export function noteSaid(message: string, now = Date.now()): StyleNote | null {
   const text = sentence.charAt(0).toUpperCase() + sentence.slice(1).replace(/[.!]*$/, ".");
   const stored = read();
   const id = patternId("said", undefined, text);
-  if (stored.dropped.includes(id)) return null;
+  if (isDropped(stored, id) || wasDeleted(text)) return null;
   const note: StyleNote = { id, kind: "said", text, said: true, seen: 1, projects: [], at: now };
   write({ ...stored, notes: [...stored.notes.filter((item) => item.id !== id), note] });
   return note;
@@ -87,7 +115,7 @@ export function noteSaid(message: string, now = Date.now()): StyleNote | null {
 /** The person deleted a note in Your style: gone, and that pattern is not learned again. */
 export function deleteStyleNote(id: string): void {
   const stored = read();
-  write({ notes: stored.notes.filter((note) => note.id !== id), dropped: [...new Set([...stored.dropped, id])] });
+  write({ notes: stored.notes.filter((note) => note.id !== id), dropped: [...new Set([...stored.dropped, dropKey(id)])] });
 }
 
 /** For the agent: the notes as one paragraph, or "" with none. */

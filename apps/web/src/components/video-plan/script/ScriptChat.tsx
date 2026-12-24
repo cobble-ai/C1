@@ -7,6 +7,7 @@ import { useProjectStore } from "../../../stores/project-store";
 import { SCRIPT_OPENING_QUESTION } from "../../../video-plan/script-context";
 import { useScriptUi, type BriefOffer, type ScriptChoice, type TinyQuestion } from "../../../video-plan/script-store";
 import { answerTinyQuestion, sendWhenFree } from "../../../video-plan/tiny-questions";
+import { ChatIdeas } from "../../buddy/ChatIdeas";
 import { AgentPanel } from "../../editor/AgentPanel";
 import { TinyQuestionCard } from "./TinyQuestionCard";
 export { MicButton } from "./MicButton";
@@ -208,7 +209,7 @@ export function ScriptChat() {
         hideHeader
         place="plan"
         emptyState={<p className="cb-script-empty-q" data-testid="script-opening-question">{t(SCRIPT_OPENING_QUESTION)}</p>}
-        turnExtras={(card) => <ItemList items={items.filter((item) => runOfItem(item) === card.id)} />}
+        turnExtras={(card) => <><ChatIdeas runId={card.id} /><ItemList items={items.filter((item) => runOfItem(item) === card.id)} /></>}
         after={loose.length && runs ? <ItemList items={loose} /> : null}
         aboveComposer={open ? <TinyQuestionCard question={open} where="chat" /> : null}
         attachmentView={(attachments) => <SentAttachments attachments={attachments} />}

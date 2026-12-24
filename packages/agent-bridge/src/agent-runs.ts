@@ -4,11 +4,12 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import type { AgentCliKind, AgentCliStatus, AgentMode, BlindStart, BlindTask, RunEvent, RunStart } from "./protocol";
+import type { AgentCliKind, AgentCliStatus, AgentMode, BlindStart, BlindTask, BuddyStart, RunEvent, RunStart } from "./protocol";
 import { AGENT_MODES, isAgentModel } from "./protocol";
 import { createStreamParser, looksSignedOut } from "./agent-stream";
 import type { EditorRelay } from "./relay";
 import { bridgeTools } from "./tools";
+import { BUDDY_RUN_TOOLS } from "./tools-buddy";
 import { defaultHost, resolveCommands, spawnPlan, type CommandHost } from "./cli-command";
 
 /**
@@ -139,7 +140,7 @@ function promptFor(request: RunStart): string {
 const toml = (value: string) => JSON.stringify(value);
 
 /** The arguments for one run. The prompt goes on stdin for Claude Code, so it is never read as a flag. */
-export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connector: string; connectorArgs?: string[]; sessionFile: string; key: string; system: string; systemFile?: string; prompt: string; resume?: string; fork?: boolean; model?: string }): { args: string[]; stdin?: string } {
+export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connector: string; connectorArgs?: string[]; sessionFile: string; key: string; system: string; systemFile?: string; prompt: string; resume?: string; fork?: boolean; model?: string; only?: readonly string[]; web?: boolean }): { args: string[]; stdin?: string } {
   if (kind === "codex") {
     return {
       args: [
@@ -153,7 +154,7 @@ export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connec
       ],
     };
   }
-  const allowed = bridgeTools.map((tool) => `mcp__cobble__${tool.name}`).join(",");
+  const allowed = [...(options.only ?? bridgeTools.map((tool) => tool.name)).map((name) => `mcp__cobble__${name}`), ...(options.web ? ["WebSearch"] : [])].join(",");
   return {
     args: [
       "-p",
@@ -163,8 +164,8 @@ export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connec
       "--include-partial-messages",
       "--mcp-config", options.mcpConfig,
       "--strict-mcp-config",
-      // No built-in tools: no shell, no file edits. Only Cobble's.
-      "--tools", "",
+      // No built-in tools: no shell, no file edits. Only Cobble's, and web search for a buddy run.
+      "--tools", options.web ? "WebSearch" : "",
       `--allowedTools=${allowed}`,
       "--permission-mode", "dontAsk",
       // The instructions are thousands of characters over many lines: from a file they need no quoting on any
@@ -177,6 +178,15 @@ export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connec
     stdin: options.prompt,
   };
 }
+
+/** What a run that looks for ideas is told (prompt 26). The rules it must not break are also checked by the editor. */
+export const BUDDY_INSTRUCTIONS = [
+  "You were started by Cobble Desktop, by itself, to leave the person at most 3 honest starting points for their next video on Home. Nobody is reading along: work through the cobble tools, then end with one short line. Say clips or footage, never takes.",
+  "What you know about the person is what memory_read and read_past_videos say, and nothing else. Never present a guess about them as a fact, not even a likely one, and never write an opinion or a feeling for them. Where a fact is missing, the idea carries one tiny question instead.",
+  "Every idea names its sources. No source, no idea: fewer ideas, or none, is a good answer. The best idea joins something real from their life with something that is working for a creator they saved.",
+  "From creators take structure only (how it opens, how it is built, its length, its pace), never their words, their story or their claims.",
+  "An idea is one plain line about the video, not a hook, not a script. Use no number that its sources don't have.",
+].join("\n\n");
 
 /** What each blind run is told. It never hears of the plan, the brief or the project: it is not told they exist. */
 export const BLIND_INSTRUCTIONS: Record<BlindTask, string> = {
@@ -230,6 +240,8 @@ export class AgentRuns {
   private current: Running | null = null;
   /** The blind run, beside the chat's: review_cut waits for it from inside a chat request. */
   private blind: Running | null = null;
+  /** The buddy's run, in the background. A request from the person always goes first. */
+  private buddy: Running | null = null;
   private found: { status: AgentCliStatus; cli?: AgentCli } | null = null;
   private readonly env: NodeJS.ProcessEnv;
   private readonly host: CommandHost;
@@ -270,6 +282,7 @@ export class AgentRuns {
     else if (message.type === "run-stop" && typeof message.runId === "string") this.stop(message.runId);
     else if (message.type === "run-start") await this.start(message as unknown as RunStart);
     else if (message.type === "blind-start") await this.startBlind(message as unknown as BlindStart);
+    else if (message.type === "buddy-start") await this.startBuddy(message as unknown as BuddyStart);
     else if (message.type === "bridge-restart" && !this.current && !this.blind) this.options.onRestart?.();
   }
 
@@ -282,6 +295,8 @@ export class AgentRuns {
     const { runId } = request;
     const end = (text: string, extra: Partial<Extract<RunEvent, { kind: "end" }>> = {}) => this.emit(runId, { kind: "end", ok: false, exitCode: null, text, ...extra });
     if (this.current) return end("Another request is still running. Stop it first, or wait for it to finish.");
+    // The person comes first: the buddy's run gives way.
+    if (this.buddy) this.stop(this.buddy.runId);
     const prompt = typeof request.prompt === "string" ? request.prompt : "";
     // A long brief goes through whole, on stdin; one past the limit is refused, never cut short without a word.
     if (prompt.length > MAX_PROMPT) return end(`That request is ${prompt.length.toLocaleString("en")} characters long; the most is ${MAX_PROMPT.toLocaleString("en")}. Split it into parts.`);
@@ -431,9 +446,75 @@ export class AgentRuns {
     child.once("close", (code) => finish(code));
   }
 
+  /** A run that turns what the buddy found into ideas: see BuddyStart. */
+  async startBuddy(request: BuddyStart): Promise<void> {
+    if (typeof request.runId !== "string" || !RUN_ID.test(request.runId)) return;
+    const { runId } = request;
+    const end = (text: string, extra: Partial<Extract<RunEvent, { kind: "end" }>> = {}) => this.emit(runId, { kind: "end", ok: false, exitCode: null, text, ...extra });
+    const prompt = typeof request.prompt === "string" ? request.prompt : "";
+    if (!prompt.trim() || prompt.length > MAX_PROMPT) return end("There is nothing to look for.");
+    if (this.current || this.buddy) return end("Claude is busy.", { stopped: true });
+    if (!this.found || this.found.status.state !== "ready") await this.check();
+    const cli = this.found?.cli;
+    if (!cli || this.found?.status.state !== "ready") return end("No agent is ready.", { signedOut: this.found?.status.state === "signed-out" });
+    // Codex always has its own shell, so nobody watching it is not a run to start by itself.
+    if (cli.kind !== "claude") return end("Ideas need Claude Code.");
+    if (this.current || this.buddy) return end("Claude is busy.", { stopped: true });
+
+    const key = randomBytes(24).toString("hex");
+    const dir = mkdtempSync(join(tmpdir(), "cobble-buddy-"));
+    const mcpConfig = join(dir, "mcp.json");
+    const connectorArgs = this.options.connectorArgs ?? [];
+    writeFileSync(mcpConfig, JSON.stringify({
+      mcpServers: { cobble: { command: process.execPath, args: [this.options.connector, ...connectorArgs], env: { COBBLE_SESSION_FILE: this.options.sessionFile, COBBLE_RUN_KEY: key } } },
+    }), { mode: 0o600 });
+    const systemFile = join(dir, "system-prompt.md");
+    writeFileSync(systemFile, BUDDY_INSTRUCTIONS, { mode: 0o600 });
+    mkdirSync(this.options.workDir, { recursive: true });
+    const { args, stdin } = cliArgs("claude", {
+      mcpConfig, connector: this.options.connector, connectorArgs, sessionFile: this.options.sessionFile, key,
+      system: BUDDY_INSTRUCTIONS, systemFile, prompt, only: BUDDY_RUN_TOOLS, web: request.web === true,
+      model: isAgentModel(request.model) ? request.model : undefined,
+    });
+    this.options.relay.registerRun(key, { runId, apply: false, only: BUDDY_RUN_TOOLS });
+    let child: ChildProcess;
+    try {
+      const plan = spawnPlan(cli.command, args, this.host);
+      child = spawn(plan.file, plan.args, { cwd: this.options.workDir, env: this.env, detached: this.host.platform !== "win32", windowsHide: true, windowsVerbatimArguments: plan.windowsVerbatimArguments, stdio: ["pipe", "pipe", "pipe"] });
+    } catch {
+      this.cleanup(key, dir);
+      return end(`${cli.name} could not be started.`);
+    }
+    const running: Running = { runId, child, key, dir, stopped: false };
+    this.buddy = running;
+    this.emit(runId, { kind: "started", agent: cli.name });
+    const parser = createStreamParser(cli.kind);
+    const rawLog = this.env.COBBLE_RUN_LOG;
+    createInterface({ input: child.stdout! }).on("line", (line) => {
+      if (rawLog) { try { appendFileSync(rawLog, `${JSON.stringify({ runId, line })}\n`); } catch { /* Only a check. */ } }
+      for (const event of parser.line(line)) if (event.kind !== "say-delta") this.emit(runId, event);
+    });
+    child.stderr!.resume();
+    child.stdin!.on("error", () => undefined);
+    child.stdin!.end(stdin ?? "");
+    let finished = false;
+    const finish = (code: number | null, failure?: string) => {
+      if (finished) return;
+      finished = true;
+      this.cleanup(key, dir);
+      if (this.buddy === running) this.buddy = null;
+      if (running.stopped) return this.emit(runId, { kind: "end", ok: false, stopped: true, exitCode: code, text: "Stopped." });
+      const outcome = parser.outcome();
+      const ok = !failure && code === 0 && (outcome?.ok ?? true);
+      this.emit(runId, { kind: "end", ok, exitCode: code, text: outcome?.text || failure || "", ...(outcome?.signedOut ? { signedOut: true } : {}) });
+    };
+    child.once("error", () => finish(null, `${cli.name} could not be started.`));
+    child.once("close", (code) => finish(code));
+  }
+
   /** Stop the run: the agent and everything it started. */
   stop(runId: string): void {
-    const running = [this.current, this.blind].find((item) => item?.runId === runId);
+    const running = [this.current, this.blind, this.buddy].find((item) => item?.runId === runId);
     if (!running) return;
     running.stopped = true;
     if (this.host.platform === "win32") {
@@ -460,6 +541,7 @@ export class AgentRuns {
   stopAll(): void {
     if (this.current) this.stop(this.current.runId);
     if (this.blind) this.stop(this.blind.runId);
+    if (this.buddy) this.stop(this.buddy.runId);
   }
 
   private cleanup(key: string, dir: string): void {

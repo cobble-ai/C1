@@ -138,6 +138,20 @@ export interface BlindStart {
   model?: AgentModelId;
 }
 
+/**
+ * Prompt 26: a run of its own that turns what the buddy found into ideas for Home. Only the buddy's few tools and, for
+ * Claude Code, web search. It is never in the way: a chat or edit request stops it. A message type of its own, so a
+ * bridge from before this ignores it.
+ */
+export interface BuddyStart {
+  type: "buddy-start";
+  runId: string;
+  prompt: string;
+  model?: AgentModelId;
+  /** Allow one or two web searches. */
+  web?: boolean;
+}
+
 /** Ask the bridge to restart itself (an editor newer than the bridge). The launcher starts it again. */
 export interface BridgeRestart {
   type: "bridge-restart";
@@ -176,6 +190,8 @@ export type RunEvent =
   | { kind: "step"; id: string; tool: string; state: "running" }
   | { kind: "step-end"; id: string; ok: boolean; refused?: AgentMode; text?: string }
   | { kind: "say"; text: string }
+  /** Pages a buddy run's web search found: an idea may name only one of these as a web source. */
+  | { kind: "web"; urls: string[] }
   /** The reply as it is being written: words to add to the text block being written, or a new block (`fresh`). */
   | { kind: "say-delta"; text: string; fresh?: boolean }
   /**
@@ -201,7 +217,7 @@ export interface PlanMessage {
   steps: string[];
 }
 
-export type EditorControl = ModeMessage | RunStart | BlindStart | RunStop | CliCheck | BridgeRestart;
+export type EditorControl = ModeMessage | RunStart | BlindStart | BuddyStart | RunStop | CliCheck | BridgeRestart;
 export type EditorMessage = EditorHello | ToolReply | EditorControl;
 export type CompanionMessage = CompanionHello | ToolCall | TurnEnd | CompanionStatus | AgentCliStatus | RunEventMessage | PlanMessage;
 
@@ -249,6 +265,8 @@ export const WHAT_YOU_CAN_DO = [
   "Views of the plan (canvases, tabs beside the script): canvas_templates (the seven built-in views and the person's saved ones, and a template's HTML to start from), canvas_create (from a template or your own self-contained HTML page), canvas_update, canvas_read, canvas_look (a PNG the view draws of itself; look before you say it is done). A view shows the plan and changes it only through cobble.updateLine, setShot, reorder and ask. No network, ever.",
   "See it as a video (before filming): timeline_preview (the plan as an animatic, card lengths spoken or estimated), radio_edit (the script read out by a voice, or recorded by the person, which sets real lengths; never the final sound unless they choose Use this as voice-over), compare_pacing (a studied reel's timeline beside the plan, its numbers, and Match its pacing proposals the person accepts one by one; structure, never the creator's words), timeline_look (a picture of it).",
   "Video plan: plan_read_matches (which clip says each plan line, the picture each layout needs, and the unused clips), plan_describe_clips (a one-line description of each Screen and B-roll clip, from frames you looked at), plan_choose_clip (put a clip on a line for the person).",
+  "",
+  "What Cobble knows and its ideas: memory_read (what the person said about themselves, their preferences, past videos and saved creators; the only facts there are about them), remember (one thing they just said, in their exact words; sensitive things only when they say remember that), forget, saved_creators, buddy_research (one polite check of the creators they saved, logged out, within a daily limit), ideas (at most 3, each with its sources; ask a tiny question instead of making a fact up).",
   "",
   "Control: undo, redo, play_range, export_project (with no settings it opens the export dialog and does not save a file; with width, height, fps, bitrates, loudnessLufs, peakDb or dryRun it exports an MP4 as a download, or with dryRun lists the settings it would use), what_can_you_do.",
   "",

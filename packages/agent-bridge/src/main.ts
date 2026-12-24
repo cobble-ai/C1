@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { assertLoopbackHost } from "./bind";
 import { startBridgeHttp } from "./http";
+import { buddyFor } from "./buddy-http";
 import { instagramService } from "./ig-http";
 import { createBridgeServer } from "./mcp";
 import { PairingGate } from "./pairing";
@@ -64,10 +65,12 @@ const relay = new EditorRelay(gate);
 const root = process.env.COBBLE_ROOT ?? fileURLToPath(new URL("../../..", import.meta.url)).replace(/\/$/, "");
 const speech = new SpeechEngine({ root });
 const instagram = await instagramService(homedir());
-const http = await startBridgeHttp({ port, gate, relay, editorOrigins, speech, instagram, voice: true });
+// Its saved creators and "Check now". The schedule belongs to pnpm cobble and the hosted bridge (serve.ts, standalone.ts).
+const buddy = buddyFor(instagram, homedir(), { open: () => relay.isPaired() });
+const http = await startBridgeHttp({ port, gate, relay, editorOrigins, speech, instagram, buddy, voice: true });
 console.error(
   `Cobble agent bridge on http://${BRIDGE_HOST}:${http.port}${MCP_PATH} (streamable HTTP) and stdio. ` +
-    `The editor connects to ws://${BRIDGE_HOST}:${http.port}/editor. Nothing is written to disk except Instagram reels you study (in ~/.cobble/instagram).`,
+    `The editor connects to ws://${BRIDGE_HOST}:${http.port}/editor. Nothing is written to disk except Instagram reels you study (in ~/.cobble/instagram) and the creators you save (in ~/.cobble/buddy).`,
 );
 
 // serveStdio returns as soon as it is listening. It does not wait for Claude

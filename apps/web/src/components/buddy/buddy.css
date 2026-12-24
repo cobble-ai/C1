@@ -1,0 +1,53 @@
+/* The ideas buddy (prompt 26): the line at the top of Home, the idea cards, the creators row and What Cobble knows.
+   Home's one orange is Plan a video, so nothing here is orange. */
+.cb-nudge { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-1) 0 0; color: var(--text); font-size: 15px; line-height: 1.45; }
+.cb-home-hello .cb-nudge p { margin: 0; color: var(--text); }
+.cb-bd-x { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: var(--radius-control); background: transparent; color: var(--text-muted); }
+.cb-bd-x:hover { background: var(--surface-1); color: var(--text); }
+.cb-bd-x svg { width: 16px; height: 16px; }
+
+.cb-ideas { margin: 0 0 var(--space-4); }
+.cb-ideas > h2 { margin: 0 0 var(--space-1); font-size: 15px; font-weight: 600; }
+.cb-ideas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.cb-idea { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-card); background: var(--surface-1); color: var(--text); max-width: 520px; }
+.cb-idea h3 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.cb-idea p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-muted); overflow-wrap: anywhere; }
+.cb-idea ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.cb-idea-from { font-size: 13px; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
+.cb-idea-from a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--text-muted); }
+.cb-idea-ask { display: grid; gap: var(--space-1); padding: var(--space-1) 0 0; border-top: 1px solid var(--line); }
+.cb-idea-ask > p { color: var(--text); }
+.cb-idea-row { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
+.cb-idea-foot { margin-top: auto; padding-top: var(--space-1); }
+.cb-idea-foot .cb-btn, .cb-idea-ask .cb-btn, .cb-buddy .cb-btn, .cb-knows .cb-btn { min-height: 44px; }
+
+.cb-buddy { display: grid; gap: var(--space-1); margin-top: var(--space-2); color: var(--text-muted); font-size: 13px; line-height: 1.45; }
+.cb-buddy p { margin: 0; }
+.cb-buddy [data-stopped] { color: var(--text); }
+.cb-buddy-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.cb-buddy form { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.cb-buddy input, .cb-knows textarea { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+.cb-buddy input { width: min(280px, 100%); }
+.cb-buddy-creators { display: flex; flex-wrap: wrap; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
+.cb-buddy-creators li { display: inline-flex; align-items: center; min-height: 44px; padding-left: 14px; border-radius: 999px; background: var(--surface-1); color: var(--text); }
+.cb-buddy-error { color: var(--danger); }
+.cb-buddy-found { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.cb-buddy-found a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.cb-buddy summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+
+.cb-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-1); min-height: 44px; margin: 0; color: var(--text-muted); font-size: 13px; }
+.cb-saved button { min-height: 44px; padding: 0 var(--space-1); background: transparent; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+
+.cb-knows { display: flex; flex-direction: column; gap: var(--space-2); }
+.cb-knows label { display: flex; align-items: center; gap: var(--space-1); min-height: 44px; }
+.cb-knows label input { width: 18px; height: 18px; accent-color: var(--text); }
+.cb-knows h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+.cb-knows ul { list-style: none; margin: 0; padding: 0; }
+.cb-knows li { display: flex; align-items: flex-start; gap: var(--space-1); padding: 4px 0; border-top: 1px solid var(--line); }
+.cb-knows li > div { flex: 1; min-width: 0; padding: 10px 0; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; }
+.cb-knows small { display: block; color: var(--text-muted); font-size: 12px; }
+.cb-knows textarea { width: 100%; min-height: 72px; padding: 10px 12px; resize: vertical; }
+.cb-knows-muted { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.45; }
+.cb-knows-act { flex: none; min-height: 44px; padding: 0 var(--space-1); background: transparent; color: var(--text-muted); font-size: 13px; }
+.cb-knows-act:hover { color: var(--text); }
+.cb-nudge :focus-visible, .cb-idea :focus-visible, .cb-buddy :focus-visible, .cb-saved :focus-visible, .cb-knows :focus-visible { outline: 2px solid var(--emph); outline-offset: 1px; }

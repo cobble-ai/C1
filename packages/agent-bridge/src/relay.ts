@@ -18,6 +18,8 @@ export interface RunClient {
   apply: boolean;
   /** Every call of the run is for this version. */
   versionId?: string;
+  /** A buddy run: these tools and no others, whatever its instructions say. */
+  only?: readonly string[];
 }
 
 /** Messages from the paired editor that are not tool replies, and the editor going away. */
@@ -29,7 +31,7 @@ export interface ControlHandler {
 const HELLO_MS = 5_000;
 const CALL_MS = 20_000;
 /** Rendering real video files takes longer than any other call. */
-const LONG_CALLS: Record<string, number> = { export_versions: 20 * 60_000, read_export_frames: 20 * 60_000, read_transcript: 11 * 60_000, detect_beats: 5 * 60_000, match_loudness: 5 * 60_000, export_project: 20 * 60_000, detect_scenes: 10 * 60_000, inspect_media: 2 * 60_000, import_media: 15 * 60_000, read_past_videos: 2 * 60_000, build_cut_from_plan: 12 * 60_000, build_cut_for_line: 12 * 60_000, review_cut: 15 * 60_000, watch_cut: 3 * 60_000, measure_sound: 5 * 60_000, fix_finding: 6 * 60_000 };
+const LONG_CALLS: Record<string, number> = { buddy_research: 6 * 60_000, export_versions: 20 * 60_000, read_export_frames: 20 * 60_000, read_transcript: 11 * 60_000, detect_beats: 5 * 60_000, match_loudness: 5 * 60_000, export_project: 20 * 60_000, detect_scenes: 10 * 60_000, inspect_media: 2 * 60_000, import_media: 15 * 60_000, read_past_videos: 2 * 60_000, build_cut_from_plan: 12 * 60_000, build_cut_for_line: 12 * 60_000, review_cut: 15 * 60_000, watch_cut: 3 * 60_000, measure_sound: 5 * 60_000, fix_finding: 6 * 60_000 };
 
 function parse(data: unknown): unknown {
   const text = typeof data === "string" ? data : Buffer.isBuffer(data) ? data.toString("utf8") : String(data);
@@ -310,6 +312,8 @@ export class EditorRelay {
         text: "The editor is not paired. Ask the person to open the address that pnpm cobble printed (or, without pnpm cobble, to open the Agent section, copy the connect command and start the companion with it).",
       };
     }
+    const only = this.runs.get(client)?.only;
+    if (only && !only.includes(tool)) return { isError: true, text: "Not done. This run only looks for ideas." };
     if (tool === "propose_plan") return this.proposePlan(args, client);
     // The mode is enforced here, for every agent, whatever its instructions say.
     const mode = this.modeFor(client);

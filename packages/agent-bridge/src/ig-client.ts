@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseInstagramLink, profileUrl, reelUrl, type InstagramLink } from "./ig-links";
-import { IG_MESSAGES, type IgCacheEntry, type IgErrorKind, type IgPost, type IgPostKind, type IgProfile, type IgReel } from "./ig-types";
+import { IG_MESSAGES, type IgCacheEntry, type IgErrorKind, type IgPost, type IgPostKind, type IgProfile, type IgQuestion, type IgReel } from "./ig-types";
 
-export { IG_MESSAGES, type IgCacheEntry, type IgErrorKind, type IgPost, type IgPostKind, type IgProfile, type IgReel } from "./ig-types";
+export { IG_MESSAGES, type IgCacheEntry, type IgErrorKind, type IgPost, type IgPostKind, type IgProfile, type IgQuestion, type IgReel } from "./ig-types";
 
 /**
  * Instagram through the bridge (prompt 19). The same requests Instagram's own web page makes, one at a time, from the
@@ -235,7 +235,22 @@ export function parseReelPage(html: string, code: string): IgReel {
     if (/Page Not Found|isn&#039;t available|Sorry, this page/i.test(html)) throw new IgError("not_found");
     throw new IgError(blobs.length ? "tool_out_of_date" : "login_needed");
   }
-  return reelFromMedia(media, code, false);
+  const reel = reelFromMedia(media, code, false);
+  return { ...reel, ...pageQuestions(holder, reel.handle) };
+}
+
+/**
+ * The questions among the comments a post's page carries (prompt 26). Logged out the page has the first 12. Only
+ * comments with a question mark are kept, without who wrote them, and never the creator's own.
+ */
+export function pageQuestions(holder: Record<string, unknown> | undefined, owner: string): { questions: IgQuestion[]; commentsRead: number } {
+  const edges = (holder?.comments_connection as { edges?: { node?: Record<string, unknown> }[] } | undefined)?.edges ?? [];
+  const nodes = edges.map((edge) => edge.node).filter((node): node is Record<string, unknown> => Boolean(node) && typeof node!.text === "string");
+  const questions = nodes
+    .filter((node) => str(node.text).includes("?") && str((node.user as { username?: unknown } | undefined)?.username) !== owner)
+    .map((node) => ({ id: str(node.pk) || str(node.id), text: str(node.text).replace(/@[\w.]+/g, "").replace(/\s+/g, " ").trim().slice(0, 200) }))
+    .filter((question) => question.id && question.text.length > 3);
+  return { questions, commentsRead: nodes.length };
 }
 
 /** Instagram's media id from a shortcode (the reverse of what the app does to make links). */
@@ -255,6 +270,8 @@ export class IgClient {
   private readonly now: () => number;
   private readonly sleep: (ms: number) => Promise<void>;
   private queue: Promise<unknown> = Promise.resolve();
+  /** Every request sent since this started, so the buddy can say how many a check took. */
+  requests = 0;
   private last = 0;
   private stoppedUntil = 0;
   /** Instagram's anonymous visitor state for "Show more" on one profile: memory only, ten minutes. */
@@ -288,6 +305,7 @@ export class IgClient {
       const wait = this.last + gap - this.now();
       if (wait > 0) await this.sleep(wait);
       let response: Response;
+      this.requests += 1;
       try {
         response = await this.fetcher(url, { redirect: "manual", ...init });
       } catch {

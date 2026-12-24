@@ -13,6 +13,7 @@ import { createCanvas, useMyTemplates } from "../../../video-plan/canvas/canvas-
 import { CANVAS_TEMPLATES } from "../../../video-plan/canvas/templates";
 import { useT } from "@openreel/i18n/react";
 import { noteSaid } from "../../../services/style-notes";
+import { noteTheirWords } from "../../../services/buddy/their-words";
 import { usePanel } from "../../../agent-bridge/agent-panel";
 import { useProjectStore } from "../../../stores/project-store";
 import { attachmentOf, usePlanRefs, type MessageAttachment, type PlanRef } from "../../../stores/plan-refs-store";
@@ -217,6 +218,7 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, disab
     const attachments = attached.map(attachmentOf);
     if (plain) sendLinksAsText();
     const context = [referencesContext(attachments), mentionContext(mentions)].filter(Boolean).join("\n");
+    noteTheirWords(words);
     const ok = await onSend({ text: words || t("Here are some files."), attachments, context, ...(plain ? { plain } : {}) });
     if (plain && !ok) takeLinksAsText();
     if (ok) {

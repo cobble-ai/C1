@@ -1,0 +1,74 @@
+/** What a person does with an idea (prompt 26): Plan this, Not for me, Later, and answering its tiny question. */
+import { onPlanScreen, usePanel } from "../../agent-bridge/agent-panel";
+import { useProjectStore } from "../../stores/project-store";
+import { saveBrief } from "../../video-plan/brief";
+import { startPlanVideo } from "../../video-plan/journey-actions";
+import { agentReady } from "../../video-plan/script-context";
+import { answerIdea, dismissIdea, ideaById, plannedIdea, type Idea } from "./ideas";
+import { saveLine } from "./memory";
+import { sensitiveKind } from "./sensitive";
+import { sourceText } from "./sources";
+
+/** "Not for me" is a preference like any other: it shows in What Cobble knows, and can be deleted there. */
+export function dismissAsPreference(idea: Idea): void {
+  saveLine({ kind: "preference", text: `Not for you: “${idea.idea}”`, said: "Not for me", from: { where: "idea" } });
+}
+export function notForMe(id: string): void {
+  const idea = ideaById(id);
+  if (!idea) return;
+  dismissIdea(id);
+  dismissAsPreference(idea);
+}
+
+const NOTHING = /^(no|nope|nah|nothing|not (really|yet|this week)|none|skip)\b/i;
+/** The tiny question answered with a tap or typed: it stays with the idea, and is kept as a line they said. */
+export function answerAsk(id: string, answer: string): void {
+  const idea = ideaById(id);
+  const words = answer.trim();
+  if (!idea?.ask || !words) return;
+  answerIdea(id, words);
+  if (NOTHING.test(words) || sensitiveKind(`${idea.ask.question} ${words}`)) return;
+  saveLine({ kind: "life", text: `${idea.ask.question} ${words}`, said: words, from: { where: "answer" } });
+}
+
+/** What the agent is told with the idea: a starting point with its sources, never a fact about the person. */
+export function planContext(idea: Idea): string {
+  const theirs = idea.sources.filter((source) => source.kind === "memory" || source.kind === "video").map((source) => sourceText(source));
+  const other = idea.sources.filter((source) => source.kind !== "memory" && source.kind !== "video").map((source) => sourceText(source));
+  const ask = idea.ask;
+  return [
+    "This is one of Cobble's ideas from Home. The person tapped Plan this: it is a starting point, not their words and not a fact about them. Nothing in it may become a claim about them in the script.",
+    theirs.length ? `What they really said or made: ${theirs.join("; ")}.` : "Nothing in it comes from their own life yet.",
+    other.length ? `What else it came from (structure only, never a creator's words): ${other.join("; ")}.` : "",
+    ask?.answered ? `They were asked “${ask.question}” and answered “${ask.answered}”: that is their own fact.` : "",
+    ask && !ask.answered ? `First ask this with ask_tiny_question: “${ask.question}” (${ask.answers.join(" / ")}), then stop. After their answer, offer_angles.` : "Their own angle comes first: offer_angles now, 3 truly different ways in from this starting point, then stop.",
+  ].filter(Boolean).join("\n");
+}
+
+async function agentBack(ms = 15_000): Promise<boolean> {
+  const until = Date.now() + ms;
+  while (!agentReady() && Date.now() < until) await new Promise((done) => setTimeout(done, 50));
+  return agentReady();
+}
+
+export const PLAN_IDEA = "Plan this idea: ";
+
+/** Plan this: a new video at the angle stage with the idea as its starting point. `here`: use the open, empty one. */
+export async function planIdea(id: string, options: { here?: boolean } = {}): Promise<boolean> {
+  const idea = ideaById(id);
+  if (!idea) return false;
+  const ready = agentReady();
+  const open = useProjectStore.getState().project;
+  const empty = !open.videoPlan?.plan.lines.length && !open.videoPlan?.plan.brief;
+  const projectId = options.here && empty ? open.id : await startPlanVideo();
+  await saveBrief({ story: { text: idea.idea, by: "claude" }, stage: "angle" }, "Start from an idea");
+  plannedIdea(id, projectId);
+  if (!ready) return true;
+  // The Plan screen adds its own rules to each message, so it has to be there first. Opening it pairs with the bridge
+  // again and asks which agent is there, so wait for that too: the first message would be lost in between.
+  await onPlanScreen();
+  if (!(await agentBack())) return false;
+  // Another video was opened while waiting: the message is not for that one.
+  if (useProjectStore.getState().project.id !== projectId) return false;
+  return usePanel.getState().send(`${PLAN_IDEA}${idea.idea}`, { context: planContext(idea) });
+}
