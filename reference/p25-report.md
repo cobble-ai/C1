@@ -80,4 +80,4 @@ Loudness and jumps are within 0.2 dB, true peak 0.3 dB, silences 0.05 s, clippin
 7. **The screen:** four lenses with counts, timeline markers, jump and play, one-click Fix with undo, Ignore that is remembered, and "2 fixed, 0 left". Nothing blocks an export.
 8. **Founder run:** 4:06 person-time against 3:53, and 0 corrections against 0.
 9. **NOT TESTED:** real footage, a real studied reel (the tests use a made-up one), a real "check it when it's done" chat, Windows, Edge, Safari, the hosted build, cuts over about 27 s, the rest of the end-to-end tests, and whether people agree with the viewer.
-10. **Draft pull request:** PRLINK
+10. **Draft pull request:** https://github.com/cobble-ai/C1/pull/7
