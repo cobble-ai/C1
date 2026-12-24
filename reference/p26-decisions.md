@@ -33,9 +33,9 @@
 **Found on the way**
 23. "Plan this" lost its first message while the new screen paired with the bridge again. It now waits.
 24. The design's spacing steps (`--space-*`) weren't in the app. I added them to `app-tokens.css`, value for value.
-
 25. The first official real runs offered "how you built it" ideas without asking for the steps, which the person had never told Cobble. An idea that promises a how, a why or steps is now refused unless it carries a tiny question. I then ran three more, and the report gives those and says what the earlier ones got wrong.
 26. `memory_read` now says a line was "said in the chat while planning" a video. "In" made Claude think it was in the video itself.
 
 **Tests**
-27. The live check and the three real-agent runs are separate. The live check asked Instagram once. The agent runs use a copy of what it found, and the test's Instagram client refuses every request.
+27. Three later rules came from reading the runs: "your last video" must be the newest one; "keeps …" needs their own words; a past video may be cited by the id `memory_read` shows. The last of these runs was reviewed before the "keeps …" rule existed.
+28. The live check and the three real-agent runs are separate. The live check asked Instagram once. The agent runs use a copy of what it found, and the test's Instagram client refuses every request.

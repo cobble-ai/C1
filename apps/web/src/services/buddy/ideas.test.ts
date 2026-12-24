@@ -43,7 +43,7 @@ describe("an idea always has a source", () => {
     expect(errorOf({ ...good, sources: [{ kind: "memory", id: "m-1" }, { kind: "questions", id: "NEW1", take: "how they found it", questionIds: ["nope"] }] })).toMatch(/None of those/);
   });
   it("takes a past video by the id memory_read shows", () => {
-    expect(errorOf({ ...good, sources: [{ kind: "video", id: "video:v-1" }, { kind: "reel", id: "NEW1", take: "a list" }] })).toBe("");
+    expect(errorOf({ ...good, why: "Lists are working.", sources: [{ kind: "video", id: "video:v-1" }, { kind: "reel", id: "NEW1", take: "a list" }] })).toBe("");
   });
   it("a stored card without a source is never shown", () => {
     localStorage.setItem("cobble-ideas", JSON.stringify([{ id: "x", idea: "Something", why: "x", sources: [], at: NOW, state: "open" }]));
@@ -64,6 +64,7 @@ describe("an idea always has a source", () => {
 describe("no made-up facts, no copied words", () => {
   it("refuses a claim about them that no source says", () => {
     expect(errorOf({ ...good, idea: "Why you quit after Cheesy Carl's DMs" })).toMatch(/“you quit”/);
+    expect(errorOf({ ...good, why: "Carl keeps coming up." })).toMatch(/keeps coming/);
     expect(errorOf({ ...good, why: "Your cofounder would love it." })).toMatch(/“your cofounder”/);
     expect(errorOf({ ...good, idea: "Cheesy Carl sent 37 DMs, read them all" })).toMatch(/number 37/);
   });
@@ -76,6 +77,12 @@ describe("no made-up facts, no copied words", () => {
     expect(errorOf({ ...good, sources: quiet, why: "A list is a structure that is working for a creator you saved." })).toMatch(/no source's numbers say that/);
     expect(errorOf({ ...good, sources: quiet, why: "A list keeps his DMs quick to follow." })).toBe("");
     expect(errorOf(good)).toBe("");
+  });
+  it("only the newest video is their last one", () => {
+    const two = { ...known, videos: [{ id: "v-2", name: "The kettle", text: "The kettle" }, ...known.videos] };
+    const last = (id: string) => { const out = checkIdea({ ...good, why: "Your last video fits this too.", sources: [{ kind: "memory", id: "m-1" }, { kind: "video", id }] }, two, [], NOW); return "error" in out ? out.error : ""; };
+    expect(last("v-1")).toMatch(/“The kettle” is their last video/);
+    expect(last("v-2")).toBe("");
   });
   it("asks before it promises a how or steps they never told", () => {
     const how = { ...good, idea: "How you answer Cheesy Carl, step by step" };

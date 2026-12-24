@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 26
+
+See [reference/p26-report.md](reference/p26-report.md): the ideas buddy. Cobble remembers what the person said, looks at saved creators politely, and leaves up to 3 sourced ideas on Home. Final real runs: 5 ideas, all sourced, 1 made-up fact, 0 copied lines. Decisions in [reference/p26-decisions.md](reference/p26-decisions.md).
+
 ## Prompt 25
 
 See [reference/p25-report.md](reference/p25-report.md): Check the cut looks at the plan, a studied reel, a first-time viewer and the measured sound. All 7 planted flaws found in the final runs, with 2 to 6 false alarms on a good cut. Decisions in [reference/p25-decisions.md](reference/p25-decisions.md).

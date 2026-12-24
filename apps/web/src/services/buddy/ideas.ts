@@ -104,7 +104,7 @@ const text = (value: unknown, max: number) => (typeof value === "string" ? value
 
 /** What "your …" may name without a source: the video itself and everyday things, never a fact about them. */
 const YOUR_ANY = new Set(("video videos reel reels clip clips idea ideas story stories own next last first latest new audience viewers followers people phone camera face voice screen hand hands desk hook hooks style format script words " +
-  "week day days month morning evening year weekend turn version take answer answers opinion side favourite favorite biggest best worst usual real whole actual current own work process experience name life").split(" ").map(stem));
+  "week day days month morning evening year weekend turn version take answer answers opinion side favourite favorite biggest best worst usual real whole actual current own work process experience name life build message messages inbox other reply replies").split(" ").map(stem));
 const PAST = "was were had did got made left quit lost won built launched shipped started stopped found met told said went came took gave saw sold bought broke spent thought felt knew became began wrote ran fell kept".split(" ");
 /** A number before one of these is how the video is built, not a claim. */
 const SHAPE = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)[- ](things?|ways?|reasons?|steps?|seconds?|sec|clips?|shots?|lines?|cuts?|parts?|mistakes?|lessons?|questions?|words?|items?|versions?|minutes?|sentences?|examples?)\b/gi;
@@ -204,10 +204,17 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
   for (const verb of claimsAbout(shown)) {
     if (!lifeWords.has(verb) && !lifeWords.has(stem(verb)) && !lifeWords.has(stem(PAST_OF[verb] ?? verb))) return { error: `“you ${verb}” is not in a source from their life. Say only what they said, or ask it in ask.` };
   }
+  // "Carl keeps coming up": what happens again and again is a fact too.
+  for (const match of fold(shown).matchAll(/\b(?:keeps?|always|never stops?) ([\p{L}]+ing)\b/gu)) {
+    if (!lifeWords.has(match[1]) && !lifeWords.has(stem(match[1]))) return { error: `“${match[0]}” is not something they said. Use what they said, in their words, or leave it out.` };
+  }
   for (const match of fold(`${shown} ${ask?.question ?? ""}`).matchAll(/\byour\s+([\p{L}]+)(?:\s+([\p{L}]+))?/gu)) {
     const [first, second] = [stem(match[1]), stem(match[2] ?? "")];
     if (!theirs.has(first) && !YOUR_ANY.has(first) && !(second && theirs.has(second))) return { error: `“your ${match[1]}” is not something they told Cobble. Leave it out, or ask.` };
   }
+  // "Your last video" is the newest one, not whichever is cited (known.videos is newest first).
+  const cited = sources.find((source) => source.kind === "video");
+  if (/\b(?:last|latest|newest) (?:[\p{L}]+ )?(?:video|reel|one|build)\b/u.test(fold(shown)) && cited && cited.id !== known.videos[0]?.id) return { error: `“${known.videos[0]?.name}” is their last video, not “${"name" in cited ? cited.name : ""}”. Name the video, or leave “last” out.` };
   const allowed = new Set(says.flatMap((part) => numbersIn(part, true)));
   const bad = numbersIn(shown.replace(SHAPE, " ")).filter((n) => !allowed.has(n));
   if (bad.length) return { error: `The number ${bad[0]} is not in its sources. Leave it out.` };

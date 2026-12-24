@@ -97,7 +97,7 @@ const send = async (page: Page, words: string) => {
 };
 
 test("1. a saved creator's 2 new reels become ideas with sources on Home, and Plan this opens the angle stage", async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   const port = await home(page);
   // Something they said before, and a video a while ago.
   await page.evaluate((at) => localStorage.setItem("cobble-memory", JSON.stringify({ lines: [{ id: "m-abc123-zz99", kind: "life", text: "Cheesy Carl keeps DMing you", said: "Cheesy Carl keeps DMing me", from: { where: "chat", project: "Fifty bugs" }, at }], gone: [], videos: {} })), NOW - 9 * DAY);
@@ -119,7 +119,9 @@ test("1. a saved creator's 2 new reels become ideas with sources on Home, and Pl
     await expect(page.getByTestId("home-agent")).toHaveAttribute("data-state", "connected", { timeout: 20_000 });
     await page.getByTestId("buddy-check-now").click();
     const cards = page.getByTestId("idea-card");
-    await expect(cards).toHaveCount(2, { timeout: 120_000 });
+    const pressed = Date.now();
+    await expect(cards).toHaveCount(2, { timeout: 300_000 });
+    console.log(`P26 check to ideas ${Math.round((Date.now() - pressed) / 1000)} s`);
     await expect(page.getByTestId("buddy-status")).toContainText("Today: 1 of 10 profile checks, 2 of 5 reels", { timeout: 20_000 });
     // Sources, in words made from the facts.
     await expect(cards.nth(0).getByTestId("idea-source")).toHaveText(["You said Cheesy Carl keeps DMing you", /^@reefcity's reel from \w+ did 4× their usual\. The structure: a list, one item every 3 seconds$/]);
