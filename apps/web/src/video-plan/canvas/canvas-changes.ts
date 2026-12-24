@@ -5,7 +5,6 @@
  */
 import { create } from "zustand";
 import type { ActionResult } from "@openreel/core";
-import { useProjectStore } from "../../stores/project-store";
 import { planAction, planState, runPlanActions } from "../plan-commands";
 import { reorderLines, setLineLayout } from "../plan-choices";
 import { checkCanvasCall, lineDoneKey, type CanvasChange } from "./canvas-validate";
@@ -28,7 +27,7 @@ export async function applyCanvasChange(change: CanvasChange): Promise<CanvasRep
     // The cut plays in the editor, so that is where the two play together. Lazy: the player reaches the editor.
     const { useBeside } = await import("../../components/video-plan/check/BesideLast");
     useBeside.getState().show();
-    window.location.hash = `#/project/${encodeURIComponent(useProjectStore.getState().project.id)}`;
+    window.location.hash = "#/editor";
     return { ok: true };
   }
   if (change.call === "reorder") return done(await reorderLines(change.ids));

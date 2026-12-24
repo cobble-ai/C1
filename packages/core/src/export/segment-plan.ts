@@ -154,6 +154,7 @@ export function exportTimelineDuration(project: Project): number {
     }
   }
   for (const subtitle of project.timeline.subtitles ?? []) end = Math.max(end, subtitle.endTime);
+  for (const overlay of project.codeOverlays ?? []) if (overlay.made) end = Math.max(end, overlay.start + overlay.duration);
   return end;
 }
 

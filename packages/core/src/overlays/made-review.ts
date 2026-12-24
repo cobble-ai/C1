@@ -45,7 +45,7 @@ export function madeFindings(clips: readonly MadeLook[]): Finding[] {
     if (small) out.push({ ...base, id: `viewer:made-small:${clip.id}`, kind: "made-small", text: `“${small.text}” in the ${what} at ${at} is too small to read on a phone.`, detail: `${Math.round(small.px)} px, at least ${Math.round(least)} px`, number: { value: Math.round(small.px), unit: "px", target: Math.round(least) }, params: { name: clip.name, at, words: small.text }, fix: ask(`“${small.text}” is too small for a phone. Fewer words, or more room.`) });
     const need = secondsToReadTwice(clip.texts);
     if (clip.seconds < need - 0.3) out.push({ ...base, id: `viewer:made-short:${clip.id}`, kind: "made-short", text: `The ${what} at ${at} is gone before it can be read twice.`, detail: `${round1(clip.seconds)} s, needs about ${need} s`, number: { value: round1(clip.seconds), unit: "s", target: need }, params: { name: clip.name, at, need }, fix: ask(`It is on screen for ${round1(clip.seconds)} s and needs about ${need} s to be read twice. Longer, or fewer words.`) });
-    if (clip.face !== null && clip.face > 0.2) out.push({ ...base, id: `viewer:made-face:${clip.id}`, kind: "made-face", text: `The ${what} at ${at} covers the speaker's face.`, detail: `about ${Math.round(clip.face * 100)}% of where the face is`, params: { name: clip.name, at }, fix: ask("It covers the speaker's face. Move it off the face.") });
+    if (clip.face !== null && clip.face > 0.05) out.push({ ...base, id: `viewer:made-face:${clip.id}`, kind: "made-face", text: `The ${what} at ${at} covers the speaker's face.`, detail: `about ${Math.round(clip.face * 100)}% of where the face is`, params: { name: clip.name, at }, fix: ask("It covers the speaker's face. Move it off the face.") });
   }
   return out;
 }

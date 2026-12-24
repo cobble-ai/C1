@@ -287,7 +287,7 @@ export class ExportEngine {
     }
 
     const { timeline } = project;
-    const timelineDuration = this.calculateTimelineDuration(timeline);
+    const timelineDuration = this.calculateTimelineDuration(timeline, project.codeOverlays);
     const range = fullSettings.range;
     if (range && (!Number.isFinite(range.startTime) || !Number.isFinite(range.endTime)
       || range.startTime < 0 || range.endTime <= range.startTime || range.endTime > timelineDuration + 1e-7)) {
@@ -875,7 +875,7 @@ export class ExportEngine {
     }
 
     const { timeline } = project;
-    const timelineDuration = this.calculateTimelineDuration(timeline);
+    const timelineDuration = this.calculateTimelineDuration(timeline, project.codeOverlays);
 
     if (timelineDuration <= 0) {
       return {
@@ -1482,7 +1482,7 @@ export class ExportEngine {
       return null;
     }
 
-    const timelineDuration = this.calculateTimelineDuration(timeline);
+    const timelineDuration = this.calculateTimelineDuration(timeline, project.codeOverlays);
     if (timelineDuration <= 0) {
       return null;
     }
@@ -1550,7 +1550,7 @@ export class ExportEngine {
     backend: EncoderBackend,
     audioSettings: AudioExportSettings,
     rangeStart = 0,
-    rangeDuration = this.calculateTimelineDuration(project.timeline),
+    rangeDuration = this.calculateTimelineDuration(project.timeline, project.codeOverlays),
     // Captured by the caller: this task can outlive the export (this.abortController is nulled
     // in its finally), and must still see its own export's abort, never a later export's.
     signal: AbortSignal | undefined = this.abortController?.signal,
@@ -1944,8 +1944,10 @@ export class ExportEngine {
     };
   }
 
-  private calculateTimelineDuration(timeline: Project["timeline"]): number {
+  private calculateTimelineDuration(timeline: Project["timeline"], codeOverlays: Project["codeOverlays"] = []): number {
     let maxEndTime = 0;
+    // A made clip is a clip: an end card after the last shot is part of the video (project-duration.ts says the same).
+    for (const overlay of codeOverlays) if (overlay.made) maxEndTime = Math.max(maxEndTime, overlay.start + overlay.duration);
     for (const track of timeline.tracks) {
       for (const clip of track.clips) {
         const endTime = clip.startTime + clip.duration;

@@ -187,7 +187,9 @@ export const changesFigures = (before: Record<string, OverlayParam> | undefined,
 
 /** The new clip's settings: the template's, the video's own look, then what was asked for. */
 export function startParams(templateId: string | undefined, project: Project, given: Record<string, OverlayParam>, own: Record<string, OverlayParam> = {}): Record<string, OverlayParam> {
-  const base = { ...MADE_LOOK, ...(madeTemplate(templateId)?.params ?? own), ...videoLook(project) };
+  const base: Record<string, OverlayParam> = { ...MADE_LOOK, ...(madeTemplate(templateId)?.params ?? own), ...videoLook(project) };
+  // A bar goes across the top; a countdown there would sit on the speaker's forehead.
+  if (templateId === "progress" && given.mode === "countdown") base.place = "top right";
   // An asked-for colour with no word on the accent colours both when the video has one colour anyway.
   return readable({ ...base, ...given });
 }

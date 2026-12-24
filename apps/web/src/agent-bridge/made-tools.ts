@@ -219,6 +219,8 @@ async function makeClip(input: Record<string, unknown>): Promise<AgentResult> {
   };
   const reading = await readMade(overlay, project);
   if (reading.error) return fail(`Not done. It does not draw: ${reading.error}`);
+  // Nobody chose a length: long enough to read twice, then.
+  if (num(input.duration) === undefined && !card) overlay.duration = Math.min(10, Math.max(duration, secondsToReadTwice(reading.texts)));
   const wrong = figureProblem(overlay, reading.texts, project);
   if (wrong) return fail(`Not done. ${wrong}`);
   const hasFigures = template ? template.numbers : reading.texts.some((item) => /\d/.test(item.text));

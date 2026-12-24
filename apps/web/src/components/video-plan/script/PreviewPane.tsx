@@ -20,6 +20,7 @@ import { acceptProposal, comparableReels, comparisonFor, declineProposal, openCo
 import { agentReady } from "../../../video-plan/script-context";
 import { usePanel } from "../../../agent-bridge/agent-panel";
 import { useInspirationStore } from "../../../stores/inspiration-store";
+import { settledAt } from "../../../agent-bridge/made-clips";
 import { makeLine, useMadeForLine } from "../../../video-plan/make-line";
 import { SmallFrame, useSmallFrames } from "../../editor/SmallMade";
 import { LayoutIcon } from "./LayoutIcon";
@@ -44,7 +45,7 @@ function useShape(): { w: number; h: number } {
   return width > 0 && height > 0 ? { w: width, h: height } : { w: 1080, h: 1920 };
 }
 
-function Screen({ timeline, time }: { timeline: PlaceholderTimeline; time: number }) {
+function Screen({ timeline, time, playing }: { timeline: PlaceholderTimeline; time: number; playing: boolean }) {
   const t = useT();
   const shape = useShape();
   const card = cardAt(timeline, time);
@@ -57,7 +58,7 @@ function Screen({ timeline, time }: { timeline: PlaceholderTimeline; time: numbe
       {card ? (
         <>
           <span className="cb-pv-label">{card.label} · {card.roll === "a" ? t("A-roll") : t("B-roll")}</span>
-          {made && frames?.length ? <span className="cb-pv-made" data-testid="preview-made"><SmallFrame frames={frames} at={time - card.start} frame={frame} label={made.made?.name ?? ""} /></span> : <span className="cb-pv-frame" aria-hidden><LayoutIcon layout={card.layout} /></span>}
+          {made && frames?.length ? <span className="cb-pv-made" data-testid="preview-made"><SmallFrame frames={frames} at={playing ? time - card.start : settledAt(card.seconds)} frame={frame} label={made.made?.name ?? ""} /></span> : <span className="cb-pv-frame" aria-hidden><LayoutIcon layout={card.layout} /></span>}
           {card.shotNote && !made && <span className="cb-pv-note" data-testid="preview-shot-note">{card.shotNote}</span>}
           {caption && <span className="cb-pv-caption" data-testid="preview-caption">{caption.text}</span>}
         </>
@@ -392,7 +393,7 @@ export function PreviewPane({ onExportDraft, onCompare }: { onExportDraft?: () =
   return (
     <section className="cb-pv" data-testid="preview-pane" aria-label={t("See it as a video")}>
       <div className="cb-pv-stage">
-        <Screen timeline={timeline} time={player.time} />
+        <Screen timeline={timeline} time={player.time} playing={player.playing} />
         <div className="cb-pv-side">
           <span className="cb-pv-time" data-testid="preview-time">{clock(player.time)} / {clock(timeline.seconds)}</span>
           <span className="cb-s2-muted" data-testid="preview-length" data-seconds={timeline.seconds} data-spoken={timeline.spoken}>
