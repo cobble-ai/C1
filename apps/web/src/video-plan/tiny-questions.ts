@@ -5,6 +5,7 @@
  */
 import { fillGap, lineLabels, openGaps, type PlanLine } from "@openreel/core";
 import { usePanel } from "../agent-bridge/agent-panel";
+import { noteTheirWords } from "../services/buddy/their-words";
 import { useProjectStore } from "../stores/project-store";
 import { planAction, planState, runPlanActions } from "./plan-commands";
 import { agentReady } from "./script-context";
@@ -50,6 +51,7 @@ export async function answerTinyQuestion(question: TinyQuestion, answer: string)
   const ui = useScriptUi.getState();
   ui.answerQuestion(question.id, answer);
   const words = answer.trim();
+  noteTheirWords(words);
   let filled: string | null = null;
   if (words && question.lineId && question.gapId) filled = await fillLineGap(question.lineId, question.gapId, words);
   if (!agentReady()) return;

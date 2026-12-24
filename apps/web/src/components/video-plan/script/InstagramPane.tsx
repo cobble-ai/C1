@@ -4,6 +4,7 @@
  * "Use as inspiration" (the one orange action) and "Not this one". Ticked reels go to "Study 3 reels", which hands
  * the codes to the study pipeline as a `cobble:ig-study` event. Thumbnails always come through the bridge.
  */
+import { isSaved, removeCreator, saveCreator, useBuddy } from "../../../services/buddy/buddy-api";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, Eye, Heart, Loader2, MessageCircle } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
@@ -82,6 +83,22 @@ function Tile({ post, handle, ticked }: { post: IgPost; handle: string; ticked: 
   );
 }
 
+/** Save a studied profile (prompt 26): Cobble then looks for their new reels by itself. */
+function SaveCreator({ handle, name }: { handle: string; name: string }) {
+  const t = useT();
+  const saved = useBuddy((s) => isSaved(handle, s.creators));
+  const [error, setError] = useState("");
+  return (
+    <>
+      <button type="button" className="cb-ig-btn" data-testid="ig-save-creator" aria-pressed={saved}
+        onClick={() => void (saved ? removeCreator(handle) : saveCreator(`@${handle}`, name).then((problem) => setError(problem ?? "")))}>
+        {saved ? t("Saved") : t("Save creator")}
+      </button>
+      {error && <p className="cb-ig-error" role="alert">{t(error)}</p>}
+    </>
+  );
+}
+
 function ProfileView({ handle }: { handle: string }) {
   const t = useT();
   const state = useInstagramStore((s) => s.profiles[handle]);
@@ -108,6 +125,7 @@ function ProfileView({ handle }: { handle: string }) {
           </p>
         </div>
         <a className="cb-ig-link" href={profile?.url || profileUrl(handle)} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden />{t("Open on Instagram")}</a>
+        {profile && <SaveCreator handle={handle} name={profile.name} />}
       </header>
       {state?.loading && <p className="cb-ig-status" role="status"><Loader2 aria-hidden className="cb-spin" />{t("Opening @{handle}…", { handle })}</p>}
       {state?.error && <p className="cb-ig-error" role="alert" data-testid="ig-error">{t(state.error.message)}</p>}

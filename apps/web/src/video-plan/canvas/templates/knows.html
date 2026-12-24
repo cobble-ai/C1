@@ -1,0 +1,30 @@
+<style>
+html[data-theme="dark"]{color-scheme:dark}html[data-theme="light"]{color-scheme:light}
+.kn{max-width:680px}
+.kn h1{font-size:18px;font-weight:600;margin:0 0 var(--space-1)}
+.kn h2{font-size:15px;font-weight:600;margin:var(--space-3) 0 var(--space-1)}
+.kn p{margin:0 0 var(--space-1);color:var(--text-muted)}
+.kn ul{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-1)}
+.kn li{background:var(--surface-1);border-radius:var(--radius-m);padding:12px var(--space-2);overflow-wrap:anywhere;break-inside:avoid}
+.kn small{display:block;color:var(--text-muted);font-size:13px;margin-top:2px}
+</style>
+<div class="kn" id="app"></div>
+<script>
+(function(){
+"use strict";
+var app = document.getElementById("app");
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
+var GROUPS = [["life","What you said"],["preference","How you like things"],["video","Videos you made"],["creator","Creators you saved"]];
+cobble.onData(function(d){
+  var lines = d.memory || [];
+  var html = "<h1>What Cobble knows about you</h1><p>Only what you said or made, on this computer. To change or delete a line, open Settings, What Cobble knows about you.</p>";
+  if (!lines.length) html += "<p>Nothing yet.</p>";
+  GROUPS.forEach(function(g){
+    var mine = lines.filter(function(l){ return l.kind === g[0]; });
+    if (!mine.length) return;
+    html += "<h2>" + g[1] + "</h2><ul>" + mine.map(function(l){ return "<li>" + esc(l.text) + "<small>" + esc(l.when) + (l.from ? ", " + esc(l.from) : "") + "</small></li>"; }).join("") + "</ul>";
+  });
+  app.innerHTML = html;
+});
+})();
+</script>

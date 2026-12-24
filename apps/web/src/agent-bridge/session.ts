@@ -69,6 +69,7 @@ import { CANVAS_TOOLS, handleCanvasTool } from "./canvas-tools";
 import { handlePlanTool, PLAN_TOOLS } from "./plan-tools";
 import { VIEW_TOOLS } from "./view-tool-names";
 import { REVIEW_TOOLS } from "./review-tool-names";
+import { BUDDY_TOOLS } from "./buddy-tool-names";
 import { PREVIEW_TOOLS } from "./preview-tool-names";
 import { CUT_PLAN_TOOLS, handleCutTool } from "./cut-tools";
 import { CHECK_TOOLS, handleCheckTool } from "./check-tools";
@@ -987,6 +988,8 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (CHECK_TOOLS.has(tool)) return handleCheckTool(tool);
   // Lazy: the review reaches the bridge client and the panel, which reach back here.
   if (REVIEW_TOOLS.has(tool)) return (await import("./review-tools")).handleReviewTool(tool, input);
+  // Lazy: the buddy reaches the bridge client and the panel, which reach back here.
+  if (BUDDY_TOOLS.has(tool)) return (await import("./buddy-tools")).handleBuddyTool(tool, input);
   if (CANVAS_TOOLS.has(tool)) {
     if (offScreen()) return fail("Not done. That version is not on screen. Bring it to the front with switch_version first.");
     return handleCanvasTool(tool, input);

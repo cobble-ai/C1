@@ -153,10 +153,12 @@ export function mountCanvasFrame(container: HTMLElement, canvas: PlanCanvas, opt
   const send = async () => {
     const mine = ++sending;
     const extras = await canvasExtras().catch(() => ({}) as CanvasExtras);
+    // What Cobble knows goes to its own built-in page only: a page Claude wrote never gets it.
+    const memory = current.template === "knows" && !current.html ? await import("../../services/buddy/knows").then(({ memoryForPage }) => memoryForPage(), () => []) : undefined;
     if (mine !== sending || !ready) return;
     const { project } = useProjectStore.getState();
     sentFor = signature();
-    post({ cobble: 1, type: "data", data: buildCanvasData({ canvas: { id: current.id, title: current.title }, project, rate: currentSpeakingRate(), theme: themeNow(), extras }) });
+    post({ cobble: 1, type: "data", data: buildCanvasData({ canvas: { id: current.id, title: current.title }, project, rate: currentSpeakingRate(), theme: themeNow(), extras: memory ? { ...extras, memory } : extras }) });
   };
   const block = (why: string) => {
     stopped = true;

@@ -13,6 +13,8 @@ import { useVersions } from "../../stores/versions-store";
 import { fullTime, relativeTime } from "../../video-plan/relative-time";
 import { useT } from "@openreel/i18n/react";
 import { noteSaid } from "../../services/style-notes";
+import { noteTheirWords } from "../../services/buddy/their-words";
+import { SavedLines } from "../buddy/SavedLines";
 import { translateNow } from "@openreel/i18n/translate";
 
 /**
@@ -275,7 +277,7 @@ function UserMessage({ card, attachmentView }: { card: RunCard; attachmentView?:
   const send = () => {
     const text = words.trim();
     if (!text) return;
-    goBack((keep) => { if (usePanel.getState().edit(card.id, text, { keep })) setEditing(false); });
+    goBack((keep) => { noteTheirWords(text); if (usePanel.getState().edit(card.id, text, { keep })) setEditing(false); });
   };
   if (editing) {
     return (
@@ -382,6 +384,7 @@ function Reply({ card, place, extras }: { card: RunCard; place: AgentPanelProps[
         <div className="cb-row-actions"><button type="button" className="cb-chip" onClick={() => openVersion(applyVersion.id)}>{t("Open the new version")}</button></div>
       )}
 
+      <SavedLines runId={card.id} />
       {extras?.(card)}
 
       {cutShort && (
@@ -553,6 +556,7 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
     if (!ready || running) return false;
     const prompt = attached.length ? `${words.trim()}\n\n${translateNow("Attached media, now in the project's media: {names}", { names: attached.join(", ") })}` : words;
     if (!panel.send(prompt)) return false;
+    noteTheirWords(prompt);
     noteSaid(words);
     setText("");
     setAttached([]);

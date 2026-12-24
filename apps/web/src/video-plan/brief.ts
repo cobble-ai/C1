@@ -9,6 +9,7 @@ import { BRIEF_STAGES, nextBrief, stageOfField, type BriefField, type BriefLine,
 import { usePanel } from "../agent-bridge/agent-panel";
 import { useProjectStore } from "../stores/project-store";
 import { planAction, planState, runPlanActions } from "./plan-commands";
+import { noteTheirWords } from "../services/buddy/their-words";
 import { agentReady, isJustWriteText } from "./script-context";
 import { useScriptUi, type BriefOffer, type FormatCard } from "./script-store";
 import { sendWhenFree } from "./tiny-questions";
@@ -63,7 +64,9 @@ export async function startWithIdea(words: string, extras: SendExtras = {}): Pro
   if (!text) return false;
   if (!agentReady() || usePanel.getState().running()) return false;
   await saveBrief({ angle: person(text) }, "Start with an idea");
-  return usePanel.getState().send(`I already have an idea: ${text}`, extras);
+  const message = `I already have an idea: ${text}`;
+  noteTheirWords(message);
+  return usePanel.getState().send(message, extras);
 }
 
 /** "Just write it" (a chip, or the words typed): skip to the script; Claude fills the brief lines left as its picks. */

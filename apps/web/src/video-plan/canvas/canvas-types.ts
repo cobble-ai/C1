@@ -17,8 +17,8 @@
  */
 import type { LayoutId, PlanRole } from "@openreel/core";
 
-export type TemplateId = "shot-list" | "storyboard" | "film-view" | "timeline" | "phone-preview" | "compare" | "review";
-export const TEMPLATE_IDS: readonly TemplateId[] = ["shot-list", "storyboard", "film-view", "timeline", "phone-preview", "compare", "review"];
+export type TemplateId = "shot-list" | "storyboard" | "film-view" | "timeline" | "phone-preview" | "compare" | "review" | "knows";
+export const TEMPLATE_IDS: readonly TemplateId[] = ["shot-list", "storyboard", "film-view", "timeline", "phone-preview", "compare", "review", "knows"];
 
 /** A canvas as saved on the project. A template canvas keeps no HTML: it always draws with the current template. */
 export interface PlanCanvas {
@@ -106,6 +106,8 @@ export interface CanvasData {
   readonly lastVideo?: { readonly name: string; readonly lines: readonly { readonly label: string; readonly text: string; readonly seconds: number; readonly start: number }[] };
   /** The last Check the cut (prompt 25), when there was one. */
   readonly review?: CanvasReview;
+  /** What Cobble knows about the person (prompt 26): only for that built-in view, never for a page an agent wrote. */
+  readonly memory?: readonly { readonly kind: string; readonly text: string; readonly when: string; readonly from?: string }[];
   /** The person's Instagram username, when they gave it. */
   readonly username?: string;
   readonly theme: "light" | "dark";
