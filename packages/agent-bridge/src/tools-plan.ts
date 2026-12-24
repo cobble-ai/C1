@@ -40,7 +40,7 @@ const checkNote = "The reply starts with Done or Not done after the editor compa
  * Views of the plan (prompt 22, canvases): a storyboard, Film view, a shot list, or a page Claude writes. A canvas
  * shows the plan and changes it only through cobble.updateLine, setShot, reorder and ask, each checked and undoable.
  */
-export const CANVAS_TEMPLATE_IDS = ["shot-list", "storyboard", "film-view", "timeline", "phone-preview", "compare", "review"] as const;
+export const CANVAS_TEMPLATE_IDS = ["shot-list", "storyboard", "film-view", "timeline", "phone-preview", "compare", "review", "knows"] as const;
 
 const CANVAS_API =
   "A canvas is one self-contained HTML page (inline <style> and <script> only) run in a sandbox with no network at all: no fetch, no WebSocket, no external images, fonts or scripts, no storage, no window.open, no alert. " +
@@ -55,7 +55,7 @@ function viewTools(): BridgeTool[] {
     {
       name: "canvas_templates",
       title: "List the views you can make",
-      description: `The seven built-in views (canvases) and the person's own saved ones, with ids and what each shows. Pass source with an id to get that template's HTML, to start your own canvas from it. ${CANVAS_API}`,
+      description: `The eight built-in views (canvases) and the person's own saved ones, with ids and what each shows. Pass source with an id to get that template's HTML, to start your own canvas from it. ${CANVAS_API}`,
       readOnly: true,
       destructive: false,
       inputSchema: z.object({ source: z.string().optional().describe("A template id: returns its HTML.") }),

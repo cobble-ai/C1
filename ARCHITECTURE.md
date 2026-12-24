@@ -105,7 +105,7 @@ Run those from this repo so `pnpm --filter` resolves. Pass `--port` only if 4732
 
 Cobble can open an Instagram profile or reel **the person pastes** (in the script chat, on the inspiration board, or in the Inspiration tab of the script dock) and study the reels they pick.
 
-- **Only links the person gives, reactively.** No crawling, no search, no following links from a page. The agent can't open Instagram: `ig_profile`, `ig_reel`, `ig_download` and `ig_cache_delete` are editor calls on the bridge (`/ig/…`, behind the pairing token like every route), not agent tools. `study_reel` only reads reels the person already picked.
+- **Only links the person gives, and the creators they save** (the ideas buddy, below). No crawling, no search, no following links from a page. The agent can't open Instagram: `ig_profile`, `ig_reel`, `ig_download` and `ig_cache_delete` are editor calls on the bridge (`/ig/…`, behind the pairing token like every route), not agent tools. `study_reel` only reads reels the person already picked.
 - **A profile loads its 12 newest posts**, and 12 more only on "Show more".
 - **One request at a time, with pauses** (about 2 s; 0.15 s for thumbnails). **The first rate limit stops everything** for five minutes and the editor says "Instagram asked Cobble to slow down. Try again in a few minutes."
 - **Everything runs on the person's computer**, through the bridge (`packages/agent-bridge/src/ig-client.ts`), with the same requests Instagram's own web page makes: the profile page, its "Show more" query, and the post page.
@@ -115,6 +115,14 @@ Cobble can open an Instagram profile or reel **the person pastes** (in the scrip
 - **yt-dlp** is a fallback for single reels only, downloaded after asking ("Cobble needs a free tool (yt-dlp, about 35 MB) to open Instagram links. Download it?"), checked against its pinned SHA-256, with its version and an Update button in the Inspiration tab. No Python is needed anywhere (Sid on Windows included).
 - If a profile won't open: "Instagram didn't let Cobble open this profile. Paste reel links instead." A dropped video file always works, with no bridge at all.
 - Logged out, Instagram shows no views anywhere, so Cobble shows likes and says "Views show when you're signed in". A post's date on the grid comes from its id (accurate to about a day).
+
+## The ideas buddy (prompt 26)
+
+Home shows up to 3 ideas made from what the person said, what they made and what is working for creators they saved.
+
+- **Memory** (`apps/web/src/services/buddy/memory.ts`, localStorage `cobble-memory`): lines they said, with the chat and the date. `remember.ts` checks each line in code: the words must be theirs (typed, or an answer to a tiny question), nothing may be added, and sensitive things (`sensitive.ts`) need "remember that". A deleted line keeps only hashed words, so it can be refused later without being readable. Style notes, finished videos and saved creators show in the same list (`knows.ts`). It leaves the computer only in the prompt to the person's own agent.
+- **Research** (`packages/agent-bridge/src/buddy.ts`, `~/.cobble/buddy/buddy.json`, `COBBLE_BUDDY_DIR` moves it): saved creators only, logged out always, at most 10 profile checks and 5 reel pages a day, with pauses. It runs when the bridge starts, then at most every 6 hours while an editor is open, and waits while a chat or edit run is going. The first rate limit, login wall or unreadable page ends the day. The editor reads the new reels (words, cuts, frames) from the bridge's copy with no request of its own.
+- **Ideas** (`ideas.ts`): a `buddy-start` run of the person's Claude with six tools and web search, at most twice a day while Home is open, stopped the moment they send something. `ideas add` checks every idea in code: real sources, no claim about the person that a source doesn't say, no number without a source, no five words in a row from a creator, nothing close to a "Not for me". The "where it came from" words are made from the data, never by the agent.
 
 ## Speech and takes
 
