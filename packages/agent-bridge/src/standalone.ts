@@ -106,7 +106,7 @@ async function serve(command: Extract<ReturnType<typeof parseStandaloneArgs>, { 
   const speech = process.platform === "darwin" ? new SpeechEngine({ root: homedir(), engineMissing: "This computer has no on-device speech engine, so the browser transcribes." }) : undefined;
   let http: Awaited<ReturnType<typeof startBridgeHttp>>;
   try {
-    http = await startBridgeHttp({ port: command.port, gate, relay, editorOrigins: command.origins, speech, instagram: await instagramService(homedir()) });
+    http = await startBridgeHttp({ port: command.port, gate, relay, editorOrigins: command.origins, speech, instagram: await instagramService(homedir()), voice: true });
   } catch (error) {
     removeDir();
     const code = (error as { code?: string }).code;

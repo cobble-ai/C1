@@ -32,6 +32,13 @@ export function questionText(t: T, decision: PlanDecision): string {
 
 export function optionText(t: T, label: string): string {
   const known: Record<string, string> = {
+    "The first watch needs Claude. Connect Claude first.": t("The first watch needs Claude. Connect Claude first."),
+    "This fix needs Claude. Connect Claude first, or change it by hand.": t("This fix needs Claude. Connect Claude first, or change it by hand."),
+    "Claude is busy with something else. Try again when it has finished.": t("Claude is busy with something else. Try again when it has finished."),
+    "That moment is not in the cut any more. Run it again.": t("That moment is not in the cut any more. Run it again."),
+    "You changed the cut after this fix. Undo those changes first, with Undo in the top bar.": t("You changed the cut after this fix. Undo those changes first, with Undo in the top bar."),
+    "That part could not be cut. Nothing changed. Try it by hand on the timeline.": t("That part could not be cut. Nothing changed. Try it by hand on the timeline."),
+    "No clip on the timeline has sound.": t("No clip on the timeline has sound."),
     "Use the first part": t("Use the first part"),
     "Use the middle": t("Use the middle"),
     "Use the last part": t("Use the last part"),
@@ -51,6 +58,12 @@ export function optionText(t: T, label: string): string {
  */
 export function errorText(t: T, message: string): string {
   const known: Record<string, string> = {
+    "The first watch needs Claude. Connect Claude first.": t("The first watch needs Claude. Connect Claude first."),
+    "This fix needs Claude. Connect Claude first, or change it by hand.": t("This fix needs Claude. Connect Claude first, or change it by hand."),
+    "Claude is busy with something else. Try again when it has finished.": t("Claude is busy with something else. Try again when it has finished."),
+    "That moment is not in the cut any more. Run it again.": t("That moment is not in the cut any more. Run it again."),
+    "You changed the cut after this fix. Undo those changes first, with Undo in the top bar.": t("You changed the cut after this fix. Undo those changes first, with Undo in the top bar."),
+    "No clip on the timeline has sound.": t("No clip on the timeline has sound."),
     "That clip is no longer in the project. Pick another clip.": t("That clip is no longer in the video. Pick another clip."),
     "No sentences were found in the clips yet. Wait for them to be transcribed, then try again.": t("No sentences were found in the clips yet. Wait for them to be transcribed, then try again."),
     "A build is already running. Wait for it to finish, then try again.": t("A build is already running. Wait for it to finish, then try again."),

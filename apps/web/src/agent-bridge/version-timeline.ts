@@ -127,6 +127,20 @@ function install(saved: Memory): void {
   state.actionExecutor.getHistory().replaceStacks(copy.undo as never[], copy.redo as never[]);
 }
 
+/**
+ * The cut in front as it is now, with its undo steps: a chat checkpoint (prompt 24). Opaque to the caller; hand it back
+ * to restoreFrontCut to put it on screen again.
+ */
+export function captureFrontCut(): unknown {
+  const state = useProjectStore.getState();
+  return memoryOf(state.getFullProject(), state.actionExecutor.getHistory());
+}
+
+/** Put a cut from captureFrontCut back on screen, undo steps and all. */
+export function restoreFrontCut(saved: unknown): void {
+  if (saved && typeof saved === "object" && "timeline" in saved) install(saved as Memory);
+}
+
 /** Store the timeline and its undo steps on the version that is in front. */
 export function rememberVersion(): void {
   if (desk) return; // A cut off screen is stored when its call ends.

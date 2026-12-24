@@ -6,6 +6,7 @@ import { planTools } from "./tools-plan";
 import { planMatchTools } from "./tools-plan-match";
 import { cutTools } from "./tools-cut";
 import { checkTools } from "./tools-check";
+import { reviewTools } from "./tools-review";
 
 const timeRange = z.object({
   start: z.number().describe("Start, in timeline seconds."),
@@ -851,4 +852,5 @@ export const bridgeTools: BridgeTool[] = [
   ...planMatchTools,
   ...cutTools,
   ...checkTools,
+  ...reviewTools,
 ];

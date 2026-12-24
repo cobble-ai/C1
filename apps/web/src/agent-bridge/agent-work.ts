@@ -177,6 +177,7 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   plan_set_layout: ["Setting a shot", "Set a shot", "library"],
   ask_tiny_question: ["Asking you something", "Asked you something", "library"],
   script_offer_choices: ["Offering a choice", "Offered a choice", "library"],
+  standing_asks: ["Noting what you asked for", "Noted what you asked for", "library"],
   script_suggest_line: ["Suggesting a line", "Suggested a line", "library"],
   script_check: ["Checking the script", "Checked the script", "library"],
   read_past_videos: ["Looking at your past videos", "Looked at your past videos", "library"],
@@ -188,7 +189,20 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   plan_read_matches: ["Reading which clip says each line", "Read which clip says each line", "library"],
   plan_describe_clips: ["Describing the clips", "Described the clips", "library"],
   plan_choose_clip: ["Choosing a clip for a line", "Chose a clip for a line", "library"],
+  review_cut: ["Checking the cut", "Checked the cut", "timeline"],
+  watch_cut: ["Looking at what a viewer sees", "Looked at what a viewer sees", "preview"],
+  measure_sound: ["Measuring the sound", "Measured the sound", "timeline"],
+  fix_finding: ["Fixing one thing", "Fixed one thing", "timeline"],
   plan_check: ["Checking the cut against the plan", "Checked the cut against the plan", "timeline"],
+  canvas_templates: ["Looking at the views you can make", "Looked at the views you can make", "library"],
+  canvas_create: ["Making a view", "Made a view", "library"],
+  canvas_update: ["Changing a view", "Changed a view", "library"],
+  canvas_read: ["Reading a view", "Read a view", "library"],
+  canvas_look: ["Looking at the view", "Looked at the view", "library"],
+  timeline_preview: ["Playing the plan as a video", "Played the plan as a video", "library"],
+  radio_edit: ["Reading the script out", "Read the script out", "library"],
+  compare_pacing: ["Comparing with the reel", "Compared with the reel", "library"],
+  timeline_look: ["Looking at the video preview", "Looked at the video preview", "library"],
 };
 
 export function wordsFor(tool: string): { doing: string; did: string; area: WorkArea } {

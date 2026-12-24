@@ -6,7 +6,7 @@ import { AgentRuns } from "./agent-runs";
 import { startBridgeHttp } from "./http";
 import { instagramService } from "./ig-http";
 import { PairingGate } from "./pairing";
-import { DEFAULT_BRIDGE_PORT } from "./protocol";
+import { DEFAULT_BRIDGE_PORT, RESTART_EXIT_CODE } from "./protocol";
 import { EditorRelay } from "./relay";
 import { SpeechEngine } from "./speech-engine";
 import { installedSkills, readSession, removeSession, writeSession } from "./session-file";
@@ -50,11 +50,13 @@ new AgentRuns({
   connector: join(root, "packages/agent-bridge/bin/cobble-mcp.mjs"),
   workDir: join(dirname(file), "agent"),
   playbook: AgentRuns.playbookAt(root),
+  // pnpm cobble starts the bridge again when it exits with this code, from the code on disk now.
+  onRestart: () => void stop(RESTART_EXIT_CODE),
 });
 gate.arm(newToken());
 const origin = new URL(editorUrl).origin;
 const speech = new SpeechEngine({ root });
-const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [origin], speech, instagram: await instagramService(homedir()) });
+const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [origin], speech, instagram: await instagramService(homedir()), voice: true });
 boundPort = http.port;
 rotate();
 relay.setSkills(installedSkills());
@@ -65,12 +67,12 @@ const tick = setInterval(() => {
 }, 2_000);
 console.log(`ready ${http.port}`);
 
-async function stop(): Promise<void> {
+async function stop(code = 0): Promise<void> {
   clearInterval(tick);
   speech.download.stop();
   if (readSession(file!)?.pid === process.pid) removeSession(file!);
   await http.close().catch(() => undefined);
-  process.exit(0);
+  process.exit(code);
 }
 process.on("SIGTERM", () => void stop());
 process.on("SIGINT", () => void stop());

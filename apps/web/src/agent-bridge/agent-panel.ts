@@ -6,7 +6,8 @@ import { AGENT_MODELS, isAgentModel } from "@openreel/agent-bridge";
 import { useProjectStore } from "../stores/project-store";
 import { useVersions } from "../stores/versions-store";
 import { changeBetween, workOf, wordsFor, type Work } from "./agent-work";
-import { getBridgeSnapshot, onCompanionControl, sendToCompanion } from "./client";
+import { getBridgeSnapshot, onCompanionControl, sendToCompanion, subscribeBridge } from "./client";
+import { checkpointOf, handEditsSince, restoreCheckpoint, saveCheckpoint } from "./checkpoints";
 import { addVersions, projectOfVersion, removeVersion, switchToVersion } from "./version-timeline";
 
 /**
@@ -32,6 +33,8 @@ export interface PanelStep {
   id: string;
   /** In plain words, from wordsFor. */
   words: string;
+  /** The same in the past tense, for the one-line summary of a finished reply. */
+  did?: string;
   state: StepState;
   reason?: string;
 }
@@ -60,6 +63,18 @@ export interface RunCard {
   steps: PanelStep[];
   /** The agent's latest words while it works. */
   said?: string;
+  /** The text block being written right now, word by word (Claude Code's partial messages). */
+  streamed?: string;
+  /** The agent's own words between its steps, kept inside the collapsed part, never in the reply. */
+  notes?: string[];
+  /** Words for the agent only that came with this message (an answered question, say): sent again on Retry. */
+  context?: string;
+  /**
+   * Prompt 24: the versions of this message, on the first card of each. `branches[branch]` is the one on screen (its
+   * cards are the chat from here on); the others are kept as they were, with their last state as a checkpoint.
+   */
+  branches?: RunCard[][];
+  branch?: number;
   /** Its final words. */
   result?: string;
   sessionId?: string;
@@ -97,6 +112,23 @@ export interface PastChat {
   cards: RunCard[];
 }
 
+export interface SendOptions {
+  /** The session to continue; "" for a fresh one. Unset: the chat's own. */
+  resume?: string;
+  /** Words for the agent only, kept with the message (sent again on Retry). */
+  context?: string;
+  /** Words for the agent only, this time only. */
+  prefix?: string;
+  attachments?: MessageAttachment[];
+}
+
+interface Replacing {
+  /** Where the new message goes in the chat. */
+  index: number;
+  /** The versions so far; the new message becomes the last. */
+  branches: RunCard[][];
+}
+
 interface PanelState {
   mode: AgentMode;
   /** The model Claude Code runs with. Codex picks its own. */
@@ -111,6 +143,28 @@ interface PanelState {
   projectId: string;
   /** A summary of the chat before, sent ahead of the first request of this one. */
   carry?: string;
+  /** A message held because the bridge is older than the editor: it goes as soon as a fresh bridge pairs. */
+  waiting?: { prompt: string; options?: SendOptions; replacing?: Replacing };
+  /** Restart: asked the bridge to restart; manual when it could not restart itself. */
+  restart: "idle" | "asked" | "manual";
+  /** A message being sent again in place (Retry, Edit, a changed answer): where it goes, and its versions so far. */
+  replacing?: Replacing;
+  /** Ask the bridge to restart (an editor newer than the bridge). */
+  restartBridge: () => void;
+  /** Run a message again in place, from its checkpoint. `keep`: keep the person's own edits made since. */
+  retry: (id: string, options?: { keep?: boolean; text?: string }) => boolean;
+  /** Send new words for a message, in place, from its checkpoint (Edit). */
+  edit: (id: string, text: string, options?: { keep?: boolean }) => boolean;
+  /** Take a message and everything after it out of the chat, back to its checkpoint, so the next send goes in its place. */
+  prepareReplace: (id: string, options?: { keep?: boolean }) => boolean;
+  /** Undo prepareReplace when nothing was sent. */
+  cancelReplace: () => void;
+  /** Show another version of a message: its replies and its state come back. */
+  showVersion: (id: string, index: number) => boolean;
+  /** How many edits the person made by hand since a message's checkpoint. */
+  handEdits: (id: string) => number;
+  /** Carry on a run that stopped early. */
+  continueRun: (id: string) => boolean;
   /** Ask the agent to sum the chat up, then open a new chat that starts from that summary. */
   newChatWithSummary: () => boolean;
   setMode: (mode: AgentMode) => void;
@@ -122,9 +176,8 @@ interface PanelState {
   check: () => void;
   /** Start a request. Returns false when it could not be sent. */
   /** `context`: words for the agent only, put ahead of the request; the chat shows just the prompt. */
-  send: (prompt: string, options?: { resume?: string; context?: string; attachments?: MessageAttachment[] }) => boolean;
+  send: (prompt: string, options?: SendOptions) => boolean;
   stop: (id: string) => void;
-  retry: (id: string) => boolean;
   apply: (id: string, inNewVersion: boolean) => boolean;
   undo: (id: string) => void;
   canUndo: (id: string) => boolean;
@@ -164,6 +217,27 @@ export function chatSession(cards: readonly RunCard[]): string | undefined {
   return undefined;
 }
 
+/**
+ * The one line a finished reply folds into: what it did, from its steps ("Looked at your past videos and found
+ * angles"). Empty when it did nothing but answer.
+ */
+export function summaryOf(steps: readonly PanelStep[]): string {
+  const done = [...new Set(steps.filter((step) => step.state === "done" && step.did).map((step) => step.did!))];
+  if (!done.length) return "";
+  const lower = (words: string) => (/^[A-Z][a-z]/.test(words) ? words[0].toLowerCase() + words.slice(1) : words);
+  const [first, ...rest] = done;
+  if (!rest.length) return first;
+  if (rest.length === 1) return `${first} and ${lower(rest[0])}`;
+  if (rest.length === 2) return `${first}, ${lower(rest[0])} and ${lower(rest[1])}`;
+  return `${first}, ${lower(rest[0])} and ${rest.length - 1} more`;
+}
+
+/** "8s", "1m 5s": the working line's timer. */
+export function shortElapsed(ms: number): string {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+}
+
 /** How full the context is now: the latest report in this chat, against the window known for that model. */
 export function chatContext(cards: readonly RunCard[], windows: Record<string, number>): ContextUsage | null {
   for (let index = cards.length - 1; index >= 0; index--) {
@@ -184,7 +258,8 @@ function readJson<T>(key: string, fallback: T): T {
 
 /** A card as it is kept: without the timeline snapshot, and a run the page lost marked as stopped. */
 function keepable(card: RunCard): RunCard {
-  const { before: _before, ...rest } = card;
+  const { before: _before, streamed: _streamed, ...rest } = card;
+  if (rest.branches) rest.branches = rest.branches.map((cards) => cards.map(keepable));
   if (rest.state === "starting" || rest.state === "running") {
     return { ...rest, state: "stopped", result: "The page was reloaded while this ran, so it stopped.", endedAt: rest.endedAt ?? Date.now() };
   }
@@ -203,6 +278,28 @@ function saveChats(projectId: string, cards: RunCard[], history: PastChat[]): vo
 function loadChats(projectId: string): { cards: RunCard[]; history: PastChat[] } {
   const saved = readJson<{ cards?: RunCard[]; history?: PastChat[] }>(CHAT_KEY(projectId), {});
   return { cards: (saved.cards ?? []).map(keepable), history: saved.history ?? [] };
+}
+
+/**
+ * A message held for a bridge restart, for this tab and project. When the bridge is restarted by hand, the editor's own
+ * server restarts too and the page reloads: the person's words must still be there, and still go.
+ */
+const WAITING_KEY = (projectId: string) => `cobble-chat-waiting:${projectId}`;
+function saveWaiting(projectId: string, waiting: PanelState["waiting"]): void {
+  try {
+    if (waiting) sessionStorage.setItem(WAITING_KEY(projectId), JSON.stringify(waiting));
+    else sessionStorage.removeItem(WAITING_KEY(projectId));
+  } catch {
+    // Storage is full or off: the message holds until the page closes.
+  }
+}
+function loadWaiting(projectId: string): PanelState["waiting"] {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(WAITING_KEY(projectId)) ?? "null") as PanelState["waiting"] | null;
+    return saved && typeof saved.prompt === "string" ? saved : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function workOn(versionId: string): Work | undefined {
@@ -295,8 +392,9 @@ function onRunEvent(id: string, event: RunEvent): void {
         return { ...card, sessionId: event.sessionId };
       case "step": {
         stepTools.set(`${id}:${event.id}`, event.tool);
-        if (event.tool === "propose_plan") return { ...card, steps: [...card.steps, { id: event.id, words: "Writing the plan", state: "running" }] };
-        return { ...card, steps: [...card.steps, { id: event.id, words: wordsFor(event.tool).doing, state: "running" }] };
+        if (event.tool === "propose_plan") return { ...card, steps: [...card.steps, { id: event.id, words: "Writing the plan", did: "Wrote the plan", state: "running" }] };
+        const words = wordsFor(event.tool);
+        return { ...card, steps: [...card.steps, { id: event.id, words: words.doing, did: words.did, state: "running" }] };
       }
       case "step-end": {
         const tool = stepTools.get(`${id}:${event.id}`) ?? "";
@@ -317,19 +415,25 @@ function onRunEvent(id: string, event: RunEvent): void {
           }),
         };
       }
-      case "say":
+      case "say-delta":
+        return { ...card, streamed: event.fresh ? event.text : `${card.streamed ?? ""}${event.text}` };
+      case "say": {
         // The agent retelling the denial in its own words is the same raw text: the one plain line stands for it.
-        if (isToolDenial(event.text)) return { ...card, denied: true, said: undefined };
-        return { ...card, said: plainWords(event.text) };
+        if (isToolDenial(event.text)) return { ...card, denied: true, said: undefined, streamed: undefined };
+        const words = plainWords(event.text);
+        return { ...card, said: words, streamed: undefined, notes: words ? [...(card.notes ?? []), words] : card.notes };
+      }
       case "usage":
         return { ...card, usage: { used: event.used, window: event.window, ...(event.model ? { model: event.model } : {}) } };
       case "end": {
         const after = workOn(card.versionId);
         const state = event.stopped ? "stopped" : event.ok ? "done" : "failed";
         const denied = card.denied || (!event.stopped && isToolDenial(event.text));
-        const result = event.stopped ? "Stopped." : denied && isToolDenial(event.text) ? undefined : plainWords(event.text) || (event.ok ? "Finished." : "The agent stopped with an error.");
+        const result = event.stopped ? undefined : denied && isToolDenial(event.text) ? undefined : plainWords(event.text) || (event.ok ? "" : "The agent stopped with an error.");
+        // The reply is the last thing it said: that one is not a note.
+        const notes = (card.notes ?? []).filter((note, index, all) => !(index === all.length - 1 && result && note.trim() === result.trim()));
         return {
-          ...card, state, result, ...(denied ? { denied: true } : {}), endedAt: Date.now(), signedOut: event.signedOut,
+          ...card, state, result, notes, streamed: undefined, ...(denied ? { denied: true } : {}), endedAt: Date.now(), signedOut: event.signedOut,
           steps: card.steps.map((step) => (step.state === "running" ? { ...step, state: "not-done" } : step)),
           changeWords: changeInWords(card.before, after, (card.edits ?? 0) > (card.scriptEdits ?? 0), (card.scriptEdits ?? 0) > 0),
         };
@@ -382,7 +486,13 @@ function onPlan(message: { runId?: unknown; agent?: unknown; summary?: unknown; 
   usePanel.setState((state) => ({ cards: [...state.cards, card] }));
 }
 
-function begin(card: Omit<RunCard, "state" | "startedAt" | "steps" | "versionId" | "agent"> & { versionId?: string; context?: string }): boolean {
+/** The bridge is older than this editor (or not yet checked): a run now would find tools refused. */
+export function bridgeBehind(): boolean {
+  const bridge = getBridgeSnapshot();
+  return bridge.status === "paired" && (bridge.outdated || !bridge.checked);
+}
+
+function begin(card: Omit<RunCard, "state" | "startedAt" | "steps" | "versionId" | "agent"> & { versionId?: string; context?: string; shownContext?: string }): boolean {
   if (usePanel.getState().running()) return false;
   // A screen with its own context (Script) says what it is, in the first message of a chat and briefly in the rest.
   if (!card.apply) {
@@ -390,16 +500,40 @@ function begin(card: Omit<RunCard, "state" | "startedAt" | "steps" | "versionId"
     if (screen) card = { ...card, context: card.context ? `${screen}\n\n${card.context}` : screen };
   }
   const versionId = card.versionId ?? useVersions.getState().set.currentId;
-  const { context, ...shown } = card;
-  const full: RunCard = { ...shown, versionId, state: "starting", startedAt: Date.now(), steps: [], agent: usePanel.getState().cli?.name ?? "Agent", before: workOn(versionId) };
+  const { context, shownContext, ...shown } = card;
+  const replacing = usePanel.getState().replacing;
+  const full: RunCard = {
+    ...shown, ...(shownContext ? { context: shownContext } : {}), versionId, state: "starting", startedAt: Date.now(), steps: [], agent: usePanel.getState().cli?.name ?? "Agent", before: workOn(versionId),
+    ...(replacing ? { branches: [...replacing.branches, []], branch: replacing.branches.length } : {}),
+  };
+  // Every message is a checkpoint of all the agent can change (prompt 24).
+  try { saveCheckpoint(full.id); } catch { /* Retry then runs on the state as it is. */ }
+  const codex = usePanel.getState().cli?.kind === "codex";
   const sent = sendToCompanion({
     type: "run-start", runId: full.id, prompt: context ? `${context}\n\n---\n\nNow:\n${full.prompt}` : full.prompt, mode: full.mode, model: usePanel.getState().model,
-    ...(full.resume ? { resume: full.resume } : {}),
+    // Each turn forks its session, so every message's session is the chat up to it (Claude Code only).
+    ...(full.resume ? { resume: full.resume, ...(codex ? {} : { fork: true }) } : {}),
     ...(full.apply ? { apply: { steps: full.apply.steps, ...(full.apply.versionId ? { versionId: full.apply.versionId } : {}) } } : {}),
   });
   if (!sent) return false;
-  usePanel.setState((state) => ({ cards: [...state.cards, full].slice(-30) }));
+  usePanel.setState((state) => ({ cards: [...state.cards, full].slice(-30), replacing: undefined }));
   return true;
+}
+
+/** The part of a version kept in its list: its cards without the list itself. */
+const asVersion = (cards: readonly RunCard[]): RunCard[] => cards.map((card, index) => (index === 0 ? { ...card, branches: undefined, branch: undefined } : card));
+
+/** The chat so far as words, for an agent that cannot fork its session (Codex): it starts fresh from these. */
+function recapOf(cards: readonly RunCard[]): string {
+  return cards.filter((item) => !item.fromTerminal).map((item) => `The person asked:\n${item.prompt}\n\nYou answered: ${item.result ?? "(no answer)"}`).join("\n\n---\n\n");
+}
+
+/** Send a held message once a fresh bridge is paired. */
+function flushWaiting(): void {
+  const { waiting } = usePanel.getState();
+  if (!waiting || bridgeBehind() || getBridgeSnapshot().status !== "paired" || usePanel.getState().running()) return;
+  usePanel.setState({ waiting: undefined, restart: "idle", ...(waiting.replacing ? { replacing: waiting.replacing } : {}) });
+  usePanel.getState().send(waiting.prompt, waiting.options);
 }
 
 export const usePanel = create<PanelState>((set, get) => ({
@@ -410,6 +544,7 @@ export const usePanel = create<PanelState>((set, get) => ({
   history: [],
   windows: readJson<Record<string, number>>(WINDOWS_KEY, {}),
   projectId: "",
+  restart: "idle",
   setMode: (mode) => {
     set({ mode });
     sendToCompanion({ type: "mode", mode });
@@ -448,22 +583,107 @@ export const usePanel = create<PanelState>((set, get) => ({
   send: (prompt, options) => {
     const text = prompt.trim();
     if (!text) return false;
+    if (get().running()) return false;
+    // An older bridge would refuse the newest tools: hold the message, say so once, and send it when it is back.
+    if (bridgeBehind()) {
+      set((state) => ({ waiting: { prompt: text, ...(options ? { options } : {}), ...(state.replacing ? { replacing: state.replacing } : {}) }, replacing: undefined }));
+      return true;
+    }
     // Every request in a chat continues that chat's session; New chat starts a fresh one.
     const resume = options?.resume ?? chatSession(get().cards);
     const carry = !resume ? get().carry : undefined;
-    const context = [carry ? `A summary of the conversation before this one:\n\n${carry}` : "", options?.context?.trim() ?? "", styleNotesContext()].filter(Boolean).join("\n\n");
+    const context = [carry ? `A summary of the conversation before this one:\n\n${carry}` : "", options?.prefix?.trim() ?? "", options?.context?.trim() ?? "", styleNotesContext()].filter(Boolean).join("\n\n");
     const attachments = options?.attachments?.length ? { attachments: options.attachments } : {};
-    const started = begin({ id: newId(), prompt: text, mode: get().mode, ...(resume ? { resume } : {}), ...(context ? { context } : {}), ...attachments });
+    const own = options?.context?.trim();
+    const started = begin({ id: newId(), prompt: text, mode: get().mode, ...(resume ? { resume } : {}), ...(context ? { context } : {}), ...(own ? { shownContext: own } : {}), ...attachments });
     if (started && carry) set({ carry: undefined });
     return started;
   },
+  restartBridge: () => {
+    if (get().running()) return;
+    const asked = sendToCompanion({ type: "bridge-restart" });
+    set({ restart: asked ? "asked" : "manual" });
+    if (!asked) return;
+    const before = getBridgeSnapshot();
+    // A bridge from before Restart ignores it: then the person restarts it by hand.
+    window.setTimeout(() => {
+      const now = getBridgeSnapshot();
+      if (get().restart === "asked" && now.status === "paired" && now.outdated && now.token === before.token) set({ restart: "manual" });
+    }, 6_000);
+  },
+  prepareReplace: (id, options) => {
+    const { cards } = get();
+    const index = cards.findIndex((card) => card.id === id);
+    if (index < 0 || get().running() || cards[index].fromTerminal) return false;
+    const head = cards[index];
+    const branches = head.branches ? [...head.branches] : [];
+    branches[head.branches ? head.branch ?? branches.length - 1 : 0] = asVersion(cards.slice(index));
+    // The version being left keeps its last state, to come back to.
+    try { saveCheckpoint(`end:${head.id}`); } catch { /* It comes back without its state. */ }
+    if (!options?.keep) {
+      const checkpoint = checkpointOf(head.id);
+      if (checkpoint) restoreCheckpoint(checkpoint);
+    }
+    set({ cards: cards.slice(0, index), replacing: { index, branches } });
+    return true;
+  },
+  cancelReplace: () => {
+    const { replacing, cards } = get();
+    if (!replacing || cards.length !== replacing.index) return;
+    // Nothing was sent: the version that was on screen comes back as it was.
+    const last = replacing.branches.length - 1;
+    const back = replacing.branches.findIndex((version) => version.length > 0 && checkpointOf(`end:${version[0].id}`));
+    const pick = back >= 0 ? back : last;
+    const version = replacing.branches[pick];
+    const end = version[0] ? checkpointOf(`end:${version[0].id}`) : undefined;
+    if (end) restoreCheckpoint(end);
+    set({ replacing: undefined, cards: version.length ? [...cards, { ...version[0], ...(replacing.branches.length > 1 ? { branches: replacing.branches, branch: pick } : {}) }, ...version.slice(1)] : cards });
+  },
+  retry: (id, options) => {
+    const card = get().cards.find((item) => item.id === id);
+    if (!card || card.fromTerminal || card.apply || get().running()) return false;
+    const index = get().cards.indexOf(card);
+    const kept = get().cards.slice(0, index);
+    if (!get().prepareReplace(id, options)) return false;
+    const codex = get().cli?.kind === "codex";
+    const recap = codex ? recapOf(kept) : "";
+    // The agent forgets with the chat: it carries on from the session of the message before (Claude Code forks it),
+    // or, for Codex, from a fresh session told only the turns that are kept. "" means a fresh session.
+    const sent = get().send(options?.text ?? card.prompt, {
+      resume: codex ? "" : chatSession(kept) ?? "",
+      ...(card.context ? { context: card.context } : {}),
+      ...(recap ? { prefix: `This continues an earlier conversation. Here it is:\n\n${recap}` } : {}),
+      ...(card.attachments ? { attachments: card.attachments } : {}),
+    });
+    if (!sent && !get().waiting) get().cancelReplace();
+    return sent;
+  },
+  edit: (id, text, options) => (text.trim() ? get().retry(id, { ...options, text }) : false),
+  showVersion: (id, index) => {
+    const { cards } = get();
+    const at = cards.findIndex((card) => card.id === id);
+    const head = cards[at];
+    if (at < 0 || !head.branches || get().running() || index === head.branch || !head.branches[index]?.length) return false;
+    const branches = [...head.branches];
+    branches[head.branch ?? branches.length - 1] = asVersion(cards.slice(at));
+    try { saveCheckpoint(`end:${head.id}`); } catch { /* It comes back without its state. */ }
+    const target = branches[index];
+    const end = checkpointOf(`end:${target[0].id}`);
+    if (end) restoreCheckpoint(end);
+    set({ cards: [...cards.slice(0, at), { ...target[0], branches, branch: index }, ...target.slice(1)] });
+    return true;
+  },
+  handEdits: (id) => {
+    const checkpoint = checkpointOf(id);
+    return checkpoint ? handEditsSince(checkpoint) : 0;
+  },
+  continueRun: (id) => {
+    const card = get().cards.find((item) => item.id === id);
+    if (!card || get().running()) return false;
+    return get().send("Carry on from where you stopped.", card.sessionId ? { resume: card.sessionId } : undefined);
+  },
   stop: (id) => {
     sendToCompanion({ type: "run-stop", runId: id });
-  },
-  retry: (id) => {
-    const card = get().cards.find((item) => item.id === id);
-    if (!card || card.fromTerminal) return false;
-    return begin({ id: newId(), prompt: card.prompt, mode: card.mode, resume: card.resume, apply: card.apply, versionId: card.apply?.versionId });
   },
   apply: (id, inNewVersion) => {
     const card = get().cards.find((item) => item.id === id);
@@ -524,7 +744,9 @@ export function installAgentPanel(): void {
   // Each project keeps its own chats, through a page reload: the chat on screen and its session come back.
   const follow = (projectId: string) => {
     if (!projectId || projectId === usePanel.getState().projectId || usePanel.getState().running()) return;
-    usePanel.setState({ projectId, ...loadChats(projectId) });
+    usePanel.setState({ projectId, ...loadChats(projectId), waiting: loadWaiting(projectId), restart: "idle" });
+    // Held before a reload, and the fresh bridge may have paired before this chat was open.
+    flushWaiting();
   };
   follow(useProjectStore.getState().project.id);
   useProjectStore.subscribe((state) => follow(state.project.id));
@@ -532,6 +754,7 @@ export function installAgentPanel(): void {
     if (state.projectId && state.projectId === previous.projectId && (state.cards !== previous.cards || state.history !== previous.history)) {
       saveChats(state.projectId, state.cards, state.history);
     }
+    if (state.projectId && state.projectId === previous.projectId && state.waiting !== previous.waiting) saveWaiting(state.projectId, state.waiting);
   });
   // The companion forgets the mode when the editor goes away; say it again, and ask which agent is there.
   const greet = () => {
@@ -541,6 +764,8 @@ export function installAgentPanel(): void {
   // The editor pairs as soon as the app opens, often on the projects page, before this panel exists. Then the
   // "paired" message below has already gone by, and without this the panel never learns an agent is there.
   if (getBridgeSnapshot().status === "paired") greet();
+  // A held message goes once a fresh bridge pairs (after Restart).
+  subscribeBridge(() => { if (usePanel.getState().waiting) flushWaiting(); });
   onCompanionControl((message) => {
     if (message.type === "paired") {
       greet();

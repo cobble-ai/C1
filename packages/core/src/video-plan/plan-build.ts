@@ -39,6 +39,10 @@ import {
   type VideoPlan,
 } from "./plan-types";
 
+/** Prompt 23: the label a line still to film carries on the timeline (a range marker over its kept length). */
+export const STILL_TO_FILM = "Still to film";
+const STILL_TO_FILM_COLOR = "#E5A50A";
+
 /** A picture more than this much longer or shorter than its line is a question. */
 export const LENGTH_QUESTION_SECONDS = 1;
 
@@ -71,12 +75,20 @@ export interface BuildCutOptions {
   readonly newId?: (hint: string) => string;
   readonly pad?: number;
   readonly now?: number;
+  /**
+   * Prompt 23: the placeholder timeline's length per line id (plan-preview.ts stillToFilmLengths). A line with no
+   * clip keeps that length in the cut, marked "Still to film", instead of closing up; absent, a missing line places
+   * nothing, as before.
+   */
+  readonly stillToFilm?: Readonly<Record<string, number>>;
 }
 
 export interface LineBuild {
   readonly lineId: string;
   readonly label: string;
   readonly status: "placed" | "missing";
+  /** Prompt 23: a missing line that keeps its placeholder's length in the cut (start < end, nothing placed). */
+  readonly stillToFilm?: boolean;
   /** Timeline seconds; equal when nothing was placed. */
   readonly start: number;
   readonly end: number;
@@ -463,10 +475,20 @@ export function buildCutFromPlan(
     const label = labelOf.get(line.id)!;
     const match = matchOf.get(line.id);
     const override = overrides.get(line.id) ?? {};
-    const missing = (note: string): Placed => ({
-      clips: [], end: from, decisions: [], autoChanges: [], captionWords: [],
-      build: { lineId: line.id, label, status: "missing", start: from, end: from, clipIds: [], note },
-    });
+    const missing = (note: string): Placed => {
+      const hold = options.stillToFilm?.[line.id];
+      if (hold && hold > 0) {
+        const end = round(from + hold, 6);
+        return {
+          clips: [], end, decisions: [], autoChanges: [], captionWords: [],
+          build: { lineId: line.id, label, status: "missing", stillToFilm: true, start: round(from, 6), end, clipIds: [], note: `Still to film. ${note}` },
+        };
+      }
+      return {
+        clips: [], end: from, decisions: [], autoChanges: [], captionWords: [],
+        build: { lineId: line.id, label, status: "missing", start: from, end: from, clipIds: [], note },
+      };
+    };
     if (!match || match.status === "missing") return missing("No clip matches this line.");
     const decisions: PlanDecision[] = [];
     const autoChanges: AutoChange[] = [];
@@ -669,13 +691,21 @@ export function buildCutFromPlan(
     decisions.push(...placed.decisions);
     autoChanges.push(...placed.autoChanges);
     captionWords.push(...placed.captionWords);
-    lineActions.push({ lineId: line.id, actions: placed.clips.length ? [act("clip/addBatch", { clips: placed.clips.map((clip) => ({ clipId: clip.id, trackId: clip.trackId, startTime: clip.startTime, sourceClip: clip })) }, at)] : [] });
+    const hold = placed.build.stillToFilm
+      ? [act("marker/add", { time: placed.build.start, duration: round(placed.build.end - placed.build.start, 6), label: `${STILL_TO_FILM} · ${lineName(placed.build.label)}`, color: STILL_TO_FILM_COLOR, kind: "comment", comment: line.text || line.shotNote || "" }, at)]
+      : [];
+    lineActions.push({ lineId: line.id, actions: [...(placed.clips.length ? [act("clip/addBatch", { clips: placed.clips.map((clip) => ({ clipId: clip.id, trackId: clip.trackId, startTime: clip.startTime, sourceClip: clip })) }, at)] : []), ...hold] });
     cursor = placed.end;
   }
   const newEnd = round(cursor, 6);
 
   // Clear room: remove what goes, then (one line) move the rest of the cut by the change in length.
   if (doomed.length) prelude.push(act("clip/removeBatch", { clipIds: doomed.map((clip) => clip.id) }, at));
+  // "Still to film" markers from an earlier build: all of them (the whole cut), or the one in this line's place.
+  for (const marker of project.timeline.markers ?? []) {
+    if (!marker.label.startsWith(STILL_TO_FILM)) continue;
+    if (!only || (marker.time >= start - 1e-6 && marker.time < Math.max(oldEnd, start + 1e-3) - 1e-6)) prelude.push(act("marker/remove", { markerId: marker.id }, at));
+  }
   if (only) {
     const delta = round(newEnd - oldEnd, 6);
     if (Math.abs(delta) > 1e-6) {
@@ -683,6 +713,9 @@ export function buildCutFromPlan(
       if (after.length) prelude.push(act("clip/moveBatch", { moves: after.map((clip) => ({ clipId: clip.id, startTime: round(clip.startTime + delta, 6) })) }, at));
       for (const text of project.textClips ?? []) {
         if (text.startTime >= oldEnd - 1e-6) prelude.push(act("text/update", { clipId: text.id, updates: { startTime: round(text.startTime + delta, 6) } }, at));
+      }
+      for (const marker of project.timeline.markers ?? []) {
+        if (marker.label.startsWith(STILL_TO_FILM) && marker.time >= oldEnd - 1e-6) prelude.push(act("marker/update", { markerId: marker.id, updates: { time: round(marker.time + delta, 6) } }, at));
       }
     }
   }

@@ -179,6 +179,7 @@ test.describe("Script, by hand, no agent", () => {
     await page.getByTestId("script-tab-script").click();
 
     // Rules live in Your style (the sidebar's profile menu), editable and kept on this device, with the rate.
+    await page.getByTestId("script-sidebar-open").click();
     await page.getByTestId("profile-menu").click();
     await page.getByTestId("menu-style").click();
     const style = page.getByTestId("your-style");

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { AgentRuns, cliArgs, detectCli, LONG_BRIEF_NOTE, MAX_PROMPT } from "./agent-runs";
+import { AgentRuns, cliArgs, detectCli, MAX_PROMPT } from "./agent-runs";
 import { AGENT_MODELS, isAgentModel } from "./protocol";
 import { writeSession } from "./session-file";
 import { pairedEditor, TEST_TOKEN, until, type TestEditor } from "./test-editor";
@@ -18,12 +18,14 @@ describe("agent runs", () => {
   let log: string;
   let runs: AgentRuns;
 
+  let restarts = 0;
   const setup = async (env: Record<string, string> = {}) => {
+    restarts = 0;
     editor = await pairedEditor((tool) => (tool === "read_timeline" ? "Timeline 4.0 s.\nTrack t1 “Main” (video).\n  Clip clip-a media m1 “a” at 0.00 s" : "Done."));
     const sessionFile = join(dir, "session.json");
     writeSession(sessionFile, { token: TEST_TOKEN, bridgePort: editor.http.port, editorUrl: "http://localhost:1/", pid: process.pid });
     runs = new AgentRuns({
-      relay: editor.relay, sessionFile, connector: CONNECTOR, workDir: join(dir, "work"), playbook: "PLAYBOOK TEXT",
+      relay: editor.relay, sessionFile, connector: CONNECTOR, workDir: join(dir, "work"), playbook: "PLAYBOOK TEXT", onRestart: () => { restarts += 1; },
       env: { ...process.env, COBBLE_AGENT_CLI: FAKE, FAKE_AGENT_LOG: log, ...env },
     });
   };
@@ -45,6 +47,51 @@ describe("agent runs", () => {
     expect((await detectCli({ ...process.env, COBBLE_AGENT_CLI: FAKE })).status).toEqual({ type: "agent-cli", state: "ready", kind: "claude", name: "Claude Code", version: "9.9.9 (Fake Agent)" });
     expect((await detectCli({ ...process.env, COBBLE_AGENT_CLI: FAKE, FAKE_AGENT_SIGNED_OUT: "1" })).status.state).toBe("signed-out");
     expect((await detectCli({ ...process.env, COBBLE_AGENT_CLI: join(dir, "no-such-agent") })).status).toEqual({ type: "agent-cli", state: "missing" });
+  });
+
+  it("restarts when the editor asks (prompt 24), streams the reply word by word, and forks a resumed session", async () => {
+    await setup();
+    editor.send({ type: "bridge-restart" });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(restarts).toBe(1);
+    editor.send({ type: "run-start", runId: "run-stream-1", prompt: "stream Three angles are in the chat.", mode: "agent", resume: "session-abcdef12", fork: true });
+    expect((await ended("run-stream-1")).ok).toBe(true);
+    const deltas = events("run-stream-1").filter((event) => event.kind === "say-delta").map((event) => event.text).join("");
+    expect(deltas).toBe("Three angles are in the chat.");
+    const sessions = events("run-stream-1").filter((event) => event.kind === "session").map((event) => event.sessionId);
+    // A fork is a new session: the one it came from stays as it was.
+    expect(sessions.every((id) => id !== "session-abcdef12")).toBe(true);
+    const [{ argv, system }] = logged();
+    expect(argv.join(" ")).toContain("--resume session-abcdef12 --fork-session");
+    // A refused tool: the agent has words it can repeat, and is never to ask the person to allow anything.
+    expect(system).toContain("Press Restart in the chat");
+    expect(system).toMatch(/Never ask the person to allow, grant or approve anything/);
+  });
+
+  it("the first watch is blind: no tools, no connector, no playbook, an empty folder, and it runs beside a chat run (prompt 25)", async () => {
+    await setup({ FAKE_AGENT_BLIND_MS: "300" });
+    // A secret in the bridge's own working folder and in the chat run beside it: neither may reach the watcher.
+    editor.send({ type: "run-start", runId: "run-chat-0001", prompt: "The secret word is PINEAPPLE\nsleep 900\nsay Done.", mode: "agent" });
+    await editor.waitFor((message) => message.type === "run" && message.runId === "run-chat-0001");
+    const image = { mimeType: "image/jpeg", data: "/9j/4AAQ" };
+    editor.send({ type: "blind-start", runId: "blind-run-0001", task: "first-watch", text: "The video is 9 seconds long.", images: [image, image, { mimeType: "text/html", data: "x" }] });
+    editor.send({ type: "blind-start", runId: "blind-run-0002", task: "first-watch", text: "Another.", images: [] });
+    // One at a time.
+    expect((await ended("blind-run-0002")).text).toMatch(/already watching/);
+    const done = await ended("blind-run-0001");
+    expect(done.ok).toBe(true);
+    expect(JSON.parse(done.text as string).about).toBe("Someone explains one thing.");
+    expect((await ended("run-chat-0001")).ok).toBe(true);
+    const blind = logged().find((entry) => (entry as { blind?: boolean }).blind) as unknown as { argv: string[]; prompt: string; system: string; images: number; files: string[]; cwd: string };
+    expect(blind.images).toBe(2);
+    expect(blind.argv[blind.argv.indexOf("--tools") + 1]).toBe("");
+    expect(blind.argv).toEqual(expect.arrayContaining(["--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"]));
+    expect(blind.argv[blind.argv.indexOf("--setting-sources") + 1]).toBe("");
+    for (const flag of ["--mcp-config", "--resume", "--append-system-prompt-file", "--allowedTools"]) expect(blind.argv).not.toContain(flag);
+    expect(blind.files).toEqual([]);
+    const given = JSON.stringify(blind);
+    for (const word of ["PINEAPPLE", "PLAYBOOK TEXT", "Cobble", "script", "brief"]) expect(given.toLowerCase()).not.toContain(word.toLowerCase());
+    expect(existsSync(blind.cwd)).toBe(false);
   });
 
   it("tells the editor when no agent is installed, and starts nothing", async () => {
@@ -109,8 +156,9 @@ describe("agent runs", () => {
     const sent = logged()[0].prompt;
     expect(sent).toContain(brief);
     expect(logged()[0].argv.join(" ")).not.toContain("Line 399");
-    // A brief: the agent is asked to open by naming its parts.
-    expect(sent).toContain(`END OF BRIEF\n\n${LONG_BRIEF_NOTE}`);
+    // Prompt 24: no "I read:" restatement is asked for, long or short.
+    expect(sent).not.toMatch(/I read:/);
+    expect(sent.trimEnd().endsWith("END OF BRIEF")).toBe(true);
 
     editor.send({ type: "run-start", runId: "run-long-2", prompt: "x".repeat(MAX_PROMPT + 1), mode: "agent" });
     const refused = await ended("run-long-2");
@@ -203,6 +251,15 @@ describe("agent runs", () => {
       expect(args).not.toContain("--model");
       if (model) expect(args.some((arg) => arg.includes(model))).toBe(false);
     }
+    // Prompt 24: each turn forks its session (--fork-session), and the reply streams (--include-partial-messages).
+    const forked = cliArgs("claude", { ...base, resume: "session-1234", fork: true }).args;
+    expect(forked.join(" ")).toContain("--resume session-1234 --fork-session");
+    expect(forked).toContain("--include-partial-messages");
+    expect(cliArgs("claude", { ...base, fork: true }).args).not.toContain("--fork-session");
+    // Every tool the bridge offers is allowed, the views (canvas) tools included: prompt 24's refusals came from a
+    // bridge started before them, not from this list.
+    const allowed = cliArgs("claude", base).args.find((arg) => arg.startsWith("--allowedTools="))!;
+    for (const tool of ["canvas_create", "canvas_update", "canvas_read", "canvas_look", "canvas_templates", "plan_set"]) expect(allowed).toContain(`mcp__cobble__${tool}`);
     const resumed = cliArgs("claude", { ...base, model: "claude-haiku-5-5", resume: "session-1234" }).args;
     expect(resumed[resumed.indexOf("--resume") + 1]).toBe("session-1234");
     expect(resumed[resumed.indexOf("--model") + 1]).toBe("claude-haiku-5-5");

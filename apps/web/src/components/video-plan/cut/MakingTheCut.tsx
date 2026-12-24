@@ -13,6 +13,7 @@ import { usePanel } from "../../../agent-bridge/agent-panel";
 import { useVideoPlan } from "../../../video-plan/plan-commands";
 import { answerDecision, estimateSeconds, isBuilding, runCutBuild, useCutBuild, type BuildProgress } from "../../../video-plan/plan-build-apply";
 import { errorText, lineName, optionText, questionText, stageRows } from "./cut-words";
+import { doDueAsks } from "../../../video-plan/due-asks";
 import "./cut.css";
 import { Mascot } from "../../brand/Mascot";
 
@@ -163,7 +164,7 @@ export const MakingTheCut: React.FC = () => {
       setConfirmAgain(true);
       return;
     }
-    void runCutBuild({ track: true });
+    void runCutBuild({ track: true }).then(doDueAsks);
     // Once per opening of the screen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
@@ -194,7 +195,7 @@ export const MakingTheCut: React.FC = () => {
     setConfirmAgain(false);
     setSkipped([]);
     setSent(false);
-    void runCutBuild({ track: true });
+    void runCutBuild({ track: true }).then(doDueAsks);
   };
 
   return (

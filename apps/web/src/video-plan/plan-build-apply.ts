@@ -9,6 +9,8 @@ import { create } from "zustand";
 import {
   buildCutFromPlan,
   lineLabels,
+  placeholderTimeline,
+  stillToFilmLengths,
   readLayoutFromTracks,
   SUBTITLE_STYLE_PRESETS,
   summarizeAutoChanges,
@@ -29,6 +31,7 @@ import { captionLook } from "../services/style/style-apply";
 import { DEFAULT_STYLE, type StyleValues } from "../services/style/style-profile";
 import { cuesFromPlacedWords } from "../agent-bridge/caption-cues";
 import { planAction } from "./plan-commands";
+import { currentSpeakingRate } from "./speaking-rate-store";
 
 export type BuildStage = "match" | "pick" | "layouts" | "captions" | "check";
 export const BUILD_STAGES: readonly BuildStage[] = ["match", "pick", "layouts", "captions", "check"];
@@ -258,6 +261,9 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
     onlyLineId: options.lineId,
     newId: () => crypto.randomUUID(),
     now: Date.now(),
+    // Prompt 23: once the plan was seen as a video, its placeholder timeline is the cut's starting point: a line with
+    // no clip yet keeps its card's length, marked "Still to film".
+    ...(planNow.preview ? { stillToFilm: stillToFilmLengths(placeholderTimeline(planNow.plan, currentSpeakingRate(), planNow.radio)) } : {}),
   });
   if (result.error) return failed(result.error);
   await tick();
@@ -308,6 +314,8 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
     return failed(`${error} Nothing was changed.`);
   }
 
+  // Prompt 23: the read-through is the video's sound only when the person chose "Use this as voice-over".
+  if (!options.lineId && project.videoPlan?.voiceOver) await import("./voice-over").then((m) => m.placeVoiceOver()).catch(() => false);
   report({ stage: "check" });
   await tick();
   const check = checkAgainstPlan(store().project, store().project.videoPlan ?? planNow, result);

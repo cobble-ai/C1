@@ -4,6 +4,7 @@ import { useT } from "@openreel/i18n/react";
 import { getPrimarySelectedTrackId } from "./timeline/primary-track";
 import { COBBLE_LANE_HEIGHT, CobbleLaneHeaders, CobbleLanes, useCobbleLanes } from "./timeline/CobbleLanes";
 import { PlanHoverStyle, PlanRowHeader, PlanTimelineRow, useHasPlan } from "../video-plan/check/PlanTimelineRow";
+import { ReviewRow } from "../video-plan/check/ReviewRow";
 import { count } from "./cobble/ui";
 import { keyboardShortcuts } from "../../services/keyboard-shortcuts";
 import { Button as ShadcnButton, Input, Slider, Popover as ShadcnPopover, PopoverContent, PopoverTrigger } from "@openreel/ui";
@@ -1695,6 +1696,8 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
             <PlanHoverStyle />
           </div>
         )}
+
+        {!phone && <ReviewRow headerWidth={headerWidth} pixelsPerSecond={pixelsPerSecond} width={timelineDuration * pixelsPerSecond} scrollX={scrollX} />}
 
         <div className="flex-1 flex overflow-hidden">
           <div

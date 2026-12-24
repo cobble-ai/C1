@@ -2,7 +2,7 @@
  * What the person (or the agent) does from the Plan tab, the plan row and the plan check. Reading never changes the
  * timeline; each change here is one undo step, and nothing is changed without being asked.
  */
-import type { CheckItem } from "@openreel/core";
+import type { CheckItem, ReviewLens } from "@openreel/core";
 import { create } from "zustand";
 import { useProjectStore } from "../stores/project-store";
 import { useTimelineStore } from "../stores/timeline-store";
@@ -136,9 +136,11 @@ export async function recutChangedLines(): Promise<Done & { lines?: number }> {
   return { ok: true, lines: done };
 }
 
-/** Opens the plan check panel over the editor. */
-export const openPlanCheck = () => window.dispatchEvent(new Event("cobble:plan-check"));
+/** Opens Check the cut over the editor, at one lens when named (else where it was left). */
+export const openCheck = (lens?: ReviewLens) => window.dispatchEvent(new CustomEvent("cobble:plan-check", { detail: { lens } }));
+/** The same, at the plan's lens. */
+export const openPlanCheck = () => openCheck("plan");
 
-/** Whether the plan check panel is open (the path bar's Check the cut step). */
+/** Whether Check the cut is open (the path bar's Check the cut step). */
 export const usePlanCheckOpen = create<{ open: boolean }>(() => ({ open: false }));
 export const usePlanCheckPanelOpen = () => usePlanCheckOpen((s) => s.open);

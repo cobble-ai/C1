@@ -11,6 +11,8 @@ import { compact, igCacheDelete } from "../../services/instagram/ig-api";
 import { useInspirationStore, type InspirationItem, type ReelBreakdown } from "../../stores/inspiration-store";
 import { useInstagramStore } from "../../stores/instagram-store";
 import { IgImage } from "./IgImage";
+import { useProjectStore } from "../../stores/project-store";
+import { comparableReels, openCompare } from "../../video-plan/pacing";
 import "../video-plan/script/script-ig.css";
 
 export const BREAKDOWN_LABEL: Record<keyof ReelBreakdown, string> = {
@@ -39,6 +41,8 @@ export function stepWords(t: (key: string) => string, step: string): string {
 }
 
 export function StudiedReelCard({ item }: { item: InspirationItem }) {
+  const planned = useProjectStore((s) => (s.project.videoPlan?.plan.lines.length ?? 0) > 0);
+  const canCompare = planned && comparableReels([item]).length > 0;
   const t = useT();
   const [busy, setBusy] = useState<"" | "video" | "all">("");
   const [error, setError] = useState("");
@@ -107,6 +111,9 @@ export function StudiedReelCard({ item }: { item: InspirationItem }) {
       ) : null}
       {error && <p className="cb-ig-error" role="alert">{t(error)}</p>}
       <div className="cb-ig-card-actions">
+        {canCompare && (
+          <button type="button" className="cb-ig-btn" data-testid="insp-compare" onClick={() => openCompare(item.id)}>{t("Compare with my plan")}</button>
+        )}
         {item.videoKept && (
           <button type="button" className="cb-ig-btn" data-testid="insp-delete-video" disabled={busy !== ""} onClick={() => void deleteVideo()}>
             {busy === "video" && <Loader2 aria-hidden className="cb-spin" />}{t("Delete the video, keep the notes")}

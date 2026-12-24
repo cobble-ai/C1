@@ -8,7 +8,7 @@ import type { InspirationItem } from "../../stores/inspiration-store";
 import type { NamedStyle } from "../../stores/style-store";
 import type { SavedProject } from "../projects";
 
-export type MentionKind = "style" | "video" | "inspiration" | "media";
+export type MentionKind = "style" | "video" | "inspiration" | "media" | "canvas";
 
 export interface Mention {
   kind: MentionKind;
@@ -25,6 +25,7 @@ export const MENTION_GROUPS: ReadonlyArray<{ kind: MentionKind; label: string }>
   { kind: "video", label: "Your videos" },
   { kind: "inspiration", label: "Inspiration" },
   { kind: "media", label: "Library" },
+  { kind: "canvas", label: "Views" },
 ];
 
 export type MenuRow =
@@ -33,7 +34,7 @@ export type MenuRow =
   | { type: "rule" }
   | { type: "upload" };
 
-export type MentionSources = Record<MentionKind, Mention[]>;
+export type MentionSources = Record<Exclude<MentionKind, "canvas">, Mention[]> & { canvas?: Mention[] };
 
 /** How many matches a typed filter shows across every group. */
 export const MENTION_MATCHES = 8;
@@ -56,10 +57,11 @@ const matches = (query: string, ...fields: string[]) => {
  * top with something typed: matching groups, then up to 8 matching items from every group, a rule, Upload.
  */
 export function menuRows(sources: MentionSources, group: MentionKind | null, query: string): MenuRow[] {
-  if (group) return sources[group].filter((item) => matches(query, item.name, item.detail)).map((item) => ({ type: "item", item }));
-  const groups: MenuRow[] = MENTION_GROUPS.filter((g) => matches(query, g.label)).map((g) => ({ type: "group", ...g }));
+  if (group) return (sources[group] ?? []).filter((item) => matches(query, item.name, item.detail)).map((item) => ({ type: "item", item }));
+  // Views belong to this video: the group shows once it has one.
+  const groups: MenuRow[] = MENTION_GROUPS.filter((g) => (g.kind !== "canvas" || (sources.canvas?.length ?? 0) > 0) && matches(query, g.label)).map((g) => ({ type: "group", ...g }));
   const items: MenuRow[] = query.trim()
-    ? MENTION_GROUPS.flatMap((g) => sources[g.kind]).filter((item) => matches(query, item.name, item.detail)).slice(0, MENTION_MATCHES).map((item) => ({ type: "item", item }))
+    ? MENTION_GROUPS.flatMap((g) => sources[g.kind] ?? []).filter((item) => matches(query, item.name, item.detail)).slice(0, MENTION_MATCHES).map((item) => ({ type: "item", item }))
     : [];
   const upload: MenuRow[] = matches(query, "Upload from this computer") ? [{ type: "rule" }, { type: "upload" }] : [];
   return [...groups, ...items, ...upload];
@@ -132,6 +134,17 @@ export function mediaMention(item: { id: string; name: string; type: string; met
     name: item.name,
     detail: [item.type, length].filter(Boolean).join(" · "),
     data: `${atName(item.name)} is a ${item.type} in this video's library (media id ${item.id}${length ? `, ${length}` : ""}). read_media and inspect_media take this id.`,
+  };
+}
+
+/** One of this video's views (prompt 22). */
+export function canvasMention(canvas: { id: string; title: string; template?: string }): Mention {
+  return {
+    kind: "canvas",
+    id: canvas.id,
+    name: canvas.title,
+    detail: canvas.template ? "View" : "Your own view",
+    data: `${atName(canvas.title)} is one of this video's views (canvas ${canvas.id}${canvas.template ? `, from the ${canvas.template} template` : ", its own page"}). canvas_read shows it, canvas_look shows how it looks, canvas_update changes it.`,
   };
 }
 

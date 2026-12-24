@@ -96,3 +96,56 @@ button.cb-check-title:hover .cb-check-at { text-decoration: none; }
 .cb-check-export { display: flex; min-height: 44px; align-items: center; gap: 8px; font-size: 12px; color: var(--fg-2); }
 .cb-check-export > button[data-testid] { box-sizing: border-box; height: 44px; min-height: 44px; min-width: 44px; padding: 0 8px; color: var(--fg); text-decoration: underline; }
 .cb-check-export > button:focus-visible { outline: 2px solid var(--emph); }
+
+/* ---- Check the cut: four lenses (prompt 25) ----
+   Problems use the warning colour with an icon and words; orange stays on the one main button and on what is selected. */
+.cb-lenses { display: flex; gap: 4px; border-bottom: 1px solid var(--border); padding: 0 12px; }
+.cb-lens-tab { display: inline-flex; min-height: 44px; flex: 1 1 auto; align-items: center; justify-content: center; gap: 6px; border-bottom: 2px solid transparent; padding: 0 6px; font-size: 13px; color: var(--fg-2); white-space: nowrap; }
+.cb-lens-tab:hover { color: var(--fg); background: var(--bg-2); }
+.cb-lens-tab[aria-selected="true"] { border-bottom-color: var(--fg); color: var(--fg); font-weight: 600; }
+.cb-lens-tab:focus-visible { outline: 2px solid var(--emph); outline-offset: -2px; }
+.cb-check-foot { border-top: 1px solid var(--border); padding: 12px 20px; }
+.cb-check-foot .cb-btn { width: 100%; min-height: 44px; justify-content: center; }
+.cb-check-foot .cb-check-main { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.cb-check-foot .cb-check-main:hover:not(:disabled) { border-color: var(--accent); background: var(--accent); filter: brightness(1.06); color: var(--on-accent); }
+.cb-check-foot .cb-check-main > svg { width: 16px; height: 16px; }
+.cb-lens-again { min-height: 44px; align-self: flex-start; }
+.cb-lens-line { margin: 0; font-size: 14px; font-weight: 600; color: var(--fg); }
+.cb-lens-clear { margin: 0; border-radius: 10px; background: var(--bg-elev); padding: 14px; font-size: 14px; font-weight: 600; color: var(--fg); }
+.cb-lens-empty { display: grid; justify-items: start; gap: 12px; font-size: 13px; color: var(--fg-2); }
+.cb-lens-empty p { margin: 0; }
+.cb-lens-empty .cb-btn { min-height: 44px; }
+.cb-lens-error { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 13px; line-height: 19px; color: var(--danger); }
+.cb-lens-error > svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.cb-find[aria-current="true"] { border-color: var(--fg-2); }
+.cb-find-title { display: flex; width: 100%; min-height: 44px; align-items: flex-start; gap: 8px; border-radius: 6px; padding: 4px 0; text-align: left; font-size: 14px; line-height: 20px; color: var(--fg); }
+.cb-find-title > span:nth-of-type(1) { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.cb-find-title:hover:not(:disabled) > span:nth-of-type(1) { text-decoration: underline; }
+.cb-find-title:focus-visible { outline: 2px solid var(--emph); outline-offset: 2px; }
+.cb-find-title > .cb-check-at { flex: none; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.cb-find-title > svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--fg-2); }
+.cb-find-title > .cb-find-warn { color: var(--warning); }
+.cb-find-title > .cb-find-ok { color: var(--accent-text); }
+.cb-find-done { margin: 4px 0 0; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--fg); }
+.cb-compared { display: grid; gap: 8px; }
+.cb-compared-pick { display: grid; gap: 4px; font-size: 13px; color: var(--fg-2); }
+.cb-compared-pick select { min-height: 44px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-1); padding: 0 10px; color: var(--fg); }
+.cb-compared-close { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--fg-2); }
+.cb-numbers { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cb-numbers th, .cb-numbers td { padding: 5px 8px 5px 0; text-align: left; font-weight: 400; color: var(--fg-2); }
+.cb-numbers td { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--fg); }
+.cb-watched h3 { margin: 0 0 2px; font-size: 14px; font-weight: 600; }
+.cb-watched dl { display: grid; gap: 2px; margin: 8px 0 0; font-size: 13px; line-height: 19px; }
+.cb-watched dt { margin-top: 6px; font-size: 12px; color: var(--fg-2); }
+.cb-watched dd { margin: 0; color: var(--fg); }
+
+.cb-check-matching > summary { gap: 8px; }
+.cb-check-matching > summary::before { content: ""; width: 6px; height: 6px; margin-left: 2px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); }
+.cb-check-matching[open] > summary::before { transform: rotate(45deg); }
+
+/* The findings on the timeline. The row is 28 px like the plan's; the panel's cards are the 44 px way to the same moment. */
+.cb-review-mark { position: absolute; top: 2px; display: grid; width: 24px; height: 24px; margin-left: -12px; place-items: center; border-radius: 4px; color: var(--warning); }
+.cb-review-mark > svg { width: 15px; height: 15px; }
+.cb-review-mark:hover { background: var(--bg-2); }
+.cb-review-mark:focus-visible { outline: 2px solid var(--emph); outline-offset: -1px; }
+.cb-review-mark[aria-current="true"] { background: var(--warning); color: var(--bg); }

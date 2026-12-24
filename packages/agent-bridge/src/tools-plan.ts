@@ -36,6 +36,129 @@ const lineFields = {
 
 const checkNote = "The reply starts with Done or Not done after the editor compares the plan with what was asked. Treat only Done as success. One call is one undo step.";
 
+/**
+ * Views of the plan (prompt 22, canvases): a storyboard, Film view, a shot list, or a page Claude writes. A canvas
+ * shows the plan and changes it only through cobble.updateLine, setShot, reorder and ask, each checked and undoable.
+ */
+export const CANVAS_TEMPLATE_IDS = ["shot-list", "storyboard", "film-view", "timeline", "phone-preview", "compare", "review"] as const;
+
+const CANVAS_API =
+  "A canvas is one self-contained HTML page (inline <style> and <script> only) run in a sandbox with no network at all: no fetch, no WebSocket, no external images, fonts or scripts, no storage, no window.open, no alert. " +
+  "Its data comes from window.cobble: cobble.onData(fn) calls fn(data) now and after every plan change (re-render from data each time; never keep your own copy of the lines). " +
+  "data: { video:{name}, brief:{story,angle,format,hook}, lines:[{id,label (Hook, 1, 2, End),role,text,layout,layoutName,shotNote,seconds,start,roll ('a' speaker or 'b' other picture),done,yours,thumb?}], totalSeconds, wordsPerSecond, layouts:[{id,name}], style?:{name,captions,notes}, reels:[{id,name,breakdown?,seconds?,shots:[{start,end,text}],frames:[image URLs]}], lastVideo?:{name,lines:[{label,text,seconds,start}]}, review?:{meant?,about?,lenses:[{id,name,ran,findings:[{at,atText,text,detail?,state}]}]} (the last Check the cut), username?, theme ('light'|'dark') }. " +
+  "Changes go back only through cobble.updateLine(id, {text?, shotNote?, role?}), cobble.setShot(lineId, {layout?, shotNote?, done?}), cobble.reorder(ids) (every line id once) and cobble.ask(text) (puts words in the chat box for the person to send). Each returns a Promise of {ok, error?}, works only from the person's own click or key, and is one undo step. " +
+  "Style with the CSS variables already on the page (--bg, --surface-1, --surface-2, --line, --text, --text-muted, --accent, --on-accent, --space-1…6, --radius-s/m, --font-ui, --font-mono): at most one solid orange (--accent) main button, every button at least 44 px tall, real <button> and <input> elements, light and dark both work, times in --font-mono.";
+
+function viewTools(): BridgeTool[] {
+  const canvasId = z.string().describe("The view's id, from canvas_create or canvas_read.");
+  return [
+    {
+      name: "canvas_templates",
+      title: "List the views you can make",
+      description: `The seven built-in views (canvases) and the person's own saved ones, with ids and what each shows. Pass source with an id to get that template's HTML, to start your own canvas from it. ${CANVAS_API}`,
+      readOnly: true,
+      destructive: false,
+      inputSchema: z.object({ source: z.string().optional().describe("A template id: returns its HTML.") }),
+    },
+    {
+      name: "canvas_create",
+      title: "Make a view of the plan",
+      description: `Make a new view of this video's plan and open it beside the chat, from a template id (${CANVAS_TEMPLATE_IDS.join(", ")}, or one of theirs from canvas_templates) or from your own HTML. Use a template when it fits; write your own when none does or when asked. Look at it with canvas_look before you say it is done. ${CANVAS_API}`,
+      readOnly: false,
+      destructive: false,
+      inputSchema: z.object({
+        title: z.string().min(1).max(60).describe("A short name for the tab, such as Storyboard or Shoot-day checklist."),
+        template: z.string().optional().describe("A template id. Give this or html."),
+        html: z.string().max(300_000).optional().describe("Your own canvas page. Give this or template."),
+      }),
+    },
+    {
+      name: "canvas_update",
+      title: "Change a view",
+      description: `Rename a view and/or replace its page with new HTML (a template view becomes your own page). One step on that view's own undo. Look at it again with canvas_look afterwards. ${CANVAS_API}`,
+      readOnly: false,
+      destructive: false,
+      inputSchema: z.object({ canvasId, title: z.string().min(1).max(60).optional(), html: z.string().max(300_000).optional() }),
+    },
+    {
+      name: "canvas_read",
+      title: "Read a view",
+      description: "This video's views: ids, titles, which template each uses, and, for one view (canvasId), its HTML and any script errors it reported. It does not change anything.",
+      readOnly: true,
+      destructive: false,
+      inputSchema: z.object({ canvasId: canvasId.optional(), withHtml: z.boolean().optional().describe("Include the page's HTML. Default true when canvasId is given.") }),
+    },
+    {
+      name: "canvas_look",
+      title: "Look at a view",
+      description: "A picture of the view as the person sees it, drawn by the view itself inside its sandbox (PNG), plus any script errors. Look before you say a view is done, and fix what looks wrong. width: 390 for a phone, 720 (default) beside the chat.",
+      readOnly: true,
+      destructive: false,
+      inputSchema: z.object({ canvasId, width: z.number().int().min(320).max(1400).optional() }),
+    },
+  ];
+}
+
+/**
+ * Prompt 23: the plan as a video before filming (the placeholder timeline), the radio edit that times it, and a
+ * studied reel's pacing beside it. Plain labels; never the creator's words.
+ */
+function previewTools(): BridgeTool[] {
+  const lineIds = z.array(z.string()).max(60).optional();
+  return [
+    {
+      name: "timeline_preview",
+      title: "See the plan as a video",
+      description: "Open “See it as a video” beside the chat: the plan played as an animatic before filming, one card per line on the A-roll (the speaker) or B-roll (screen or picture over the voice), with captions, in the video's shape. Returns every card's start and length and whether the length is spoken (the radio edit) or estimated. Use the radio edit's real timings over estimates. After the shots are planned, offer this once: “Want to see it as a video before you film?”.",
+      readOnly: false,
+      destructive: false,
+      inputSchema: z.object({ open: z.boolean().optional().describe("Default true: show it to the person. false only reads the timings.") }),
+    },
+    {
+      name: "radio_edit",
+      title: "Read the script out",
+      description: "The radio edit: the script read out before filming, which sets each card's real length. action voices lists the voices this computer offers (none on hosted or Windows). action read has a voice read lineIds (default: every line not read yet) and saves the timings; it never becomes the video's sound unless the person chooses “Use this as voice-over”. action record opens Read it out for the person to record their own voice (only they can press record). action status gives each line's spoken length.",
+      readOnly: false,
+      destructive: false,
+      inputSchema: z.object({
+        action: z.enum(["status", "voices", "read", "record"]),
+        voice: z.string().optional().describe("A voice id from action voices. Default the first offered."),
+        lineIds,
+      }),
+    },
+    {
+      name: "compare_pacing",
+      title: "Compare with a studied reel",
+      description: "Put a studied reel's timeline above the plan's, on the same time scale, and get the numbers (how often each cuts, when each hook ends, when each payoff lands). Pass proposals to offer “Match its pacing” changes: the person accepts or declines each one; nothing changes until they do. Every proposal says the numbers it is based on (why). Take the reel's structure, never its words: a proposal whose text repeats the reel's transcript is refused.",
+      readOnly: false,
+      destructive: false,
+      inputSchema: z.object({
+        reelId: z.string().optional().describe("An inspiration item id or exact name (list_inspiration). Default the newest studied reel."),
+        proposals: z.array(z.object({
+          title: z.string().min(1).max(120).describe("The change in plain words: Put the payoff before Line 3."),
+          why: z.string().min(1).max(240).describe("The numbers it is based on: theirs lands at 0:26, yours at 0:34."),
+          change: z.object({
+            kind: z.enum(["reorder", "layout", "text"]),
+            lineIds: z.array(z.string()).optional().describe("reorder: every line id once, in the new order."),
+            lineId: z.string().optional().describe("layout or text: the line."),
+            layout: layout.optional(),
+            shotNote: z.string().optional(),
+            text: z.string().optional().describe("text: the line's new words, in the person's own words (shorter, or split), never the reel's."),
+          }),
+        })).max(5).optional(),
+      }),
+    },
+    {
+      name: "timeline_look",
+      title: "Look at the video preview",
+      description: "A picture of “See it as a video”: every card as it plays (the shot drawn, the shot note, the caption) in order with its length, and the reel above it when one is being compared. Look before you talk about how it plays.",
+      readOnly: true,
+      destructive: false,
+      inputSchema: z.object({}),
+    },
+  ];
+}
+
 export const planTools: BridgeTool[] = [
   {
     name: "plan_read",
@@ -148,6 +271,21 @@ export const planTools: BridgeTool[] = [
     }),
   },
   {
+    name: "standing_asks",
+    title: "Keep what the person asked for earlier",
+    description:
+      "The chat's standing asks: things the person asked for that can only be done later, such as storyboards before there is a script, or checking the cut before there is one. " +
+      "Add one when a message asks for something that has to wait (add, when: the stage it needs). When the chat's context says an ask is due, do it without asking again, say so in one line, then mark it done. " +
+      "With nothing passed, lists them. Never ask the person whether they still want a standing ask.",
+    readOnly: true,
+    destructive: false,
+    inputSchema: z.object({
+      add: z.string().min(1).max(80).optional().describe("The ask in a few words, in their terms: “storyboards in a view”."),
+      when: z.enum(["angle", "format", "script", "shots", "cut"]).optional().describe("The stage at which it can be done; cut means once there is a cut on the timeline (a review of the cut). Default shots."),
+      done: z.string().optional().describe("The id of an ask you just did."),
+    }),
+  },
+  {
     name: "script_suggest_line",
     title: "Suggest a rewrite of one line",
     description:
@@ -232,4 +370,7 @@ export const planTools: BridgeTool[] = [
       })).min(2).max(3),
     }),
   },
+  ...viewTools(),
+  ...previewTools(),
 ];
+

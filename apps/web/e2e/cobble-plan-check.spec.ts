@@ -107,7 +107,7 @@ test("the plan beside the cut: Plan tab, plan row, top bar, re-cut changed lines
 
     // ---- The top bar: Check against plan, with the count of open items -------------------------------------------
     const button = page.getByTestId("plan-check-button");
-    await expect(button).toContainText("Check against plan");
+    await expect(button).toContainText("Check the cut");
     expect(Number(await page.getByTestId("plan-check-count").textContent())).toBeGreaterThan(0);
 
     // ---- The check only reads: a second of it running leaves the timeline and the undo stack as they were --------
@@ -165,7 +165,7 @@ test("the plan beside the cut: Plan tab, plan row, top bar, re-cut changed lines
     }
     await expect(panel.locator('[data-testid="check-item"][data-state="open"]')).toHaveCount(0);
     await expect(page.getByTestId("plan-check-summary")).toHaveText("Matches your plan");
-    await expect(button).toHaveText("Matches your plan");
+    await expect(button).toHaveText("Check the cut");
     await expect(page.getByTestId("plan-check-count")).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {
@@ -204,7 +204,7 @@ test("the plan check: every item from a scripted edit, Use the plan on one line,
     // ---- Cut vs your plan ------------------------------------------------------------------------------------------
     await page.getByTestId("plan-check-button").click();
     const panel = page.getByTestId("plan-check-panel");
-    await expect(panel.getByRole("heading", { name: "Cut vs your plan" })).toBeVisible();
+    await expect(panel.getByRole("heading", { name: "Check the cut" })).toBeVisible();
     const card = (id: string) => panel.locator(`[data-item-id="${id}"]`);
     await expect(card("missing:L5")).toBeVisible();
     await expect(card("missing:L5")).toContainText("Plan: “This sentence about penguins was never recorded.”");
@@ -297,7 +297,7 @@ test("the plan check: every item from a scripted edit, Use the plan on one line,
     await page.getByRole("button", { name: "Export", exact: true }).first().click();
     const line = page.getByTestId("export-plan-line");
     await expect(line).toBeVisible();
-    await expect(line).toHaveText(new RegExp(`^${Number(await page.getByTestId("plan-check-count").textContent())} plan items still open·Review$`));
+    await expect(line).toHaveText(new RegExp(`^${Number(await page.getByTestId("plan-check-count").textContent())} things still open in Check the cut·Review$`));
     await expect(page.getByRole("button", { name: "Export Video" })).toBeEnabled();
     await page.getByTestId("export-plan-review").click();
     await expect(line).toHaveCount(0);

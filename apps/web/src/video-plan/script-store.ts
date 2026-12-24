@@ -12,6 +12,19 @@ export interface ScriptChoice {
   at: number;
   /** What the person tapped or typed; absent while open. */
   answered?: string;
+  /** The run that asked: the choice shows inside that reply. */
+  runId?: string;
+  /** The message that carried the answer: changing the answer edits it (prompt 24). */
+  answerRun?: string;
+  /** A newer choice took its place before it was answered: it is no longer shown. */
+  replaced?: boolean;
+}
+
+/** What chat cards and questions have in common for prompt 24's answered blocks. */
+export interface Answerable {
+  id: string;
+  runId?: string;
+  answerRun?: string;
 }
 
 export interface LineSuggestion {
@@ -40,6 +53,8 @@ export interface TinyQuestion {
   answered?: string;
   /** Opened by the person from a gap chip, not asked by the agent (it does not count as one of its questions). */
   local?: boolean;
+  runId?: string;
+  answerRun?: string;
 }
 
 /** One angle card (prompt 18): a way into the story. */
@@ -84,8 +99,10 @@ export type BriefOffer = {
   id: string;
   projectId: string;
   at: number;
-  /** The card picked (its index), "mix" or "else"; absent while open. */
-  picked?: number | "mix" | "else" | "typed";
+  /** The card picked (its index), "mix" or "else", or "replaced" by newer cards before any pick; absent while open. */
+  picked?: number | "mix" | "else" | "typed" | "replaced";
+  runId?: string;
+  answerRun?: string;
 } & ({ kind: "angles"; cards: AngleCard[] } | { kind: "formats"; cards: FormatCard[] });
 
 /** "Rewrite the script for the new format?" after the angle or format changed under a draft. */
@@ -102,6 +119,10 @@ interface ScriptUi {
   choices: ScriptChoice[];
   /** The one tiny question on screen, or the last one answered. */
   question: TinyQuestion | null;
+  /** Tiny questions answered, for their answered blocks in the chat. */
+  pastQuestions: TinyQuestion[];
+  /** Note which message carried the answers given since the last one. */
+  noteAnswers: (projectId: string, runId: string) => void;
   suggestion: LineSuggestion | null;
   typing: { lineId: string; at: number } | null;
   /** Questions asked since the last lines were written, per project. */
@@ -129,6 +150,12 @@ let n = 0;
 export const useScriptUi = create<ScriptUi>((set, get) => ({
   choices: [],
   question: null,
+  pastQuestions: [],
+  noteAnswers: (projectId, runId) => set((state) => ({
+    choices: state.choices.map((c) => (c.projectId === projectId && c.answered !== undefined && !c.answerRun ? { ...c, answerRun: runId } : c)),
+    offers: state.offers.map((o) => (o.projectId === projectId && o.picked !== undefined && o.picked !== "replaced" && !o.answerRun ? { ...o, answerRun: runId } : o)),
+    pastQuestions: state.pastQuestions.map((q) => (q.projectId === projectId && !q.answerRun ? { ...q, answerRun: runId } : q)),
+  })),
   suggestion: null,
   typing: null,
   asked: {},
@@ -138,7 +165,7 @@ export const useScriptUi = create<ScriptUi>((set, get) => ({
   addOffer: (offer) => {
     const full = { ...offer, id: `offer-${Date.now().toString(36)}-${(++n).toString(36)}`, at: Date.now() } as BriefOffer;
     // A new offer of the same kind replaces an open one: only the newest cards can be picked.
-    set((state) => ({ offers: [...state.offers.map((o) => (o.projectId === offer.projectId && o.kind === offer.kind && o.picked === undefined ? { ...o, picked: "else" as const } : o)), full].slice(-20) }));
+    set((state) => ({ offers: [...state.offers.map((o) => (o.projectId === offer.projectId && o.kind === offer.kind && o.picked === undefined ? { ...o, picked: "replaced" as const } : o)), full].slice(-20) }));
     return full;
   },
   pickOffer: (id, picked) => set((state) => ({ offers: state.offers.map((o) => (o.id === id ? { ...o, picked } : o)) })),
@@ -153,8 +180,9 @@ export const useScriptUi = create<ScriptUi>((set, get) => ({
   setRewriteAsk: (rewriteAsk) => set({ rewriteAsk }),
   addChoice: (choice) => {
     const full: ScriptChoice = { ...choice, id: `choice-${Date.now().toString(36)}-${(++n).toString(36)}`, at: Date.now() };
+    // Only the newest choice is live: an older one never answered gives way to it (prompt 24).
     set((state) => ({
-      choices: [...state.choices, full].slice(-20),
+      choices: [...state.choices.map((c) => (c.projectId === choice.projectId && c.answered === undefined ? { ...c, replaced: true } : c)), full].slice(-20),
       asked: { ...state.asked, [choice.projectId]: (state.asked[choice.projectId] ?? 0) + 1 },
     }));
     return full;
@@ -165,7 +193,9 @@ export const useScriptUi = create<ScriptUi>((set, get) => ({
     set((state) => ({ question: full, asked: { ...state.asked, [question.projectId]: (state.asked[question.projectId] ?? 0) + 1 } }));
     return full;
   },
-  answerQuestion: (id, answer) => set((state) => (state.question?.id === id ? { question: { ...state.question, answered: answer } } : {})),
+  answerQuestion: (id, answer) => set((state) => (state.question?.id === id
+    ? { question: { ...state.question, answered: answer }, pastQuestions: [...state.pastQuestions.filter((q) => q.id !== id), { ...state.question, answered: answer, answerRun: undefined }].slice(-20) }
+    : {})),
   setSuggestion: (suggestion) => set({ suggestion }),
   noteTyping: (lineId) => set({ typing: lineId ? { lineId, at: Date.now() } : null }),
   resetAsked: (projectId) => {

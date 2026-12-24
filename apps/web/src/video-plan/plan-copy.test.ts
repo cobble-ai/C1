@@ -106,7 +106,7 @@ describe("plan screens copy", () => {
     const firstHalves = new Set(["The cut was not built.", "The cut was not built"]);
     const messages = KEYS.filter((key) => /\b(could not|was not|did not|is no longer|not in the list|not one of)\b/.test(key) && !/\{/.test(key) && !firstHalves.has(key));
     expect(messages.length).toBeGreaterThan(5);
-    const nextStep = /(try again|pick|reopen|look at|make one|go back|connect|wait|add|nothing was changed|open)/i;
+    const nextStep = /(try again|pick|reopen|look at|make one|go back|connect|wait|add|nothing was changed|open|by hand)/i;
     expect(messages.filter((message) => !nextStep.test(message))).toEqual([]);
   });
 });

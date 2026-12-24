@@ -6,16 +6,30 @@ vi.mock("./client", () => ({
   onCompanionControl: (fn: (message: Record<string, unknown>) => void) => { listener = fn; return () => undefined; },
   sendToCompanion: (message: Record<string, unknown>) => { sent.push(message); return true; },
   // Already paired when the panel first appears: the editor pairs on the projects page.
-  getBridgeSnapshot: () => ({ status: "paired" }),
+  getBridgeSnapshot: () => bridge.now,
+  subscribeBridge: (fn: () => void) => { bridge.listeners.add(fn); return () => bridge.listeners.delete(fn); },
 }));
+/** The bridge the panel sees: a test makes it out of date, then fresh again. */
+const bridge = vi.hoisted(() => ({ now: { status: "paired", outdated: false, checked: true } as Record<string, unknown>, listeners: new Set<() => void>() }));
+const setBridge = (next: Record<string, unknown>) => { bridge.now = { ...bridge.now, ...next }; for (const fn of bridge.listeners) fn(); };
 vi.mock("./version-timeline", () => ({
   addVersions: () => ["v-plan"],
   projectOfVersion: () => { throw new Error("not in this test"); },
   removeVersion: vi.fn(),
   switchToVersion: vi.fn(),
+  captureFrontCut: () => ({ timeline: { tracks: [] } }),
+  restoreFrontCut: vi.fn(),
 }));
 
-const { changeInWords, chatContext, installAgentPanel, isToolDenial, plainWords, usePanel } = await import("./agent-panel");
+vi.mock("./checkpoints", () => ({
+  saveCheckpoint: (id: string) => { checkpoints.saved.push(id); return {}; },
+  checkpointOf: (id: string) => (checkpoints.saved.includes(id) ? { id } : undefined),
+  restoreCheckpoint: (point: { id: string }) => { checkpoints.restored.push(point.id); },
+  handEditsSince: () => checkpoints.handEdits,
+}));
+const checkpoints = vi.hoisted(() => ({ saved: [] as string[], restored: [] as string[], handEdits: 0 }));
+
+const { changeInWords, chatContext, installAgentPanel, isToolDenial, plainWords, shortElapsed, summaryOf, usePanel } = await import("./agent-panel");
 
 // The panel appears after the editor paired, so the "paired" message has already gone by.
 installAgentPanel();
@@ -55,7 +69,7 @@ describe("agent panel", () => {
     run(id, { kind: "started", agent: "Claude Code" });
     run(id, { kind: "session", sessionId: "s-1" });
     run(id, { kind: "step", id: "t1", tool: "read_transcript", state: "running" });
-    expect(card(id).steps).toEqual([{ id: "t1", words: "Reading what was said", state: "running" }]);
+    expect(card(id).steps).toEqual([{ id: "t1", words: "Reading what was said", did: "Read what was said", state: "running" }]);
     run(id, { kind: "step-end", id: "t1", ok: true });
     run(id, { kind: "step", id: "t2", tool: "edit_cut", state: "running" });
     run(id, { kind: "step-end", id: "t2", ok: false, refused: "ask", text: "Ask mode: this would change the edit, so it was not done. Switch to Agent or Plan." });
@@ -255,5 +269,149 @@ describe("personReason (prompt 21)", () => {
     expect(personReason("Not done. Their last video, “Kettle”, was a Skip list countdown. Make one of the cards that format.")).toBeUndefined();
     expect(personReason("Not done. Give sourceName for a past video.")).toBeUndefined();
     expect(personReason(undefined)).toBeUndefined();
+  });
+
+  describe("prompt 24", () => {
+    const finish = (id: string, session: string, text = "Done.") => {
+      run(id, { kind: "started", agent: "Claude Code" });
+      run(id, { kind: "session", sessionId: session });
+      run(id, { kind: "end", ok: true, exitCode: 0, text });
+    };
+    const starts = () => sent.filter((message) => message.type === "run-start");
+    beforeEach(() => {
+      checkpoints.saved.length = 0;
+      checkpoints.restored.length = 0;
+      checkpoints.handEdits = 0;
+      setBridge({ status: "paired", outdated: false, checked: true });
+      sent.length = 0;
+      usePanel.setState({ mode: "agent", cards: [], history: [], waiting: undefined, replacing: undefined, restart: "idle", cli: { type: "agent-cli", state: "ready", kind: "claude", name: "Claude Code" } });
+    });
+
+    it("checks the bridge before a run: an older one holds the message, which goes by itself once a fresh one pairs", () => {
+      setBridge({ outdated: true });
+      expect(usePanel.getState().send("Make a few storyboards")).toBe(true);
+      expect(starts()).toHaveLength(0);
+      expect(usePanel.getState().cards).toHaveLength(0);
+      expect(usePanel.getState().waiting?.prompt).toBe("Make a few storyboards");
+      // Restart asks the bridge to restart itself.
+      usePanel.getState().restartBridge();
+      expect(sent.at(-1)).toEqual({ type: "bridge-restart" });
+      expect(usePanel.getState().restart).toBe("asked");
+      // It went away and came back fresh: still being checked, then checked.
+      setBridge({ status: "connecting", outdated: false, checked: false });
+      setBridge({ status: "paired", checked: false });
+      expect(starts()).toHaveLength(0);
+      setBridge({ checked: true });
+      expect(starts()).toHaveLength(1);
+      expect(starts()[0].prompt).toBe("Make a few storyboards");
+      expect(usePanel.getState().waiting).toBeUndefined();
+      expect(usePanel.getState().cards[0].prompt).toBe("Make a few storyboards");
+    });
+
+    it("streams the reply as it is written; the words between steps go inside, the answer outside", () => {
+      usePanel.getState().send("Plan it");
+      const { id } = usePanel.getState().cards[0];
+      run(id, { kind: "started", agent: "Claude Code" });
+      run(id, { kind: "say-delta", text: "", fresh: true });
+      run(id, { kind: "say-delta", text: "Looking at " });
+      run(id, { kind: "say-delta", text: "your videos." });
+      expect(card(id).streamed).toBe("Looking at your videos.");
+      run(id, { kind: "say", text: "Looking at your videos." });
+      expect(card(id).streamed).toBeUndefined();
+      run(id, { kind: "step", id: "t1", tool: "read_past_videos", state: "running" });
+      run(id, { kind: "step-end", id: "t1", ok: true });
+      run(id, { kind: "step", id: "t2", tool: "offer_angles", state: "running" });
+      run(id, { kind: "step-end", id: "t2", ok: true });
+      run(id, { kind: "say", text: "Three angles are in the chat." });
+      run(id, { kind: "end", ok: true, exitCode: 0, text: "Three angles are in the chat." });
+      expect(card(id).result).toBe("Three angles are in the chat.");
+      expect(card(id).notes).toEqual(["Looking at your videos."]);
+      expect(summaryOf(card(id).steps)).toBe("Looked at your past videos and found angles");
+    });
+
+    it("every message is a checkpoint, and each turn forks its session", () => {
+      usePanel.getState().send("One");
+      const one = usePanel.getState().cards[0].id;
+      finish(one, "s-1");
+      usePanel.getState().send("Two");
+      expect(starts().at(-1)).toMatchObject({ prompt: "Two", resume: "s-1", fork: true });
+      expect(checkpoints.saved).toEqual([one, usePanel.getState().cards[1].id]);
+    });
+
+    it("Retry goes back to the checkpoint and runs the message again in place; the agent forgets the turns after", () => {
+      usePanel.getState().send("Plan a video about Carl");
+      const first = usePanel.getState().cards[0].id;
+      finish(first, "s-1", "Three angles.");
+      usePanel.getState().send("Angle 2");
+      finish(usePanel.getState().cards[1].id, "s-2", "Wrote it.");
+      usePanel.getState().send("Shorter hook");
+      finish(usePanel.getState().cards[2].id, "s-3", "Shorter.");
+      sent.length = 0;
+      expect(usePanel.getState().retry(first)).toBe(true);
+      const cards = usePanel.getState().cards;
+      expect(cards).toHaveLength(1);
+      expect(cards[0].prompt).toBe("Plan a video about Carl");
+      expect(cards[0].id).not.toBe(first);
+      // The first message: a fresh session, so nothing after it is remembered.
+      expect(starts()).toHaveLength(1);
+      expect(starts()[0].resume).toBeUndefined();
+      expect(checkpoints.restored).toEqual([first]);
+      expect(cards[0].branches?.map((version) => version.map((item) => item.prompt))).toEqual([["Plan a video about Carl", "Angle 2", "Shorter hook"], []]);
+      expect(cards[0].branch).toBe(1);
+      finish(cards[0].id, "s-4", "Three other angles.");
+      // ‹ 1 / 2 ›: the old version comes back, with its replies and its state.
+      expect(usePanel.getState().showVersion(cards[0].id, 0)).toBe(true);
+      expect(usePanel.getState().cards.map((item) => item.result)).toEqual(["Three angles.", "Wrote it.", "Shorter."]);
+      expect(usePanel.getState().cards[0].branch).toBe(0);
+      expect(checkpoints.restored.at(-1)).toBe(`end:${first}`);
+      // › 2 / 2: and back.
+      const head = usePanel.getState().cards[0].id;
+      expect(usePanel.getState().showVersion(head, 1)).toBe(true);
+      expect(usePanel.getState().cards.map((item) => item.result)).toEqual(["Three other angles."]);
+    });
+
+    it("Edit sends new words in place, from the session of the message before (forked)", () => {
+      usePanel.getState().send("Plan it");
+      finish(usePanel.getState().cards[0].id, "s-1");
+      usePanel.getState().send("Angle 1");
+      const second = usePanel.getState().cards[1].id;
+      finish(second, "s-2");
+      sent.length = 0;
+      expect(usePanel.getState().edit(second, "Angle 3")).toBe(true);
+      expect(usePanel.getState().cards.map((item) => item.prompt)).toEqual(["Plan it", "Angle 3"]);
+      expect(starts()[0]).toMatchObject({ prompt: "Angle 3", resume: "s-1", fork: true });
+    });
+
+    it("keeps the person's own edits when asked: no going back, the message still runs in place", () => {
+      usePanel.getState().send("Plan it");
+      const first = usePanel.getState().cards[0].id;
+      finish(first, "s-1");
+      checkpoints.handEdits = 2;
+      expect(usePanel.getState().handEdits(first)).toBe(2);
+      usePanel.getState().retry(first, { keep: true });
+      expect(checkpoints.restored).toEqual([]);
+      expect(usePanel.getState().cards).toHaveLength(1);
+    });
+
+    it("Continue carries a stopped run on in its own session", () => {
+      usePanel.getState().send("Plan it");
+      const { id } = usePanel.getState().cards[0];
+      run(id, { kind: "started", agent: "Claude Code" });
+      run(id, { kind: "session", sessionId: "s-9" });
+      run(id, { kind: "end", ok: false, stopped: true, exitCode: null, text: "Stopped." });
+      expect(card(id).result).toBeUndefined();
+      sent.length = 0;
+      expect(usePanel.getState().continueRun(id)).toBe(true);
+      expect(starts()[0]).toMatchObject({ resume: "s-9", fork: true });
+    });
+
+    it("counts time the short way and sums up a reply in one line", () => {
+      expect(shortElapsed(8_400)).toBe("8s");
+      expect(shortElapsed(65_000)).toBe("1m 5s");
+      expect(summaryOf([])).toBe("");
+      const step = (did: string, state: "done" | "not-done" = "done") => ({ id: did, words: did, did, state });
+      expect(summaryOf([step("Read the script"), step("Read the script"), step("Wrote the script"), step("Made a view", "not-done")])).toBe("Read the script and wrote the script");
+      expect(summaryOf([step("Read about you"), step("Looked at your past videos"), step("Found angles"), step("Wrote the script"), step("Made a view")])).toBe("Read about you, looked at your past videos and 3 more");
+    });
   });
 });

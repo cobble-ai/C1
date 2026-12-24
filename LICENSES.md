@@ -127,3 +127,13 @@ Cobble opens Instagram links the person pastes with a small module of its own in
 | yt-dlp 2026.12.12 standalone builds (`yt-dlp/yt-dlp`) | Unlicense (public domain) | Fallback for single reels when Cobble's own reader can't read Instagram's page. Downloaded into the bridge's data folder (`~/.cobble/instagram/tools/`) only after the person says yes, SHA-256 checked (pinned per system), run as a separate process. Its standalone builds bundle their own Python, so nobody installs Python. |
 | Instaloader 4.16.1 | MIT | Step 0 test only (it needs Python, so it was not chosen). Not used by Cobble. |
 | `node:sqlite` (Node.js) | MIT (Node.js) | Reads a temporary copy of Chrome's cookie file on a Mac, only after the person says yes in the app; the copy is deleted at once. |
+
+## The radio edit's voices (prompt 23)
+
+"Have it read" uses the Mac's own text-to-speech through the bridge (`packages/agent-bridge/src/voice-http.ts`, which runs `/usr/bin/say`). Nothing is downloaded, bundled or added: no package, no model, no network. The audio is a guide for timing the script and stays on the computer; it becomes the video's sound only when the person chooses "Use this as voice-over".
+
+| Name | Licence | Purpose |
+| --- | --- | --- |
+| macOS system voices (Samantha, Daniel, Karen; Moira and Alex as fallbacks) and `/usr/bin/say` | Part of macOS, under Apple's macOS software licence agreement. Used as installed, on the person's own Mac, for their own video; not redistributed. | Read script lines out to time them. |
+
+Looked at and not used (details in `reference/p23-decisions.md`): Kokoro-82M (Apache-2.0 weights, but kokoro-js needs the `phonemizer` package, which is espeak-ng, GPL-3.0); Piper (MIT, but phonemes come from espeak-ng, GPL-3.0); Meta MMS-TTS (CC-BY-NC-4.0, not for commercial use); cloud voices (not on by default, by the prompt). SpeechT5 through transformers.js (MIT, no phonemizer) is the possible in-browser voice for hosted Cobble and Windows; not added (a large download, and the model files are not in our bucket).

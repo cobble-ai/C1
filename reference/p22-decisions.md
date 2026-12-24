@@ -60,3 +60,26 @@ Peter was not asked anything. Each decision below says what I chose and why.
     - The model has no step for the Terminal, so I added 20 s by hand: open Terminal, paste, Enter.
     - The stats script now takes the export's file as the first download after Export. The bridge download had been read as the export.
 19. **The stranger test's clips.** As in prompt 21 (decisions 4 and 18), the agent wrote a new plan, so the shoot was generated from it: retakes, a false start, a screen recording and B-roll. Footage is synthetic, so the shots in `reference/p22-shots/` contain nothing real.
+
+## Part B: the canvas
+
+20. **Where a canvas is saved.**
+    - On the project as `project.planCanvases`, beside `videoPlan`, not inside it.
+    - Plan undo restores whole `videoPlan` snapshots. A canvas inside the plan would go back whenever a plan edit was undone.
+    - Beside the plan, a canvas has its own undo (title and page, per canvas, this session) and the plan keeps the editor's undo.
+    - A template canvas stores only the template id, so it always draws with the current template. A custom canvas stores its page.
+21. **"View", not "canvas", in what people read.** The tab, the + menu ("Make a view…"), the `@` group ("Views") and the agent labels ("Making a view") all say view. The tools keep the prompt's names (`canvas_*`). The editor already has `edit_canvas`, which sets the frame size; the new web module is `view-tools.ts` so the two never mix.
+22. **Templates are canvases.** The six templates are HTML pages in the same sandbox, with the same `window.cobble` as Claude's own. `canvas_templates` with `source` returns a template's HTML to start from. A subagent wrote the six pages against the contract in `canvas-types.ts`, in a worktree. I checked and merged them.
+23. **What counts as a change from the person.**
+    - A canvas's script can post anything at all, so every message is checked in `canvas-validate.ts`: one of four calls, a fixed shape, lines that exist, and length limits.
+    - A change to the plan also needs the browser's user activation in the editor. A click or key inside the sandboxed frame activates its parent; a script alone can't.
+    - So a canvas Claude wrote can't rewrite the person's lines by itself on load. It changes the plan only when the person clicks or types in it.
+24. **`ask` fills the chat box; it does not send.** A canvas never talks to Claude by itself. The person reads the words and presses send.
+25. **"Done" ticks are per line.** The Shot list template ticks a line, and Film view's "Got it" ticks the line it shows. Ticks are kept in the plan's checklist under `line:<id>`, through `setShot(lineId, {done})`, so the four calls stay four. The older Shot list tab keeps its per-shot ticks.
+26. **Print and PDF.** The sandbox has no `allow-modals`, so a canvas can't open a print dialog. Print and PNG both use the canvas's own picture (the one `canvas_look` returns), drawn inside the sandbox. Print then prints that picture from a page of ours, and "Save as PDF" is in Chrome's print dialog. A printed canvas is therefore a picture, not selectable text.
+27. **`canvas_look` draws inside the sandbox.** The runtime serialises the page into an SVG `foreignObject`, with images redrawn as data URLs and the token values carried over, and posts back a PNG. When the canvas isn't on screen, `canvas_look` mounts it off screen at the width asked (390 for a phone, 720 by default).
+28. **Images in a canvas.** Reel frames and clip thumbnails are sent as Blobs. The canvas turns them into its own `blob:` URLs, because an opaque-origin frame can't load the editor's blob URLs. Reel frames are only the reel's cover through the bridge; Compare uses the reel's transcript split into timed pieces.
+29. **Navigation.** The sandbox blocks top navigation, popups and forms. A canvas that navigates its own frame is detected by its second load: the frame is emptied, and the view shows "This view tried to leave its page, so Cobble stopped it." Chrome sends that one request before it's stopped. This is in NOT TESTED / known gaps, along with WebRTC, which CSP doesn't cover.
+30. **The offer after the shots stage.** It is made once per video, through the chat's context, only when the video has no view yet: "Want a storyboard or a Film view for the shoot?" with script_offer_choices. Which videos were offered is remembered on this device.
+31. **"Save as my template"** keeps the page on this device (localStorage), not in the project. A canvas made from it on another video gets its own copy, so deleting the template later doesn't break it.
+32. **The stand-in agent** gained `$canvasId`: the last view id a tool named in its reply. A playbook can then make a view and look at it in one run.

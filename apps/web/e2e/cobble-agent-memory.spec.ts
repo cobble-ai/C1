@@ -53,7 +53,9 @@ test("a long brief and three follow-ups are one conversation, through a reload; 
     const brief = ["say Here is what I read: setup, the fake hook, the real video, music, colour, export.", ...Array.from({ length: 200 }, (_, index) => `Shot ${index}: hard cut on the drum hit, keep the word whole, no transitions.`), "LAST LINE OF THE BRIEF"].join("\n");
     expect(brief.split(/\s+/).length).toBeGreaterThan(2000);
     await send(page, brief);
-    expect(runsLogged()[0].prompt).toMatch(/LAST LINE OF THE BRIEF\n\n\(This is a long brief\. Start your reply with "I read:"/);
+    // The whole brief arrives. Prompt 24: no "I read:" restatement is asked for any more.
+    expect(runsLogged()[0].prompt).toContain("LAST LINE OF THE BRIEF");
+    expect(runsLogged()[0].prompt).not.toContain('Start your reply with "I read:"');
     expect(resumed(0)).toBeNull();
     const session = await lastCard(page).getAttribute("data-session");
     expect(session).toBeTruthy();
@@ -64,11 +66,15 @@ test("a long brief and three follow-ups are one conversation, through a reload; 
     await expect(ring).toHaveAttribute("title", `${Math.round(used / 1000)}k / 200k tokens`);
     await expect(ring).toHaveAttribute("data-level", "ok");
 
-    // Three follow-ups, each depending on the ones before: all continue the same session.
-    await send(page, "say Leaving the music out, as you said.\nIgnore the music for now.");
-    await send(page, "say Doing the colour from part 9 of your brief.\nNow do the colour part.");
-    await send(page, "say Exporting what we made.\nExport it.");
-    expect([resumed(1), resumed(2), resumed(3)]).toEqual([session, session, session]);
+    // Three follow-ups, each depending on the ones before: each continues the conversation so far. Prompt 24: every
+    // turn forks (--fork-session), so each card keeps its own snapshot and the next turn resumes the one before it.
+    const sessions = [session];
+    for (const words of ["say Leaving the music out, as you said.\nIgnore the music for now.", "say Doing the colour from part 9 of your brief.\nNow do the colour part.", "say Exporting what we made.\nExport it."]) {
+      await send(page, words);
+      sessions.push(await lastCard(page).getAttribute("data-session"));
+    }
+    expect([resumed(1), resumed(2), resumed(3)]).toEqual(sessions.slice(0, 3));
+    expect(new Set(sessions).size).toBe(4);
 
     // A reload: the chat comes back, and the next follow-up continues the same session.
     const projectName = await page.evaluate(async () => {
@@ -90,7 +96,7 @@ test("a long brief and three follow-ups are one conversation, through a reload; 
     await runs.check();
     await expect(panel(page).getByTestId("agent-card")).toHaveCount(4);
     await send(page, "say Still here.\nWhat did I ask first?");
-    expect(resumed(4)).toBe(session);
+    expect(resumed(4)).toBe(sessions[3]);
 
     // Near the limit: a warning at 80%, and at 90% an offer to start again from a summary.
     await send(page, "context 165000\nsay Lots of footage read.");
@@ -99,10 +105,11 @@ test("a long brief and three follow-ups are one conversation, through a reload; 
     await expect(panel(page).getByTestId("context-new-chat")).toHaveCount(0);
     await send(page, "context 185000\nsay Even more.");
     await expect(ring).toHaveAttribute("data-level", "full");
+    const newest = await lastCard(page).getAttribute("data-session");
     await panel(page).getByTestId("context-new-chat").click();
     // The summary run continues the session in Ask mode; then a new, empty chat starts from it.
     await expect(panel(page).getByTestId("agent-card")).toHaveCount(0, { timeout: 60_000 });
-    expect(resumed(7)).toBe(session);
+    expect(resumed(7)).toBe(newest);
     expect(runsLogged()[7].prompt).toMatch(/Mode: Ask[\s\S]*Sum up this conversation/);
     await send(page, "say A fresh start.\nCarry on.");
     expect(resumed(8)).toBeNull();
