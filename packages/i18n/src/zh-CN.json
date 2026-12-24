@@ -8526,5 +8526,6 @@
   "This fix needs Claude. Connect Claude first, or change it by hand.": "这个修改需要 Claude。请先连接，或手动修改。",
   "Claude is busy with something else. Try again when it has finished.": "Claude 正在忙别的事。等它完成后再试。",
   "You changed the cut after this fix. Undo those changes first, with Undo in the top bar.": "修复之后你又改了剪辑。请先用顶栏的撤销恢复那些改动。",
-  "No clip on the timeline has sound.": "时间线上的片段都没有声音。"
+  "No clip on the timeline has sound.": "时间线上的片段都没有声音。",
+  "That part could not be cut. Nothing changed. Try it by hand on the timeline.": "这一段无法剪掉，什么都没有改变。请在时间线上手动试试。"
 }

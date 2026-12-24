@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -5,7 +6,9 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { AgentRuns } from "../../../packages/agent-bridge/src/agent-runs";
 import { writeSession } from "../../../packages/agent-bridge/src/session-file";
+import { importInput } from "./helpers";
 import { expectPaired, freePort, startCompanion } from "./cobble-bridge";
+import { makeCutShoot, openCut } from "./p25-cuts";
 import { buildCut, makeShoot, openShoot } from "./plan-shoot";
 
 /**
@@ -13,6 +16,8 @@ import { buildCut, makeShoot, openShoot } from "./plan-shoot";
  *   1. Check the cut → run all → findings as cards and markers → click one → the playhead jumps → Fix → the number
  *      changes → undo → fix again → run again → "fixed" count → Ignore → the all-clear line → Export
  *   2. the first watch is blind: a secret word in the brief, the plan and the chat never reaches it
+ *   4. on the flawed cut of the planted-flaws test, each sound fix moves its number to the target: clipping, a
+ *      silence, a late start, and music added too loud
  *   3. the agent's tools: review_cut, measure_sound, watch_cut, fix_finding
  * Screenshots go to reference/p25-shots/.
  */
@@ -256,5 +261,48 @@ test("the agent's tools: review_cut, measure_sound, watch_cut, fix_finding", asy
     expect(await undoDepth(page)).toBe(depth + 1);
     const again = await mcp.call("review_cut", { lens: "sound" }, 240_000);
     expect(again).toMatch(/1 fixed, 1 left/);
+  } finally { await companion.close(); }
+});
+
+test("each sound fix moves its number to the target: clipping, a silence, a late start, loud music", async ({ page }) => {
+  test.setTimeout(300_000);
+  const port = await freePort();
+  const shoot = makeCutShoot(true);
+  await openCut(page, shoot, `/?bridgePort=${port}`, { flawed: true, angle: "Sixteen days, no backend", secret: SECRET });
+  // A bed of music about 5 dB under the voice.
+  const music = join(shoot.dir, "bed.wav");
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "sine=f=330:r=48000:d=30", "-f", "lavfi", "-i", "sine=f=440:r=48000:d=30", "-filter_complex", "amix=inputs=2,volume=2dB,aformat=channel_layouts=stereo", "-c:a", "pcm_s16le", music]);
+  await importInput(page).setInputFiles([music]);
+  await page.getByLabel("Select media bed.wav").waitFor({ timeout: 90_000 });
+  const companion = await startCompanion(page, port);
+  try {
+    await expectPaired(page);
+    const mcp = companion.mcp("claude-code");
+    const mediaId = await page.evaluate(() => (window as unknown as Hook).__openreelE2E.project.getState().project.mediaLibrary.items.find((item: { name: string }) => item.name === "bed.wav").id as string);
+    expect(await mcp.call("edit_add_clip", { mediaId, trackId: "Music", startTime: 0, sourceIn: 0, sourceOut: 26 })).toMatch(/^Done/);
+    const measured = async () => { await mcp.call("review_cut", { lens: "sound" }, 240_000); return (await review(page)); };
+    const before = await measured();
+    const kinds = before.lenses.sound.findings.map((f: { kind: string }) => f.kind);
+    expect(kinds).toEqual(expect.arrayContaining(["lead", "silence", "clipping-recorded", "jump", "music"]));
+    const seconds = before.sound.seconds as number;
+    const fix = async (kind: string) => {
+      const found = (await review(page)).lenses.sound.findings.find((f: { kind: string }) => f.kind === kind) as { id: string; number: { value: number } };
+      const reply = await mcp.call("fix_finding", { id: found.id }, 240_000);
+      expect(reply).toMatch(/^Done\. Fixed/);
+      const done = (await review(page)).fixed[found.id] as { before: number; after: number };
+      console.log(`P25 FIX ${kind}: ${done.before} -> ${done.after}`);
+      expect(done.before).toBe(found.number.value);
+      return done.after;
+    };
+    // The music: 15 dB under where it was closest.
+    expect(Math.abs((await fix("music")) - 15)).toBeLessThanOrEqual(1.5);
+    // The clipping: peaks under -1 dBTP, and the flat tops are gone when it is measured again.
+    expect(await fix("clipping-recorded")).toBeLessThanOrEqual(-0.9);
+    // The silence: 0.3 s left. The start: 0.1 s left. The music gets a cut too, so the voice stays in time.
+    expect(await fix("silence")).toBeCloseTo(0.3, 1);
+    expect(await fix("lead")).toBeCloseTo(0.1, 1);
+    const after = await measured();
+    expect(after.lenses.sound.findings.map((f: { kind: string }) => f.kind).filter((kind: string) => ["lead", "silence", "clipping-recorded", "clipping"].includes(kind))).toEqual([]);
+    expect(seconds - after.sound.seconds).toBeGreaterThan(3.5);
   } finally { await companion.close(); }
 });

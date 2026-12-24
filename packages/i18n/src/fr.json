@@ -8526,5 +8526,6 @@
   "This fix needs Claude. Connect Claude first, or change it by hand.": "Cette correction a besoin de Claude. Connecte-le d'abord, ou fais-la à la main.",
   "Claude is busy with something else. Try again when it has finished.": "Claude est occupé. Réessaie quand il aura fini.",
   "You changed the cut after this fix. Undo those changes first, with Undo in the top bar.": "Tu as modifié le montage après cette correction. Annule d'abord ces changements, avec Annuler en haut.",
-  "No clip on the timeline has sound.": "Aucun clip de la timeline n'a de son."
+  "No clip on the timeline has sound.": "Aucun clip de la timeline n'a de son.",
+  "That part could not be cut. Nothing changed. Try it by hand on the timeline.": "Cette partie n'a pas pu être coupée. Rien n'a changé. Essayez à la main sur la timeline."
 }

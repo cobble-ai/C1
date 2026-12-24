@@ -8526,5 +8526,6 @@
   "This fix needs Claude. Connect Claude first, or change it by hand.": "Tato oprava potřebuje Claude. Nejdřív ho připoj, nebo to uprav ručně.",
   "Claude is busy with something else. Try again when it has finished.": "Claude má jinou práci. Zkus to, až skončí.",
   "You changed the cut after this fix. Undo those changes first, with Undo in the top bar.": "Po této opravě jsi střih změnil(a). Nejdřív vrať tyto změny tlačítkem Zpět v horní liště.",
-  "No clip on the timeline has sound.": "Žádný klip na časové ose nemá zvuk."
+  "No clip on the timeline has sound.": "Žádný klip na časové ose nemá zvuk.",
+  "That part could not be cut. Nothing changed. Try it by hand on the timeline.": "Tuhle část se nepodařilo vystřihnout. Nic se nezměnilo. Zkus to ručně na časové ose."
 }

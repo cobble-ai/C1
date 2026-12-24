@@ -65,6 +65,8 @@ export function loudnessOfSpan(channels: readonly Float32Array[], sampleRate: nu
 
 /** A flattened top: this many samples in a row at the ceiling. */
 const FLAT_SAMPLES = 3;
+/** Share of a stretch's samples that sit at the ceiling when it is clipped. A clean voice limited to full scale only touches it (under 1%). */
+const FLAT_SHARE = 0.02;
 /** Just under full scale, so a clipped recording that went through a lossy codec still counts. */
 const CEILING = 0.97;
 
@@ -72,30 +74,34 @@ const CEILING = 0.97;
  * Stretches where the signal hits the ceiling and stays there. One loud peak is not clipping: it takes `minRuns` flat
  * tops within half a second of each other. `ceiling` 1 finds what the export itself would cut off.
  */
-export function clippedSpans(channels: readonly ArrayLike<number>[], sampleRate: number, options: { ceiling?: number; minRuns?: number } = {}): Array<Span & { flatTops: number }> {
+export function clippedSpans(channels: readonly ArrayLike<number>[], sampleRate: number, options: { ceiling?: number; minRuns?: number; minShare?: number } = {}): Array<Span & { flatTops: number }> {
   const ceiling = options.ceiling ?? CEILING;
   const minRuns = options.minRuns ?? 6;
-  const tops: number[] = [];
+  const minShare = options.minShare ?? FLAT_SHARE;
+  const tops: Array<{ at: number; samples: number }> = [];
   for (const data of channels) {
     let run = 0;
     for (let i = 0; i <= data.length; i += 1) {
       if (i < data.length && Math.abs(data[i]) >= ceiling) run += 1;
       else {
-        if (run >= FLAT_SAMPLES) tops.push((i - run) / sampleRate);
+        if (run >= FLAT_SAMPLES) tops.push({ at: (i - run) / sampleRate, samples: run });
         run = 0;
       }
     }
   }
-  tops.sort((a, b) => a - b);
-  const out: Array<{ start: number; end: number; flatTops: number }> = [];
-  for (const at of tops) {
+  tops.sort((a, b) => a.at - b.at);
+  const out: Array<{ start: number; end: number; flatTops: number; samples: number }> = [];
+  for (const { at, samples } of tops) {
     const last = out[out.length - 1];
     if (last && at - last.end <= 0.5) {
       last.end = at;
       last.flatTops += 1;
-    } else out.push({ start: at, end: at, flatTops: 1 });
+      last.samples += samples;
+    } else out.push({ start: at, end: at, flatTops: 1, samples });
   }
-  return out.filter((span) => span.flatTops >= minRuns);
+  return out
+    .filter((span) => span.flatTops >= minRuns && span.samples >= minShare * Math.max(1, (span.end - span.start) * sampleRate) * channels.length)
+    .map(({ start, end, flatTops }) => ({ start, end, flatTops }));
 }
 
 /**
@@ -215,7 +221,7 @@ export function measureSound(input: SoundInput): SoundReport {
     clipping.push({ start: span.start, end: span.end, flatTops: span.flatTops, clipIds: under.map((clip) => clip.id), source, truePeak: round1(loudnessOfSpan(input.mix, sampleRate, reach).truePeak) });
   };
   if (input.recorded) for (const span of clippedSpans(input.recorded, sampleRate)) add(span, true);
-  for (const span of clippedSpans(input.mix, sampleRate, { ceiling: 1, minRuns: 2 })) add(span, false);
+  for (const span of clippedSpans(input.mix, sampleRate, { ceiling: 1, minRuns: 2, minShare: 0 })) add(span, false);
   clipping.sort((a, b) => a.start - b.start);
 
   const gaps = speechGaps(levels(input.voice, sampleRate), { words: input.words });

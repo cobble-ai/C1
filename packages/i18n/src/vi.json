@@ -8526,5 +8526,6 @@
   "This fix needs Claude. Connect Claude first, or change it by hand.": "Cách sửa này cần Claude. Hãy kết nối trước, hoặc tự sửa tay.",
   "Claude is busy with something else. Try again when it has finished.": "Claude đang bận việc khác. Thử lại khi xong.",
   "You changed the cut after this fix. Undo those changes first, with Undo in the top bar.": "Bạn đã đổi bản cắt sau lần sửa này. Hãy hoàn tác các thay đổi đó trước, bằng nút Hoàn tác ở thanh trên.",
-  "No clip on the timeline has sound.": "Không clip nào trên dòng thời gian có tiếng."
+  "No clip on the timeline has sound.": "Không clip nào trên dòng thời gian có tiếng.",
+  "That part could not be cut. Nothing changed. Try it by hand on the timeline.": "Không cắt được đoạn đó. Chưa có gì thay đổi. Hãy thử cắt bằng tay trên dòng thời gian."
 }

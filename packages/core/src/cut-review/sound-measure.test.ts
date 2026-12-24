@@ -43,6 +43,10 @@ describe("sound against known signals", () => {
     const stray = tone(3, -14);
     stray.fill(1, SR, SR + 5);
     expect(clippedSpans(stereo(stray), SR)).toEqual([]);
+    // A clean voice limited to full scale touches the ceiling often, but does not sit on it.
+    const limited = tone(3, -14);
+    for (let i = 0; i < 60; i += 1) limited.fill(0.98, i * 2400, i * 2400 + 5);
+    expect(clippedSpans(stereo(limited), SR)).toEqual([]);
   });
 
   it("a 2 s silence is measured within 0.05 s, and trimming what the fix says leaves the target pause", () => {

@@ -38,7 +38,8 @@ const mapClips = (project: Project, change: (clip: Clip) => Clip): Project => ({
 
 /** A clip turned down to nothing, but not to zero: a clip at zero no longer dips the music, and the dip must stay as it is. */
 const quiet = (clip: Clip): Clip => ({ ...clip, volume: 1e-6, ...(clip.automation ? { automation: { ...clip.automation, volume: undefined } } : {}) });
-const flat = (clip: Clip): Clip => ({ ...clip, volume: 1, ...(clip.automation ? { automation: { ...clip.automation, volume: undefined } } : {}) });
+/** As recorded. A mono file reaches each side 3 dB down when it is centred, so it is turned up by that to read its own level. */
+const flat = (clip: Clip, mono: boolean): Clip => ({ ...clip, volume: mono ? Math.SQRT2 : 1, ...(clip.automation ? { automation: { ...clip.automation, volume: undefined } } : {}) });
 
 const loudest = (clip: Clip): number => (clip.automation?.volume?.length ? Math.max(...clip.automation.volume.map((point) => point.value)) : clip.volume);
 
@@ -100,7 +101,8 @@ export async function measureCutSound(project: Project, options: { signal?: Abor
   const other = has("other") ? await run("music", stem(project, clips, "other")) : undefined;
   // As recorded: the clips' own volumes left out, their effects kept, so a repaired clip counts as repaired.
   const notMusic = new Set(clips.filter((clip) => clip.role !== "music").map((clip) => clip.id));
-  const recorded = await run("peaks", mapClips(project, (clip) => (notMusic.has(clip.id) ? flat(clip) : quiet(clip))));
+  const mono = new Set(project.mediaLibrary.items.filter((item) => item.metadata.channels === 1).map((item) => item.id));
+  const recorded = await run("peaks", mapClips(project, (clip) => (notMusic.has(clip.id) ? flat(clip, mono.has(clip.mediaId)) : quiet(clip))));
   const held = (project.timeline.markers ?? []).filter((marker) => marker.label?.startsWith("Still to film")).map((marker) => ({ start: marker.time, end: marker.time + (marker.duration ?? 0) }));
   return measureSound({ sampleRate: project.settings.sampleRate || 48000, seconds, clips, mix, voice, ...(music ? { music } : {}), ...(other ? { other } : {}), recorded, words: cutWords(project), held });
 }

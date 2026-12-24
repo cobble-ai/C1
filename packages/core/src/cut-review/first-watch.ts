@@ -149,7 +149,9 @@ export function viewerFindings(watch: FirstWatch, seconds: number, options: { me
       fix: span && span.end - span.start < seconds * 0.35 ? { kind: "trim", start: span.start, end: span.end } : ask(`At ${momentText(moment.at)}: "${moment.why}"`),
     });
   });
-  watch.unclear.forEach((moment) => out.push({ id: `viewer:unclear:${Math.round(moment.at)}`, lens: "viewer", kind: "unclear", at: moment.at, text: sentence(moment.what), fix: ask(`At ${momentText(moment.at)} they didn't understand something: "${moment.what}"`) }));
+  // The same moment said twice is one finding.
+  const said = (at: number) => watch.scroll.some((moment) => at >= moment.at - 1 && at <= Math.max(moment.at + 1, moment.end ?? 0));
+  watch.unclear.filter((moment) => !said(moment.at)).forEach((moment) => out.push({ id: `viewer:unclear:${Math.round(moment.at)}`, lens: "viewer", kind: "unclear", at: moment.at, text: sentence(moment.what), fix: ask(`At ${momentText(moment.at)} they didn't understand something: "${moment.what}"`) }));
   if (!watch.payoff.paid && watch.payoff.why) out.push({ id: "viewer:payoff", lens: "viewer", kind: "payoff", at: watch.payoff.at, text: sentence(watch.payoff.why), fix: ask(`On the ending: "${watch.payoff.why}"`) });
   const seen = new Set<string>();
   return out.filter((f) => (seen.has(f.id) ? false : (seen.add(f.id), true))).sort((a, b) => Number(b.top ?? false) - Number(a.top ?? false) || a.at - b.at);

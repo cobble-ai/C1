@@ -46,6 +46,10 @@ describe("the first watch", () => {
     expect(top).toMatchObject({ kind: "about", top: true, text: "You meant: Cutting features is a skill. A first-time viewer got: Someone deleted most of their app to ship it fast." });
     for (const matches of [true, null]) expect(viewerFindings(watch, 20, { meant: "x", matches }).some((f) => f.kind === "about")).toBe(false);
   });
+  it("says a moment once when it is both a reason to scroll and not understood", () => {
+    const watch = readFirstWatch(answer({ unclear: [{ at: 8.5, what: "What is on the screen." }, { at: 14, what: "What RLS means." }] }), 20);
+    expect(viewerFindings(watch, 20).map((f) => f.id)).toEqual(["viewer:slow:8", "viewer:unclear:14"]);
+  });
   it("a repeated point is cut on whole words; the rest is asked in the chat", () => {
     const words = [0, 1, 2, 3, 4, 5].map((i) => ({ text: `w${i}`, start: i, end: i + 0.8 }));
     const watch = readFirstWatch(answer({ scroll: [{ at: 2.1, end: 3.7, kind: "repeated", why: "Says it twice." }, { at: 5, kind: "slow", why: "Slow." }] }), 20);

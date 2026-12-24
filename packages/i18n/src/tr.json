@@ -8526,5 +8526,6 @@
   "This fix needs Claude. Connect Claude first, or change it by hand.": "Bu düzeltme için Claude gerekir. Önce Claude'u bağla ya da elle değiştir.",
   "Claude is busy with something else. Try again when it has finished.": "Claude başka bir işle meşgul. Bitince yeniden dene.",
   "You changed the cut after this fix. Undo those changes first, with Undo in the top bar.": "Bu düzeltmeden sonra kurguyu değiştirdin. Önce üst çubuktaki Geri al ile onları geri al.",
-  "No clip on the timeline has sound.": "Zaman çizelgesindeki hiçbir klipte ses yok."
+  "No clip on the timeline has sound.": "Zaman çizelgesindeki hiçbir klipte ses yok.",
+  "That part could not be cut. Nothing changed. Try it by hand on the timeline.": "Bu bölüm kesilemedi. Hiçbir şey değişmedi. Zaman çizelgesinde elle dene."
 }

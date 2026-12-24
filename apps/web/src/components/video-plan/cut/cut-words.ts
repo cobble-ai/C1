@@ -37,6 +37,7 @@ export function optionText(t: T, label: string): string {
     "Claude is busy with something else. Try again when it has finished.": t("Claude is busy with something else. Try again when it has finished."),
     "That moment is not in the cut any more. Run it again.": t("That moment is not in the cut any more. Run it again."),
     "You changed the cut after this fix. Undo those changes first, with Undo in the top bar.": t("You changed the cut after this fix. Undo those changes first, with Undo in the top bar."),
+    "That part could not be cut. Nothing changed. Try it by hand on the timeline.": t("That part could not be cut. Nothing changed. Try it by hand on the timeline."),
     "No clip on the timeline has sound.": t("No clip on the timeline has sound."),
     "Use the first part": t("Use the first part"),
     "Use the middle": t("Use the middle"),

@@ -8526,5 +8526,6 @@
   "This fix needs Claude. Connect Claude first, or change it by hand.": "This fix needs Claude. Connect Claude first, or change it by hand.",
   "Claude is busy with something else. Try again when it has finished.": "Claude is busy with something else. Try again when it has finished.",
   "You changed the cut after this fix. Undo those changes first, with Undo in the top bar.": "You changed the cut after this fix. Undo those changes first, with Undo in the top bar.",
-  "No clip on the timeline has sound.": "No clip on the timeline has sound."
+  "No clip on the timeline has sound.": "No clip on the timeline has sound.",
+  "That part could not be cut. Nothing changed. Try it by hand on the timeline.": "That part could not be cut. Nothing changed. Try it by hand on the timeline."
 }

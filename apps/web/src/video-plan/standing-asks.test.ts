@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { MAX_ASKS, openAsks, standingAsksContext, useStandingAsks } from "./standing-asks";
+import { afterTheCut, MAX_ASKS, openAsks, standingAsksContext, useStandingAsks } from "./standing-asks";
 
 describe("standing asks (prompt 24)", () => {
   beforeEach(() => { localStorage.clear(); useStandingAsks.setState({ byProject: {} }); });
@@ -25,5 +25,18 @@ describe("standing asks (prompt 24)", () => {
     expect(useStandingAsks.getState().add("p1", "one more", "shots")).toMatch(/already 5 open asks/);
     expect(openAsks("p2", "shots").due).toEqual([]);
     expect(useStandingAsks.getState().add("p1", "  ", "shots")).toMatch(/few words/);
+  });
+
+  it("a check asked for before there is a cut waits for the cut, then is done without asking (prompt 25)", () => {
+    expect(afterTheCut("p1")).toMatch(/Offer once/);
+    const ask = useStandingAsks.getState().add("p1", "check it when it's done", "cut");
+    if (typeof ask === "string") throw new Error(ask);
+    // Every plan stage is past, and there is still no cut.
+    expect(openAsks("p1", "shots")).toEqual({ waiting: [ask], due: [] });
+    expect(standingAsksContext("p1", "shots", true)).toMatch(/do now: “check it when it's done”/);
+    expect(afterTheCut("p1")).toMatch(/Do each now without asking/);
+    expect(afterTheCut("p1")).not.toMatch(/Offer/);
+    useStandingAsks.getState().done("p1", ask.id);
+    expect(afterTheCut("p1")).toMatch(/Offer once/);
   });
 });

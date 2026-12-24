@@ -328,7 +328,10 @@ export async function fixFinding(id: string, asked?: (request: string) => void):
     if (fix.kind === "trim") {
       const before = contentSeconds(projectNow());
       const error = await cutStretch(finding.kind === "repeated" ? "Cut the part said twice" : "Trim a silence", fix.start, fix.end);
-      if (error) return refuse(error);
+      if (error) {
+        console.warn("[cobble] a trim was refused:", error);
+        return refuse("That part could not be cut. Nothing changed. Try it by hand on the timeline.");
+      }
       const gone = before - contentSeconds(projectNow());
       const silence = finding.lens === "sound" && finding.number;
       return done({ kind: "changed", before: silence ? finding.number.value : round1(before), after: silence ? round1(finding.number.value - gone) : round1(before - gone), unit: "s", ...step() });
