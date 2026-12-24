@@ -173,6 +173,11 @@ export interface ProjectVideoPlan {
   readonly preview?: { readonly at: number };
   /** Prompt 23: "Match its pacing": the proposals from comparing a studied reel, each accepted or declined by the person. */
   readonly pacing?: import("./plan-pacing").PacingState;
+  /**
+   * Prompt 27: the made clip that is a line's graphic shot ("chart of my followers"), per line id. It plays on the
+   * placeholder timeline, and the cut builder puts it where the line lands.
+   */
+  readonly made?: Readonly<Record<string, Omit<import("../overlays/code-overlay").CodeOverlay, "start" | "duration">>>;
 }
 
 /** The metadata key a placed clip carries its plan line id under. */

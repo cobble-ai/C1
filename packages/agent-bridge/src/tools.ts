@@ -8,6 +8,7 @@ import { cutTools } from "./tools-cut";
 import { checkTools } from "./tools-check";
 import { reviewTools } from "./tools-review";
 import { buddyTools } from "./tools-buddy";
+import { makeTools } from "./tools-make";
 
 const timeRange = z.object({
   start: z.number().describe("Start, in timeline seconds."),
@@ -596,7 +597,7 @@ export const bridgeTools: BridgeTool[] = [
   {
     name: "list_overlay_examples",
     title: "List motion templates",
-    description: "The six motion templates and their params: title-card, lower-third, counting-number, key-phrase, building-list, call-out. All are white with a soft shadow. Each draws over the whole frame, below the captions.",
+    description: "Older motion templates; for a new graphic use make_templates and make_clip instead. The six and their params: title-card, lower-third, counting-number, key-phrase, building-list, call-out. All are white with a soft shadow. Each draws over the whole frame, below the captions.",
     readOnly: true,
     destructive: false,
     inputSchema: z.object({}),
@@ -604,7 +605,7 @@ export const bridgeTools: BridgeTool[] = [
   {
     name: "place_overlay_template",
     title: "Place a motion template",
-    description: `Place a template at a timeline start for a duration, with its params (for counting-number: to, label, duration). It shows in the preview and in exports, and the person can move or delete it on the timeline. Look at a frame first so it does not cover the speaker's face; use the y param to move it. One undo. ${checkNote}`,
+    description: `Older; for a new graphic use make_clip. Place a template at a timeline start for a duration, with its params (for counting-number: to, label, duration). It shows in the preview and in exports, and the person can move or delete it on the timeline. Look at a frame first so it does not cover the speaker's face; use the y param to move it. One undo. ${checkNote}`,
     readOnly: false,
     destructive: false,
     inputSchema: z.object({
@@ -618,7 +619,7 @@ export const bridgeTools: BridgeTool[] = [
   {
     name: "create_code_overlay",
     title: "Write a motion overlay",
-    description: "Place your own code: a function (t, params, size) that returns an SVG the size of the frame, where t is seconds from the overlay's start. It runs in a sandbox with no network, no storage, a fixed clock and seeded randomness, and a time limit per frame. Start from a template's code (read_overlay_code). If custom code is switched off, the reply says so; place a template instead.",
+    description: "Older; for a new graphic use make_clip, whose settings the person can edit. Place your own code: a function (t, params, size) that returns an SVG the size of the frame, where t is seconds from the overlay's start. It runs in a sandbox with no network, no storage, a fixed clock and seeded randomness, and a time limit per frame. Start from a template's code (read_overlay_code). If custom code is switched off, the reply says so; place a template instead.",
     readOnly: false,
     destructive: false,
     inputSchema: z.object({
@@ -855,4 +856,5 @@ export const bridgeTools: BridgeTool[] = [
   ...checkTools,
   ...reviewTools,
   ...buddyTools,
+  ...makeTools,
 ];

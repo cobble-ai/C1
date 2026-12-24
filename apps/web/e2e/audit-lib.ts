@@ -4,6 +4,7 @@ import { expect, type BrowserContext, type Page } from "@playwright/test";
 import { startBridgeHttp, type BridgeHttp } from "../../../packages/agent-bridge/src/http";
 import { PairingGate } from "../../../packages/agent-bridge/src/pairing";
 import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
+import { expectPaired, readBridgeToken } from "./cobble-bridge";
 import { openEditor } from "./helpers";
 
 /**
@@ -88,16 +89,14 @@ export async function openBridged(page: Page): Promise<Bridge> {
   await blockReservedPorts(page.context());
   const port = await freePort();
   await openEditor(page, undefined, `/?bridgePort=${port}`);
-  const chip = page.getByTestId("agent-bridge-chip");
-  await expect(chip).toBeVisible();
-  const token = (await chip.locator("code").innerText()).trim();
+  const token = await readBridgeToken(page);
   const gate = new PairingGate();
   gate.arm(token);
   const http = await startBridgeHttp({ port, gate, relay: new EditorRelay(gate), editorOrigins: [new URL(page.url()).origin] }).catch((error) => {
     throw new Error(`could not start the companion on ${port}: ${String(error)}`);
   });
   // The relay must be the one the server was started with.
-  await expect(chip).toContainText("Paired", { timeout: 15_000 });
+  await expectPaired(page);
   return {
     mcp: new Mcp(`http://127.0.0.1:${port}/mcp`, token),
     port,

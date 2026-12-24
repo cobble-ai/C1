@@ -6,13 +6,15 @@ import { useProjectStore } from "../../../stores/project-store";
 import { useT } from "@openreel/i18n/react";
 import { useUIStore } from "../../../stores/ui-store";
 import { renderInSandbox } from "../../../agent-bridge/overlay-sandbox";
+import { CobbleMadeInspector } from "./CobbleMadeInspector";
 import { CONTROL_TOOLS, runControl } from "./edit";
 import { Group, NumberField, PanelHeader, PanelState, Row, SliderField, clock } from "./ui";
 
 const PREVIEW = { width: 480, height: 270 };
 
 /** "counting-number" -> "Counting number". */
-export const overlayName = (overlay: Pick<CodeOverlay, "template">): string => {
+export const overlayName = (overlay: Pick<CodeOverlay, "template" | "made">): string => {
+  if (overlay.made) return overlay.made.name;
   const raw = overlay.template ?? "Custom motion";
   return raw.charAt(0).toUpperCase() + raw.slice(1).replace(/-/g, " ");
 };
@@ -43,7 +45,12 @@ function ParamField({ overlay, name, value }: { overlay: CodeOverlay; name: stri
 }
 
 /** One motion overlay: its parameters, when it plays, and a picture of it that updates as they change. */
-export function CobbleOverlayInspector({ overlayId, onMore }: { overlayId: string; onMore?: () => void }) {
+export function CobbleOverlayInspector(props: { overlayId: string; onMore?: () => void }) {
+  const overlay = useProjectStore((state) => state.project.codeOverlays?.find((item) => item.id === props.overlayId));
+  return overlay?.made ? <CobbleMadeInspector key={overlay.id} clip={overlay} /> : <MotionInspector {...props} />;
+}
+
+function MotionInspector({ overlayId, onMore }: { overlayId: string; onMore?: () => void }) {
   const t = useT();
   const overlay = useProjectStore((state) => state.project.codeOverlays?.find((item) => item.id === overlayId));
   const [seek, setSeek] = useState<number | null>(null);

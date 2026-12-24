@@ -233,3 +233,12 @@ describe("exportTimelineDuration", () => {
     expect(segmentInputsFor(project, settings({ range: { startTime: 5, endTime: 40 } })).totalFrames).toBe(450);
   });
 });
+
+describe("exportTimelineDuration", () => {
+  it("runs to the end of a made clip after the last shot, and no further for an older overlay", () => {
+    const overlay = { id: "o", start: 9, duration: 3, code: "", params: {} };
+    const made = { name: "End card", by: "template", fields: [] };
+    expect(exportTimelineDuration({ ...projectOf([clip("a", 0, 10)], 10), codeOverlays: [{ ...overlay, made }] } as unknown as Project)).toBe(12);
+    expect(exportTimelineDuration({ ...projectOf([clip("a", 0, 10)], 10), codeOverlays: [overlay] } as unknown as Project)).toBe(10);
+  });
+});

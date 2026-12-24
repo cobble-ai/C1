@@ -1,3 +1,5 @@
+import { MADE_KIT_SOURCE, PLAIN_MADE_INFO, type MadeInfo } from "@openreel/core";
+
 /**
  * The overlay sandbox. Agent-written animation code runs here and nowhere else.
  *
@@ -14,7 +16,8 @@
  *    and freezes its globals and the built-in objects, so nothing the code
  *    does lasts from one frame to the next.
  * 3. The code is compiled again for each frame and called as
- *    `frame(t, params, size)`. It gets those three things and nothing else.
+ *    `frame(t, params, size, kit)`. It gets those four things and nothing else;
+ *    the kit (core made-kit.ts) is pure drawing helpers over the other three.
  * 4. The SVG it returns is rasterised inside the iframe as an image (an SVG
  *    image cannot run script or load anything), and only the pixels come back
  *    to the editor, as an ImageBitmap.
@@ -28,7 +31,7 @@ const SVG_LIMIT = 2 * 1024 * 1024;
 const CODE_LIMIT = 40_000;
 
 /** Pixels or an error. The overlay's SVG text never leaves the sandbox. */
-export type SandboxFrame = { time: number; bitmap: ImageBitmap } | { time: number; error: string };
+export type SandboxFrame = { time: number; bitmap: ImageBitmap; /** Where a cropped picture sits in the frame. */ x?: number; y?: number; /** The words drawn and their sizes, when asked for. */ texts?: Array<{ text: string; px: number }> } | { time: number; error: string };
 
 export interface SandboxJob {
   code: string;
@@ -37,6 +40,15 @@ export interface SandboxJob {
   times: number[];
   /** Seeds Math.random, so the same overlay always draws the same. */
   seed: string;
+  /** For made clips: the length, the frame rate and the font's widths, and the bundled font itself as CSS (made-fonts.ts, never the clip's own code). */
+  info?: MadeInfo;
+  fontCss?: string;
+  /** Send each frame's drawn part only, and one picture for frames that are the same. */
+  compact?: boolean;
+  /** Also say which words each frame draws, as plain text with their sizes. */
+  read?: boolean;
+  /** Called as each frame arrives, before the whole job is done. */
+  onFrame?: (frame: SandboxFrame, index: number) => void;
 }
 
 /** Runs in the worker, before and around the overlay's code. */
@@ -131,6 +143,9 @@ const WORKER_SOURCE = String.raw`
   for (var k = 0; k < intrinsics.length; k += 1) deepFreeze(intrinsics[k], 0);
   for (var target2 = self; target2; target2 = getProto(target2)) { try { freeze(target2); } catch (error) { /* keep going */ } }
 
+  var makeKit = ${MADE_KIT_SOURCE};
+  freeze(makeKit);
+
   handler = function (job) {
     if (!job || job.type !== "frame") return;
     clock = job.time;
@@ -141,7 +156,7 @@ const WORKER_SOURCE = String.raw`
       var make = new FunctionCtor('"use strict"; return (' + job.code + '\n);');
       var frame = make();
       if (typeof frame !== "function") throw new Error("The overlay must be a function of (t, params, size).");
-      var svg = frame(job.time, job.params, { width: job.size.width, height: job.size.height });
+      var svg = frame(job.time, job.params, { width: job.size.width, height: job.size.height }, makeKit(job.time, job.params, job.size, job.info));
       if (typeof svg !== "string" || svg.indexOf("<svg") === -1) throw new Error("The overlay did not return an SVG.");
       if (svg.length > ${SVG_LIMIT}) throw new Error("The overlay returned more than 2 MB of SVG.");
       reply = { type: "svg", id: job.id, svg: svg };
@@ -160,7 +175,22 @@ const BOOT_SOURCE = String.raw`
   var port = null;
   var worker = null;
   var workerUrl = URL.createObjectURL(new Blob([${JSON.stringify(WORKER_SOURCE)}], { type: "text/javascript" }));
-  function rasterise(svg, size) {
+  // The drawn part of a frame, found on a small copy and given room, so a lower third does not cost a whole frame's memory.
+  var STEP = 8, scout = document.createElement("canvas");
+  function drawnPart(image, size) {
+    var w = Math.ceil(size.width / STEP), h = Math.ceil(size.height / STEP);
+    if (scout.width !== w || scout.height !== h) { scout.width = w; scout.height = h; }
+    var context = scout.getContext("2d", { willReadFrequently: true });
+    context.clearRect(0, 0, w, h);
+    context.drawImage(image, 0, 0, size.width / STEP, size.height / STEP);
+    var data = context.getImageData(0, 0, w, h).data, x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (var y = 0, i = 3; y < h; y += 1) for (var x = 0; x < w; x += 1, i += 4) if (data[i]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+    if (x1 < 0) return { x: 0, y: 0, w: 1, h: 1 };
+    var left = Math.max(0, (x0 - 3) * STEP), top = Math.max(0, (y0 - 3) * STEP);
+    return { x: left, y: top, w: Math.min(size.width, (x1 + 4) * STEP) - left, h: Math.min(size.height, (y1 + 4) * STEP) - top };
+  }
+  function rasterise(svg, size, fontCss, compact) {
+    if (fontCss) svg = svg.replace(/<svg[^>]*>/, function (open) { return open + "<style>" + fontCss + "</style>"; });
     return new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
       var image = new Image(size.width, size.height);
@@ -170,16 +200,27 @@ const BOOT_SOURCE = String.raw`
           canvas.width = size.width; canvas.height = size.height;
           canvas.getContext("2d").drawImage(image, 0, 0, size.width, size.height);
           URL.revokeObjectURL(url);
-          createImageBitmap(canvas).then(resolve, reject);
+          var part = compact ? drawnPart(image, size) : { x: 0, y: 0, w: size.width, h: size.height };
+          createImageBitmap(canvas, part.x, part.y, part.w, part.h).then(function (bitmap) { resolve({ bitmap: bitmap, x: part.x, y: part.y }); }, reject);
         } catch (error) { reject(error); }
       };
       image.onerror = function () { URL.revokeObjectURL(url); reject(new Error("The SVG could not be drawn.")); };
       image.src = url;
     });
   }
+  // Words only, as text: at most 60, at most 200 letters each. Never the SVG itself.
+  function textsIn(svg) {
+    var out = [], find = /<text\b([^>]*)>([\s\S]*?)<\/text>/g, match;
+    while (out.length < 60 && (match = find.exec(svg))) {
+      var px = /font-size="([\d.]+)/.exec(match[1]), body = match[2].replace(/<[^>]*>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").trim();
+      if (body) out.push({ text: body.slice(0, 200), px: px ? Number(px[1]) : 0 });
+    }
+    return out;
+  }
   function run(job) {
     var index = 0;
     var timer = 0;
+    var drawn = new Map();
     function finish() { if (worker) { worker.terminate(); worker = null; } port.postMessage({ type: "done" }); }
     function failRest(message) {
       for (; index < job.times.length; index += 1) port.postMessage({ type: "frame", time: job.times[index], error: message });
@@ -192,7 +233,7 @@ const BOOT_SOURCE = String.raw`
         worker.terminate(); worker = null;
         failRest("The overlay took too long on this frame (limit " + job.frameMs + " ms).");
       }, job.frameMs);
-      worker.postMessage({ type: "frame", id: index, time: time, code: job.code, params: job.params, size: job.size, seed: job.seed });
+      worker.postMessage({ type: "frame", id: index, time: time, code: job.code, params: job.params, size: job.size, seed: job.seed, info: job.info });
     }
     worker = new Worker(workerUrl);
     var loadTimer = setTimeout(function () { failRest("The overlay sandbox did not start in time."); }, job.loadMs);
@@ -209,8 +250,14 @@ const BOOT_SOURCE = String.raw`
         return next();
       }
       var svg = String(data.svg);
-      rasterise(svg, job.size).then(function (bitmap) {
-        port.postMessage({ type: "frame", time: time, bitmap: bitmap }, [bitmap]);
+      if (job.compact && drawn.has(svg)) {
+        port.postMessage({ type: "frame", time: time, same: drawn.get(svg) });
+        index += 1;
+        return next();
+      }
+      rasterise(svg, job.size, job.fontCss, job.compact).then(function (picture) {
+        if (job.compact) drawn.set(svg, index);
+        port.postMessage({ type: "frame", time: time, bitmap: picture.bitmap, x: picture.x, y: picture.y, texts: job.read ? textsIn(svg) : undefined }, [picture.bitmap]);
         index += 1;
         next();
       }, function (error) {
@@ -275,6 +322,10 @@ export function renderInSandbox(job: SandboxJob): Promise<SandboxFrame[]> {
     iframe.srcdoc = BOOT_HTML;
     let settled = false;
     const channel = new MessageChannel();
+    const add = (frame: SandboxFrame) => {
+      frames.push(frame);
+      job.onFrame?.(frame, frames.length - 1);
+    };
     const finish = () => {
       if (settled) return;
       settled = true;
@@ -282,12 +333,12 @@ export function renderInSandbox(job: SandboxJob): Promise<SandboxFrame[]> {
       window.removeEventListener("message", onReady);
       channel.port1.close();
       iframe.remove();
-      for (const time of job.times.slice(frames.length)) frames.push({ time, error: "The overlay took too long and was stopped." });
+      for (const time of job.times.slice(frames.length)) add({ time, error: "The overlay took too long and was stopped." });
       resolve(frames);
     };
     // The whole job, from the editor's side: if the iframe stops answering, it is removed.
     const deadline = window.setTimeout(finish, OVERLAY_LOAD_LIMIT_MS * 2 + job.times.length * (OVERLAY_FRAME_LIMIT_MS + 250));
-    channel.port1.onmessage = (event: MessageEvent<{ type: string; time?: number; bitmap?: ImageBitmap; error?: string }>) => {
+    channel.port1.onmessage = (event: MessageEvent<{ type: string; time?: number; bitmap?: ImageBitmap; x?: number; y?: number; same?: number; texts?: Array<{ text: string; px: number }>; error?: string }>) => {
       const data = event.data;
       if (data.type === "listening") {
         channel.port1.postMessage({
@@ -299,12 +350,18 @@ export function renderInSandbox(job: SandboxJob): Promise<SandboxFrame[]> {
           seed: seedOf(job.seed),
           frameMs: OVERLAY_FRAME_LIMIT_MS,
           loadMs: OVERLAY_LOAD_LIMIT_MS,
+          info: job.info ?? PLAIN_MADE_INFO,
+          fontCss: job.fontCss ?? "",
+          compact: job.compact === true,
+          read: job.read === true,
         });
         return;
       }
       if (data.type === "frame" && typeof data.time === "number") {
-        if (data.bitmap instanceof ImageBitmap) frames.push({ time: data.time, bitmap: data.bitmap });
-        else frames.push({ time: data.time, error: String(data.error ?? "The overlay failed.") });
+        const earlier = typeof data.same === "number" ? frames[data.same] : undefined;
+        if (earlier && "bitmap" in earlier) add({ ...earlier, time: data.time });
+        else if (data.bitmap instanceof ImageBitmap) add({ time: data.time, bitmap: data.bitmap, x: data.x ?? 0, y: data.y ?? 0, ...(Array.isArray(data.texts) ? { texts: data.texts.slice(0, 60).map((item) => ({ text: String(item.text).slice(0, 200), px: Number(item.px) || 0 })) } : {}) });
+        else add({ time: data.time, error: String(data.error ?? "The overlay failed.") });
         return;
       }
       if (data.type === "done") finish();

@@ -34,6 +34,9 @@ export function calculateProjectDuration(project: Project): number {
   include(project.nestedInstances, "clip");
   include(project.motionInstances);
 
+  // A made clip is a clip: an end card after the last shot makes the video longer. Older motion overlays never did.
+  for (const overlay of project.codeOverlays ?? []) if (overlay.made) maxEnd = Math.max(maxEnd, overlay.start + overlay.duration);
+
   for (const subtitle of project.timeline.subtitles ?? []) {
     const endTime = Number.isFinite(subtitle.endTime) ? subtitle.endTime : 0;
     maxEnd = Math.max(maxEnd, Math.max(0, endTime));

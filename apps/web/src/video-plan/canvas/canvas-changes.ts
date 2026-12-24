@@ -23,6 +23,13 @@ export async function applyCanvasChange(change: CanvasChange): Promise<CanvasRep
     useCanvasAsk.getState().put(change.text);
     return { ok: true };
   }
+  if (change.call === "playBeside") {
+    // The cut plays in the editor, so that is where the two play together. Lazy: the player reaches the editor.
+    const { useBeside } = await import("../../components/video-plan/check/BesideLast");
+    useBeside.getState().show();
+    window.location.hash = "#/editor";
+    return { ok: true };
+  }
   if (change.call === "reorder") return done(await reorderLines(change.ids));
   if (change.call === "updateLine") {
     const { text, shotNote, role } = change.patch;

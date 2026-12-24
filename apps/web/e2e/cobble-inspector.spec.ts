@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openEditor } from "./helpers";
-import { expectPaired, freePort, startCompanion } from "./cobble-bridge";
+import { expectPaired, freePort, readBridgeToken, startCompanion } from "./cobble-bridge";
 
 /**
  * The inspector and the agent tools reach the same edits. Each control is driven in the real editor, and the
@@ -103,12 +103,9 @@ test("the agent strip never shows a token", async ({ page }) => {
   await openEditor(page, undefined, `/?bridgePort=${port}`);
   const chip = page.getByTestId("agent-bridge-chip");
   await expect(chip).toBeVisible();
-  const token = (await chip.locator("code").first().textContent() ?? "").trim();
+  const token = await readBridgeToken(page);
   expect(token.length).toBeGreaterThan(16);
-  // The token is in the DOM only for the companion's own handshake; it is not on screen.
-  await expect(chip.getByText(token, { exact: false }).first()).toHaveClass(/sr-only/);
-  for (const text of ["Show token", "New token"]) await expect(chip.getByText(text)).toHaveCount(0);
-  await chip.getByRole("button", { name: "Connect an agent" }).click();
-  await expect(page.getByText("Copy connect command")).toBeVisible();
-  await expect(page.getByText(token, { exact: false })).toHaveCount(1);
+  // The page never shows it, not even hidden (prompt 22).
+  await expect(page.getByText(token, { exact: false })).toHaveCount(0);
+  expect(await page.content()).not.toContain(token);
 });

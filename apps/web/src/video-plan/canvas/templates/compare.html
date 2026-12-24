@@ -25,6 +25,7 @@ html[data-theme="dark"]{color-scheme:dark}html[data-theme="light"]{color-scheme:
 .cp-breakdown{margin-top:var(--space-5);background:var(--surface-1);border-radius:var(--radius-xl);padding:var(--space-3)}
 .cp-breakdown h2{font-size:15px;margin:0 0 var(--space-1);font-weight:600}
 .cp-breakdown p{margin:0;color:var(--text-muted)}
+.cp-numbers{width:100%;border-collapse:collapse;font-size:13px}.cp-numbers th,.cp-numbers td{padding:5px 8px 5px 0;text-align:left;font-weight:400;color:var(--text-muted);overflow-wrap:anywhere}.cp-numbers td{color:var(--text);font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 .cp-msg{color:var(--danger)}.cp-msg:empty{display:none}
 .cp-empty{color:var(--text-muted);padding:var(--space-5) 0}
 @media (max-width:480px){.cp-grid{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);column-gap:var(--space-1)}.cp-item{padding:6px}.cp-item p{font-size:12px}.cp-item .meta{flex-direction:column;gap:0}}
@@ -89,12 +90,17 @@ function render(d){
   // Prompt 23: the reel's timeline above the plan's, and Match its pacing, in See it as a video.
   if (cur && cur.reel) html += '<div class="cp-pace"><button type="button" data-pace="' + esc(cur.reel.id) + '">Compare pacing with ' + esc(cur.reel.name) + '</button></div>';
   if (cur && cur.reel && cur.reel.breakdown) html += '<section class="cp-breakdown"><h2>Breakdown of the reel</h2><p>' + esc(cur.reel.breakdown) + "</p></section>";
-  app.innerHTML = html;
+  // Prompt 27: the cut there is now beside the last finished video, with the numbers measured on both.
+  if (d.beside) html += '<section class="cp-breakdown"><h2>This cut and your last video</h2><table class="cp-numbers"><thead><tr><th></th><th scope="col">This cut</th><th scope="col">' + esc(d.beside.name) + '</th></tr></thead><tbody>' + d.beside.rows.map(function(r){ return '<tr><th scope="row">' + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td><td>" + esc(r[2]) + "</td></tr>"; }).join("") + '</tbody></table><div class="cp-pace"><button type="button" data-beside="1">Play them side by side</button></div></section>';
+  // The same page again leaves the buttons where they are, so a click is never lost to new data.
+  if (html !== shownHtml) app.innerHTML = shownHtml = html;
 }
+var shownHtml = "";
 app.addEventListener("click", function(e){
   var b = e.target.closest("button"); if (!b) return;
   if (b.hasAttribute("data-key")){ pick = b.getAttribute("data-key"); render(cobble.data); var f = app.querySelector('[data-key="' + pick.replace(/"/g, '\\"') + '"]'); if (f) f.focus(); }
   else if (b.hasAttribute("data-pace")) cobble.ask("Compare my plan with the studied reel " + b.getAttribute("data-pace") + " and match its pacing: ").then(function(r){ msg.textContent = r && r.ok === false ? (r.error || "Couldn't reach the chat.") : ""; });
+  else if (b.hasAttribute("data-beside")) cobble.playBeside().then(function(r){ msg.textContent = r && r.ok === false ? (r.error || "That did not open.") : ""; });
   else if (b.hasAttribute("data-ask")) cobble.ask("Study this reel so I can compare it with my plan: ").then(function(r){ msg.textContent = r && r.ok === false ? (r.error || "Couldn't reach the chat.") : ""; });
 });
 cobble.onData(render);

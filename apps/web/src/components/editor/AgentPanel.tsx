@@ -14,6 +14,7 @@ import { fullTime, relativeTime } from "../../video-plan/relative-time";
 import { useT } from "@openreel/i18n/react";
 import { noteSaid } from "../../services/style-notes";
 import { noteTheirWords } from "../../services/buddy/their-words";
+import { MadePreviewCards } from "./MadePreviewCard";
 import { SavedLines } from "../buddy/SavedLines";
 import { translateNow } from "@openreel/i18n/translate";
 
@@ -385,6 +386,7 @@ function Reply({ card, place, extras }: { card: RunCard; place: AgentPanelProps[
       )}
 
       <SavedLines runId={card.id} />
+      <MadePreviewCards runId={card.id} />
       {extras?.(card)}
 
       {cutShort && (

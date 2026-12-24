@@ -3,7 +3,7 @@
  * started by the bridge with no tools and no memory (see BlindStart): it cannot read the plan, so nothing here has to
  * trust it not to.
  */
-import { insideVideo, readFirstWatch, viewerFindings, watchText, watchTimes, type Finding, type FirstWatch, type Project, type SoundReport, type WatchPack } from "@openreel/core";
+import { insideVideo, madeFindings, readFirstWatch, viewerFindings, watchText, watchTimes, type Finding, type FirstWatch, type Project, type SoundReport, type WatchPack } from "@openreel/core";
 import type { BlindTask, RunEvent } from "@openreel/agent-bridge";
 import { getBridgeSnapshot, onCompanionControl, sendToCompanion } from "../agent-bridge/client";
 import { bridgeBehind, usePanel } from "../agent-bridge/agent-panel";
@@ -109,5 +109,8 @@ export async function runFirstWatch(project: Project, sound: SoundReport | null,
     matches = same === undefined ? null : same === "true";
   }
   const findings = viewerFindings(watch, pack.seconds, { ...(meant ? { meant } : {}), matches, words: pack.words }).filter((finding) => insideVideo(finding, pack.seconds));
+  // What can be measured is measured: made clips too small, too short, or over the face (prompt 27).
+  const { lookAtMade } = await import("../agent-bridge/made-clips");
+  findings.push(...madeFindings(await lookAtMade(project)));
   return { watch, ...(meant ? { meant } : {}), matches, findings };
 }

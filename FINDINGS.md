@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 27
+
+See [reference/p27-report.md](reference/p27-report.md): made clips. Cobble draws titles, numbers, charts and boxes as clips on the timeline, with an Edit panel; plus side by side, and this cut beside the last one. Real runs: 6 of 12 right first time, 5 fixed by Claude, 1 left too short. Decisions in [reference/p27-decisions.md](reference/p27-decisions.md).
+
 ## Prompt 26
 
 See [reference/p26-report.md](reference/p26-report.md): the ideas buddy. Cobble remembers what the person said, looks at saved creators politely, and leaves up to 3 sourced ideas on Home. Final real runs: 5 ideas, all sourced, 1 made-up fact, 0 copied lines. Decisions in [reference/p26-decisions.md](reference/p26-decisions.md).

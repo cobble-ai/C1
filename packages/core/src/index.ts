@@ -418,7 +418,10 @@ export {
 } from "./versions/versions";
 export type { VersionSet, CutVersion, VersionEdits, VersionDiff, VersionClip, VersionCaption } from "./versions/versions";
 export { renderOverlay, overlayTime, OVERLAY_CODE_LIMIT, OVERLAY_FRAME_MS } from "./overlays/code-overlay";
-export type { CodeOverlay, OverlayFrame, OverlayParam } from "./overlays/code-overlay";
+export type { CodeOverlay, MadeClip, MadeField, OverlayFrame, OverlayParam } from "./overlays/code-overlay";
+export { MADE_KIT_GUIDE, MADE_KIT_SOURCE, MADE_PLACES, PLAIN_MADE_INFO, type MadeInfo, type MadePlace } from "./overlays/made-kit";
+export { figuresIn, madeTemplate, MADE_FONTS, MADE_LOOK, MADE_LOOK_FIELDS, MADE_TEMPLATES, type MadeTemplate } from "./overlays/made-templates";
+export * from "./overlays/made-review";
 export { setOverlayPainter, paintCodeOverlays, type OverlayPainter } from "./overlays/overlay-layer";
 export { overlayTemplates, overlayTemplateNames, type OverlayTemplate } from "./overlays/examples";
 export { overlayExamples, overlayExampleNames } from "./overlays/examples";

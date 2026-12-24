@@ -104,6 +104,8 @@ export interface CanvasData {
   readonly reels: readonly CanvasReel[];
   /** The person's last video, for Compare. */
   readonly lastVideo?: { readonly name: string; readonly lines: readonly { readonly label: string; readonly text: string; readonly seconds: number; readonly start: number }[] };
+  /** This cut's numbers and the last finished video's, as Check the cut measures them (prompt 27), when both are here. */
+  readonly beside?: { readonly name: string; readonly rows: readonly (readonly [string, string, string])[] };
   /** The last Check the cut (prompt 25), when there was one. */
   readonly review?: CanvasReview;
   /** What Cobble knows about the person (prompt 26): only for that built-in view, never for a page an agent wrote. */
@@ -113,8 +115,8 @@ export interface CanvasData {
   readonly theme: "light" | "dark";
 }
 
-export type CanvasCall = "updateLine" | "setShot" | "reorder" | "ask";
-export const CANVAS_CALLS: readonly CanvasCall[] = ["updateLine", "setShot", "reorder", "ask"];
+export type CanvasCall = "updateLine" | "setShot" | "reorder" | "ask" | "playBeside";
+export const CANVAS_CALLS: readonly CanvasCall[] = ["updateLine", "setShot", "reorder", "ask", "playBeside"];
 
 export interface CanvasReply {
   readonly ok: boolean;

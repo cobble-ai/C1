@@ -343,7 +343,7 @@ export function changeInWords(before: Work | undefined, after: Work | undefined,
 }
 
 /** Tools that change the edit, to tell a run that only looked from one that changed something. */
-const EDITS = /^(edit_|place_overlay_template$|create_code_overlay$|remove_code_overlay$|undo$|redo$|plan_(set|edit_line|insert_line|remove_line|reorder|set_layout)$)/;
+const EDITS = /^(edit_|make_clip$|place_overlay_template$|create_code_overlay$|remove_code_overlay$|undo$|redo$|plan_(set|edit_line|insert_line|remove_line|reorder|set_layout)$)/;
 /** The ones of those that change the script, not the timeline. */
 const SCRIPT_EDITS = /^plan_(set|edit_line|insert_line|remove_line|reorder|set_layout)$/;
 
