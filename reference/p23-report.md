@@ -55,7 +55,7 @@ The security e2e now fails on any HTTP, socket or UDP hit at the test server. It
   - pacing advice with its numbers;
   - never copy an inspiration's words.
 
-The storyboard offer now waits a turn, so two offers never come at once.
+The playbook asks for the storyboard offer to wait a turn, so two offers don't come at once. *Corrected in prompt 25:* in the real runs whose order I saw, Sonnet still offered the storyboard first and the video later.
 
 ## Tests
 
@@ -77,7 +77,7 @@ The storyboard offer now waits a turn, so two offers never come at once.
 
 **On this Mac's fake mic:** Chrome's fake mic never answers here (the TCC issue noted in `voiceover-lib.ts`). After 3 s the test plays the same `say` speech through a generated track, and that is what answered.
 
-**Regressions:** p22 and p24 e2e pass, but p22's "Film view ticks lines" failed once in 4 runs. It is flaky, not broken.
+**Regressions:** p22 and p24 e2e pass, except p22's "Film view ticks lines". *Corrected in prompt 25:* this report said it "failed once in 4 runs"; I had seen it fail at least twice, and had not found the cause. Prompt 25 did (the test's window; see p25-decisions.md, 2).
 
 ## Real runs (Sonnet 5.5, Video 1's story)
 
@@ -93,6 +93,12 @@ The storyboard offer now waits a turn, so two offers never come at once.
 - Its first attempt was void: my seed made the reel a link, which Claude rightly wouldn't open. I fixed the seed and reran it.
 
 **Founder-run numbers: NOT TESTED.** Rerunning prompt 21's Video 1 is a driven run of about 30 steps with a newly generated shoot, and I didn't do it.
+
+*Added in prompt 25, left out here before:*
+- Earlier attempts at these runs gave no result: one job was stopped by its own 10-minute limit, and in another both runs failed on the runner's own import.
+- Not as asked: the preview's captions have one fixed look, not the video's caption style, and the reel's words show only as a tooltip on each beat.
+- e2e 4 calls the cut builder directly on prompt 11's in-test shoot, with preset matches; it doesn't press Ready to edit or run the matcher.
+- Also not tested: placing the "Voice-over (read-through)" track in a build, the @ chip's Compare, reel thumbnails, the Timeline template's Play, and dragging a card in the browser.
 
 ## Ten lines
 
