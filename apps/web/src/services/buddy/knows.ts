@@ -138,7 +138,7 @@ export function memorySummary(lines: readonly KnownLine[] = knownLines()): strin
   const parts = [
     life.length ? `They said: ${life.slice(0, 8).map((line) => `${line.text} (${day.format(line.at)})`).join("; ")}.` : "",
     likes.length ? `They want: ${likes.slice(0, 5).map((line) => line.text).join("; ")}.` : "",
-    made.length ? `Their last videos: ${made.slice(0, 3).map((line) => line.text.slice(0, 160)).join("; ")}.` : "",
+    made.length ? `Their last videos, newest first: ${made.slice(0, 3).map((line) => `${line.text.slice(0, 160)} (${day.format(line.at)})`).join("; ")}.` : "",
     saved.length ? `Creators they saved: ${saved.slice(0, 10).map((line) => line.text).join(", ")}.` : "",
   ].filter(Boolean);
   if (!parts.length) return "";
@@ -150,10 +150,10 @@ export function memorySummary(lines: readonly KnownLine[] = knownLines()): strin
 export function knownText(lines: readonly KnownLine[], kind?: string): string {
   const shown = kind && kind !== "all" ? lines.filter((line) => line.kind === kind) : lines;
   if (!shown.length) return `Nothing ${kind && kind !== "all" ? `of that kind ` : ""}is known about them yet. Don't guess: ask a tiny question when a video needs a fact.`;
-  const label: Record<KnownKind, string> = { life: "Things they said about their life", preference: "How they want things", video: "Videos they made", creator: "Creators they saved" };
+  const label: Record<KnownKind, string> = { life: "Things they said about their life", preference: "How they want things", video: "Videos they made, newest first (the first is their last video)", creator: "Creators they saved" };
   return (["life", "preference", "video", "creator"] as const).flatMap((group) => {
     const rows = shown.filter((line) => line.kind === group);
-    return rows.length ? [`${label[group]}:`, ...rows.map((line) => `${line.id} | ${line.text}${line.said ? ` | their words: “${line.said}”` : ""} | ${day.format(line.at)}${line.from && line.kind !== "video" ? `, in “${line.from}”` : ""}`)] : [];
+    return rows.length ? [`${label[group]}:`, ...rows.map((line) => `${line.id} | ${line.text}${line.said ? ` | their words: “${line.said}”` : ""} | ${day.format(line.at)}${line.from && line.kind !== "video" ? `, said in the chat while planning “${line.from}” (not necessarily in that video)` : ""}`)] : [];
   }).join("\n");
 }
 

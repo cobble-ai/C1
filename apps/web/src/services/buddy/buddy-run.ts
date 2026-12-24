@@ -61,7 +61,7 @@ export function buddyPrompt(reels: readonly BuddyReel[], all: readonly BuddyReel
       const item = inspirationOf(reel.code);
       const better = compareWithUsual(reel, all);
       return [
-        `- code ${reel.code}, @${reel.handle}${reel.postedAt ? `, posted ${new Date(reel.postedAt * 1000).toDateString()}` : ""}. ${betterText(reel, all)}${better ? "" : " Don't say it did well."}`,
+        `- code ${reel.code}, @${reel.handle}${reel.postedAt ? `, posted ${new Date(reel.postedAt * 1000).toDateString()}` : ""}. ${betterText(reel, all)}${better ? "" : " Don't say it did well or that it works: nobody knows yet."}`,
         item ? `  study_reel id ${item.id}${item.breakdown ? " (has a breakdown)" : ": look at it, then save its breakdown"}.` : "  It could not be read, so use only its numbers and questions.",
         reel.questions.length ? `  Viewers asked (creators' viewers' words: say what they asked about in your own words): ${reel.questions.map((question) => `${question.id} “${question.text.slice(0, 160)}”`).join("; ")}` : "",
       ].filter(Boolean).join("\n");
@@ -69,8 +69,8 @@ export function buddyPrompt(reels: readonly BuddyReel[], all: readonly BuddyReel
     dismissed.length ? `They said these are not for them, so offer nothing like them: ${dismissed.map((idea) => `“${idea}”`).join("; ")}.` : "",
     waiting.length ? `Already on Home (don't repeat): ${waiting.map((idea) => `“${idea}”`).join("; ")}.` : "",
     "Do this: 1. memory_read for the ids. 2. For each reel with an id, study_reel, then study_reel again with its breakdown (the real numbers only). 3. At most two web searches, only about a topic their past videos are already about, and only if it would help an idea; never about the person, and no name of theirs in the search. 4. ideas with action add, once.",
-    own ? "Build each idea on something real from their life or a past video, and join it to what is working when you can." : "",
-    "Where a fact about them would make the idea theirs and you don't have it, add ask: one tiny question with 2 or 3 short answers. End with one short line.",
+    own ? "Build each idea on something real from their life or a past video, and borrow a structure for it when one fits. Say each idea in at most 14 words." : "",
+    "Before you add an idea, ask what the video would need that they have not told you: the steps, what happened, how it ended, what they think. If there is anything, add ask: one tiny question for it, with 2 or 3 short, plain answers. Don't promise a turn, a problem or an ending they never mentioned. Don't offer a video they already made; if it is close, cite that video too and say what is new. Make the ideas different from each other. End with one short line.",
   ].filter(Boolean).join("\n\n");
 }
 

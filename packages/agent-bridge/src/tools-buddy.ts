@@ -66,21 +66,21 @@ export const buddyTools: BridgeTool[] = [
     title: "Ideas for their next video",
     description:
       "The ideas waiting on Home, with their sources. list (the default) gives them; use the same ones when the person asks “any ideas?”. " +
-      "add: 1 to 3 ideas (fewer is better), each a starting point with its source, never a script or an opinion for them. Every idea names its sources by id: a memory line or a past video (something real from their life), and what is working (a reel, viewers' questions, a web page). No source, no idea. " +
+      "add: 1 to 3 ideas (fewer is better), each a starting point with its source, never a script or an opinion for them. Every idea names its sources by id: a memory line or a past video (something real from their life), and what it borrows (a reel's structure, viewers' questions, a web page). No source, no idea. " +
       "An idea with nothing from their life must carry ask: one tiny question about them instead of a made-up fact. Nothing about the person that their sources don't say, no numbers the sources don't have, never a creator's words. The editor checks all of this and says what to change. dismiss: only when the person says an idea isn't for them.",
     readOnly: true,
     destructive: false,
     inputSchema: z.object({
       action: z.enum(["list", "add", "dismiss"]).optional(),
       ideas: z.array(z.object({
-        idea: z.string().min(8).max(140).describe("One line: the video, in plain words. No invented fact about them."),
+        idea: z.string().min(8).max(140).describe("One line, at most 14 words: the video, in plain words. No invented fact about them."),
         why: z.string().min(4).max(120).describe("One line: why it might suit them, from the sources only."),
         sources: z.array(z.object({
           kind: z.enum(["memory", "video", "reel", "questions", "web"]),
           id: z.string().min(1).max(300).describe("memory: the line's id. video: the past video's id or exact name. reel and questions: the reel's code. web: the page's address from your search."),
-          take: z.string().max(80).optional().describe("reel: the structure to take, in a few words (“a list, one item every 3 seconds”), never its words. questions: what viewers asked about, in your words (“how he got his first users”). web: what the page says, in a few words."),
+          take: z.string().max(80).optional().describe("reel: the structure to take, in a few words (“a list, one item every 3 seconds”), only what you really saw in it, never its words, and no lengths, timestamps or likes. questions: what viewers asked about, in your words (“how he got his first users”). web: what the page says, in a few words."),
           questionIds: z.array(z.string()).max(12).optional().describe("questions: the ids of the comments that ask it."),
-        })).min(1).max(3),
+        })).min(1).max(4),
         ask: z.object({ question: z.string().min(4).max(120), answers: z.array(z.string().min(1).max(40)).min(2).max(3) }).optional().describe("One tiny question about them, with 2 or 3 short answers to tap. Needed when no source is from their own life."),
       })).min(1).max(3).optional(),
       id: z.string().optional().describe("dismiss: the idea's id."),

@@ -42,6 +42,9 @@ describe("an idea always has a source", () => {
     expect(errorOf({ ...good, sources: [{ kind: "memory", id: "m-1" }, { kind: "web", id: "https://made.up/x", take: "lists" }] })).toMatch(/did not come from your search/);
     expect(errorOf({ ...good, sources: [{ kind: "memory", id: "m-1" }, { kind: "questions", id: "NEW1", take: "how they found it", questionIds: ["nope"] }] })).toMatch(/None of those/);
   });
+  it("takes a past video by the id memory_read shows", () => {
+    expect(errorOf({ ...good, sources: [{ kind: "video", id: "video:v-1" }, { kind: "reel", id: "NEW1", take: "a list" }] })).toBe("");
+  });
   it("a stored card without a source is never shown", () => {
     localStorage.setItem("cobble-ideas", JSON.stringify([{ id: "x", idea: "Something", why: "x", sources: [], at: NOW, state: "open" }]));
     expect(waitingIdeas()).toEqual([]);
@@ -53,7 +56,7 @@ describe("an idea always has a source", () => {
     expect(errorOf({ ...fromReel, ask: { question: "Anything surprise you this week?", answers: ["Yes, one thing", "Not really"] } })).toBe("");
   });
   it("counts the viewers who asked from the comments themselves", () => {
-    const out = checkIdea({ ...good, sources: [{ kind: "memory", id: "m-1" }, { kind: "questions", id: "NEW1", take: "how it was made", questionIds: ["q1", "q2", "zz"] }] }, known, [], NOW);
+    const out = checkIdea({ ...good, why: "He keeps DMing you.", sources: [{ kind: "memory", id: "m-1" }, { kind: "questions", id: "NEW1", take: "how it was made", questionIds: ["q1", "q2", "zz"] }] }, known, [], NOW);
     expect("idea" in out && sourceText(out.idea.sources[1])).toBe("2 viewers on @natgeo's reel asked about how it was made");
   });
 });
@@ -67,6 +70,20 @@ describe("no made-up facts, no copied words", () => {
   it("lets the sources' own facts and a video's shape through", () => {
     expect(errorOf({ ...good, idea: "Cheesy Carl's DMs in 5 shots" })).toBe("");
     expect(errorOf({ idea: "The one bug left from the 50 you fixed", why: "It carries on from your last video.", sources: [{ kind: "video", id: "I fixed 50 bugs live" }] })).toBe("");
+  });
+  it("says something does well only when its numbers say so", () => {
+    const quiet = [{ kind: "memory", id: "m-1" }, { kind: "reel", id: usual[0].code, take: "a list" }];
+    expect(errorOf({ ...good, sources: quiet, why: "A list is a structure that is working for a creator you saved." })).toMatch(/no source's numbers say that/);
+    expect(errorOf({ ...good, sources: quiet, why: "A list keeps his DMs quick to follow." })).toBe("");
+    expect(errorOf(good)).toBe("");
+  });
+  it("asks before it promises a how or steps they never told", () => {
+    const how = { ...good, idea: "How you answer Cheesy Carl, step by step" };
+    expect(errorOf(how)).toMatch(/Add ask with one tiny question/);
+    expect(errorOf({ ...how, ask: { question: "What do you do first?", answers: ["Read it twice", "Laugh"] } })).toBe("");
+  });
+  it("keeps an idea to one line", () => {
+    expect(errorOf({ ...good, idea: "Read all of Cheesy Carl's DMs out loud to the camera one after another with one card for each and an answer" })).toMatch(/at most 14 words/);
   });
   it("refuses five words in a row from a creator, in the idea or in take", () => {
     expect(errorOf({ ...good, idea: "The secret life of the snow leopard, but it's Cheesy Carl" })).toMatch(/wording/);

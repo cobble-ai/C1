@@ -104,10 +104,14 @@ const text = (value: unknown, max: number) => (typeof value === "string" ? value
 
 /** What "your …" may name without a source: the video itself and everyday things, never a fact about them. */
 const YOUR_ANY = new Set(("video videos reel reels clip clips idea ideas story stories own next last first latest new audience viewers followers people phone camera face voice screen hand hands desk hook hooks style format script words " +
-  "week day days month morning evening year weekend turn version take answer answers opinion side favourite favorite biggest best worst usual real whole actual current own work process experience name").split(" ").map(stem));
+  "week day days month morning evening year weekend turn version take answer answers opinion side favourite favorite biggest best worst usual real whole actual current own work process experience name life").split(" ").map(stem));
 const PAST = "was were had did got made left quit lost won built launched shipped started stopped found met told said went came took gave saw sold bought broke spent thought felt knew became began wrote ran fell kept".split(" ");
 /** A number before one of these is how the video is built, not a claim. */
 const SHAPE = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)[- ](things?|ways?|reasons?|steps?|seconds?|sec|clips?|shots?|lines?|cuts?|parts?|mistakes?|lessons?|questions?|words?|items?|versions?|minutes?|sentences?|examples?)\b/gi;
+
+const TELLS_HOW = /\b(how (?:you|i|we|it)\b|why (?:you|i|we)\b|step[- ]by[- ]step|steps?\b|what (?:you|i|we) (?:learned|did|skipped)|walk(?:ing)?[- ]?through|behind the scenes)/;
+/** Saying something does well needs numbers that say so. */
+const DOES_WELL = /\b((?:is|are|that's|keeps?) (?:really |already )?working(?! (?:on|at|from|with|in)\b)|works (?:well|right now)|do(?:es|ing)? (?:really |so |very )?(?:well|great)|did (?:really |so |very )?(?:well|great)|popular|viral|trending|proven|taking off|blowing up|blew up|a hit|perform(?:s|ed|ing)? (?:well|better)|better than (?:usual|their|his|her))\b/;
 
 function claimsAbout(words: string): string[] {
   const plain = fold(words);
@@ -125,15 +129,17 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
   const idea = text(raw.idea, 140);
   const why = text(raw.why, 120);
   if (idea.length < 8) return { error: "Pass the idea in one line." };
+  if (allWords(idea).length > 16) return { error: "The idea is too long for its card. Say it in at most 14 words." };
   if (!why) return { error: "Pass why it might suit them, in one line." };
-  const listed = Array.isArray(raw.sources) ? raw.sources.filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null).slice(0, 3) : [];
+  const listed = Array.isArray(raw.sources) ? raw.sources.filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null).slice(0, 4) : [];
   if (!listed.length) return { error: "No source, no idea: name where it came from by id, or leave it out." };
   const sources: IdeaSource[] = [];
   /** What the cited sources say, for the numbers and the claims. A `take` is the agent's own words, so it never counts. */
   const says: string[] = [];
   const life: string[] = [];
   for (const item of listed) {
-    const id = text(item.id, 300);
+    // memory_read shows a past video as video:<id>.
+    const id = item.kind === "video" ? text(item.id, 300).replace(/^video:/, "") : text(item.id, 300);
     const take = text(item.take, 80);
     if (item.kind === "memory") {
       const line = known.memory.find((entry) => entry.id === id);
@@ -193,6 +199,8 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
   // Nothing about the person that the sources don't say.
   const theirs = new Set(contentWords([...says, ...life, known.about, ...known.memory.map((line) => `${line.text} ${line.said}`), ...known.videos.map((video) => `${video.name} ${video.text}`)].join(" ")));
   const lifeWords = new Set(contentWords(life.join(" ")).concat(allWords(life.join(" "))));
+  // True of every reel here: they saved its creator.
+  if (sources.some((source) => source.kind === "reel" || source.kind === "questions")) lifeWords.add("saved");
   for (const verb of claimsAbout(shown)) {
     if (!lifeWords.has(verb) && !lifeWords.has(stem(verb)) && !lifeWords.has(stem(PAST_OF[verb] ?? verb))) return { error: `“you ${verb}” is not in a source from their life. Say only what they said, or ask it in ask.` };
   }
@@ -203,6 +211,11 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
   const allowed = new Set(says.flatMap((part) => numbersIn(part, true)));
   const bad = numbersIn(shown.replace(SHAPE, " ")).filter((n) => !allowed.has(n));
   if (bad.length) return { error: `The number ${bad[0]} is not in its sources. Leave it out.` };
+  const backed = sources.some((source) => source.kind === "web" || (source.kind === "reel" && (source.times ?? 0) >= 1.2));
+  const well = DOES_WELL.exec(fold(`${shown} ${sources.map((source) => ("take" in source ? source.take ?? "" : "")).join(" ")}`));
+  if (well && !backed && !fold(life.join(" ")).includes(well[0])) return { error: `“${well[0]}” says it does well, and no source's numbers say that (too few to compare, or about their usual). Say what the structure would do for this idea instead.` };
+  // A how, a why or a list of steps needs something only they know, and one line about them never holds it.
+  if (TELLS_HOW.test(fold(idea)) && !ask) return { error: "This promises a how, a why or steps, and what they said doesn't hold those. Add ask with one tiny question for the missing part (“What was the hardest step?” with 2 or 3 short answers)." };
   // Structure from creators, never their words.
   const own = life.join(" . ");
   for (const reel of known.reels) {
