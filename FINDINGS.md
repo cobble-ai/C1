@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 25
+
+See [reference/p25-report.md](reference/p25-report.md): Check the cut looks at the plan, a studied reel, a first-time viewer and the measured sound. All 7 planted flaws found in the final runs. Decisions in [reference/p25-decisions.md](reference/p25-decisions.md).
+
 ## Prompt 24
 
 See [reference/p23-report.md](reference/p23-report.md): see it before you shoot. The plan plays as a video, a read-through times it, a studied reel's pacing sits above it, and prompt 22's request gap is closed. Decisions in [reference/p23-decisions.md](reference/p23-decisions.md).
