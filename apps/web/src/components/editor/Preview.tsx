@@ -1,4 +1,5 @@
 import { selectVoiceOverPlaybackMuted, useVoiceOverStore } from "../../services/voiceover/voiceover-recorder";
+import { useBeside } from "../video-plan/check/BesideLast";
 import { cssVar } from "../../brand/css-var";
 import { followWarpFootage } from "../../services/warp-footage";
 import { consumedMaskId } from "@openreel/core/video/content-aware-fill/apply";
@@ -1111,7 +1112,9 @@ export const Preview: React.FC = () => {
   const [userMuted, setIsMuted] = useState(false);
   // Voice-over recording silences playback (when asked to) so speakers cannot feed back into the microphone.
   const recordMuted = useVoiceOverStore(selectVoiceOverPlaybackMuted);
-  const isMuted = userMuted || recordMuted;
+  // Beside your last video, listening to the other one (prompt 27).
+  const besideQuiet = useBeside((state) => state.quiet);
+  const isMuted = userMuted || recordMuted || besideQuiet;
   const [isRenderBridgeReady, setIsRenderBridgeReady] = useState(false);
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
   const [videoAreaSize, setVideoAreaSize] = useState({ width: 0, height: 0 });

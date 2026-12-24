@@ -79,6 +79,15 @@ export function findingText(t: T, finding: Finding): string {
     const { plan, cut } = itemPlanCut(t, item);
     return `${itemHeading(t, item)}. ${t("Plan:")} ${plan} ${t("Cut:")} ${cut}`;
   }
+  if (finding.kind.startsWith("made-")) {
+    const made = { name: t(String(p.name)), at: p.at };
+    switch (finding.kind) {
+      case "made-broken": return t("{name}, at {at}: it does not draw, so nobody sees it.", made);
+      case "made-small": return t("{name}, at {at}: “{words}” is too small to read on a phone.", { ...made, words: p.words });
+      case "made-short": return t("{name}, at {at}: it is gone before it can be read twice.", made);
+      case "made-face": return t("{name}, at {at}: it covers the speaker's face.", made);
+    }
+  }
   return finding.text;
 }
 

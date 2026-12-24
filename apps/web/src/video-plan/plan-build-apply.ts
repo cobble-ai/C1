@@ -30,6 +30,7 @@ import { activeStyle } from "../stores/style-store";
 import { captionLook } from "../services/style/style-apply";
 import { DEFAULT_STYLE, type StyleValues } from "../services/style/style-profile";
 import { cuesFromPlacedWords } from "../agent-bridge/caption-cues";
+import { madeLengths, placeMade } from "./made-lines";
 import { planAction } from "./plan-commands";
 import { currentSpeakingRate } from "./speaking-rate-store";
 
@@ -253,6 +254,7 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
     ? { ...stored, plan: { ...stored.plan, lines: stored.plan.lines.map((line) => (line.id === relayout.lineId ? { ...line, layout: relayout.layout, layoutSuggested: undefined } : line)) } }
     : stored;
   const { values, fromStyle } = styleValues();
+  const cards = placeholderTimeline(planNow.plan, currentSpeakingRate(), planNow.radio);
   const result = buildCutFromPlan(project, planNow.plan, planNow.matches, fromStyle ? { pauseSeconds: values.pauseSeconds } : null, {
     words: wordsFor(project, planNow),
     kinds: Object.fromEntries(Object.entries(planNow.mediaKinds ?? {}).map(([id, tagged]) => [id, tagged.kind])),
@@ -263,7 +265,8 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
     now: Date.now(),
     // Prompt 23: once the plan was seen as a video, its placeholder timeline is the cut's starting point: a line with
     // no clip yet keeps its card's length, marked "Still to film".
-    ...(planNow.preview ? { stillToFilm: stillToFilmLengths(placeholderTimeline(planNow.plan, currentSpeakingRate(), planNow.radio)) } : {}),
+    // Prompt 27: so does a line whose graphic is made; the graphic fills it.
+    stillToFilm: planNow.preview ? stillToFilmLengths(cards) : madeLengths(planNow, cards.cards),
   });
   if (result.error) return failed(result.error);
   await tick();
@@ -296,6 +299,8 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
     if (!error) {
       report({ stage: "captions" });
       const after = store().project;
+      const made = placeMade(after, planNow, result, options.lineId);
+      if (made.changed || made.markerIds.length) await run([planAction("codeOverlay/setAll", { overlays: made.overlays }), ...made.markerIds.map((markerId) => planAction("marker/remove", { markerId }))]);
       const existing = after.timeline.subtitles ?? [];
       const fresh = captionCues(result.captionWords, after, values, existing[0]?.style);
       const subtitles = options.lineId ? spliceCues(existing, result.range, fresh.map((cue) => ({ ...cue, ...(existing[0]?.style ? { style: existing[0].style } : {}) }))) : fresh;

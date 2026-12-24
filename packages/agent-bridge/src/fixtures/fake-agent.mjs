@@ -132,7 +132,8 @@ let client = null;
 // $canvasId: the last view id a tool named in its reply ("(cv-…)"), so a test can look at the view it just made.
 // $memId: the last memory line id ("m-…") a tool named. $reel0, $reel1 …: the reel codes in a buddy run's prompt, and
 // $reelId0 …: their inspiration ids. $question0 …: the ids of viewers' questions in it.
-const names = { clips: [], textTrack: "", canvas: "", memory: "" };
+// $madeId: the last made clip (or preview of one) a tool named.
+const names = { clips: [], textTrack: "", canvas: "", memory: "", made: "" };
 const buddyReels = [...prompt.matchAll(/^- code (\S+), /gm)].map((match) => match[1]);
 const buddyReelIds = [...prompt.matchAll(/study_reel id (insp-\S+?)[: ]/g)].map((match) => match[1]);
 const buddyQuestions = [...prompt.matchAll(/(\d{5,}) “/g)].map((match) => match[1]);
@@ -188,9 +189,10 @@ for (const line of commands) {
       names.textTrack = /Track (\S+) “[^”]*” \(text/.exec(timeline.text)?.[1] ?? "";
     }
     raw = raw.replace(/\$clip(\d)/g, (_, index) => names.clips[Number(index)] ?? "").replace(/\$textTrack/g, names.textTrack).replace(/\$lineId/g, namedLine).replace(/\$inspId2/g, namedInspiration2).replace(/\$inspId/g, namedInspiration).replace(/\$canvasId/g, names.canvas)
-      .replace(/\$memId/g, names.memory).replace(/\$reelId(\d)/g, (_, index) => buddyReelIds[Number(index)] ?? "").replace(/\$reel(\d)/g, (_, index) => buddyReels[Number(index)] ?? "").replace(/\$question(\d)/g, (_, index) => buddyQuestions[Number(index)] ?? "");
+      .replace(/\$madeId/g, names.made).replace(/\$memId/g, names.memory).replace(/\$reelId(\d)/g, (_, index) => buddyReelIds[Number(index)] ?? "").replace(/\$reel(\d)/g, (_, index) => buddyReels[Number(index)] ?? "").replace(/\$question(\d)/g, (_, index) => buddyQuestions[Number(index)] ?? "");
     const result = await call(tool, JSON.parse(raw));
     names.canvas = /\b(cv-[a-z0-9]+-[a-z0-9]+)\b/.exec(result.text)?.[1] ?? names.canvas;
+    names.made = /\b(made-[a-z0-9]+-\d+)\b/.exec(result.text)?.[1] ?? names.made;
     names.memory = /\b(m-[a-z0-9]+-[a-z0-9]+)\b/.exec(result.text)?.[1] ?? names.memory;
   }
 }

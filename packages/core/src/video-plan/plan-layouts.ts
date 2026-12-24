@@ -67,9 +67,20 @@ export function splitOrientation(canvas: LayoutSize): SplitOrientation {
   return canvas.height >= canvas.width ? "stacked" : "side-by-side";
 }
 
+/** How a split is laid out when the person asks for something else than the shape's own way (prompt 27). */
+export interface SplitChoice {
+  readonly orientation?: SplitOrientation;
+  /** The picture in the top (or left) half, the speaker in the other. */
+  readonly pictureFirst?: boolean;
+}
+
 /** The two halves of the split layout: `speaker` is the top (or left) half, `picture` the bottom (or right) half. Whole pixels. */
-export function splitRects(canvas: LayoutSize): { speaker: LayoutRect; picture: LayoutRect; orientation: SplitOrientation } {
-  const orientation = splitOrientation(canvas);
+export function splitRects(canvas: LayoutSize, choice: SplitChoice = {}): { speaker: LayoutRect; picture: LayoutRect; orientation: SplitOrientation } {
+  const orientation = choice.orientation ?? splitOrientation(canvas);
+  if (choice.pictureFirst) {
+    const { speaker: first, picture: second } = splitRects(canvas, { orientation });
+    return { orientation, speaker: second, picture: first };
+  }
   if (orientation === "stacked") {
     const top = Math.round(canvas.height / 2);
     return {
@@ -144,6 +155,7 @@ export interface LayoutFrameInput {
   readonly face?: LayoutPoint;
   /** Frame the middle instead of the assumed face (the undo of "face position assumed"). */
   readonly centreFace?: boolean;
+  readonly split?: SplitChoice;
 }
 
 const known = (size: LayoutSize | undefined): size is LayoutSize => !!size && size.width > 0 && size.height > 0;
@@ -161,7 +173,7 @@ export function layoutFrame(input: LayoutFrameInput): LayoutFrame {
       if (input.centreFace && !input.face) return { speaker: DEFAULT_LAYOUT_TRANSFORM, faceAssumed: false };
       return { speaker: cover(speakerSize, fullCanvas(canvas), focus, FACE_CLOSE_ZOOM), faceAssumed: assumed && known(speakerSize) };
     case "face-top-screen-bottom": {
-      const halves = splitRects(canvas);
+      const halves = splitRects(canvas, input.split);
       return {
         speaker: cover(speakerSize, halves.speaker, focus),
         picture: cover(pictureSize, halves.picture),
@@ -176,6 +188,37 @@ export function layoutFrame(input: LayoutFrameInput): LayoutFrame {
     default:
       return { speaker: DEFAULT_LAYOUT_TRANSFORM, faceAssumed: false };
   }
+}
+
+/** Which part of a clip's own footage shows in its box: the point in the middle (0..1 of the footage) and how close. */
+export interface HalfView {
+  readonly x: number;
+  readonly y: number;
+  readonly zoom: number;
+}
+
+const EVERY_SPLIT: readonly SplitChoice[] = (["stacked", "side-by-side"] as const).flatMap((orientation) => [{ orientation }, { orientation, pictureFirst: true }]);
+
+/** The half of a split a clip is drawn in, and what shows there; null when it fills no half. */
+export function halfOf(transform: Transform, source: LayoutSize, canvas: LayoutSize): { half: "top" | "bottom" | "left" | "right"; rect: LayoutRect; view: HalfView } | null {
+  if (!known(source)) return null;
+  const drawn = drawnRect(transform, source, canvas);
+  const rect = onCanvas(drawn.rect, canvas);
+  const slack = Math.max(2, Math.min(canvas.width, canvas.height) * 0.005);
+  for (const orientation of ["stacked", "side-by-side"] as const) {
+    const { speaker: first, picture: second } = splitRects(canvas, { orientation });
+    const which = rect && sameRect(rect, first, slack) ? 0 : rect && sameRect(rect, second, slack) ? 1 : -1;
+    if (which < 0) continue;
+    const box = which ? second : first;
+    const { window } = drawn;
+    const largest = Math.min(1, box.width / box.height / (source.width / source.height));
+    return {
+      half: orientation === "stacked" ? (which ? "bottom" : "top") : which ? "right" : "left",
+      rect: box,
+      view: { x: round(window.x + window.width / 2, 3), y: round(window.y + window.height / 2, 3), zoom: Math.max(1, round(largest / Math.max(1e-6, window.width), 2)) },
+    };
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -326,10 +369,12 @@ export function readLayoutFromTracks(input: LayoutReadInput): LayoutReadBack {
     };
   }
   // Two pictures that share the canvas in halves.
-  const halves = splitRects(canvas);
-  const speakerHalf = visible.find((v) => v.speaker && sameRect(v.rect, halves.speaker, slack));
-  const pictureHalf = visible.find((v) => !v.speaker && sameRect(v.rect, halves.picture, slack));
-  if (speakerHalf && pictureHalf) {
+  const halves = EVERY_SPLIT.map((choice) => splitRects(canvas, choice)).map(({ speaker, picture }) => ({
+    speakerHalf: visible.find((v) => v.speaker && sameRect(v.rect, speaker, slack)),
+    pictureHalf: visible.find((v) => !v.speaker && sameRect(v.rect, picture, slack)),
+  })).find((pair) => pair.speakerHalf && pair.pictureHalf);
+  if (halves?.speakerHalf && halves.pictureHalf) {
+    const { speakerHalf, pictureHalf } = halves;
     return {
       layout: "face-top-screen-bottom",
       speakerClipId: speakerHalf.clip.id,

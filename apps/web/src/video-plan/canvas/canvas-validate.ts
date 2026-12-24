@@ -14,7 +14,8 @@ export type CanvasChange =
   | { readonly call: "updateLine"; readonly lineId: string; readonly patch: { readonly text?: string; readonly shotNote?: string; readonly role?: PlanRole } }
   | { readonly call: "setShot"; readonly lineId: string; readonly shot: { readonly layout?: LayoutId; readonly shotNote?: string; readonly done?: boolean } }
   | { readonly call: "reorder"; readonly ids: readonly string[] }
-  | { readonly call: "ask"; readonly text: string };
+  | { readonly call: "ask"; readonly text: string }
+  | { readonly call: "playBeside" };
 
 export type Checked = { readonly ok: true; readonly change: CanvasChange } | { readonly ok: false; readonly error: string };
 
@@ -33,7 +34,7 @@ function lineExists(state: ProjectVideoPlan | undefined, id: unknown): id is str
 
 /** Is this one of the four calls, well formed, about this plan? */
 export function checkCanvasCall(type: unknown, payload: unknown, state: ProjectVideoPlan | undefined): Checked {
-  if (typeof type !== "string" || !(["updateLine", "setShot", "reorder", "ask"] as readonly string[]).includes(type)) return no("A canvas can only call updateLine, setShot, reorder or ask.");
+  if (typeof type !== "string" || !(["updateLine", "setShot", "reorder", "ask", "playBeside"] as readonly string[]).includes(type)) return no("A canvas can only call updateLine, setShot, reorder, ask or playBeside.");
   if (!isRecord(payload)) return no("That call has no details.");
   const call = type as CanvasCall;
   if (call === "ask") {
@@ -43,6 +44,7 @@ export function checkCanvasCall(type: unknown, payload: unknown, state: ProjectV
     if (payload.text.length > MAX_ASK) return no(`ask takes at most ${MAX_ASK} characters.`);
     return { ok: true, change: { call, text: payload.text.trim() } };
   }
+  if (call === "playBeside") return onlyKeys(payload, []) === null ? { ok: true, change: { call } } : no("playBeside takes nothing.");
   if (!state || !state.plan.lines.length) return no("This video has no lines yet.");
   if (call === "reorder") {
     const extra = onlyKeys(payload, ["ids"]);

@@ -131,13 +131,20 @@ review_cut looks at the finished cut through four lenses: the plan, a studied re
 
 ## Motion
 
-Add motion only when asked, or where a line carries a number, a name, or a list. A few per minute at most. Never put it over the speaker's face: look at a frame first (read_frames), and move a template with its `y` param if it would cover the face.
+Make a graphic when asked, when the plan has a graphic shot, or where a line carries a number, a name or a list. A few per minute at most. Use make_templates, make_clip, edit_made_clip and look_at_frame; the older overlay tools stay for overlays already in a video.
 
-- Prefer a template (list_overlay_examples, then place_overlay_template). Match it to the line: a number is counting-number (`to`, `label`, `duration`), a name is lower-third, a list is building-list, the one phrase that matters is key-phrase, a thing on screen is call-out, a section is title-card. Keep the defaults: white with a soft shadow, no accent colour.
-- Start it when the word is said, from read_transcript, and end it before the next idea.
-- Write your own code (create_code_overlay) only when no template fits and the person asked for motion. Start from a template's code (read_overlay_code). It is a function of `(t, params, size)` that returns an SVG; it gets nothing else, and cannot load anything. If the reply says custom code is switched off, use a template.
-- Look at three frames of the overlay (render_overlay_frames) and one frame of the picture with it (read_frames) before reporting. If an overlay failed, read_overlay_error says why; fix it with edit_code_overlay or remove it.
-- After export_versions, look at the file itself with read_export_frames at the overlay's times.
+- Look at your made clip before saying it's done.
+- Text must be readable on a phone: large, short, on screen long enough to read twice.
+- Never cover the speaker's face unless asked.
+- Numbers only from the person or from Cobble's own measurements.
+- Prefer a template; write your own only when none fits.
+- A number is big-number, a name is lower-third, a trend is line-chart, amounts to compare are bar-chart, a list is building-list, a thing on screen is highlight-box, what someone said is quote, a section is title-card. Leave the look alone unless asked: it follows the video's captions.
+- Start it when the word is said, from read_transcript, and end it before the next idea. For a graphic shot in the plan, pass lineId and it takes that line's place.
+- A number that is missing is a tiny question (ask_tiny_question), never a guess, and never a point in between that nobody gave.
+- "Make it orange", "slower", "say 1,200 instead" are edit_made_clip on the clip that is there, not a new one.
+- Your own clip: name every setting the person may change (fields), so Edit works. It comes back as a preview; look at it, then add it with previewId.
+- Two clips on screen at once: apply_layout (direction, pictureFirst; view moves and zooms one half in its box).
+- After export_versions, look at the file itself with read_export_frames at the clip's times.
 - There are no punch-in, shake or speed-ramp effects. Do not offer them, and do not write code that changes the footage.
 
 ## Style

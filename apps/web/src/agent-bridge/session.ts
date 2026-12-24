@@ -70,6 +70,7 @@ import { handlePlanTool, PLAN_TOOLS } from "./plan-tools";
 import { VIEW_TOOLS } from "./view-tool-names";
 import { REVIEW_TOOLS } from "./review-tool-names";
 import { BUDDY_TOOLS } from "./buddy-tool-names";
+import { MADE_EDITS, MADE_TOOLS } from "./made-tool-names";
 import { PREVIEW_TOOLS } from "./preview-tool-names";
 import { CUT_PLAN_TOOLS, handleCutTool } from "./cut-tools";
 import { CHECK_TOOLS, handleCheckTool } from "./check-tools";
@@ -583,10 +584,11 @@ function cropped(source: CanvasImageSource, width: number, height: number, regio
  * The picture at each timeline time, as canvases: from the preview when the cut is on screen, from the video engine
  * when it is not. With a region only that part is returned, zoomed. Frames that could not be made are named in notes.
  */
-export async function captureFrames(times: number[], region?: FrameRegion, maxWidth = 640): Promise<{ frames: Array<{ time: number; canvas: HTMLCanvasElement }>; notes: string[]; error?: string }> {
+/** `quiet` draws them apart from the preview, so the playhead stays where the person left it (the Edit panel). */
+export async function captureFrames(times: number[], region?: FrameRegion, maxWidth = 640, quiet = false): Promise<{ frames: Array<{ time: number; canvas: HTMLCanvasElement }>; notes: string[]; error?: string }> {
   const frames: Array<{ time: number; canvas: HTMLCanvasElement }> = [];
   const notes: string[] = [];
-  if (offScreen()) {
+  if (quiet || offScreen()) {
     const engine = useEngineStore.getState().getVideoEngine();
     if (!engine) return { frames, notes, error: "Can't tell what those frames show. The video engine is not ready yet." };
     const { project: cut } = theCut();
@@ -929,7 +931,7 @@ const CUT_TOOLS = new Set(["remove_silence", "insert_clips", "swap_clip_media", 
 
 /** Tools that change the cut itself. */
 export function changesTheCut(tool: string): boolean {
-  return tool.startsWith("edit_") || COLOR_AUDIO_EDITS.has(tool) || PICTURE_TOOLS.has(tool) || CUT_TOOLS.has(tool) || CUT_PLAN_TOOLS.has(tool) || tool === "apply_style" || tool === "undo" || tool === "redo" || tool === "fix_finding" || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
+  return tool.startsWith("edit_") || COLOR_AUDIO_EDITS.has(tool) || PICTURE_TOOLS.has(tool) || CUT_TOOLS.has(tool) || CUT_PLAN_TOOLS.has(tool) || tool === "apply_style" || tool === "undo" || tool === "redo" || tool === "fix_finding" || MADE_EDITS.has(tool) || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
 }
 
 /** What the colour, looking and sound tools borrow from here. */
@@ -990,6 +992,8 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (REVIEW_TOOLS.has(tool)) return (await import("./review-tools")).handleReviewTool(tool, input);
   // Lazy: the buddy reaches the bridge client and the panel, which reach back here.
   if (BUDDY_TOOLS.has(tool)) return (await import("./buddy-tools")).handleBuddyTool(tool, input);
+  // Lazy: made clips reach the panel and the plan, which reach back here.
+  if (MADE_TOOLS.has(tool)) return (await import("./made-tools")).handleMadeTool(tool, input);
   if (CANVAS_TOOLS.has(tool)) {
     if (offScreen()) return fail("Not done. That version is not on screen. Bring it to the front with switch_version first.");
     return handleCanvasTool(tool, input);

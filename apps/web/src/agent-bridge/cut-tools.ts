@@ -3,10 +3,11 @@
  * The cut is built by code (core buildCutFromPlan through video-plan/plan-build-apply.ts); these only start it and
  * say what happened. Each call is one undo step.
  */
-import { lineLabels, planLayoutForClip, type LayoutId, type PlanDecision, type ProjectVideoPlan } from "@openreel/core";
+import { runAsOneUndoStep } from "@openreel/agent-bridge";
+import { arrangeSplit, frameInHalf, lineLabels, planLayoutForClip, type LayoutId, type PlanDecision, type ProjectVideoPlan } from "@openreel/core";
 import { useProjectStore } from "../stores/project-store";
 import { answerDecision, runCutBuild, undoAutoChange, type RunBuildOutcome } from "../video-plan/plan-build-apply";
-import { action, fail, projectNow, secs, str, num, type AgentResult } from "./session";
+import { action, fail, isRecord, projectNow, secs, str, num, type AgentResult } from "./session";
 import { afterTheCut } from "../video-plan/standing-asks";
 import { offScreen, rememberVersion, theCut } from "./version-timeline";
 
@@ -53,10 +54,13 @@ async function buildForLine(input: Record<string, unknown>): Promise<AgentResult
 
 async function applyLayout(input: Record<string, unknown>): Promise<AgentResult> {
   const layout = str(input.layout) as LayoutId | undefined;
-  if (!layout || !LAYOUTS.includes(layout)) return fail(`Not done. layout is one of ${LAYOUTS.join(", ")}.`);
   const lineId = str(input.lineId);
   const clipId = str(input.clipId);
+  const orientation = input.direction === "top-bottom" ? "stacked" as const : input.direction === "side-by-side" ? "side-by-side" as const : undefined;
+  if (!layout && clipId) return changeSplit(clipId, input, orientation);
+  if (!layout || !LAYOUTS.includes(layout)) return fail(`Not done. layout is one of ${LAYOUTS.join(", ")}.`);
   if (lineId && clipId) return fail("Not done. Pass lineId (a plan line) or clipId (a speaker clip), not both.");
+  if (lineId && (orientation || input.pictureFirst || input.view || input.swap)) return fail("Not done. A plan line takes the video's own split. Set the layout with lineId first, then pass clipId with direction, swap or view.");
   if (lineId) {
     const state = planOrFail();
     if ("text" in state) return state;
@@ -71,6 +75,7 @@ async function applyLayout(input: Record<string, unknown>): Promise<AgentResult>
   const planned = planLayoutForClip(project, {
     speakerClipId: clipId,
     layout,
+    split: { ...(orientation ? { orientation } : {}), pictureFirst: input.pictureFirst === true },
     picture: pictureClipId ? { clipId: pictureClipId } : pictureMediaId ? { mediaId: pictureMediaId, sourceIn: num(input.pictureSourceIn) } : undefined,
     newId: () => crypto.randomUUID(),
     now: Date.now(),
@@ -107,6 +112,36 @@ async function applyLayout(input: Record<string, unknown>): Promise<AgentResult>
   return {
     text: `Done. ${layout} on ${secs(planned.start)}–${secs(planned.end)} (speaker clip ${clipId}${planned.pictureClipId ? `, picture clip ${planned.pictureClipId}, muted` : ""}).${planned.notes.length ? ` ${planned.notes.join(" ")}` : ""} Look at a frame with read_frames.`,
   };
+}
+
+/** A split that is there already: turned, swapped, or one half moved and zoomed inside its box. One undo step. */
+async function changeSplit(clipId: string, input: Record<string, unknown>, orientation: "stacked" | "side-by-side" | undefined): Promise<AgentResult> {
+  const project = projectNow();
+  const clip = project.timeline.tracks.flatMap((track) => track.clips).find((item) => item.id === clipId);
+  if (!clip) return fail(`Not done. There is no clip ${clipId} on the timeline.`);
+  let steps: Array<{ clipId: string; transform: unknown }>;
+  let said: string;
+  if (isRecord(input.view)) {
+    const wanted = Object.fromEntries((["x", "y", "zoom"] as const).flatMap((key) => (num((input.view as Record<string, unknown>)[key]) === undefined ? [] : [[key, num((input.view as Record<string, unknown>)[key])]])));
+    const framed = frameInHalf(project, clipId, wanted);
+    if ("error" in framed) return fail(`Not done. ${framed.error}`);
+    steps = [{ clipId, transform: framed.transform }];
+    said = `Done. That half now shows its footage around ${framed.view.x}, ${framed.view.y}, ${framed.view.zoom}× closer than the most it can show.`;
+  } else if (orientation || input.swap === true) {
+    steps = arrangeSplit(project, clip.startTime, clip.startTime + clip.duration, { orientation, swap: input.swap === true });
+    if (steps.length < 2) return fail("Not done. There are no two halves there. Pass layout face-top-screen-bottom with a picture first.");
+    said = `Done. The two halves ${input.swap === true ? "are swapped" : `sit ${orientation === "stacked" ? "top and bottom" : "side by side"}`}, ${steps.length} clips.`;
+  } else return fail("Not done. Pass layout, or change a split with direction, swap or view.");
+  let error: string | undefined;
+  await runAsOneUndoStep(theCut(), "Change the split", async () => {
+    for (const step of steps) {
+      const outcome = await theCut().executeAction(action("transform/update", { ...step, replace: true }));
+      if (!outcome.success) { error = outcome.error?.message ?? "The editor refused it."; return; }
+    }
+  });
+  if (error) return fail(`Not done. ${error}`);
+  rememberVersion();
+  return { text: `${said} Look at a frame with look_at_frame.` };
 }
 
 const lineList = (state: ProjectVideoPlan) => {

@@ -23,6 +23,7 @@ import { canvasesNow, createCanvas, openCanvas } from "../../../video-plan/canva
 import { RestartLine } from "../../editor/AgentPanel";
 import { ReelAbove } from "../script/ReelAbove";
 import { errorText } from "../cut/cut-words";
+import { useBeside } from "./BesideLast";
 import { FindingCard } from "./FindingCard";
 import { lensName, stepText } from "./finding-words";
 import { PlanLens } from "./PlanLens";
@@ -314,6 +315,7 @@ export const CheckTheCut: React.FC<{ onClose: () => void; asked: { lens?: Review
             ) : (
               <button type="button" className="cb-btn cb-check-main" data-testid="review-run-all" disabled={!!state.fixing} onClick={() => void runAll()}>{again ? t("Run it all again") : t("Run all four")}</button>
             )}
+          {!running && <button type="button" className="cb-btn" data-quiet data-testid="review-beside" onClick={() => useBeside.getState().show()}>{t("Beside your last video")}</button>}
           {again && !running && <button type="button" className="cb-btn" data-quiet data-testid="review-print" onClick={() => { openReviewPage(); window.location.hash = `#/project/${encodeURIComponent(project.id)}/script`; }}>{t("Print or send this list")}</button>}
         </footer>
       )}

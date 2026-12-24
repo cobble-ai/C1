@@ -68,7 +68,7 @@ export function cutStamp(project: Project, lens: ReviewLens): string {
   // A change of volume is only the sound's business: what is seen and said, and when, stays the same.
   const heard = lens === "sound";
   const parts = project.timeline.tracks.map((track) => [track.hidden, track.muted, track.clips.map((clip) => [clip.mediaId, clip.startTime, clip.duration, clip.inPoint, clip.speed, clip.transform?.scale, clip.transform?.position, ...(heard ? [clip.volume, clip.audioEffects?.length, clip.automation?.volume?.length, (clip.metadata?.liveDucking as { amountDb?: number } | undefined)?.amountDb] : [])])]);
-  const text = JSON.stringify([parts, (project.timeline.subtitles ?? []).map((cue) => [cue.text, cue.startTime, cue.endTime, cue.style?.position])], (_key, value: unknown) => (typeof value === "number" ? Math.round(value * 1000) / 1000 : value));
+  const text = JSON.stringify([parts, (project.timeline.subtitles ?? []).map((cue) => [cue.text, cue.startTime, cue.endTime, cue.style?.position]), ...(heard ? [] : [(project.codeOverlays ?? []).map((item) => [item.start, item.duration, item.code.length, item.params])])], (_key, value: unknown) => (typeof value === "number" ? Math.round(value * 1000) / 1000 : value));
   let hash = 5381;
   for (let i = 0; i < text.length; i += 1) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
   return `${text.length}-${hash.toString(36)}`;

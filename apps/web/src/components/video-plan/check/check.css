@@ -149,3 +149,23 @@ button.cb-check-title:hover .cb-check-at { text-decoration: none; }
 .cb-review-mark:hover { background: var(--bg-2); }
 .cb-review-mark:focus-visible { outline: 2px solid var(--emph); outline-offset: -1px; }
 .cb-review-mark[aria-current="true"] { background: var(--warning); color: var(--bg); }
+
+/* ---- This cut beside the last video (prompt 27) ---- */
+.cb-beside-back { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: var(--space-3); background: color-mix(in srgb, var(--footage-bg) 70%, transparent); }
+.cb-beside { display: grid; gap: var(--space-2); width: min(760px, 100%); margin: auto; padding: var(--space-3); border-radius: var(--radius-card); background: var(--surface-1); color: var(--text); font-size: 13px; }
+.cb-beside:focus { outline: none; }
+.cb-beside > header { display: flex; align-items: center; justify-content: space-between; }
+.cb-beside h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.cb-beside-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); align-items: start; }
+.cb-beside figure { display: grid; gap: var(--space-1); min-width: 0; margin: 0; justify-items: center; }
+.cb-beside-pair canvas, .cb-beside-pair video, .cb-beside-none { display: block; max-width: 100%; height: min(46vh, 420px); border-radius: var(--radius-control); background: var(--footage-bg); }
+.cb-beside-pair video { object-fit: contain; }
+.cb-beside-none { display: grid; place-items: center; padding: var(--space-3); color: var(--bone); text-align: center; }
+.cb-beside figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-1); min-height: 44px; color: var(--text-muted); overflow-wrap: anywhere; }
+.cb-beside figcaption b { color: var(--text); font-weight: 600; }
+.cb-beside-file { position: relative; min-height: 44px; }
+.cb-beside-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.cb-beside-file:focus-within { outline: 2px solid var(--emph); outline-offset: 1px; }
+.cb-beside-play { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-2); }
+.cb-beside-play .cb-btn { min-height: 44px; }
+.cb-beside .cb-check-info { margin: 0; color: var(--text-muted); }

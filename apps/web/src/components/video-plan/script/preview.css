@@ -53,3 +53,7 @@
 .cb-pv-side .cb-pv-chip { padding: 0 12px; }
 .cb-pv-side .cb-pv-check { flex-wrap: wrap; }
 .cb-pv-check select { min-width: 0; max-width: 100%; flex: 1; }
+/* Prompt 27: a graphic shot that is made fills its card's frame. */
+.cb-pv-made { position: absolute; inset: 0; }
+.cb-pv-made canvas { display: block; width: 100%; height: 100%; }
+.cb-pv-card[data-graphic] { border-color: var(--text-muted); }

@@ -12,7 +12,7 @@ import { NativeFFmpegBackend } from "../services/native-ffmpeg-backend";
 import { useProjectStore } from "../stores/project-store";
 import { useVersions } from "../stores/versions-store";
 import { projectOfVersion, rememberVersion, withSpeedsOf } from "./version-timeline";
-import { prepareOverlay } from "./overlay-renderer";
+import { overlayErrors as errorsIn, prepareOverlay } from "./overlay-renderer";
 
 /**
  * Real video for versions. Each version is exported off screen through the
@@ -90,6 +90,8 @@ export async function exportProjectMp4(project: Project, overrides: Partial<Vide
   if (!result.success) throw new Error(result.error?.message ?? "The video export failed.");
   const blob = result.blob ?? sink.getBlob("video/mp4");
   if (!blob.size) throw new Error("The video export wrote nothing.");
+  // A long overlay's later frames are drawn during the export: what failed there is said too.
+  for (const [id, error] of errorsIn(project)) if (!overlayErrors.some((line) => line.startsWith(`${id}: `))) overlayErrors.push(`${id}: ${error}`);
   return { blob, overlayErrors, loudness: result.stats?.loudness };
 }
 
