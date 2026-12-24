@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { AgentRuns } from "./agent-runs";
 import { startBridgeHttp } from "./http";
+import { buddyFor } from "./buddy-http";
 import { instagramService } from "./ig-http";
 import { PairingGate } from "./pairing";
 import { DEFAULT_BRIDGE_PORT, RESTART_EXIT_CODE } from "./protocol";
@@ -44,7 +45,7 @@ const relay = new EditorRelay(gate, rotate);
 // COBBLE_ROOT is set by pnpm cobble; otherwise the repo this file sits in.
 const root = process.env.COBBLE_ROOT ?? fileURLToPath(new URL("../../..", import.meta.url)).replace(/\/$/, "");
 // Requests typed in the editor's agent panel start the person's own agent, connected back here.
-new AgentRuns({
+const runs = new AgentRuns({
   relay,
   sessionFile: file,
   connector: join(root, "packages/agent-bridge/bin/cobble-mcp.mjs"),
@@ -56,7 +57,11 @@ new AgentRuns({
 gate.arm(newToken());
 const origin = new URL(editorUrl).origin;
 const speech = new SpeechEngine({ root });
-const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [origin], speech, instagram: await instagramService(homedir()), voice: true });
+const instagram = await instagramService(homedir());
+// The buddy looks at the creators the person saved, now and then every six hours while an editor is open (prompt 26).
+const buddy = buddyFor(instagram, homedir(), { busy: () => runs.busy() !== null, open: () => relay.isPaired() });
+const http = await startBridgeHttp({ port, gate, relay, editorOrigins: [origin], speech, instagram, buddy, voice: true });
+buddy.start();
 boundPort = http.port;
 rotate();
 relay.setSkills(installedSkills());
@@ -70,6 +75,7 @@ console.log(`ready ${http.port}`);
 async function stop(code = 0): Promise<void> {
   clearInterval(tick);
   speech.download.stop();
+  buddy.stop();
   if (readSession(file!)?.pid === process.pid) removeSession(file!);
   await http.close().catch(() => undefined);
   process.exit(code);

@@ -74,6 +74,15 @@ export interface IgReel {
   width: number | null;
   height: number | null;
   signedIn: boolean;
+  /** Questions among the comments the page itself carries (12 at most, logged out). No names, never the creator's own. */
+  questions?: IgQuestion[];
+  /** How many comments the page carried, so "3 of the 12 Cobble could read" is a real count. */
+  commentsRead?: number;
+}
+
+export interface IgQuestion {
+  id: string;
+  text: string;
 }
 
 export interface IgCacheEntry {

@@ -114,7 +114,9 @@ function claudeParser(): StreamParser {
       if (message.type === "user" && Array.isArray(inner)) {
         for (const block of inner) {
           if (!isRecord(block) || block.type !== "tool_result" || typeof block.tool_use_id !== "string") continue;
-          events.push(stepEnd(block.tool_use_id, block.is_error !== true, textOf(block.content)));
+          const words = textOf(block.content);
+          if (words.startsWith("Web search results for query")) events.push({ kind: "web", urls: [...new Set(words.match(/https?:\/\/[^\s"'<>)\\\]]+/g) ?? [])].slice(0, 60) });
+          events.push(stepEnd(block.tool_use_id, block.is_error !== true, words));
         }
       }
       if (message.type === "result") {

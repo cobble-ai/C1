@@ -68,6 +68,30 @@ describe("agent runs", () => {
     expect(system).toMatch(/Never ask the person to allow, grant or approve anything/);
   });
 
+  it("a buddy run gets only its few tools and web search, and gives way to the person (prompt 26)", async () => {
+    await setup();
+    editor.send({ type: "buddy-start", runId: "buddy-run-0001", web: true, prompt: `call plan_set {"lines":[]}\ncall memory_read {}\nsay Left 2 ideas.` });
+    const done = await ended("buddy-run-0001");
+    expect(done).toMatchObject({ ok: true });
+    // Refused at the bridge, whatever the run tries; the ones it has go through.
+    expect(events("buddy-run-0001").filter((event) => event.kind === "step-end").map((event) => event.ok)).toEqual([false, true]);
+    const [{ argv, system }] = logged();
+    expect(argv[argv.indexOf("--tools") + 1]).toBe("WebSearch");
+    const allowed = argv.find((arg) => arg.startsWith("--allowedTools="))!;
+    expect(allowed).toBe("--allowedTools=mcp__cobble__memory_read,mcp__cobble__ideas,mcp__cobble__study_reel,mcp__cobble__read_past_videos,mcp__cobble__read_profile,WebSearch");
+    expect(system).toContain("Never present a guess about them as a fact");
+    // A chat run has no web search, and a request from the person stops the buddy.
+    editor.send({ type: "buddy-start", runId: "buddy-run-0002", prompt: "sleep 20000\nsay Late." });
+    await editor.waitFor((message) => message.type === "run" && message.runId === "buddy-run-0002" && (message.event as { kind: string }).kind === "started");
+    expect(runs.busy()).toBeNull();
+    editor.send({ type: "run-start", runId: "run-person-01", prompt: "say Here.", mode: "agent" });
+    expect(await ended("buddy-run-0002")).toMatchObject({ ok: false, stopped: true });
+    expect((await ended("run-person-01")).ok).toBe(true);
+    const chat = logged().at(-1)!;
+    expect(chat.argv[chat.argv.indexOf("--tools") + 1]).toBe("");
+    expect(chat.argv.join(" ")).not.toContain("WebSearch");
+  });
+
   it("the first watch is blind: no tools, no connector, no playbook, an empty folder, and it runs beside a chat run (prompt 25)", async () => {
     await setup({ FAKE_AGENT_BLIND_MS: "300" });
     // A secret in the bridge's own working folder and in the chat run beside it: neither may reach the watcher.

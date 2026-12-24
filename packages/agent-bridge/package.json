@@ -34,6 +34,10 @@
     "./ig-types": {
       "import": "./src/ig-types.ts",
       "types": "./src/ig-types.ts"
+    },
+    "./buddy-types": {
+      "import": "./src/buddy-types.ts",
+      "types": "./src/buddy-types.ts"
     }
   },
   "scripts": {
