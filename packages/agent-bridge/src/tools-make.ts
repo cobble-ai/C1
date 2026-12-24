@@ -57,7 +57,7 @@ export const makeTools: BridgeTool[] = [
     name: "edit_made_clip",
     title: "Change a made clip",
     description:
-      "Change a made clip by what the person asks: “make it orange” is color, or accent for a chart, a box or a big number (both for a title); “slower” is speed 0.5 and a longer duration; “say 1,200 instead” is the value or the point; “move it up” is place. Only what you pass changes. Also its start, duration, name, or code with its fields; remove takes it off. Refused, with nothing changed, if it would not draw. Returns a frame: look at it. One undo.",
+      "Change a made clip by what the person asks: “make it orange” is color, or accent for a chart, a box or a big number (both for a title); “slower” is speed 0.5 and a longer duration; “say 1,200 instead” is the value or the point; “move it up” is place. Only what you pass changes. Also its start, duration, name, or code with its fields; remove takes it off. A new graphic is a new make_clip: never turn one the person asked for into something else. Refused, with nothing changed, if it would not draw. Returns a frame: look at it. One undo.",
     readOnly: false,
     destructive: true,
     inputSchema: z.object({ versionId, id: z.string(), settings, start: z.number().optional(), duration: z.number().optional(), place, numbersFrom, name: z.string().optional(), code: z.string().optional(), fields, remove: z.boolean().optional() }),

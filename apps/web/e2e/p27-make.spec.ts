@@ -39,7 +39,7 @@ const TEN: Array<{ id: string; say: string; args: Record<string, unknown>; at: n
   { id: "line-chart", say: "a chart of my followers from 200 to 1,000 over 3 months", at: 0.2, orange: "accent", args: { settings: { title: "Followers", points: ["Start: 200", "3 months: 1,000"] }, numbersFrom: "You said: from 200 to 1,000 over 3 months" } },
   { id: "building-list", say: "list what I built: a login, the timeline, export", at: 0.2, orange: "accent", args: { settings: { title: "What I built", items: ["A login", "The timeline", "Export"] } } },
   { id: "quote", say: "a text message from Sam: this saved me hours", at: 0.2, orange: "accent", args: { settings: { text: "this saved me hours", name: "Sam", look: "message" } } },
-  { id: "highlight-box", say: "put a box around the timeline on the screen recording", at: 5.5, orange: "accent", args: { settings: { label: "The timeline" }, place: { x: 0.06, y: 0.52, w: 0.88, h: 0.12 } } },
+  { id: "highlight-box", say: "put a box around the timeline on the screen recording", at: 4.2, orange: "accent", args: { settings: { label: "The timeline" }, place: { x: 0.02, y: 0.63, w: 0.96, h: 0.33 }, duration: 1.8 } },
   { id: "progress", say: "a countdown", at: 0.2, orange: "accent", args: { settings: { mode: "countdown" }, duration: 3 } },
   { id: "end-card", say: "an end card that says Follow along", at: -1, orange: "color", args: { settings: { text: "Follow along", handle: "@ada" } } },
 ];
@@ -198,9 +198,9 @@ test("2. the Edit panel changes words, numbers and the box a clip follows, and u
     const at = (await region.boundingBox())!;
     await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
     await page.mouse.down();
-    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2 + 40, { steps: 5 });
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2 - 40, { steps: 5 });
     await page.mouse.up();
-    await expect.poll(async () => Number((await made(page))[0].params.y)).toBeGreaterThan(Number(box.params.y) + 0.05);
+    await expect.poll(async () => Number((await made(page))[0].params.y)).toBeLessThan(Number(box.params.y) - 0.05);
     const corner = (await page.getByTestId("made-region-corner").boundingBox())!;
     await page.mouse.move(corner.x + 14, corner.y + 14);
     await page.mouse.down();
@@ -447,5 +447,74 @@ test("8. Check the cut sees a made clip that covers the face, is too small, or i
     await expect(findings.filter({ hasText: "it covers the speaker's face" })).toHaveCount(1, { timeout: 90_000 });
     await expect(findings.filter({ hasText: "it is gone before it can be read twice" })).toHaveCount(1);
     await shot(page, "review-of-a-made-clip");
+  } finally { await companion.close(); }
+});
+
+test("9. speed: five seconds drawn and kept under ten seconds, redrawn only when a setting changes, and three made clips add under a fifth to an export", async ({ page }) => {
+  test.setTimeout(900_000);
+  const { companion } = await setup(page);
+  try {
+    const seen = await page.evaluate(async () => {
+      const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+      const { MADE_TEMPLATES, madeTemplate } = await import("/@id/@openreel/core" as string);
+      const { startParams } = await import("/src/agent-bridge/made-clips.ts" as string);
+      const { overlayPicture, overlayStats, prepareOverlay } = await import("/src/agent-bridge/overlay-renderer.ts" as string);
+      const { exportProjectMp4 } = await import("/src/agent-bridge/export-mp4.ts" as string);
+      const { project } = useProjectStore.getState();
+      const big = { ...project, settings: { ...project.settings, width: 1080, height: 1920, frameRate: 30 } };
+      const clip = (id: string, template: string, start: number, duration: number, params = {}) => ({ id, template, start, duration, code: madeTemplate(template).code, params: startParams(template, project, params), made: { name: template, by: "template", fields: [] } });
+      // Shown again, moved, or with another clip changed: nothing is drawn. A new setting or length: drawn again.
+      const drawn = async (item: object) => { const from = overlayStats.drawn; await prepareOverlay(item, big); await overlayPicture(item, 1, big); return overlayStats.drawn - from; };
+      const title = clip("cache-title", "title-card", 0, 5);
+      await prepareOverlay(title, big);
+      const kept = overlayStats.cachedBytes();
+      const cache = { again: await drawn(title), moved: await drawn({ ...title, start: 3 }), orange: await drawn({ ...title, params: { ...title.params, color: "#FF8A00" } }), longer: await drawn({ ...title, duration: 6 }), back: await drawn(title) };
+      const sheet: Record<string, number> = {};
+      for (const template of MADE_TEMPLATES) {
+        const item = clip(`speed-${template.id}`, template.id, 0, 5);
+        const from = performance.now();
+        const error = await prepareOverlay(item, big);
+        for (let frame = 0; frame < 150; frame += 1) if (!(await overlayPicture(item, frame / 30, big))) throw new Error(`${template.id}: ${error ?? "no picture"}`);
+        sheet[template.id] = Math.round(performance.now() - from);
+      }
+      // Fresh ids each time, so the made clips are drawn inside the export's own time. In turns, so a warm machine helps neither.
+      const time = async (what: object) => { const from = performance.now(); const { blob, overlayErrors } = await exportProjectMp4(what); if (!blob.size || overlayErrors.length) throw new Error("export failed"); return performance.now() - from; };
+      const three = (round: number) => ({ ...big, codeOverlays: [clip(`a${round}`, "title-card", 0.2, 2.5), clip(`b${round}`, "line-chart", 3, 3), clip(`c${round}`, "big-number", 6.2, 2.9)] });
+      const plain = { ...big, codeOverlays: [] };
+      await time(plain);
+      const without: number[] = [], withThree: number[] = [];
+      for (let round = 0; round < 5; round += 1) {
+        if (round % 2) { withThree.push(await time(three(round))); without.push(await time(plain)); } else { without.push(await time(plain)); withThree.push(await time(three(round))); }
+      }
+      const middle = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
+      return { sheet, cache, keptMb: Math.round(kept / 1e6), without: without.map(Math.round), withThree: withThree.map(Math.round), added: middle(withThree) / middle(without) - 1, seconds: Math.max(...project.timeline.tracks.flatMap((track: { clips: Array<{ startTime: number; duration: number }> }) => track.clips.map((item) => item.startTime + item.duration))) };
+    });
+    console.log("P27 speed:", JSON.stringify(seen));
+    for (const [id, ms] of Object.entries(seen.sheet)) expect(ms, id).toBeLessThan(10_000);
+    expect(seen.cache.again).toBe(0);
+    expect(seen.cache.moved).toBe(0);
+    expect(seen.cache.orange).toBeGreaterThan(0);
+    expect(seen.cache.longer).toBeGreaterThan(0);
+    expect(seen.cache.back).toBe(0);
+    expect(seen.added).toBeLessThan(0.2);
+  } finally { await companion.close(); }
+});
+
+test("10. asking again goes back to before the made clip, and the versions bring each one back", async ({ page }) => {
+  test.setTimeout(240_000);
+  const { companion } = await setup(page);
+  try {
+    const first = await send(page, TEN[2].say);
+    const [before] = await made(page);
+    const again = page.getByTestId("agent-panel").getByTestId("agent-card").first();
+    await first.getByTestId("user-message").hover();
+    await first.getByTestId("message-retry").click();
+    await expect(again.getByTestId("message-versions")).toContainText("2 / 2", { timeout: 60_000 });
+    await expect(again).toHaveAttribute("data-state", "done", { timeout: 60_000 });
+    const second = await made(page);
+    expect(second).toHaveLength(1);
+    expect(second[0].id).not.toBe(before.id);
+    await again.getByTestId("message-version-prev").click();
+    await expect.poll(async () => (await made(page)).map((item) => item.id)).toEqual([before.id]);
   } finally { await companion.close(); }
 });

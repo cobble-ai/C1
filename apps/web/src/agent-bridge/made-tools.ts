@@ -12,7 +12,7 @@ import { runAsOneUndoStep } from "@openreel/agent-bridge";
 import { currentPlaceholderTimeline } from "../video-plan/preview";
 import { usePanel } from "./agent-panel";
 import {
-  aloneFrames, changesFigures, givenFigures, lookOne, madeById, madeClips, measuredFacts, placeOfLine, readable, readMade, settingsFor, settledAt, startParams, unprovenFigures, videoLook, TYPED,
+  aloneFrames, changesFigures, givenFigures, lookOne, madeById, madeClips, measuredFacts, overlapping, placeOfLine, readable, readMade, settingsFor, settledAt, shotsUnder, startParams, unprovenFigures, videoLook, TYPED,
 } from "./made-clips";
 import { useMadePreviews } from "./made-previews";
 import { MADE_TOOLS } from "./made-tool-names";
@@ -52,6 +52,7 @@ function templates(input: Record<string, unknown>): AgentResult {
       ...MADE_TEMPLATES.map((item) => `- ${item.id}: ${item.description} ${item.seconds} s, place ${item.params.place}. Settings: ${item.fields.filter((field) => !look.has(field.key)).map((field) => fieldLine(field, item.params[field.key])).join("; ")}.${item.numbers ? " Needs numbersFrom." : ""}`),
       `Every made clip also has: color, accent (bars, lines, big numbers and boxes), background (none | card | solid), backgroundColor, font (${MADE_FONTS.join(", ")}), speed (0.5 is half as fast), opacity, align, place (${MADE_PLACES.join(" | ")}; region with x, y, w, h, each 0 to 1).`,
       `This video's own look, used unless you pass something else: ${JSON.stringify(videoLook(project))}. ${project.settings.width}×${project.settings.height}, ${project.settings.frameRate} frames a second.`,
+      "Where to put it: a talking head's face is in the upper third and the captions near the bottom, so lower third or lower half is clear of both; the top is only clear when no face is there.",
       `Measured by Cobble, for numbers: ${measuredFacts(project).join("; ") || "nothing yet"}.`,
       made.length ? `Made clips in this cut: ${made.map((item) => `${item.id} (${item.made!.name}) at ${secs(item.start)} for ${secs(item.duration)}, settings ${JSON.stringify(item.params ?? {})}`).join("; ")}.` : "No made clips in this cut yet.",
       graphics.length ? `Graphic shots in the plan (pass lineId to make_clip): ${graphics.join("; ")}.` : "",
@@ -137,11 +138,16 @@ const newId = () => `made-${Date.now().toString(36)}-${(count += 1)}`;
 /** What is on screen now, with what a viewer would trip over: a preview frame of the cut, or of the clip alone. */
 async function shown(overlay: CodeOverlay, project: Project, onTimeline: boolean): Promise<{ images: Array<{ mimeType: string; data: string }>; notes: string[] }> {
   const reading = await readMade(overlay, project);
-  const notes = madeFindings([await lookOne(overlay, project, reading)]).map((finding) => `${finding.text}${finding.detail ? ` (${finding.detail})` : ""}`);
+  const look = await lookOne(overlay, project, reading);
+  const notes = madeFindings([look]).map((finding) => `${finding.text}${finding.detail ? ` (${finding.detail}${finding.kind === "made-face" && look.faceAt !== undefined ? `, worst at ${secs(look.faceAt)}` : ""})` : ""}`);
   if (onTimeline) {
-    const { frames, error } = await captureFrames([overlay.start + settledAt(overlay.duration)]);
+    for (const other of await overlapping(overlay, project)) notes.push(`It sits over ${other.id} (${other.made!.name}), on screen from ${secs(other.start)} to ${secs(other.start + other.duration)}: move it, or change its time.`);
+    // The finished picture, and one frame of each other shot it runs over.
+    const settled = overlay.start + settledAt(overlay.duration);
+    const at = [settled, ...shotsUnder(project, overlay).filter((time) => Math.abs(time - settled) > 0.4)].slice(0, 3).sort((a, b) => a - b);
+    const { frames, error } = await captureFrames(at);
     const images = error ? [] : frames.map(({ canvas }) => ({ mimeType: "image/jpeg", data: canvas.toDataURL("image/jpeg", 0.76).split(",")[1] ?? "" })).filter((image) => image.data);
-    if (images.length) return { images, notes: [`The frame at ${secs(overlay.start + settledAt(overlay.duration))} is below.`, ...notes] };
+    if (images.length) return { images, notes: [at.length > 1 ? `The frames at ${at.map(secs).join(", ")} are below, one for each shot it runs over.` : `The frame at ${secs(settled)} is below.`, ...notes] };
   }
   return { images: await aloneFrames(overlay, project, [settledAt(overlay.duration)]), notes: ["The clip alone, on grey, is below.", ...notes] };
 }
@@ -170,6 +176,9 @@ async function add(overlay: CodeOverlay, project: Project, line?: { id: string; 
   const need = secondsToReadTwice((await readMade(at, projectNow())).texts);
   return { text: `Done. Made ${at.id} (${at.made!.name})${placed ? ` at ${secs(at.start)} for ${secs(at.duration)}` : ""}.${where}${need > at.duration ? ` Its words need about ${need} s.` : ""} ${notes[0]} ${problems(notes)} Change it with edit_made_clip.`, images };
 }
+
+/** Tried in turn when a template's own place is on the speaker's face. */
+const CLEAR_PLACES: Array<Record<string, OverlayParam>> = [{ place: "lower half" }, { place: "region", x: 0.06, y: 0.56, w: 0.88, h: 0.265 }, { place: "lower third" }, { place: "top" }];
 
 async function makeClip(input: Record<string, unknown>): Promise<AgentResult> {
   const project = projectNow();
@@ -221,7 +230,20 @@ async function makeClip(input: Record<string, unknown>): Promise<AgentResult> {
   if (reading.error) return fail(`Not done. It does not draw: ${reading.error}`);
   // Nobody chose a length: long enough to read twice, then.
   if (num(input.duration) === undefined && !card) overlay.duration = Math.min(10, Math.max(duration, secondsToReadTwice(reading.texts)));
-  const wrong = figureProblem(overlay, reading.texts, project);
+  // Nobody chose a place either: the first one clear of the face in every shot it runs over, else where the template puts it.
+  let read = reading;
+  if (template && !lineId && !["place", "x", "y", "w", "h"].some((key) => key in checked.params)) {
+    for (const place of [{ place: params.place }, ...CLEAR_PLACES]) {
+      const there = { ...overlay, params: { ...params, ...place } };
+      const drawn = await readMade(there, project);
+      if (drawn.error || madeFindings([await lookOne(there, project, drawn)]).some((finding) => finding.kind === "made-face" || finding.kind === "made-small")) continue;
+      overlay.params = there.params;
+      overlay.made = { ...overlay.made!, fields: withRegion(fields, there.params) };
+      read = drawn;
+      break;
+    }
+  }
+  const wrong = figureProblem(overlay, read.texts, project);
   if (wrong) return fail(`Not done. ${wrong}`);
   const hasFigures = template ? template.numbers : reading.texts.some((item) => /\d/.test(item.text));
   if (hasFigures && !numbersFrom) return fail("Not done. Pass numbersFrom: where the figures came from, in plain words for the person, such as “You said: from 200 to 1,000 over 3 months” or “Measured by Cobble: the cut's length”. If nobody gave them, ask with ask_tiny_question.");
@@ -289,7 +311,7 @@ async function editClip(input: Record<string, unknown>): Promise<AgentResult> {
   if (start < 0 || duration < 0.1 || duration > 600) return fail("Not done. The start must be 0 or more, and the length above 0.");
   const params = readable({ ...(current.params ?? {}), ...checked.params });
   const byHand = input.byHand === true;
-  const newFigures = changesFigures(current.params, params, fields) || Boolean(code);
+  const newFigures = changesFigures(current.params, params, fields, code ? undefined : current.template) || Boolean(code);
   const numbersFrom = str(input.numbersFrom)?.slice(0, 200) ?? (byHand && newFigures ? `${TYPED} it here.` : current.made.numbersFrom);
   const next: CodeOverlay = {
     ...current, start, duration, params, code: code ?? current.code,
@@ -301,7 +323,7 @@ async function editClip(input: Record<string, unknown>): Promise<AgentResult> {
   if (!byHand && newFigures) {
     const wrong = figureProblem(next, reading.texts, project);
     if (wrong) return fail(`Not done. ${wrong}`);
-    if (!str(input.numbersFrom) && current.made.numbersFrom && changesFigures(current.params, params, fields)) return fail("Not done. The figures change, so say where the new ones came from in numbersFrom, such as “You said: 1,200 instead”.");
+    if (!str(input.numbersFrom) && current.made.numbersFrom && changesFigures(current.params, params, fields, code ? undefined : current.template)) return fail("Not done. The figures change, so say where the new ones came from in numbersFrom, such as “You said: 1,200 instead”.");
   }
   const actions = [...planPatch(next), ...(live ? [action("codeOverlay/setAll", { overlays: overlays.map((item) => (item.id === id ? next : item)) })] : [])];
   const error = await run(`Change ${current.made.name.toLowerCase()}`, actions);

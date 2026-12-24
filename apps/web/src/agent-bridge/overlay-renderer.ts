@@ -195,6 +195,16 @@ export async function prepareOverlay(overlay: CodeOverlay, project: Project): Pr
   return failures.get(base)?.error ?? null;
 }
 
+/** Seconds before an overlay is on screen that its first frames are drawn. */
+const SOON = 1.5;
+
+function startSoon(overlay: CodeOverlay, project: Project): void {
+  const size = sizeOf(project);
+  const fps = fpsOf(project);
+  const base = overlayKey(overlay, size, fps);
+  if (!failures.has(base) && !cache.has(`${base}#0`) && !pending.has(`${base}#0`)) void renderBatch(overlay, base, 0, fps, size);
+}
+
 let installed = false;
 
 /** Register the painter with the video engine. Called once when the editor starts. */
@@ -204,6 +214,8 @@ export function installOverlayPainter(): void {
   setOverlayPainter(async (ctx, project, time, width, height) => {
     if (typeof document === "undefined") return;
     for (const overlay of project.codeOverlays ?? []) {
+      // The next graphic starts drawing before it is on screen, so playback and an export do not stop at its first frame.
+      if (overlay.start > time && overlay.start - time < SOON) startSoon(overlay, project);
       if (time < overlay.start || time >= overlay.start + overlay.duration) continue;
       let picture: OverlayPicture | null = null;
       try {

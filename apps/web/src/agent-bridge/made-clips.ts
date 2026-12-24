@@ -163,7 +163,9 @@ export function givenFigures(project: Project): { figures: Set<string>; checkabl
     project.name, words, ...spoken, ...measuredFacts(project),
     ...madeClips(project).filter((clip) => clip.made?.numbersFrom?.startsWith(TYPED)).flatMap((clip) => Object.values(clip.params ?? {}).map(String)),
   ];
-  return { figures: new Set(sources.flatMap((source) => numbersIn(source, true))), checkable: cards.length > 0 };
+  // "Six hours" is also 360 minutes: the same figure, so a chart can put it beside "40 minutes".
+  const inOtherUnits = (source: string) => [...source.matchAll(/([\p{L}\d.,]+)\s*(hours?|hrs?|h|minutes?|mins?)\b/giu)].flatMap((match) => numbersIn(match[1], true).flatMap((value) => (/^h/i.test(match[2]) ? [String(Number(value) * 60)] : [String(Number(value) * 60), String(+(Number(value) / 60).toFixed(3))])));
+  return { figures: new Set(sources.flatMap((source) => [...numbersIn(source, true), ...inOtherUnits(source)])), checkable: cards.length > 0 };
 }
 
 export const TYPED = "You typed";
@@ -179,9 +181,11 @@ export function unprovenFigures(overlay: CodeOverlay, texts: readonly { text: st
   return [...new Set(shown.flatMap((text) => numbersIn(text)))].filter((value) => value !== "0" && !known2.has(value) && !counted.has(value));
 }
 
-/** Where a figure setting came from, when someone changes it in the Edit panel. */
-export const changesFigures = (before: Record<string, OverlayParam> | undefined, after: Record<string, OverlayParam>, fields: readonly MadeField[]): boolean =>
-  fields.some((field) => !lookKeys.has(field.key) && JSON.stringify(figuresIn(before?.[field.key])) !== JSON.stringify(figuresIn(after[field.key])));
+const REGION = new Set(["x", "y", "w", "h", "moveTo"]);
+/** Whether a change alters a figure the picture states. Moving, resizing or timing a clip does not. */
+export const changesFigures = (before: Record<string, OverlayParam> | undefined, after: Record<string, OverlayParam>, fields: readonly MadeField[], template?: string): boolean =>
+  fields.some((field) => !lookKeys.has(field.key) && !REGION.has(field.key) && (field.type !== "number" || !template || field.key === "value" || field.key === "from")
+    && JSON.stringify(figuresIn(before?.[field.key])) !== JSON.stringify(figuresIn(after[field.key])));
 
 /* ---- Where a made clip goes, and what the review sees ---- */
 
@@ -206,7 +210,7 @@ export function placeOfLine(project: Project, lineId: string, label: string): { 
 }
 
 /** Half the width and height of a talking head's face in its own footage: there is no face detector, so it is taken to be where the layouts take it to be. */
-const FACE_HALF = { x: 0.17, y: 0.13 };
+const FACE_HALF = { x: 0.16, y: 0.1 };
 
 /** How much of the speaker's face a box covers, 0 to 1; null when no speaker is on screen. */
 export function faceCovered(project: Project, at: number, box: { x: number; y: number; w: number; h: number }): number | null {
@@ -234,13 +238,41 @@ export function faceCovered(project: Project, at: number, box: { x: number; y: n
 /** A clip that is the whole picture, or a box round part of it, is not "over the face". */
 const takesOver = (overlay: CodeOverlay) => overlay.params?.background === "solid" || overlay.template === "highlight-box";
 
+/** A moment in the middle of each shot a made clip runs over: what is clear in one shot can be on the face in the next. */
+export function shotsUnder(project: Project, overlay: Pick<CodeOverlay, "start" | "duration">): number[] {
+  const end = overlay.start + overlay.duration;
+  const cuts = project.timeline.tracks.flatMap((track) => track.clips.flatMap((clip) => [clip.startTime, clip.startTime + clip.duration])).filter((time) => time > overlay.start && time < end);
+  const edges = [overlay.start, ...cuts.sort((a, b) => a - b), end];
+  return edges.slice(1).flatMap((edge, i) => (edge - edges[i] > 0.1 ? [(edge + edges[i]) / 2] : []));
+}
+
+const drawnBox = (read: MadeReading) => read.box && { x: read.box.x + 24, y: read.box.y + 24, w: Math.max(1, read.box.w - 48), h: Math.max(1, read.box.h - 48) };
+
+/** The other made clips this one sits on top of, or under, while both are on screen. */
+export async function overlapping(overlay: CodeOverlay, project: Project): Promise<CodeOverlay[]> {
+  const mine = takesOver(overlay) ? undefined : drawnBox(await readMade(overlay, project));
+  if (!mine) return [];
+  const out: CodeOverlay[] = [];
+  for (const other of madeClips(project)) {
+    const shared = Math.min(overlay.start + overlay.duration, other.start + other.duration) - Math.max(overlay.start, other.start);
+    if (other.id === overlay.id || shared < 0.15 || takesOver(other)) continue;
+    const box = drawnBox(await readMade(other, project));
+    if (!box) continue;
+    const w = Math.min(mine.x + mine.w, box.x + box.w) - Math.max(mine.x, box.x), h = Math.min(mine.y + mine.h, box.y + box.h) - Math.max(mine.y, box.y);
+    if (w > 0 && h > 0 && (w * h) / Math.min(mine.w * mine.h, box.w * box.h) > 0.08) out.push(other);
+  }
+  return out;
+}
+
 export async function lookOne(overlay: CodeOverlay, project: Project, reading?: MadeReading): Promise<MadeLook> {
   const read = reading ?? (await readMade(overlay, project));
   // The box is the drawn part with room for its shadow; what counts is what is inside that.
-  const box = read.box && { x: read.box.x + 24, y: read.box.y + 24, w: Math.max(1, read.box.w - 48), h: Math.max(1, read.box.h - 48) };
+  const box = drawnBox(read);
+  const faces = box && !takesOver(overlay) ? shotsUnder(project, overlay).flatMap((at) => { const face = faceCovered(project, at, box); return face === null ? [] : [{ at, face }]; }) : [];
+  const worst = faces.sort((a, b) => b.face - a.face)[0];
   return {
     id: overlay.id, name: overlay.made?.name ?? "Made clip", start: overlay.start, seconds: overlay.duration, texts: read.texts, frame: frameOf(project),
-    face: box && !takesOver(overlay) ? faceCovered(project, overlay.start + overlay.duration / 2, box) : null,
+    face: worst?.face ?? null, ...(worst && worst.face > 0 ? { faceAt: worst.at } : {}),
     ...(read.error ? { error: read.error } : {}),
   };
 }

@@ -92,8 +92,10 @@ function render(d){
   if (cur && cur.reel && cur.reel.breakdown) html += '<section class="cp-breakdown"><h2>Breakdown of the reel</h2><p>' + esc(cur.reel.breakdown) + "</p></section>";
   // Prompt 27: the cut there is now beside the last finished video, with the numbers measured on both.
   if (d.beside) html += '<section class="cp-breakdown"><h2>This cut and your last video</h2><table class="cp-numbers"><thead><tr><th></th><th scope="col">This cut</th><th scope="col">' + esc(d.beside.name) + '</th></tr></thead><tbody>' + d.beside.rows.map(function(r){ return '<tr><th scope="row">' + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td><td>" + esc(r[2]) + "</td></tr>"; }).join("") + '</tbody></table><div class="cp-pace"><button type="button" data-beside="1">Play them side by side</button></div></section>';
-  app.innerHTML = html;
+  // The same page again leaves the buttons where they are, so a click is never lost to new data.
+  if (html !== shownHtml) app.innerHTML = shownHtml = html;
 }
+var shownHtml = "";
 app.addEventListener("click", function(e){
   var b = e.target.closest("button"); if (!b) return;
   if (b.hasAttribute("data-key")){ pick = b.getAttribute("data-key"); render(cobble.data); var f = app.querySelector('[data-key="' + pick.replace(/"/g, '\\"') + '"]'); if (f) f.focus(); }

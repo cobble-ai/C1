@@ -59,10 +59,11 @@ async function drain(run: AsyncGenerator<ExportProgress, ExportResult>): Promise
 /** Export the project as it is now to an MP4 in memory. `overrides` change the settings (size, frame rate, bitrates, loudness). */
 export async function exportProjectMp4(project: Project, overrides: Partial<VideoExportSettings> = {}): Promise<{ blob: Blob; overlayErrors: string[]; loudness?: LoudnessExportReport }> {
   const overlayErrors: string[] = [];
-  for (const overlay of project.codeOverlays ?? []) {
+  // Drawn beside the export, not before it: a frame that is not ready yet is waited for where it is painted.
+  const drawing = Promise.all((project.codeOverlays ?? []).map(async (overlay) => {
     const error = await prepareOverlay(overlay, project);
     if (error) overlayErrors.push(`${overlay.id}: ${error}`);
-  }
+  }));
   const settings: Partial<VideoExportSettings> = {
     format: "mp4",
     codec: "h264",
@@ -90,6 +91,7 @@ export async function exportProjectMp4(project: Project, overrides: Partial<Vide
   if (!result.success) throw new Error(result.error?.message ?? "The video export failed.");
   const blob = result.blob ?? sink.getBlob("video/mp4");
   if (!blob.size) throw new Error("The video export wrote nothing.");
+  await drawing;
   // A long overlay's later frames are drawn during the export: what failed there is said too.
   for (const [id, error] of errorsIn(project)) if (!overlayErrors.some((line) => line.startsWith(`${id}: `))) overlayErrors.push(`${id}: ${error}`);
   return { blob, overlayErrors, loudness: result.stats?.loudness };
