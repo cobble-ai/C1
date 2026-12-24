@@ -177,7 +177,11 @@ test("Check the cut: run all, click a finding, Fix, undo, run again, ignore, all
     await expect(page.getByTestId("lens-viewer")).toHaveAttribute("data-open", "0");
     await page.getByRole("button", { name: "Close", exact: true }).last().click();
     await page.getByTestId("plan-check-button").click();
-    await runAll(page);
+    // The sound fixes did not make the first watch old: with it ignored, nothing is left.
+    await expect(page.getByTestId("review-clear")).toBeVisible();
+    await page.getByTestId("review-again").click();
+    await expect(page.getByTestId("review-stop")).toBeVisible();
+    await expect(page.getByTestId("review-stop")).toHaveCount(0, { timeout: 60_000 });
     await expect(page.getByTestId("lens-viewer")).toHaveAttribute("data-open", "0");
     await expect(page.getByTestId("review-ignored")).toBeVisible();
 

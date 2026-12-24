@@ -26,8 +26,12 @@ describe("a finding follows its moment of the footage", () => {
   });
 
   it("the stamp changes with an edit, and only then", () => {
-    expect(cutStamp(project(clip("other-id", 0, 10, 20)))).toBe(cutStamp(before));
-    expect(cutStamp(project({ ...clip("a", 0, 10, 20), volume: 0.5 }))).not.toBe(cutStamp(before));
+    expect(cutStamp(project(clip("other-id", 0, 10, 20)), "sound")).toBe(cutStamp(before, "sound"));
+    // Louder or quieter is a new cut for the sound, and the same one for the viewer and the comparison.
+    const louder = project({ ...clip("a", 0, 10, 20), volume: 0.5 });
+    expect(cutStamp(louder, "sound")).not.toBe(cutStamp(before, "sound"));
+    expect(cutStamp(louder, "viewer")).toBe(cutStamp(before, "viewer"));
+    expect(cutStamp(project(clip("a", 0, 10, 18)), "viewer")).not.toBe(cutStamp(before, "viewer"));
   });
 });
 

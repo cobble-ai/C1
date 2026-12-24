@@ -151,7 +151,7 @@ export function placedNow(finding: Finding, state: ReviewState = useReview.getSt
 }
 
 /** Whether the cut changed since a lens looked at it. */
-export const isStale = (lens: LensState, stamp: string): boolean => lens.status === "done" && !!lens.stamp && lens.stamp !== stamp;
+export const isStale = (state: LensState, lens: ReviewLens, project: Project): boolean => state.status === "done" && !!state.stamp && state.stamp !== cutStamp(project, lens);
 
 /* ---- Running a lens ---- */
 
@@ -175,7 +175,7 @@ async function look(lens: ReviewLens, project: Project, signal: AbortSignal): Pr
   }
   // The viewer hears what was measured; measure now when it was not, or when the cut changed since.
   const before = useReview.getState();
-  let sound = before.lenses.sound.stamp === cutStamp(project) ? before.sound : null;
+  let sound = before.lenses.sound.stamp === cutStamp(project, "sound") ? before.sound : null;
   sound ??= await measureCutSound(project, { signal, onStep: step }).catch((error: unknown) => {
     if (signal.aborted) throw error;
     return null;
@@ -212,7 +212,7 @@ export async function runReview(lenses: readonly ReviewLens[] = RUN_ORDER): Prom
       if (run.signal.aborted || useReview.getState().key !== key) throw new DOMException("Stopped", "AbortError");
       const now = projectNow();
       setLens(lens, {
-        status: "done", step: undefined, findings: found, stamp: cutStamp(project),
+        status: "done", step: undefined, findings: found, stamp: cutStamp(project, lens),
         anchors: Object.fromEntries(found.map((finding) => [finding.id, anchorsOf(now, finding)])),
         counts: again ? rerunCounts(old.findings, found, useReview.getState().ignored) : null,
       });

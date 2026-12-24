@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { CircleAlert, Download, X } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
-import { CLOSENESS, momentText, REVIEW_LENSES, SOUND_TARGET, type Closeness, type ReviewLens } from "@openreel/core";
+import { CLOSENESS, momentText, REVIEW_LENSES, SOUND_TARGET, type Closeness, type Project, type ReviewLens } from "@openreel/core";
 import { useProjectStore } from "../../../stores/project-store";
 import { useUIStore } from "../../../stores/ui-store";
 import { useVersions } from "../../../stores/versions-store";
@@ -17,7 +17,6 @@ import { bridgeBehind } from "../../../agent-bridge/agent-panel";
 import { startPlanCheck, usePlanCheck } from "../../../video-plan/plan-check-store";
 import { usePlanCheckOpen } from "../../../video-plan/plan-check-actions";
 import { comparableReels, reelPacingInput } from "../../../video-plan/pacing";
-import { cutStamp } from "../../../cut-review/anchors";
 import { contentSeconds } from "../../../cut-review/sound";
 import { compareNow, isStale, NO_REEL, openOf, openReview, pickReel, reviewRunning, runReview, RUN_ORDER, setCloseness, stopReview, useReview, type LensState } from "../../../cut-review/review-store";
 import { canvasesNow, createCanvas, openCanvas } from "../../../video-plan/canvas/canvas-store";
@@ -163,7 +162,7 @@ const Watched: React.FC = () => {
 };
 
 /** One of the three new lenses: what it read, then what it found. */
-const Lens: React.FC<{ lens: Exclude<ReviewLens, "plan">; stamp: string; busy: boolean }> = ({ lens, stamp, busy }) => {
+const Lens: React.FC<{ lens: Exclude<ReviewLens, "plan">; project: Project; busy: boolean }> = ({ lens, project, busy }) => {
   const t = useT();
   const state = useReview();
   const own = state.lenses[lens];
@@ -195,7 +194,7 @@ const Lens: React.FC<{ lens: Exclude<ReviewLens, "plan">; stamp: string; busy: b
               : t("Claude watches the cut knowing nothing about your plan, and says what it took from it.")}
         </p>
       )}
-      {!running && isStale(own, stamp) && <p className="cb-check-note" data-testid="review-stale">{t("The cut changed since this check. Run it again to see what is fixed.")}</p>}
+      {!running && isStale(own, lens, project) && <p className="cb-check-note" data-testid="review-stale">{t("The cut changed since this check. Run it again to see what is fixed.")}</p>}
       {!running && own.status === "done" && own.counts && <p className="cb-lens-line" data-testid="review-counts">{t("{fixed} fixed, {left} left", { fixed: own.counts.fixed, left: openOf(lens, state).length })}</p>}
       {own.status !== "idle" && shown.map((finding) => <FindingCard key={finding.id} finding={finding} />)}
       {own.status === "done" && !running && shown.length === 0 && <p className="cb-check-note" data-testid="review-lens-clear">{t("Nothing found here.")}</p>}
@@ -230,7 +229,7 @@ export const CheckTheCut: React.FC<{ onClose: () => void; asked: { lens?: Review
   const planItems = usePlanCheck((s) => (s.projectId === project.id ? s.items : EMPTY));
   const reels = useInspirationStore((s) => s.items);
   const hasPlan = !!project.videoPlan;
-  const [lens, setLensNow] = useState<ReviewLens>(asked.lens ?? lastLens ?? (hasPlan ? "plan" : "sound"));
+  const [lens, setLensNow] = useState<ReviewLens>(() => (lastLens = asked.lens ?? lastLens ?? (hasPlan ? "plan" : "sound")));
   const choose = (next: ReviewLens) => { lastLens = next; setLensNow(next); };
   useEffect(() => { if (asked.lens) choose(asked.lens); }, [asked]);
   useEffect(() => startPlanCheck(), []);
@@ -257,14 +256,21 @@ export const CheckTheCut: React.FC<{ onClose: () => void; asked: { lens?: Review
     };
   }, []);
 
-  const stamp = useMemo(() => cutStamp(project), [project]);
   const empty = !(contentSeconds(project) > 0);
   const running = reviewRunning(state);
   const counts = Object.fromEntries(REVIEW_LENSES.map((item) => [item, openOf(item, state, planItems).length])) as Record<ReviewLens, number>;
   // A lens with nothing to look at (no plan, no studied reel) does not stand in the way of "nothing left".
   const needed = REVIEW_LENSES.filter((item) => (item === "plan" ? hasPlan : item === "inspiration" ? comparableReels(reels).length > 0 : true));
   const ran = REVIEW_LENSES.filter((item) => state.lenses[item].status === "done");
-  const clear = !running && !empty && needed.every((item) => item === "plan" || ran.includes(item)) && REVIEW_LENSES.every((item) => counts[item] === 0) && ran.every((item) => item === "plan" || !isStale(state.lenses[item], stamp));
+  const clear = !running && !empty && needed.every((item) => item === "plan" || ran.includes(item)) && REVIEW_LENSES.every((item) => counts[item] === 0) && ran.every((item) => item === "plan" || !isStale(state.lenses[item], item, project));
+  // After a run of all four, the panel moves to the first lens with something open when this one has nothing.
+  const runAll = async () => {
+    await runReview(RUN_ORDER);
+    const now = useReview.getState();
+    const open = (item: ReviewLens) => openOf(item, now, usePlanCheck.getState().items).length > 0;
+    const next = REVIEW_LENSES.find(open);
+    if (next && lastLens && !open(lastLens)) choose(next);
+  };
   const again = ran.some((item) => item !== "plan");
   const fixed = REVIEW_LENSES.reduce((sum, item) => sum + (state.lenses[item].counts?.fixed ?? 0), 0);
   const left = REVIEW_LENSES.reduce((sum, item) => sum + counts[item], 0);
@@ -298,7 +304,7 @@ export const CheckTheCut: React.FC<{ onClose: () => void; asked: { lens?: Review
       <div className="cb-check-body" role="tabpanel" id="lens-body" aria-labelledby={`lens-tab-${lens}`}>
         {clear && <p className="cb-lens-clear" data-testid="review-clear">{t("Nothing left to fix. Ready to export.")}</p>}
         {empty ? <p className="cb-check-note">{t("There is no cut to check yet. Put a clip on the timeline first.")}</p>
-          : lens === "plan" ? <PlanLens onPicking={onPicking} /> : <Lens lens={lens} stamp={stamp} busy={running || !!state.fixing} />}
+          : lens === "plan" ? <PlanLens onPicking={onPicking} /> : <Lens lens={lens} project={project} busy={running || !!state.fixing} />}
       </div>
       {!empty && (
         <footer className="cb-check-foot">
@@ -306,7 +312,7 @@ export const CheckTheCut: React.FC<{ onClose: () => void; asked: { lens?: Review
             : clear ? (
               <button type="button" className="cb-btn cb-check-main" data-testid="review-export" onClick={() => { onClose(); useUIStore.getState().openModal("export"); }}><Download aria-hidden /> {t("Export")}</button>
             ) : (
-              <button type="button" className="cb-btn cb-check-main" data-testid="review-run-all" disabled={!!state.fixing} onClick={() => void runReview(RUN_ORDER)}>{again ? t("Run it all again") : t("Run all four")}</button>
+              <button type="button" className="cb-btn cb-check-main" data-testid="review-run-all" disabled={!!state.fixing} onClick={() => void runAll()}>{again ? t("Run it all again") : t("Run all four")}</button>
             )}
           {again && !running && <button type="button" className="cb-btn" data-quiet data-testid="review-print" onClick={() => { openReviewPage(); window.location.hash = `#/project/${encodeURIComponent(project.id)}/script`; }}>{t("Print or send this list")}</button>}
         </footer>

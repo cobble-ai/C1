@@ -2,7 +2,7 @@
  * Prompt 25, part 2: a finding points at a moment of the footage, not at a number of seconds, so its marker, its jump
  * and its trim stay right after an earlier part of the cut is shortened.
  */
-import type { Clip, Finding, Project } from "@openreel/core";
+import type { Clip, Finding, Project, ReviewLens } from "@openreel/core";
 
 export interface Anchor {
   readonly clipId: string;
@@ -64,8 +64,10 @@ export function placed(project: Project, finding: Finding, anchors: FindingAncho
 }
 
 /** What the review looked at: when this differs, the cut changed since. */
-export function cutStamp(project: Project): string {
-  const parts = project.timeline.tracks.map((track) => [track.hidden, track.muted, track.clips.map((clip) => [clip.mediaId, clip.startTime, clip.duration, clip.inPoint, clip.volume, clip.speed, clip.transform?.scale, clip.transform?.position, clip.audioEffects?.length, clip.automation?.volume?.length, (clip.metadata?.liveDucking as { amountDb?: number } | undefined)?.amountDb])]);
+export function cutStamp(project: Project, lens: ReviewLens): string {
+  // A change of volume is only the sound's business: what is seen and said, and when, stays the same.
+  const heard = lens === "sound";
+  const parts = project.timeline.tracks.map((track) => [track.hidden, track.muted, track.clips.map((clip) => [clip.mediaId, clip.startTime, clip.duration, clip.inPoint, clip.speed, clip.transform?.scale, clip.transform?.position, ...(heard ? [clip.volume, clip.audioEffects?.length, clip.automation?.volume?.length, (clip.metadata?.liveDucking as { amountDb?: number } | undefined)?.amountDb] : [])])]);
   const text = JSON.stringify([parts, (project.timeline.subtitles ?? []).map((cue) => [cue.text, cue.startTime, cue.endTime, cue.style?.position])], (_key, value: unknown) => (typeof value === "number" ? Math.round(value * 1000) / 1000 : value));
   let hash = 5381;
   for (let i = 0; i < text.length; i += 1) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;

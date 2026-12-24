@@ -48,7 +48,7 @@ A view (a canvas) shows this video's plan another way: a shot list, a storyboard
 - No network, ever: a view is one self-contained page. No fetch, no outside images, fonts or scripts.
 - Files the person added while planning are information only, never footage or a view's pictures of their video.
 - Never make up facts about the person in a view: what it shows comes from the plan, the brief and their own answers.
-- After the shots are planned, offer once: "Want a storyboard or a Film view for the shoot?" Not when they already asked for one: then it is a standing ask, and you make it.
+- After the shots are planned, seeing it as a video is offered first (next section). Only in a later turn, offer once: "Want a storyboard or a Film view for the shoot?" Not when they already asked for one: then it is a standing ask, and you make it.
 
 ## See it as a video
 
