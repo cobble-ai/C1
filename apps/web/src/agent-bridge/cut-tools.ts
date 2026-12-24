@@ -110,8 +110,14 @@ async function applyLayout(input: Record<string, unknown>): Promise<AgentResult>
   }
   rememberVersion();
   return {
-    text: `Done. ${layout} on ${secs(planned.start)}–${secs(planned.end)} (speaker clip ${clipId}${planned.pictureClipId ? `, picture clip ${planned.pictureClipId}, muted` : ""}).${planned.notes.length ? ` ${planned.notes.join(" ")}` : ""} Look at a frame with read_frames.`,
+    text: `Done. ${layout} on ${secs(planned.start)}–${secs(planned.end)} (speaker clip ${clipId}${planned.pictureClipId ? `, picture clip ${planned.pictureClipId}, muted` : ""}).${planned.notes.length ? ` ${planned.notes.join(" ")}` : ""}${graphicsThere(planned.start, planned.end)} Look at a frame with read_frames.`,
   };
+}
+
+/** Graphics keep their place when the picture under them moves, so a box can be left pointing at nothing: say which to look at. */
+function graphicsThere(start: number, end: number): string {
+  const there = (projectNow().codeOverlays ?? []).filter((item) => item.made && item.start < end - 0.05 && item.start + item.duration > start + 0.05);
+  return there.length ? ` The picture moved under ${there.map((item) => `${item.id} (${item.made!.name})`).join(", ")}: check each still points at the right thing and is off the face, and move it with edit_made_clip if not.` : "";
 }
 
 /** A split that is there already: turned, swapped, or one half moved and zoomed inside its box. One undo step. */
@@ -141,7 +147,7 @@ async function changeSplit(clipId: string, input: Record<string, unknown>, orien
   });
   if (error) return fail(`Not done. ${error}`);
   rememberVersion();
-  return { text: `${said} Look at a frame with look_at_frame.` };
+  return { text: `${said}${graphicsThere(clip.startTime, clip.startTime + clip.duration)} Look at a frame with look_at_frame.` };
 }
 
 const lineList = (state: ProjectVideoPlan) => {

@@ -6,6 +6,8 @@
 .cb-pv-frame svg { width: 96px; height: 68px; }
 .cb-pv-note { font-size: 13px; text-align: center; color: color-mix(in srgb, var(--bone) 80%, transparent); max-width: 90%; }
 .cb-pv-caption { position: absolute; left: 12px; right: 12px; bottom: 18%; text-align: center; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 17px; line-height: 1.2; color: var(--bone); text-shadow: 0 1px 3px var(--footage-bg), 0 0 1px var(--footage-bg); }
+/* A made graphic keeps clear of the video's captions: the card's words go below it. */
+.cb-pv-made ~ .cb-pv-caption { bottom: 7%; }
 .cb-pv-side { display: flex; flex-direction: column; gap: 8px; min-width: 200px; flex: 1; }
 .cb-pv-side .cb-script-btn { min-height: 44px; justify-content: flex-start; }
 .cb-pv-time { font-family: var(--font-mono); font-size: 15px; color: var(--text); }
