@@ -153,6 +153,8 @@ test("an edit in a view changes the plan, and undo puts it back; Film view ticks
   try {
     await makeView(page, "shot-list");
     const first = (await planNow(page)).plan.lines[0].id as string;
+    // A person can't click before the view is on screen; Playwright can, and Chrome drops that click.
+    await frame(page).locator("body").evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null)))));
     await frame(page).locator('input[type="checkbox"]').first().click();
     await expect.poll(async () => (await planNow(page)).checklist?.[`line:${first}`]).toBe(true);
     await page.getByTestId("script-undo").click();

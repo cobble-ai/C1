@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +18,7 @@ import { buildCut, makeShoot, openShoot } from "./plan-shoot";
  *   2. the first watch is blind: a secret word in the brief, the plan and the chat never reaches it
  *   4. on the flawed cut of the planted-flaws test, each sound fix moves its number to the target: clipping, a
  *      silence, a late start, and music added too loud
+ *   5. a bridge from before the review tools: the Restart line, and no run
  *   3. the agent's tools: review_cut, measure_sound, watch_cut, fix_finding
  * Screenshots go to reference/p25-shots/.
  */
@@ -49,7 +50,7 @@ async function studied(page: Page): Promise<void> {
   });
 }
 
-async function setup(page: Page, options: { angle?: string } = {}) {
+async function setup(page: Page, options: { angle?: string; stamp?: string } = {}) {
   await page.setViewportSize({ width: 1440, height: 900 });
   const port = await freePort();
   const shoot = makeShoot();
@@ -68,11 +69,12 @@ async function setup(page: Page, options: { angle?: string } = {}) {
   const work = mkdtempSync(join(tmpdir(), "cobble-p25-"));
   writeFileSync(join(work, "playbook.json"), JSON.stringify([{ blind: true, match: "The video is", commands: [`say ${WATCHED}`] }, { blind: true, match: "The maker meant", commands: ['say {"same": false}'] }]));
   const env = { ...process.env, COBBLE_AGENT_CLI: FAKE, FAKE_AGENT_PLAYBOOK: join(work, "playbook.json"), FAKE_AGENT_LOG: join(work, "agent.log"), FAKE_AGENT_RESULT_LAST_SAY: "1" };
-  const companion = await startCompanion(page, port);
+  const companion = await startCompanion(page, port, options.stamp ? { stamp: options.stamp } : {});
   const sessionFile = join(work, "session.json");
   writeSession(sessionFile, { token: companion.token, bridgePort: port, editorUrl: page.url(), pid: process.pid });
   const runs = new AgentRuns({ relay: companion.relay, sessionFile, connector: CONNECTOR, workDir: join(work, "work"), env });
-  await expectPaired(page);
+  if (options.stamp) await expect(page.getByTestId("agent-bridge-chip")).toHaveAttribute("data-bridge", "paired", { timeout: 15_000 });
+  else await expectPaired(page);
   await runs.check();
   return { companion, runs, work, quiet };
 }
@@ -308,5 +310,19 @@ test("each sound fix moves its number to the target: clipping, a silence, a late
     const after = await measured();
     expect(after.lenses.sound.findings.map((f: { kind: string }) => f.kind).filter((kind: string) => ["lead", "silence", "clipping-recorded", "clipping"].includes(kind))).toEqual([]);
     expect(seconds - after.sound.seconds).toBeGreaterThan(3.5);
+  } finally { await companion.close(); }
+});
+
+test("a bridge from before the review tools gets the Restart line, not a refused tool", async ({ page }) => {
+  test.setTimeout(240_000);
+  const { companion, work } = await setup(page, { stamp: "0.1.0+older" });
+  try {
+    await page.getByTestId("plan-check-button").click();
+    await runAll(page);
+    // What needs no agent still ran.
+    await expect(page.getByTestId("lens-sound")).toHaveAttribute("data-status", "done");
+    await page.getByTestId("lens-viewer").click();
+    await expect(panel(page).getByTestId("bridge-restart-line")).toBeVisible();
+    expect(existsSync(join(work, "agent.log"))).toBe(false);
   } finally { await companion.close(); }
 });

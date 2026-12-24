@@ -3,6 +3,7 @@ import { momentText, REVIEW_LENSES } from "@openreel/core";
 import { translateNow } from "@openreel/i18n/translate";
 import type { CanvasReview } from "../video-plan/canvas/canvas-types";
 import { findingText, lensName } from "../components/video-plan/check/finding-words";
+import { useProjectStore } from "../stores/project-store";
 import { recheckPlan } from "../video-plan/plan-check-store";
 import { openReview, placedNow, planFindings } from "./review-store";
 
@@ -16,7 +17,8 @@ export function reviewForPage(): CanvasReview | undefined {
     lenses: REVIEW_LENSES.map((lens) => ({
       id: lens,
       name: lensName(translateNow, lens),
-      ran: state.lenses[lens].status === "done",
+      // The plan is checked as the page is made, so it has always run when there is one.
+      ran: lens === "plan" ? !!useProjectStore.getState().project.videoPlan : state.lenses[lens].status === "done",
       findings: (lens === "plan" ? planFindings() : state.lenses[lens].findings).map((finding) => {
         const now = placedNow(finding, state) ?? finding;
         return {

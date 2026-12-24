@@ -79,6 +79,16 @@ async function reels(): Promise<CanvasReel[]> {
 }
 
 /** Everything besides the plan, best effort: a canvas still draws when any of it is missing. */
+/** Whether Check the cut was run on this video on this computer (review-store.ts keeps it under this name). */
+function hasReview(): boolean {
+  try {
+    const mine = `cobble-review:${useProjectStore.getState().project.id}:`;
+    return Object.keys(localStorage).some((key) => key.startsWith(mine));
+  } catch {
+    return false;
+  }
+}
+
 export async function canvasExtras(): Promise<CanvasExtras> {
   const { project } = useProjectStore.getState();
   const style = useStyleStore.getState();
@@ -92,7 +102,8 @@ export async function canvasExtras(): Promise<CanvasExtras> {
   const [reelList, last] = await Promise.all([reels().catch(() => []), lastVideo()]);
   const username = useInstagramStore.getState().myHandle?.trim();
   // Lazy: the review reaches the bridge client, which reaches the agent tools, which reach this file.
-  const review = await import("../../cut-review/review-page").then(({ reviewForPage }) => reviewForPage(), () => undefined);
+  // Only for a video that has one: waiting for that code would redraw every other view a moment after it opens.
+  const review = hasReview() ? await import("../../cut-review/review-page").then(({ reviewForPage }) => reviewForPage(), () => undefined) : undefined;
   return { ...(review ? { review } : {}), style: styleForCanvas(active), reels: reelList, lastVideo: last, ...(username ? { username } : {}), thumbs: thumbs as unknown as Record<string, string> };
 }
 
