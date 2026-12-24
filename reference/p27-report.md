@@ -64,4 +64,4 @@
 7. **Make it:** fills a graphic shot in the placeholder timeline and the cut. Check the cut reviews made clips for the face, text size and time on screen.
 8. **Real-agent runs:** 6 of 12 right first time, 5 fixed by Claude, 1 left too short. The reviewer's average is 3.9 of 5.
 9. **NOT TESTED:** real footage, a real face (its place is assumed), long cuts, Windows, the hosted build, Codex, and Claude's own code in a real run (it always chose a template).
-10. **Draft pull request:** PRLINK
+10. **Draft pull request:** https://github.com/cobble-ai/C1/pull/9
