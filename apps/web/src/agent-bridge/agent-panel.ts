@@ -280,6 +280,28 @@ function loadChats(projectId: string): { cards: RunCard[]; history: PastChat[] }
   return { cards: (saved.cards ?? []).map(keepable), history: saved.history ?? [] };
 }
 
+/**
+ * A message held for a bridge restart, for this tab and project. When the bridge is restarted by hand, the editor's own
+ * server restarts too and the page reloads: the person's words must still be there, and still go.
+ */
+const WAITING_KEY = (projectId: string) => `cobble-chat-waiting:${projectId}`;
+function saveWaiting(projectId: string, waiting: PanelState["waiting"]): void {
+  try {
+    if (waiting) sessionStorage.setItem(WAITING_KEY(projectId), JSON.stringify(waiting));
+    else sessionStorage.removeItem(WAITING_KEY(projectId));
+  } catch {
+    // Storage is full or off: the message holds until the page closes.
+  }
+}
+function loadWaiting(projectId: string): PanelState["waiting"] {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(WAITING_KEY(projectId)) ?? "null") as PanelState["waiting"] | null;
+    return saved && typeof saved.prompt === "string" ? saved : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function workOn(versionId: string): Work | undefined {
   try {
     if (versionId === useVersions.getState().set.currentId) return workOf(useProjectStore.getState().project);
@@ -722,7 +744,9 @@ export function installAgentPanel(): void {
   // Each project keeps its own chats, through a page reload: the chat on screen and its session come back.
   const follow = (projectId: string) => {
     if (!projectId || projectId === usePanel.getState().projectId || usePanel.getState().running()) return;
-    usePanel.setState({ projectId, ...loadChats(projectId) });
+    usePanel.setState({ projectId, ...loadChats(projectId), waiting: loadWaiting(projectId), restart: "idle" });
+    // Held before a reload, and the fresh bridge may have paired before this chat was open.
+    flushWaiting();
   };
   follow(useProjectStore.getState().project.id);
   useProjectStore.subscribe((state) => follow(state.project.id));
@@ -730,6 +754,7 @@ export function installAgentPanel(): void {
     if (state.projectId && state.projectId === previous.projectId && (state.cards !== previous.cards || state.history !== previous.history)) {
       saveChats(state.projectId, state.cards, state.history);
     }
+    if (state.projectId && state.projectId === previous.projectId && state.waiting !== previous.waiting) saveWaiting(state.projectId, state.waiting);
   });
   // The companion forgets the mode when the editor goes away; say it again, and ask which agent is there.
   const greet = () => {
