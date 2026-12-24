@@ -86,10 +86,14 @@ function planBeats(timeline: PlaceholderTimeline): PacingBeat[] {
 const cutEvery = (seconds: number, beats: number) => (beats > 0 ? round1(seconds / beats) : 0);
 
 export function comparePacing(reel: ReelPacingInput, timeline: PlaceholderTimeline): PacingComparison {
+  return compareBeats(reel, planBeats(timeline), timeline.seconds);
+}
+
+/** The same comparison for any beats: the plan's cards, or the shots of the real cut (prompt 25). */
+export function compareBeats(reel: ReelPacingInput, yourBeats: readonly PacingBeat[], seconds: number): PacingComparison {
   const theirBeats = reelBeats(reel);
-  const yourBeats = planBeats(timeline);
   const theirSeconds = round1(reel.seconds > 0 ? reel.seconds : theirBeats.at(-1)?.end ?? 0);
-  const yourSeconds = round1(timeline.seconds);
+  const yourSeconds = round1(seconds);
   const theirHook = theirBeats.find((b) => b.kind === "hook");
   const yourHook = yourBeats.find((b) => b.kind === "hook") ?? yourBeats[0];
   const theirPayoff = timeInText(reel.payoff) ?? theirBeats.find((b) => b.kind === "payoff")?.start ?? theirSeconds;

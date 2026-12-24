@@ -20,7 +20,7 @@
 // "lineId <id>" named in the prompt (the line the person selected or answered about); $inspId the first insp-… id.
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 
 const argv = process.argv.slice(2);
 const out = (event) => process.stdout.write(`${JSON.stringify(event)}\n`);
@@ -45,6 +45,25 @@ if (!argv.includes("-p")) {
 
 let prompt = "";
 for await (const chunk of process.stdin) prompt += chunk;
+const blindFile = flag("--system-prompt-file");
+if (blindFile) {
+  // A blind run (prompt 25): one stream-json message with text and pictures, no tools, no connector. The answer is the
+  // first playbook rule whose regex matches the text: its "say" lines. FAKE_AGENT_LOG gets everything the run was given.
+  const content = JSON.parse(prompt.trim().split("\n")[0]).message.content;
+  const text = content.filter((part) => part.type === "text").map((part) => part.text).join("\n");
+  const system = readFileSync(blindFile, "utf8");
+  if (process.env.FAKE_AGENT_LOG) appendFileSync(process.env.FAKE_AGENT_LOG, `${JSON.stringify({ argv, prompt: text, system, images: content.filter((part) => part.type === "image").length, blind: true, cwd: process.cwd(), files: readdirSync(process.cwd()) })}\n`);
+  const rules = process.env.FAKE_AGENT_PLAYBOOK ? JSON.parse(readFileSync(process.env.FAKE_AGENT_PLAYBOOK, "utf8")) : [];
+  const rule = rules.find((entry) => entry.blind && new RegExp(entry.match, "m").test(text));
+  if (process.env.FAKE_AGENT_BLIND_MS) await new Promise((resolve) => setTimeout(resolve, Number(process.env.FAKE_AGENT_BLIND_MS)));
+  const said = rule?.commands.filter((line) => line.startsWith("say ")).map((line) => line.slice(4)).join("\n")
+    ?? (system.includes('"same"') ? '{"same": true}' : JSON.stringify({ about: "Someone explains one thing.", opening: { keep: true, why: "It starts at once." }, scroll: [], unclear: [], payoff: { paid: true, at: 1, why: "It ends on its point." } }));
+  const id = randomUUID();
+  out({ type: "system", subtype: "init", cwd: process.cwd(), session_id: id, tools: [], mcp_servers: [], model: "fake" });
+  out({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text: said }] }, parent_tool_use_id: null, session_id: id });
+  out({ type: "result", subtype: "success", is_error: false, result: said, session_id: id, num_turns: 1, duration_ms: 1 });
+  process.exit(0);
+}
 const systemFile = flag("--append-system-prompt-file");
 const system = systemFile ? readFileSync(systemFile, "utf8") : flag("--append-system-prompt");
 if (process.env.FAKE_AGENT_LOG) appendFileSync(process.env.FAKE_AGENT_LOG, `${JSON.stringify({ argv, prompt, system })}\n`);
@@ -98,7 +117,7 @@ function mcpClient() {
 out({ type: "system", subtype: "init", cwd: process.cwd(), session_id: sessionId, tools: [], mcp_servers: [{ name: "cobble", status: "connected" }], model: "fake", permissionMode: flag("--permission-mode") ?? "default" });
 
 const playbook = process.env.FAKE_AGENT_PLAYBOOK ? JSON.parse(readFileSync(process.env.FAKE_AGENT_PLAYBOOK, "utf8")) : [];
-const rule = playbook.find((entry) => new RegExp(entry.match, "m").test(prompt));
+const rule = playbook.find((entry) => !entry.blind && new RegExp(entry.match, "m").test(prompt));
 // A line id has a hyphen or a digit ("line-ab12cd"), so words such as "lineId and gapId" in the screen's context never
 // count; one named in the person's own request (after "Now:") wins over one in the context.
 const ownPart = prompt.includes("\n---\n\nNow:\n") ? prompt.slice(prompt.lastIndexOf("\n---\n\nNow:\n")) : "";

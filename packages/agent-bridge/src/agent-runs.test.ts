@@ -68,6 +68,32 @@ describe("agent runs", () => {
     expect(system).toMatch(/Never ask the person to allow, grant or approve anything/);
   });
 
+  it("the first watch is blind: no tools, no connector, no playbook, an empty folder, and it runs beside a chat run (prompt 25)", async () => {
+    await setup({ FAKE_AGENT_BLIND_MS: "300" });
+    // A secret in the bridge's own working folder and in the chat run beside it: neither may reach the watcher.
+    editor.send({ type: "run-start", runId: "run-chat-0001", prompt: "The secret word is PINEAPPLE\nsleep 900\nsay Done.", mode: "agent" });
+    await editor.waitFor((message) => message.type === "run" && message.runId === "run-chat-0001");
+    const image = { mimeType: "image/jpeg", data: "/9j/4AAQ" };
+    editor.send({ type: "blind-start", runId: "blind-run-0001", task: "first-watch", text: "The video is 9 seconds long.", images: [image, image, { mimeType: "text/html", data: "x" }] });
+    editor.send({ type: "blind-start", runId: "blind-run-0002", task: "first-watch", text: "Another.", images: [] });
+    // One at a time.
+    expect((await ended("blind-run-0002")).text).toMatch(/already watching/);
+    const done = await ended("blind-run-0001");
+    expect(done.ok).toBe(true);
+    expect(JSON.parse(done.text as string).about).toBe("Someone explains one thing.");
+    expect((await ended("run-chat-0001")).ok).toBe(true);
+    const blind = logged().find((entry) => (entry as { blind?: boolean }).blind) as unknown as { argv: string[]; prompt: string; system: string; images: number; files: string[]; cwd: string };
+    expect(blind.images).toBe(2);
+    expect(blind.argv[blind.argv.indexOf("--tools") + 1]).toBe("");
+    expect(blind.argv).toEqual(expect.arrayContaining(["--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"]));
+    expect(blind.argv[blind.argv.indexOf("--setting-sources") + 1]).toBe("");
+    for (const flag of ["--mcp-config", "--resume", "--append-system-prompt-file", "--allowedTools"]) expect(blind.argv).not.toContain(flag);
+    expect(blind.files).toEqual([]);
+    const given = JSON.stringify(blind);
+    for (const word of ["PINEAPPLE", "PLAYBOOK TEXT", "Cobble", "script", "brief"]) expect(given.toLowerCase()).not.toContain(word.toLowerCase());
+    expect(existsSync(blind.cwd)).toBe(false);
+  });
+
   it("tells the editor when no agent is installed, and starts nothing", async () => {
     await setup({ COBBLE_AGENT_CLI: join(dir, "no-such-agent") });
     editor.send({ type: "cli-check" });

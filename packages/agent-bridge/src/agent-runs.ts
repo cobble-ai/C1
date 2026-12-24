@@ -4,7 +4,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import type { AgentCliKind, AgentCliStatus, AgentMode, RunEvent, RunStart } from "./protocol";
+import type { AgentCliKind, AgentCliStatus, AgentMode, BlindStart, BlindTask, RunEvent, RunStart } from "./protocol";
 import { AGENT_MODES, isAgentModel } from "./protocol";
 import { createStreamParser, looksSignedOut } from "./agent-stream";
 import type { EditorRelay } from "./relay";
@@ -178,6 +178,40 @@ export function cliArgs(kind: AgentCliKind, options: { mcpConfig: string; connec
   };
 }
 
+/** What each blind run is told. It never hears of the plan, the brief or the project: it is not told they exist. */
+export const BLIND_INSTRUCTIONS: Record<BlindTask, string> = {
+  "first-watch": [
+    "You are someone scrolling short videos on a phone. You come across one video you know nothing about. You are given frames from it with their times, the words that are said with their times, the captions as shown, and measurements of its sound. That is everything you know.",
+    "Say honestly what you took from it, as a first-time viewer, not as an editor. Judge only what is in front of you. The frames are samples, so don't complain that something is missing between them, and don't comment on the frames' own size or sharpness.",
+    "Report only real problems you would notice. If the video works, empty lists are the right answer. Every moment must have a time inside the video. Never give percentages, scores, or predictions about views, likes or how many people would stay.",
+    "Write in plain, short sentences. Answer with one JSON object and nothing else:",
+    `{"about": "one sentence: what is this video about and what is its point", "opening": {"keep": true or false (after the first 3 seconds, would you keep watching), "why": "one sentence"}, "scroll": [{"at": seconds, "end": seconds, "kind": "slow" or "confusing" or "repeated" or "unreadable", "why": "one sentence"}], "unclear": [{"at": seconds, "what": "a name, term or screen that is never explained"}], "payoff": {"paid": true or false (does the ending pay off what the opening promised, and is it finished), "at": seconds, "why": "one sentence"}}`,
+    "\"scroll\" is the moments you would scroll away: a slow part or a silence, a confusing jump, a point already made (for \"repeated\", at and end are exactly where the second one is said), text you can't read. At most 5, the worst first. \"unclear\" is at most 3.",
+  ].join("\n\n"),
+  "same-idea": "You get two descriptions of one video: what its maker meant, and what a viewer understood. The maker's may be only a few words. Say whether the viewer got the maker's point. Different words for the same point are the same; a viewer who caught the subject but not the point, or a different subject, is not. Answer with one JSON object and nothing else: {\"same\": true or false}",
+};
+
+/** The most a blind run is given: characters of text, pictures, and characters of one picture. */
+const MAX_BLIND = { text: 60_000, images: 40, image: 1_500_000 };
+
+/** The arguments for a blind run: no tools, no servers, no settings or memory files, its own instructions only. */
+export function blindArgs(systemFile: string, model?: string): string[] {
+  return [
+    "-p",
+    "--output-format", "stream-json",
+    "--input-format", "stream-json",
+    "--verbose",
+    "--tools", "",
+    "--strict-mcp-config",
+    "--setting-sources", "",
+    "--disable-slash-commands",
+    "--no-session-persistence",
+    "--permission-mode", "dontAsk",
+    "--system-prompt-file", systemFile,
+    ...(isAgentModel(model) ? ["--model", model] : []),
+  ];
+}
+
 /** The longest request, in characters (about 50,000 tokens). */
 export const MAX_PROMPT = 200_000;
 const RUN_ID = /^[A-Za-z0-9_-]{8,64}$/;
@@ -194,6 +228,8 @@ interface Running {
 
 export class AgentRuns {
   private current: Running | null = null;
+  /** The blind run, beside the chat's: review_cut waits for it from inside a chat request. */
+  private blind: Running | null = null;
   private found: { status: AgentCliStatus; cli?: AgentCli } | null = null;
   private readonly env: NodeJS.ProcessEnv;
   private readonly host: CommandHost;
@@ -233,7 +269,8 @@ export class AgentRuns {
     if (message.type === "cli-check") await this.check();
     else if (message.type === "run-stop" && typeof message.runId === "string") this.stop(message.runId);
     else if (message.type === "run-start") await this.start(message as unknown as RunStart);
-    else if (message.type === "bridge-restart" && !this.current) this.options.onRestart?.();
+    else if (message.type === "blind-start") await this.startBlind(message as unknown as BlindStart);
+    else if (message.type === "bridge-restart" && !this.current && !this.blind) this.options.onRestart?.();
   }
 
   private emit(runId: string, event: RunEvent): void {
@@ -336,10 +373,68 @@ export class AgentRuns {
     child.once("close", (code) => finish(code));
   }
 
+  /** A run that knows nothing about the project: see BlindStart. */
+  async startBlind(request: BlindStart): Promise<void> {
+    if (typeof request.runId !== "string" || !RUN_ID.test(request.runId)) return;
+    const { runId } = request;
+    const end = (text: string, extra: Partial<Extract<RunEvent, { kind: "end" }>> = {}) => this.emit(runId, { kind: "end", ok: false, exitCode: null, text, ...extra });
+    if (this.blind) return end("Claude is already watching the video. Wait for it to finish.");
+    const system = BLIND_INSTRUCTIONS[request.task];
+    const text = typeof request.text === "string" ? request.text : "";
+    if (!system || !text.trim() || text.length > MAX_BLIND.text) return end("There is nothing to watch.");
+    const images = (Array.isArray(request.images) ? request.images : [])
+      .filter((image) => typeof image?.data === "string" && image.data.length <= MAX_BLIND.image && /^image\/(jpeg|png|webp)$/.test(image.mimeType))
+      .slice(0, MAX_BLIND.images);
+    if (!this.found || this.found.status.state !== "ready") await this.check();
+    const cli = this.found?.cli;
+    if (!cli || this.found?.status.state !== "ready") return end(this.found?.status.state === "signed-out" ? `${cli?.name ?? "The agent"} is not signed in.` : "No agent is installed.", { signedOut: this.found?.status.state === "signed-out" });
+    // Codex always has its own shell and file reading, so a run of it could not be kept blind.
+    if (cli.kind !== "claude") return end("The first watch needs Claude Code: Codex can't be started without its own tools, so it would not be blind.");
+
+    // An empty folder of its own, with a name that says nothing.
+    const dir = mkdtempSync(join(tmpdir(), "watch-"));
+    const rules = mkdtempSync(join(tmpdir(), "watch-rules-"));
+    const systemFile = join(rules, "system-prompt.md");
+    writeFileSync(systemFile, system, { mode: 0o600 });
+    const done = () => { for (const folder of [dir, rules]) rmSync(folder, { recursive: true, force: true }); };
+    let child: ChildProcess;
+    try {
+      const plan = spawnPlan(cli.command, blindArgs(systemFile, request.model), this.host);
+      child = spawn(plan.file, plan.args, { cwd: dir, env: this.env, detached: this.host.platform !== "win32", windowsHide: true, windowsVerbatimArguments: plan.windowsVerbatimArguments, stdio: ["pipe", "pipe", "pipe"] });
+    } catch {
+      done();
+      return end(`${cli.name} could not be started.`);
+    }
+    const running: Running = { runId, child, key: "", dir, stopped: false };
+    this.blind = running;
+    this.emit(runId, { kind: "started", agent: cli.name });
+    const parser = createStreamParser(cli.kind);
+    createInterface({ input: child.stdout! }).on("line", (line) => { parser.line(line); });
+    let stderr = "";
+    child.stderr!.on("data", (chunk: Buffer) => { stderr = (stderr + chunk.toString("utf8")).slice(-4000); });
+    child.stdin!.on("error", () => undefined);
+    const content = [...images.map((image) => ({ type: "image", source: { type: "base64", media_type: image.mimeType, data: image.data } })), { type: "text", text }];
+    child.stdin!.end(`${JSON.stringify({ type: "user", message: { role: "user", content } })}\n`);
+    let finished = false;
+    const finish = (code: number | null, failure?: string) => {
+      if (finished) return;
+      finished = true;
+      done();
+      if (this.blind === running) this.blind = null;
+      if (running.stopped) return this.emit(runId, { kind: "end", ok: false, stopped: true, exitCode: code, text: "Stopped." });
+      const outcome = parser.outcome();
+      const ok = !failure && code === 0 && (outcome?.ok ?? false);
+      const signedOut = !ok && (outcome?.signedOut === true || looksSignedOut(stderr));
+      this.emit(runId, { kind: "end", ok, exitCode: code, text: outcome?.text || failure || (ok ? "" : `${cli.name} stopped with an error (exit code ${code ?? "none"}).`), ...(signedOut ? { signedOut } : {}) });
+    };
+    child.once("error", () => finish(null, `${cli.name} could not be started.`));
+    child.once("close", (code) => finish(code));
+  }
+
   /** Stop the run: the agent and everything it started. */
   stop(runId: string): void {
-    const running = this.current;
-    if (!running || running.runId !== runId) return;
+    const running = [this.current, this.blind].find((item) => item?.runId === runId);
+    if (!running) return;
     running.stopped = true;
     if (this.host.platform === "win32") {
       // No process groups on Windows: taskkill ends the agent and every process under it (/T), at once (/F).
@@ -364,6 +459,7 @@ export class AgentRuns {
 
   stopAll(): void {
     if (this.current) this.stop(this.current.runId);
+    if (this.blind) this.stop(this.blind.runId);
   }
 
   private cleanup(key: string, dir: string): void {

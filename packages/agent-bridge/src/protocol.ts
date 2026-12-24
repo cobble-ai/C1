@@ -120,6 +120,24 @@ export interface RunStart {
   fork?: boolean;
 }
 
+/** What a blind run is for. The bridge holds the instructions of each; the editor sends only what the run may see. */
+export type BlindTask = "first-watch" | "same-idea";
+
+/**
+ * Prompt 25: a run that knows nothing about the project. It gets this message's text and pictures and nothing else: a
+ * session of its own that is not kept, no tools at all (so it cannot read the plan), no playbook, no chat, no settings
+ * or memory files, in an empty folder. It runs beside a chat request, not instead of it. Its answer is the end event's
+ * text. A message type of its own, so a bridge from before this ignores it rather than running it with the tools.
+ */
+export interface BlindStart {
+  type: "blind-start";
+  runId: string;
+  task: BlindTask;
+  text: string;
+  images?: Array<{ mimeType: string; data: string }>;
+  model?: AgentModelId;
+}
+
 /** Ask the bridge to restart itself (an editor newer than the bridge). The launcher starts it again. */
 export interface BridgeRestart {
   type: "bridge-restart";
@@ -183,7 +201,7 @@ export interface PlanMessage {
   steps: string[];
 }
 
-export type EditorControl = ModeMessage | RunStart | RunStop | CliCheck | BridgeRestart;
+export type EditorControl = ModeMessage | RunStart | BlindStart | RunStop | CliCheck | BridgeRestart;
 export type EditorMessage = EditorHello | ToolReply | EditorControl;
 export type CompanionMessage = CompanionHello | ToolCall | TurnEnd | CompanionStatus | AgentCliStatus | RunEventMessage | PlanMessage;
 
