@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { AgentRuns } from "../../../packages/agent-bridge/src/agent-runs";
 import { writeSession } from "../../../packages/agent-bridge/src/session-file";
+import { GPU_ARGS } from "./env";
 import { expectPaired, freePort, startCompanion, type Companion } from "./cobble-bridge";
 
 /**
@@ -17,6 +18,10 @@ import { expectPaired, freePort, startCompanion, type Companion } from "./cobble
  *   - security: a view that tries to fetch, open a WebSocket to 127.0.0.1, read the parent or localStorage, navigate
  *     the top window, or post malformed changes is blocked every time, and nothing changes
  */
+// A real 1440 x 960 window, not an emulated page size: after setViewportSize, headless Chrome's window is about 90 px
+// shorter than the page, and a sandboxed frame gets no mouse below the window's real edge ("Got it" sits there). Any
+// page does this, with none of Cobble's code (prompt 25, part 0).
+test.use({ viewport: null, launchOptions: { args: [...GPU_ARGS, "--window-size=1440,1047"] } });
 const FAKE = fileURLToPath(new URL("../../../packages/agent-bridge/src/fixtures/fake-agent.mjs", import.meta.url));
 const CONNECTOR = fileURLToPath(new URL("../../../packages/agent-bridge/bin/cobble-mcp.mjs", import.meta.url));
 const SHOTS = fileURLToPath(new URL("../../../reference/p22-shots/", import.meta.url));
@@ -40,7 +45,6 @@ const CHECKLIST = `<style>ul{list-style:none;padding:0;margin:0}li{display:flex;
 <script>cobble.onData(function(d){var ul=document.getElementById("list");ul.innerHTML="";d.lines.forEach(function(l){var li=document.createElement("li");var box=document.createElement("input");box.type="checkbox";box.checked=l.done;box.setAttribute("aria-label",l.label);box.addEventListener("change",function(){cobble.setShot(l.id,{done:box.checked});});var s=document.createElement("span");s.textContent=l.label+": "+(l.text||l.shotNote);li.appendChild(box);li.appendChild(s);ul.appendChild(li);});});</script>`;
 
 async function setUp(page: Page, playbookRules: unknown[] = []) {
-  await page.setViewportSize({ width: 1440, height: 960 });
   const port = await freePort();
   await page.addInitScript(() => {
     localStorage.setItem("openreel-onboarding-complete", "true");
