@@ -20,18 +20,20 @@ Two cuts of prompt 21's shoot: a good one, and one with exactly the seven flaws.
 
 | | Found, of 7 | False alarms on the good cut |
 |---|---|---|
-| First run, before any change (generated) | 6, 6 ¹ | 6, 7 |
+| First run, before any change (generated) | 6, 6 | 6, 7 |
 | After the clipping fix (generated) | 7, 7 | 8, 7 |
 | After the clipping fix (drawn) | 7, 7 | 6, 5 |
-| **Final, after one round of viewer tuning (generated)** | **7, 7** | **6, 5** |
-| **Final (drawn)** | **7, 7** | **2, 2** |
+| After one round of viewer tuning (generated) | 7 ¹, 7 | 6, 4 |
+| After one round of viewer tuning (drawn) | 7 ¹, 7 | 2, 2 |
+| **Final code (generated)** | **7, 7** | **6, 5** |
+| **Final code (drawn)** | **7, 7 ¹** | **2, 2** |
 
-¹ My first scoring gave the cut-off payoff to the viewer only. The plan lens found it in every run, so it now counts too. That changes no number in this table.
+¹ **6 under my first scoring.** At first only the viewer could find the cut-off payoff. When the tuned viewer missed it, I changed the scoring to count the plan lens too, which had listed the missing words in every run. By the first scoring, the final runs are 7, 7 and 7, 6.
 
 - **I tuned twice, and here is why.** The first run missed the clipped section because mono recordings play 3 dB lower and never reached the ceiling I looked for. That was a real bug. Then I told the viewer that small omissions aren't problems, because it found 5 to 8 things on a good cut.
 - **Every false alarm came from the viewer.** Plan, inspiration and sound had none in any run. The reel was made to match the good cut, so the inspiration lens's zero was expected.
 - **What the tuning cost.** The viewer alone used to notice every cut-off ending. After the tuning it missed 3 of 8. The plan lens caught all of them, but a video with no plan has only the viewer.
-- **A flaw often has more than one finding.** The clipped line is also reported as much louder than its neighbour.
+- **The flawed cut also got 4 or 5 findings beyond the seven** in each final run (6 to 8 before the tuning).
 
 ## Sound against known signals (unit tests)
 
@@ -73,9 +75,9 @@ Loudness and jumps are within 0.2 dB, true peak 0.3 dB, silences 0.05 s, clippin
 2. **Part 0:** restart on exit 75 PASS; old bridge fixed; checkpoint after a reload PASS; real Whisper PASS, one fix; Film view test fixed; pacing timings fixed; editor chat PASS.
 3. **Sound:** loudness, peaks, clipping, jumps, music, silences and noise. Target -14 LUFS ±2, peaks under -1 dBTP: YouTube's level as measured by third parties, not a rule Instagram or TikTok publish. Within 0.2 dB (loudness), 0.3 dB (peaks) and 0.05 s (silences).
 4. **Inspiration:** hook, first cut, average shot, words a second, payoff, B-roll, captions and length. "How close?" changes what counts as a finding, never a number.
-5. **Viewer:** a separate run with no tools and an empty folder. The secret word never reached it: 0 of 20 real runs, and the end-to-end test.
-6. **Planted flaws:** 7 of 7 in all four final runs. False alarms on the good cut: 6 and 5 with the generated pictures, 2 and 2 with drawn ones, all from the viewer.
+5. **Viewer:** a separate run with no tools and an empty folder. The secret word never reached it: 0 of 29 real runs, and the end-to-end test.
+6. **Planted flaws:** 7 of 7 in all four final runs (one is 6 by my first scoring); 6 of 7 in the first two. False alarms on the good cut: 6 and 5 with the generated pictures, 2 and 2 with drawn ones, all from the viewer.
 7. **The screen:** four lenses with counts, timeline markers, jump and play, one-click Fix with undo, Ignore that is remembered, and "2 fixed, 0 left". Nothing blocks an export.
 8. **Founder run:** 4:06 person-time against 3:53, and 0 corrections against 0.
-9. **NOT TESTED:** real footage, a real studied reel (the tests use a made-up one), a real "check it when it's done" chat, Windows, cuts over a minute, and whether people agree with the viewer.
+9. **NOT TESTED:** real footage, a real studied reel (the tests use a made-up one), a real "check it when it's done" chat, Windows, Edge, Safari, the hosted build, cuts over about 27 s, the rest of the end-to-end tests, and whether people agree with the viewer.
 10. **Draft pull request:** PRLINK

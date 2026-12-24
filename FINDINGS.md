@@ -2,7 +2,7 @@
 
 ## Prompt 25
 
-See [reference/p25-report.md](reference/p25-report.md): Check the cut looks at the plan, a studied reel, a first-time viewer and the measured sound. All 7 planted flaws found in the final runs. Decisions in [reference/p25-decisions.md](reference/p25-decisions.md).
+See [reference/p25-report.md](reference/p25-report.md): Check the cut looks at the plan, a studied reel, a first-time viewer and the measured sound. All 7 planted flaws found in the final runs, with 2 to 6 false alarms on a good cut. Decisions in [reference/p25-decisions.md](reference/p25-decisions.md).
 
 ## Prompt 24
 
