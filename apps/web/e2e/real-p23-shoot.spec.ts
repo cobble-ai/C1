@@ -250,6 +250,12 @@ test("Video 1's story through See it as a video and Compare", async ({ page }) =
     report.proposals = pacing?.proposals ?? [];
     report.lastReply = lastReply;
     report.planChangedByAgent = before.join("\n") !== after.join("\n");
+    // Prompt 25: the lines as spoken and as they were estimated, to read the proposals' figures against.
+    report.lengths = await page.evaluate(async () => {
+      const { currentPlaceholderTimeline, currentEstimatedTimeline } = await import("/src/video-plan/preview.ts" as string);
+      const old = currentEstimatedTimeline().cards;
+      return currentPlaceholderTimeline().cards.map((c: any, i: number) => ({ line: c.label, spoken: c.seconds, estimated: old[i].seconds }));
+    });
     report.pass = {
       offeredPreviewOnce: offers.length === 1,
       calledComparePacing: tools.includes("compare_pacing"),

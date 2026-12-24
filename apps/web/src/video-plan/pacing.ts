@@ -4,12 +4,12 @@
  * is one undo step; a declined one changes nothing. Proposals take the reel's structure, never its words.
  */
 import { create } from "zustand";
-import { comparePacing, copiesWords, pacingProposals, type PacingComparison, type PacingProposal, type PacingState, type ReelPacingInput } from "@openreel/core";
+import { comparePacing, copiesWords, pacingProposals, quotedEstimate, type PacingComparison, type PacingProposal, type PacingState, type ReelPacingInput } from "@openreel/core";
 import { useInspirationStore, type InspirationItem } from "../stores/inspiration-store";
 import { useProjectStore } from "../stores/project-store";
 import { reelShots } from "./canvas/canvas-data";
 import { planAction, runPlanActions } from "./plan-commands";
-import { currentPlaceholderTimeline, openPreview } from "./preview";
+import { currentEstimatedTimeline, currentPlaceholderTimeline, openPreview } from "./preview";
 
 /** A reel worth comparing: studied (or read) with a length. */
 export function comparableReels(items: readonly InspirationItem[] = useInspirationStore.getState().items): InspirationItem[] {
@@ -79,6 +79,8 @@ export async function proposePacing(reelId: string, given?: readonly ProposalInp
       const copied = copiesWords(change.text, found.item.transcript ?? "");
       if (copied) return { ok: false, error: `Proposal ${i + 1} repeats the reel's words ("${copied}"). Take its structure, never its words: write it in the person's own words.` };
     }
+    const old = quotedEstimate(`${p.title ?? ""} ${p.why ?? ""}`, found.comparison, currentPlaceholderTimeline(), currentEstimatedTimeline());
+    if (old) return { ok: false, error: `Proposal ${i + 1} says "${old.said}", which was the estimate from before the script was read out. As spoken, ${old.line} is ${old.now}. Use the spoken numbers in this reply, not ones from earlier replies.` };
     if (!p.title?.trim() || !p.why?.trim()) return { ok: false, error: `Proposal ${i + 1} needs a title and the numbers it is based on (why).` };
     out.push({ id: p.id || `p${i + 1}-${Date.now().toString(36)}`, title: p.title.trim(), why: p.why.trim(), change, status: "open" });
   }

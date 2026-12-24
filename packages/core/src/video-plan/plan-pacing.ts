@@ -114,6 +114,65 @@ export function comparePacing(reel: ReelPacingInput, timeline: PlaceholderTimeli
   return { reelId: reel.id, theirs, yours, links, summary };
 }
 
+const SECONDS_IN_TEXT = /(\d+(?:\.\d+)?)\s?(?:s\b|secs?\b|seconds?\b)/gi;
+const CLOCK_IN_TEXT = /\b(\d+):(\d{2})\b/g;
+
+/**
+ * An estimate quoted for a line that has a real spoken timing (prompt 25: an agent quoted "about 4.1 s" from a reply it
+ * got before the script was read out, when the hook is spoken in 3.7 s). Returns the figure and what it should be, or
+ * null. Only figures that are an old estimate and not also a real one of this comparison count.
+ */
+export function quotedEstimate(text: string, comparison: PacingComparison, now: PlaceholderTimeline, estimated: PlaceholderTimeline): { said: string; line: string; now: string } | null {
+  if (!now.spoken) return null;
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.051;
+  const real = new Set<number>([
+    comparison.theirs.seconds, comparison.theirs.cutEvery, comparison.theirs.hookEnds, comparison.theirs.payoffAt,
+    comparison.yours.seconds, comparison.yours.cutEvery, comparison.yours.hookEnds, comparison.yours.payoffAt,
+    ...comparison.theirs.beats.flatMap((b) => [b.start, b.end, b.end - b.start]),
+    ...now.cards.flatMap((c) => [c.seconds, round1(c.seconds), c.start, c.start + c.seconds]),
+  ]);
+  const old: Array<{ value: number; line: string; now: number }> = [];
+  now.cards.forEach((card, i) => {
+    const guess = estimated.cards[i];
+    if (card.timing === "spoken" && guess) old.push({ value: guess.seconds, line: card.label === "Hook" ? "the hook" : card.label === "End" ? "the end line" : `Line ${card.label}`, now: card.seconds });
+  });
+  if (now.spoken === now.speakable) {
+    old.push({ value: estimated.seconds, line: "the whole plan", now: now.seconds });
+    if (estimated.cards.length) old.push({ value: estimated.seconds / estimated.cards.length, line: "the time between cuts", now: comparison.yours.cutEvery });
+  }
+  const check = (value: number, said: string) => {
+    if ([...real].some((r) => near(r, value))) return null;
+    const hit = old.find((o) => near(o.value, value) || near(round1(o.value), value));
+    return hit ? { said, line: hit.line, now: `${round1(hit.now)} s` } : null;
+  };
+  // A clause that names one of the person's lines is checked against that line alone: an old estimate can happen to
+  // equal another line's real length.
+  const named = (clause: string): number => {
+    if (/\b(their|theirs|the reel)\b/i.test(clause)) return -1;
+    if (/\b(hook|opening)\b/i.test(clause)) return now.cards.findIndex((c) => c.role === "hook");
+    const line = /\bline (\d+)\b/i.exec(clause);
+    return line ? now.cards.findIndex((c) => c.label === line[1]) : -1;
+  };
+  for (const clause of text.split(/[;,\n]|\.(?!\d)/)) {
+    for (const m of clause.matchAll(SECONDS_IN_TEXT)) {
+      const value = Number(m[1]);
+      const at = named(clause);
+      const card = at >= 0 ? now.cards[at] : undefined;
+      if (card?.timing === "spoken" && near(round1(estimated.cards[at]?.seconds ?? -1), value) && !near(card.seconds, value)) return { said: m[0], line: card.role === "hook" ? "the hook" : `Line ${card.label}`, now: `${round1(card.seconds)} s` };
+      const found = check(value, m[0]);
+      if (found) return found;
+    }
+  }
+  // A clock time ("0:29") is whole seconds: only the plan's length or payoff is said that way.
+  for (const m of text.matchAll(CLOCK_IN_TEXT)) {
+    const value = Number(m[1]) * 60 + Number(m[2]);
+    if ([...real].some((r) => Math.round(r) === value)) continue;
+    const last = estimated.cards.at(-1);
+    if (now.spoken === now.speakable && (Math.round(estimated.seconds) === value || (last && Math.round(last.start) === value))) return { said: m[0], line: Math.round(estimated.seconds) === value ? "the whole plan" : "the end line's start", now: clockTime(Math.round(estimated.seconds) === value ? now.seconds : now.cards.at(-1)?.start ?? 0) };
+  }
+  return null;
+}
+
 /** One change "Match its pacing" proposes. Accepting it runs its plan change; nothing happens until then. */
 export interface PacingProposal {
   readonly id: string;

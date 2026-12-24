@@ -92,12 +92,15 @@ async function compare(input: Record<string, unknown>): Promise<AgentResult> {
   const found = comparisonFor(reelId);
   if (!found) return fail("Not done. That reel could not be read.");
   const { comparison, reel } = found;
-  const numbers = `${reel.name}: ${comparison.summary}`;
+  // Every line's length as it is now: an earlier reply may still say what was only estimated then.
+  const timeline = currentPlaceholderTimeline();
+  const lengths = `Your lines now (${timeline.spoken === timeline.speakable ? "all spoken, from the radio edit" : timeline.spoken ? "spoken where it says so, else estimated" : "estimated"}; these replace any lengths in earlier replies): ${timeline.cards.map((c) => `${c.label} ${s1(c.seconds)}${timeline.spoken < timeline.speakable ? (c.timing === "spoken" ? " spoken" : " estimated") : ""}`).join(", ")}.`;
+  const numbers = `${reel.name}: ${comparison.summary}\n${lengths}`;
   if (input.proposals === undefined) return { text: `Done. ${reel.name} is above the plan in “See it as a video”.\n${numbers}\nTo offer Match its pacing, call again with proposals (each with the numbers it is based on; structure only, never the reel's words).` };
   const list = proposalsFrom(input.proposals);
   if (typeof list === "string") return fail(`Not done. ${list}`);
   const made = await proposePacing(reelId, list);
-  if (!made.ok) return fail(`Not done. ${made.error}`);
+  if (!made.ok) return fail(`Not done. ${made.error}\n${numbers}`);
   return { text: `Done. ${made.proposals.length} proposal${made.proposals.length === 1 ? " is" : "s are"} up for the person to accept or decline, one by one; nothing changed yet.\n${numbers}` };
 }
 

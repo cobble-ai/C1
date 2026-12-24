@@ -327,6 +327,39 @@ test("4. Edit a message: new words in place, from its checkpoint, with versions"
   }
 });
 
+test("prompt 25: after a page reload, the chat is there and Retry still goes back to the message's checkpoint", async ({ page }) => {
+  test.setTimeout(180_000);
+  let run = await planScreen(page);
+  try {
+    await sendAndWait(page, "one");
+    await sendAndWait(page, "two");
+    expect(await planLines(page)).toEqual(["Two hook", "Two line"]);
+    // The app saves on its own; wait for that, then reload the tab.
+    await page.waitForTimeout(3_000);
+    const { port } = run;
+    await run.close();
+    await page.reload();
+    // Outside pnpm cobble a reloaded page has a new token, so a companion with that one takes the old one's place.
+    run = await connect(page, port, {});
+    await expect(turns(page)).toHaveCount(2, { timeout: 60_000 });
+    await expect.poll(() => planLines(page), { timeout: 30_000 }).toEqual(["Two hook", "Two line"]);
+    await expectPaired(page);
+    const actions = await hoverMessage(turns(page).first());
+    await actions.getByTestId("message-retry").click();
+    await expect(turns(page)).toHaveCount(1);
+    // The checkpoint, from before the reload: the plan as it was before "one".
+    await expect.poll(() => planLines(page)).toEqual(["Start hook", "Start line"]);
+    await expect(turns(page).first()).toHaveAttribute("data-state", "done", { timeout: 30_000 });
+    expect(await planLines(page)).toEqual(["One hook", "One line"]);
+    // ‹ : the other version, its two turns and its plan.
+    await turns(page).first().getByTestId("message-versions").getByTestId("message-version-prev").click();
+    await expect(turns(page)).toHaveCount(2);
+    await expect.poll(() => planLines(page)).toEqual(["Two hook", "Two line"]);
+  } finally {
+    await run.close();
+  }
+});
+
 test("5. a stale bridge: the Restart line, no run, then the waiting message goes by itself", async ({ page }) => {
   test.setTimeout(180_000);
   const run = await planScreen(page, { stamp: "0.1.0+older" });

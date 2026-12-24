@@ -70,6 +70,15 @@ describe("the radio edit's check and the voice-over exception", () => {
     expect(heardShare("I lost my job on a Tuesday.", "i lost my job on tuesday")).toBeGreaterThan(SAME_ENOUGH);
     expect(heardShare("I lost my job on a Tuesday.", "the weather is nice today")).toBeLessThan(SAME_ENOUGH);
     expect(heardShare("Hello there", "")).toBe(0);
+    // Whisper's own writing of numbers and contractions is the same words (prompt 25: it heard "16 days shipped.").
+    expect(heardShare("Sixteen days.", "16 days.")).toBe(1);
+    expect(heardShare("Sixteen days, shipped.", "16 days shipped.")).toBe(1);
+    expect(heardShare("That's a thousand people.", "That is 1,000 people")).toBe(1);
+    // Other scripts are compared as written.
+    expect(heardShare("Привет мир", "привет мир")).toBe(1);
+    expect(heardShare("Привет мир", "другие слова")).toBe(0);
+    expect(heardShare("Привет 5 мир", "другие 5 слова")).toBeLessThan(0.6);
+    expect(heardShare("Привет мир", "")).toBe(0);
   });
 
   it("is never the video's sound unless chosen, and only when every line has its audio", async () => {

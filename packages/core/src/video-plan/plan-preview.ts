@@ -12,6 +12,7 @@
  */
 import { spokenText } from "./plan-gaps";
 import { estimateLength, type SpeakingRate } from "./plan-script-length";
+import { normaliseText } from "./plan-match-normalise";
 import { countWords } from "./plan-script-rules";
 import { lineLabels } from "./plan-state";
 import type { LayoutId, PlanLine, PlanRole, VideoPlan } from "./plan-types";
@@ -198,10 +199,17 @@ const plainWords = (text: string): string[] =>
  * script's word count. The radio edit's check asks "Keep it, or redo?" under SAME_ENOUGH.
  */
 export function heardShare(script: string, heard: string): number {
-  const a = plainWords(script);
-  const b = plainWords(heard);
-  if (!a.length) return 1;
-  if (!b.length) return 0;
+  const written = plainWords(script);
+  if (!written.length) return 1;
+  // As the clip matcher compares them, "Sixteen" is "16" and "that's" is "that is": Whisper writes numbers its own way.
+  // The matcher knows only Latin words, so a script in another alphabet is compared as written.
+  const matched = normaliseText(spokenText(script));
+  const latin = matched.length >= written.length * 0.7;
+  return Math.max(shareInOrder(written, plainWords(heard)), latin ? shareInOrder(matched, normaliseText(heard ?? "")) : 0);
+}
+
+function shareInOrder(a: readonly string[], b: readonly string[]): number {
+  if (!a.length || !b.length) return 0;
   const row = new Array<number>(b.length + 1).fill(0);
   for (let i = 1; i <= a.length; i++) {
     let diagonal = 0;

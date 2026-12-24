@@ -28,23 +28,26 @@ const SHOTS = fileURLToPath(new URL("../../../reference/p23-shots/", import.meta
 const MIC_DIR = mkdtempSync(join(tmpdir(), "cobble-p23-mic-"));
 const MIC = join(MIC_DIR, "mic.wav");
 execFileSync("say", ["-o", MIC, "--file-format=WAVE", "--data-format=LEI16@48000", "Sixteen days, shipped. [[slnc 1200]]"]);
-const MIC_PCM = execFileSync("ffmpeg", ["-v", "error", "-i", MIC, "-ac", "1", "-ar", "48000", "-f", "f32le", "-"], { maxBuffer: 1 << 26 }).toString("base64");
+const pcmOf = (file: string) => execFileSync("ffmpeg", ["-v", "error", "-i", file, "-ac", "1", "-ar", "48000", "-f", "f32le", "-"], { maxBuffer: 1 << 26 }).toString("base64");
+const MIC_PCM = pcmOf(MIC);
 
 /**
  * On a macOS host whose microphone privacy state for Chrome is unresolved, Chrome's fake audio device never answers
  * (see voiceover-lib.ts). Then, after 3 s, the same `say` speech plays through a generated track instead.
  * window.__p23Mic says which one answered; either way getUserMedia runs only after record is pressed.
  */
-async function fakeMicFallback(page: Page): Promise<void> {
-  await page.addInitScript((pcm: string) => {
+async function fakeMicFallback(page: Page, trackOnly = false): Promise<void> {
+  await page.addInitScript(({ pcm, trackOnly }: { pcm: string; trackOnly: boolean }) => {
     if (window !== window.top) return;
     const devices = navigator.mediaDevices;
     if (!devices?.getUserMedia) return;
     const original = devices.getUserMedia.bind(devices);
     const w = window as unknown as { __p23Mic: string[] };
     w.__p23Mic = [];
-    const bytes = Uint8Array.from(atob(pcm), (c) => c.charCodeAt(0));
-    const speech = new Float32Array(bytes.buffer);
+    const samplesOf = (b64: string) => new Float32Array(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer);
+    let speech = samplesOf(pcm);
+    // What the speaker says next (the generated track only).
+    (window as unknown as { __p23Say: (b64: string) => void }).__p23Say = (b64) => { speech = samplesOf(b64); };
     const speechStream = (): MediaStream => {
       const Generator = (window as unknown as { MediaStreamTrackGenerator: new (init: { kind: "audio" }) => MediaStreamTrack & { writable: WritableStream } }).MediaStreamTrackGenerator;
       const AudioDataCtor = (window as unknown as { AudioData: new (init: Record<string, unknown>) => unknown }).AudioData;
@@ -63,13 +66,14 @@ async function fakeMicFallback(page: Page): Promise<void> {
     };
     devices.getUserMedia = async (constraints?: MediaStreamConstraints) => {
       if (!constraints?.audio || constraints.video) return original(constraints);
+      if (trackOnly) { w.__p23Mic.push("say-speech-track"); return speechStream(); }
       const real = original(constraints).then((s) => ({ s, by: "chrome-fake-device" }));
       const late = new Promise<{ s: MediaStream; by: string }>((resolve) => setTimeout(() => resolve({ s: speechStream(), by: "say-speech-track" }), 3000));
       const { s, by } = await Promise.race([real, late]);
       w.__p23Mic.push(by);
       return s;
     };
-  }, MIC_PCM);
+  }, { pcm: MIC_PCM, trackOnly });
 }
 
 test.use({ launchOptions: { args: [...GPU_ARGS, "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${MIC}`, "--autoplay-policy=no-user-gesture-required"] } });
@@ -110,9 +114,9 @@ async function connect(page: Page, port: number, playbook: unknown[]): Promise<S
   return { companion, runs, work };
 }
 
-async function planned(page: Page, playbook: unknown[] = []): Promise<Setup & { ids: string[] }> {
+async function planned(page: Page, playbook: unknown[] = [], trackOnly = false): Promise<Setup & { ids: string[] }> {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await fakeMicFallback(page);
+  await fakeMicFallback(page, trackOnly);
   const port = await freePort();
   await page.addInitScript(() => {
     if (window !== window.top) return;
@@ -223,6 +227,54 @@ test("1 and 2: See it as a video, play, read 2 lines into the mic, then a voice 
     const media = await page.evaluate(() => (window as unknown as Hook).__openreelE2E.project.getState().project.mediaLibrary.items.length);
     expect(media).toBe(0);
     await shot(page, "voice-read-the-rest");
+  } finally {
+    await setup.companion.close();
+  }
+});
+
+/**
+ * Prompt 25, part 0: the same with no stand-in. The app's own in-browser Whisper hears the recordings (it downloads its
+ * model, so this runs only with COBBLE_REAL_WHISPER=1). The speech is the Mac's `say` through the generated track.
+ */
+test("real Whisper: a line read right is kept, other words ask Keep it, or redo?, and the redo is heard right", async ({ page }) => {
+  test.skip(!process.env.COBBLE_REAL_WHISPER, "needs COBBLE_REAL_WHISPER=1 (downloads the speech model)");
+  test.setTimeout(900_000);
+  const line2 = join(MIC_DIR, "line2.wav");
+  execFileSync("say", ["-o", line2, "--file-format=WAVE", "--data-format=LEI16@48000", `${LINES[1].text} [[slnc 1200]]`]);
+  const setup = await planned(page, [], true);
+  const record = async (ms: number) => {
+    await page.getByTestId("preview-record").click();
+    await expect(page.getByTestId("preview-stop")).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(ms);
+    await page.getByTestId("preview-stop").click();
+  };
+  try {
+    await page.getByTestId("see-it-as-a-video").click();
+    await page.getByTestId("preview-read-it-out").click();
+    await expect(page.getByTestId("preview-prompter")).toHaveText("Sixteen days, shipped.");
+    const from = Date.now();
+    await record(2400);
+    await expect(card(page, setup.ids[0])).toHaveAttribute("data-timing", "spoken", { timeout: 600_000 });
+    const first = (await planNow(page)).radio[setup.ids[0]];
+    console.log(`WHISPER line 1 heard "${first.heard}" (${((Date.now() - from) / 1000).toFixed(1)} s with the model's download)`);
+    expect(first.heard, "Whisper ran").toBeTruthy();
+    expect(first.kept).toBeFalsy();
+    // Line 2: the speaker says line 1 again. Whisper hears it, and it is not the script.
+    await expect(page.getByTestId("preview-prompter")).toContainText("I cut accounts");
+    await record(2400);
+    await expect(page.getByTestId("preview-different")).toContainText("Keep it, or redo?", { timeout: 60_000 });
+    console.log("WHISPER wrong words:", (await page.getByTestId("preview-different").innerText()).replace(/\n+/g, " | "));
+    await expect(card(page, setup.ids[1])).toHaveAttribute("data-timing", "estimate");
+    // Redo, with the right words.
+    await page.evaluate((b64) => (window as unknown as { __p23Say: (b: string) => void }).__p23Say(b64), pcmOf(line2));
+    await page.getByTestId("preview-redo").click();
+    await record(4600);
+    await expect.poll(async () => (await page.getByTestId("preview-different").count()) || (await card(page, setup.ids[1]).getAttribute("data-timing")) === "spoken", { timeout: 60_000 }).toBeTruthy();
+    if (await page.getByTestId("preview-different").count()) console.log("WHISPER redo:", await page.getByTestId("preview-different").innerText());
+    await expect(card(page, setup.ids[1])).toHaveAttribute("data-timing", "spoken", { timeout: 60_000 });
+    const second = (await planNow(page)).radio[setup.ids[1]];
+    console.log(`WHISPER line 2 heard "${second.heard}", ${second.seconds} s; mic: ${await page.evaluate(() => (window as unknown as { __p23Mic: string[] }).__p23Mic.join(", "))}`);
+    expect(second.kept).toBeFalsy();
   } finally {
     await setup.companion.close();
   }

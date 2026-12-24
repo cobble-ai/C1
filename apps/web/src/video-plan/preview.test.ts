@@ -116,6 +116,16 @@ describe("Match its pacing (prompt 23)", () => {
     expect((await acceptProposal(ids[1])).ok).toBe(false);
   });
 
+  it("refuses a proposal that quotes the estimate of a line that was read out since (prompt 25)", async () => {
+    const reelId = studied();
+    const guess = Math.round(currentPlaceholderTimeline().cards[1].seconds * 10) / 10;
+    await saveRadioLine({ lineId: "b", audio: new Blob(["x"]), seconds: 7.2, by: "voice", voice: "Daniel" });
+    const change = { kind: "layout", lineId: "b", layout: "broll-over-voice" } as const;
+    const old = await proposePacing(reelId, [{ title: "Cut to B-roll", why: `Theirs cuts every 1.5 s; Line 1 runs about ${guess} s.`, change }]);
+    expect(!old.ok && old.error).toMatch(/Line 1 is 7\.5 s/);
+    expect((await proposePacing(reelId, [{ title: "Cut to B-roll", why: "Theirs cuts every 1.5 s; Line 1 runs 7.5 s.", change }])).ok).toBe(true);
+  });
+
   it("refuses a proposal that copies the reel's words, and one without its numbers", async () => {
     const reelId = studied();
     const copied = await proposePacing(reelId, [{ title: "New hook", why: "Theirs hooks in 1.5 s.", change: { kind: "text", lineId: "a", text: "the first hire is the hardest one" } }]);
