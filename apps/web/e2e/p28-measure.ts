@@ -346,7 +346,13 @@ export function measure(page: Page, ownTexts: readonly string[] = []): Promise<M
     const mascots = [...document.querySelectorAll(".cb-mascot, [data-mascot]")].filter((el) => !el.parentElement?.closest(".cb-mascot, [data-mascot]")).flatMap((el) => {
       const r = el.getBoundingClientRect();
       const box = meet(r, clipOf(el));
-      if (!shown(el) || !real(box) || covered(el, box)) return [];
+      if (!shown(el) || !real(box)) return [];
+      // It lets the pointer through, so the page can't say where it is in the stack unless it takes it for a moment.
+      const before = (el as HTMLElement).style.pointerEvents;
+      (el as HTMLElement).style.pointerEvents = "auto";
+      const hidden = covered(el, box);
+      (el as HTMLElement).style.pointerEvents = before;
+      if (hidden) return [];
       const overlaps = watched.filter((other) => !other.el.contains(el) && !el.contains(other.el) && real(meet(r, meet(other.el.getBoundingClientRect(), clipOf(other.el)))) && shown(other.el)).map((other) => other.name);
       return [{ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), overlaps }];
     });

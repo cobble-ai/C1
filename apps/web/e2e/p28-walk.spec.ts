@@ -1,3 +1,4 @@
+import { crawl, type Found } from "./p28-crawl";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -72,6 +73,10 @@ for (const size of SIZES) {
   });
 }
 
+/** With P28_ACTIONS=1: what each screen offers at rest and one tap away (p28-actions.spec.ts checks the list). */
+const reached: Record<string, Found[]> = {};
+const tapped = new Set<string>();
+
 async function walkGroup(launch: () => Promise<Browser>, base: string, group: Group, screens: Group["screens"], size: { width: number; height: number }, key: string, measured: Record<string, Measure>, missed: Record<string, string>): Promise<void> {
   let browser: Browser | undefined;
   let context: BrowserContext | undefined;
@@ -103,6 +108,7 @@ async function walkGroup(launch: () => Promise<Browser>, base: string, group: Gr
     await within(page.screenshot({ path: join(OUT, key, `${screen.id}.png`) }), 30_000, "its picture");
     measured[screen.id] = await within(measure(page, OWN_TEXTS), 60_000, "measuring it");
     console.log(`P28 ${key} ${screen.id}: ${measured[screen.id].words} words`);
+    if (process.env.P28_ACTIONS) { reached[screen.id] = await within(crawl(page, tapped), 90_000, "pressing what opens").catch(() => []); writeFileSync(join(OUT, "reached.json"), JSON.stringify(reached)); }
   };
   for (const screen of screens) {
     for (let attempt = 1; attempt <= 2; attempt++) {

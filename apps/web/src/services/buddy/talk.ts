@@ -174,8 +174,8 @@ export function talkPrompt(ask: Ask, lines: readonly KnownLine[], reels: readonl
     had.length ? `Already offered, so not again: ${had.join("; ")}.` : "",
     turns.length ? `So far: ${turns.slice(-6).map((turn) => `${turn.who === "you" ? "they" : "you"}: “${turn.text}”`).join(" ")}` : "",
     told[ask.kind](),
-    "One idea: call ideas with action add and exactly one idea, at most 12 words, with its sources by the ids above. If it needs something they haven't said, add ask with one tiny question (at most 12 words) and 2 or 3 short answers. Never ask for something listed above. Don't call memory_read: this is all of it.",
-    "Then end with one line to them of at most 12 words that answers what they just said, without repeating the idea and without praise.",
+    "One idea: call ideas with action add and exactly one idea, at most 12 words, with its sources by the ids above, the line it comes from first. Say “you”, never “me”. Only what they said happened: sixteen days is not a deadline, and nothing “nearly stopped you” unless they said so. It can be something to do now or show on screen, but not something they'd need to have kept or filmed. If you need to know more, that is what ask is for. If it needs something they haven't said, add ask with one tiny question (at most 12 words) and 2 or 3 short answers. Never ask for something listed above. Don't call memory_read: this is all of it.",
+"Then end with one line to them of at most 12 words, the way a calm friend texts back: “Okay, no more invoices.” “Then answer them on camera.” “Drier, then.” It answers what they just said. Not what the idea is about (“This one is…”), no praise, no verdict on them or their week, and no question: a question goes in ask.",
   ].filter(Boolean).join("\n\n");
 }
 
