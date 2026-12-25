@@ -33,7 +33,7 @@ async function dragInspectorEdge(page: Page, dx: number): Promise<void> {
 
 test("built-in, saved and persisted workspaces", async ({ page }) => {
   await openEditor(page);
-  expect(await cssVar(page, "--inspector-w")).toBe("320px");
+  expect(await cssVar(page, "--inspector-w")).toBe("280px");
 
   await chooseWorkspace(page, "Color");
   expect(await cssVar(page, "--inspector-w")).toBe("480px");
@@ -41,11 +41,11 @@ test("built-in, saved and persisted workspaces", async ({ page }) => {
 
   await chooseWorkspace(page, "Audio");
   expect(parseFloat(await cssVar(page, "--tl-height"))).toBeCloseTo(46, 0);
-  expect(await cssVar(page, "--inspector-w")).toBe("320px");
+  expect(await cssVar(page, "--inspector-w")).toBe("280px");
 
   // Make a layout of our own: Editing, then drag the inspector wider, then save it.
   await chooseWorkspace(page, "Editing");
-  await dragInspectorEdge(page, -120);
+  await dragInspectorEdge(page, -160);
   const widened = parseFloat(await cssVar(page, "--inspector-w"));
   expect(widened).toBeGreaterThan(400);
 
@@ -55,7 +55,7 @@ test("built-in, saved and persisted workspaces", async ({ page }) => {
   await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await chooseWorkspace(page, "Editing");
-  expect(await cssVar(page, "--inspector-w")).toBe("320px");
+  expect(await cssVar(page, "--inspector-w")).toBe("280px");
   await chooseWorkspace(page, "My cut");
   expect(parseFloat(await cssVar(page, "--inspector-w"))).toBeCloseTo(widened, 0);
 
