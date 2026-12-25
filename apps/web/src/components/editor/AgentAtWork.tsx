@@ -4,6 +4,8 @@ import { useTimelineStore } from "../../stores/timeline-store";
 import { useProjectStore } from "../../stores/project-store";
 import { workOf } from "../../agent-bridge/agent-work";
 import { useVersions } from "../../stores/versions-store";
+import { Cobble } from "../brand/Cobble";
+import { chatVersion, useAtWork } from "./chat-version";
 
 /**
  * Shows the agent's real work: a cursor that glides to what it is changing,
@@ -95,6 +97,7 @@ function Drawn() {
   // One cursor for each version being worked on, shown only for the one on screen.
   const request = useAgentActivity((state) => state.byVersion[versionId]);
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const [walks] = useState(() => chatVersion() === "2");
   const picture = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -145,7 +148,21 @@ function Drawn() {
     };
   }, [versionId]);
 
+  // Version 2: Cobble itself stands on the timeline's top edge, above what it is changing; never on the picture.
+  const edge = walks && at ? document.querySelector('[data-testid="timeline-tracks-scroll"]')?.getBoundingClientRect() : undefined;
+  const walking = Boolean(request && at && edge);
+  useEffect(() => { useAtWork.setState({ away: walking }); return () => useAtWork.setState({ away: false }); }, [walking]);
   if (!request || !at) return null;
+  if (edge) {
+    const x = Math.min(Math.max(at.x, edge.left + 32), edge.right - 32);
+    return (
+      <div data-testid="agent-cursor" data-version-id={versionId} data-tool={request.tool} className="cb-walk"
+        style={{ transform: `translate(${x - 24}px, ${edge.top - 38}px)`, transition: `transform 320ms ${EASE}` }}>
+        <Cobble size={48} place="timeline" />
+        <span style={x > window.innerWidth - 240 ? { order: -1 } : undefined}>{request.summary}</span>
+      </div>
+    );
+  }
   return (
     <div
       data-testid="agent-cursor"

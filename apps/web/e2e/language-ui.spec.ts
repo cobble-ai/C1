@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openBlank } from "./home-doors";
 
 const languages = [
   { locale: "zh-CN", file: "文件", settingsMenu: "设置与 API 密钥…", settings: "设置", exportMenu: "导出…", exportTitle: "导出" },
@@ -20,7 +21,7 @@ for (const language of languages) {
     });
 
     await page.goto("/");
-    await page.getByTestId("home-new").click();
+    await openBlank(page);
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     await page.evaluate(locale => {
       const store = (window as unknown as {

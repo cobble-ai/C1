@@ -1,7 +1,7 @@
 /** What a person does with an idea (prompt 26): Plan this, Not for me, Later, and answering its tiny question. */
 import { onPlanScreen, usePanel } from "../../agent-bridge/agent-panel";
 import { useProjectStore } from "../../stores/project-store";
-import { saveBrief } from "../../video-plan/brief";
+import { saveBrief, tellStory } from "../../video-plan/brief";
 import { startPlanVideo } from "../../video-plan/journey-actions";
 import { agentReady } from "../../video-plan/script-context";
 import { answerIdea, dismissIdea, ideaById, plannedIdea, type Idea } from "./ideas";
@@ -82,4 +82,16 @@ export async function planIdea(id: string, options: { here?: boolean } = {}): Pr
   // Another video was opened while waiting: the message is not for that one.
   if (useProjectStore.getState().project.id !== projectId) return false;
   return usePanel.getState().send(`${PLAN_IDEA}${idea.idea}`, { context: planContext(idea) });
+}
+
+/** What happened, typed on Home: a new video with it as the story, and Cobble starts on it when it can. */
+export async function planFromWords(words: string): Promise<string | null> {
+  const text = words.trim();
+  if (!text) return null;
+  const ready = agentReady();
+  const projectId = await startPlanVideo();
+  const told = ready && (await onPlanScreen(), await agentBack()) && useProjectStore.getState().project.id === projectId && await tellStory(text);
+  // Nobody there to answer: the words are kept as the story, so nothing typed is lost.
+  if (!told && useProjectStore.getState().project.id === projectId) await saveBrief({ story: { text, by: "person" }, stage: "angle" }, "Tell the story");
+  return projectId;
 }

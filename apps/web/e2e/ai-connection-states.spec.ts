@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openBlank } from "./home-doors";
 
 /**
  * AI surfaces must tell the truth about their connection: with nothing connected the assistant
@@ -17,7 +18,7 @@ test.beforeEach(async ({ page }) => {
     }
   });
   await page.goto("/");
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
 });
 

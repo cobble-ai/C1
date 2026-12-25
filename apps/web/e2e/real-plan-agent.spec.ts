@@ -11,6 +11,7 @@ import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
 import { freePort, readBridgeToken } from "./cobble-bridge";
 import { importInput } from "./helpers";
 import { makeLineClips, REPO, transcriptStates } from "./plan-flow-lib";
+import { openBlank } from "./home-doors";
 
 /**
  * Prompt 11, part 10, item 3: the plan flow with the in-editor agent, the real headless Claude Code through the app's
@@ -94,7 +95,7 @@ test("the plan flow with the real in-editor agent: write the script, make the cu
     localStorage.setItem("cobble-transcribe-engine", "companion");
   });
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByTestId("home-new").first().click({ timeout: 30_000 });
+  await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   const projectId = await page.evaluate(async () => {
     const store = (window as unknown as { __openreelE2E: { project: { getState(): any } } }).__openreelE2E.project.getState();

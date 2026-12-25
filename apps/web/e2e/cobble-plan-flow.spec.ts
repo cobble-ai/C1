@@ -11,6 +11,7 @@ import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
 import { freePort } from "./cobble-bridge";
 import { checkHosts, recordHosts } from "./host-audit";
 import { adoptManifestWords, checkLayout, frameShares, HEARD_KEYS, placedLines, planShoot, REPO, transcriptStates, type PlanShoot } from "./plan-flow-lib";
+import { openBlank } from "./home-doors";
 
 /**
  * Prompt 11, part 10: the whole thing, end to end, in a real browser, on the generated plan shoot
@@ -389,7 +390,7 @@ test("the whole flow started from scripting: script doc → shot checklist → A
   page.on("pageerror", (error) => errors.push(error.message));
   const port = await freePort();
   await home(page, port);
-  await page.getByTestId("home-new").first().click();
+  await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   const projectId = await page.evaluate(async () => {
     const store = (window as unknown as { __openreelE2E: { project: { getState(): any } } }).__openreelE2E.project.getState();

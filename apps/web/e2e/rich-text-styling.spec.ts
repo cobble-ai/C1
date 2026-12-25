@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { settle } from "./helpers";
+import { openBlank } from "./home-doors";
 
 /**
  * Rich title styling (Premiere Essential Graphics style): type a title in the inspector, bold and colour one word
@@ -19,7 +20,7 @@ async function openBlankEditor(page: Page): Promise<void> {
     }
   });
   await page.goto("/");
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator(PROGRAM).waitFor({ timeout: 60_000 });
 }
 

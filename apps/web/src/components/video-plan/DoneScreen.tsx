@@ -16,7 +16,7 @@ import { startPlanVideo } from "../../video-plan/journey-actions";
 import { useJourneys } from "../../video-plan/stage-facts";
 import { goToStep } from "./PathBar";
 import { TourMark } from "./TourMark";
-import { Mascot } from "../brand/Mascot";
+import { Cobble } from "../brand/Cobble";
 import "../first-run/journey.css";
 import "./second-video.css";
 
@@ -87,7 +87,6 @@ export const DoneScreen: React.FC = () => {
           <div className="cb-done-preview">
             {/* The dither glows up from below the finished cut, away from the words on the right. */}
             <span className="dither cb-done-dither" aria-hidden="true" />
-            <Mascot mood="wow" size={56} />
             {file ? (
               <video className="cb-done-video" data-testid="done-video" src={file.url} autoPlay muted loop playsInline controls />
             ) : (
@@ -95,6 +94,7 @@ export const DoneScreen: React.FC = () => {
             )}
           </div>
           <div className="cb-done-side">
+            <Cobble size={120} place="done" moment here={{ done: true, working: false, thinking: false, dragging: false }} />
             <h2 className="cb-display">{t("Your video is ready")}</h2>
             {record && (
               <>

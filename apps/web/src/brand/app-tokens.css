@@ -12,6 +12,9 @@
   --success: var(--accent);
   --info: var(--text-muted);
 
+  /* The glint in Cobble's eye: white in the drawings (docs/design/assets/mascot). */
+  --cobble-glint: #FFFFFF;
+
   /* The spacing steps of docs/design/tokens/tokens.css, value for value. */
   --space-0: 4px;
   --space-1: 8px;

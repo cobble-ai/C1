@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { FIXTURE_PATH } from "./global-setup";
 import { clipsOf, importInput, readState, seek, settle } from "./helpers";
 import { graphicState, hideMain, insertFromBrowse } from "./essential-graphics-lib";
+import { openBlank } from "./home-doors";
 
 /**
  * Resolution independence in real Chrome. A Hero Title is inserted while the sequence is
@@ -78,7 +79,7 @@ async function startAt1080(page: Page): Promise<void> {
     }
   });
   await page.goto("/");
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator(PROGRAM).waitFor({ timeout: 60_000 });
   expect(await settings(page)).toEqual({ width: 1920, height: 1080 });
 }

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { settle } from "./helpers";
+import { openBlank } from "./home-doors";
 
 /**
  * Blend opacity is the project's 0-100 scale. In normal blend mode the 2D compositors (the editor preview and the
@@ -32,7 +33,7 @@ async function openBlankEditor(page: Page): Promise<void> {
     }
   });
   await page.goto("/");
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator(PROGRAM).waitFor({ timeout: 60_000 });
 }
 

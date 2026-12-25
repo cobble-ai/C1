@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { openEditor } from "./helpers";
 import { expectPaired, freePort, startCompanion, type Companion } from "./cobble-bridge";
+import { openBlank } from "./home-doors";
 
 /**
  * "Find my style" (prompt 8, part 5). Two eval shoots, two different styles applied through the agent's own tools to
@@ -381,7 +382,7 @@ test("a style is found from a finished video in the browser, with what was measu
   const port = await freePort();
   await page.addInitScript(() => localStorage.setItem("openreel-onboarding-complete", "true"));
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
 
   // The pixels and the picture changes are read here, with the words given (the speech model needs its download).

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readState, settle, undo } from "./helpers";
 import { SOFTWARE_GPU } from "./env";
+import { openBlank } from "./home-doors";
 
 /**
  * Project panel: virtualised grid with 2,000 items, log metadata columns,
@@ -24,7 +25,7 @@ async function openBlankEditor(page: Page): Promise<void> {
     }
   });
   await page.goto("/");
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await settle(page);
 }

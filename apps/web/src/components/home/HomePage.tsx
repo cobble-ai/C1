@@ -1,20 +1,24 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Clapperboard, PenLine } from "lucide-react";
-import { useT } from "@openreel/i18n/react";
+import { ArrowLeft, Search } from "lucide-react";
+import { useLanguage, useT } from "@openreel/i18n/react";
 import "./home.css";
-import { Mascot } from "../brand/Mascot";
 import "../first-run/journey.css";
-import { BuildCardLine } from "../video-plan/cut/BuildCardLine";
 import type { AutoSaveMetadata } from "../../services/auto-save";
 import { deleteProject, duplicateProject, groupSaves, listProjects, noteOpened, openedTimes, renameProject, type SavedProject } from "../../services/projects";
 import { journeyOf } from "../../services/journey";
-import { greetingName, useProfileStore } from "../../stores/profile-store";
-import { NEXT_ACTION, NEXT_LABEL, projectStage, STAGE_LABEL, type NextAction } from "../../video-plan/project-stage";
+import { typedToCobble } from "../../services/buddy/talk";
+import { projectStage, type NextAction } from "../../video-plan/project-stage";
 import { savedFacts, useJourneys } from "../../video-plan/stage-facts";
+import { Cobble } from "../brand/Cobble";
 import { ConnectionPill } from "./ConnectionPill";
 import { ProfileMenu } from "./ProfileMenu";
-import { HomeIdeas, NudgeLine } from "../buddy/HomeIdeas";
-import { StreakGrid } from "./StreakGrid";
+import { StartBox, type Starts } from "./StartBox";
+import { StreakDots } from "./StreakGrid";
+import { VideoCard, type CardActions } from "./VideoCard";
+import { BeatTaps, BeatWords, SourceChip } from "./talk/TalkParts";
+import { Thread } from "./talk/Thread";
+import { useTalkBeat, type TalkBeat } from "./talk/use-talk-beat";
+import { HOME_VERSIONS, homeAsked, setHome, type HomeVersion } from "./home-version";
 
 const StyleHost = lazy(() => import("../editor/StyleView").then((m) => ({ default: m.StyleHost })));
 
@@ -27,15 +31,15 @@ interface Props {
   onNewVideo?: () => void;
   /** A project that has a plan and no clips: add the clips to it. */
   onAddClips?: (project: SavedProject) => void;
-  /** Plan a video: a new plan-first project, on the script screen. */
-  onPlanVideo?: () => Promise<void>;
+  /** Plan a video: a new plan-first project, on the script screen; with words, they are its story. */
+  onPlanVideo?: (words?: string) => Promise<void>;
   /** A project's one next-step button (Continue the script, Make the cut, Plan the next video); Open and Add clips have their own. */
   onNext?: (project: SavedProject, action: NextAction) => Promise<void> | void;
   /** Back to the project that is open. Absent when none is. */
   onClose?: () => void;
   /** The open project, which cannot be deleted from here. */
   openId?: string;
-  /** Footage dropped on (or chosen in) the big drop zone: open New video with it already added. Throws to show a message. */
+  /** Footage dropped anywhere (or chosen): open New video with it already added. Throws to show a message. */
   onFootage?: (files: File[]) => Promise<void>;
   /** The sample shoot that ships with Cobble. */
   onSample?: () => Promise<void>;
@@ -82,32 +86,60 @@ export function whenLabel(project: SavedProject, opened: number | undefined, now
 
 const lastTouched = (project: SavedProject, opened: Record<string, number>) => Math.max(project.editedAt, opened[project.id] ?? 0);
 
+/** The day it was last touched, as short as it can be: "Today", "Tuesday" within the week, else "12 Dec". */
+export function shortDay(at: number, now: number, locale?: string): string {
+  if (!Number.isFinite(at)) return "";
+  const midnight = (time: number) => new Date(time).setHours(0, 0, 0, 0);
+  const days = Math.round((midnight(now) - midnight(at)) / 86_400_000);
+  if (days <= 1) {
+    const word = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-Math.max(0, days), "day");
+    return word.charAt(0).toUpperCase() + word.slice(1);
+  }
+  return new Intl.DateTimeFormat(locale, days < 7 ? { weekday: "long" } : { day: "numeric", month: "short" }).format(at);
+}
+
 /** Most recently opened or edited first. */
 export function sortProjects(projects: readonly SavedProject[], opened: Record<string, number>): SavedProject[] {
   return [...projects].sort((a, b) => lastTouched(b, opened) - lastTouched(a, opened));
 }
 
-/**
- * Home, the real start: Cobble and one connection pill, a greeting, two large cards (Plan a video, I've filmed it: the
- * drop zone is part of it, and footage dropped anywhere on Home starts a new video), two small entries (a blank editor,
- * the sample shoot), then the videos kept in this browser, each with its stage and one next-step button.
- */
+/** How Cobble and the start meet, in each of the three Homes. */
+interface HeadProps { talk: TalkBeat; starts: Starts; typing: boolean; setTyping: (on: boolean) => void; say: (text: string) => void }
+
+/** Home 1, "One box": Cobble sits on the box, says one thing under it, and the same box answers it. */
+function OneBox({ talk, starts, typing, setTyping, say }: HeadProps) {
+  const t = useT();
+  const { beat } = talk;
+  return (
+    <section className="cb-one" aria-label={t("Start a video")}>
+      <StartBox starts={starts} reply={typing ? { ask: t("Tell Cobble"), send: say, close: () => setTyping(false) } : undefined}>
+        <span className="cb-perch"><Cobble size={92} place="home" here={talk.here} /></span>
+      </StartBox>
+      <div className="cb-one-talk" data-testid="cobble-line">
+        <BeatWords beat={beat} reply={talk.reply} />
+        {beat.kind === "idea" && <SourceChip idea={beat.idea} />}
+        <BeatTaps beat={beat} behind={talk.behind} onType={() => setTyping(true)} />
+      </div>
+    </section>
+  );
+}
+
 export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onPlanVideo, onNext, onClose, openId, onFootage, onSample }: Props) {
   const t = useT();
+  const { locale } = useLanguage();
   const [projects, setProjects] = useState<SavedProject[]>(() => groupSaves(saves));
   const [opened, setOpened] = useState(openedTimes);
   const [busy, setBusy] = useState("");
-  const [renaming, setRenaming] = useState("");
-  const [deleting, setDeleting] = useState("");
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now);
   const [query, setQuery] = useState("");
-  const [over, setOver] = useState(false);
   const [starting, setStarting] = useState("");
+  const [over, setOver] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [home, setVersion] = useState<HomeVersion>(() => homeAsked().version);
   const working = useRef(false);
-  const picker = useRef<HTMLInputElement>(null);
-  const name = useProfileStore((state) => greetingName(state.name));
   const journeys = useJourneys();
+  const talk = useTalkBeat(now);
 
   useEffect(() => setProjects(groupSaves(saves)), [saves]);
   useEffect(() => {
@@ -161,26 +193,70 @@ export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onPlanV
     void begin(t("Starting…"), () => onFootage(files));
   };
 
-  const next = (project: SavedProject, action: NextAction) => {
-    if (action === "open") return void open(project);
-    if (action === "add-clips" && onAddClips) return onAddClips(project);
-    noteOpened(project.id);
-    void run(project.id, async () => { await onNext?.(project, action); }, false);
+  const act: CardActions = {
+    open: (project) => void open(project),
+    next: (project, action) => {
+      if (action === "open") return void open(project);
+      if (action === "add-clips" && onAddClips) return onAddClips(project);
+      noteOpened(project.id);
+      void run(project.id, async () => { await onNext?.(project, action); }, false);
+    },
+    rename: (project, name) => run(project.id, () => renameProject(project, name)),
+    duplicate: (project) => void run(project.id, () => duplicateProject(project)),
+    remove: (project) => run(project.id, () => deleteProject(project)),
   };
 
   const text = query.trim().toLowerCase();
   const shown = sortProjects(projects, opened).filter((project) => !text || project.name.toLowerCase().includes(text));
   const stages = useMemo(() => new Map(projects.map((project) => [project.id, projectStage(savedFacts(project))])), [projects, journeys]); // eslint-disable-line react-hooks/exhaustive-deps
   const locked = busy !== "" || starting !== "";
+  const starts: Starts = {
+    locked, starting,
+    plan: onPlanVideo && ((words) => void begin(t("Starting…"), () => (words ? onPlanVideo(words) : onPlanVideo()))),
+    newVideo: onNewVideo,
+    footage: onFootage && startFrom,
+    blank: onNew,
+    sample: onSample && (() => void begin(t("Opening the sample…"), onSample)),
+  };
+  const say = (words: string) => { setTyping(false); void typedToCobble(words, talk.beat); };
+
+  const cards = shown.map((project) => (
+    <VideoCard
+      key={project.id} project={project} stage={stages.get(project.id) ?? "editing"} length={lengthLabel(project.duration)}
+      when={{ short: shortDay(lastTouched(project, opened), now, locale), long: whenLabel(project, opened[project.id], now, t) }}
+      busy={busy === project.id} locked={locked} isOpen={project.id === openId} act={act}
+    />
+  ));
+  const search = projects.length > SEARCH_AFTER && (
+    <label className="cb-home-search"><Search aria-hidden /><input type="search" data-testid="home-search" aria-label={t("Search videos")} placeholder={t("Search")} value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+  );
+  const section = (
+    <div className="cb-home-section">
+      <h2>{t("Your videos")}</h2>
+      <StreakDots now={now} />
+      <span className="cb-home-grow" />
+      {search}
+    </div>
+  );
+  const empty = !projects.length && (
+    <div className="cb-home-empty-row" data-testid="home-empty">
+      <p className="cb-home-quiet">{t("Your videos will show up here")}</p>
+      {onSample && <button type="button" className="cb-tap" data-testid="home-sample-first" disabled={locked} onClick={starts.sample}>{t("Try the sample shoot")}</button>}
+    </div>
+  );
+  const none = !!projects.length && !shown.length && <p className="cb-home-quiet">{t("No video matches that.")}</p>;
+  const wrong = error && <p role="alert" className="cb-home-error">{error}</p>;
+  const head: HeadProps = { talk, starts, typing, setTyping, say };
 
   return (
     <div
       data-testid="projects-page"
+      data-home={home}
       aria-label={t("Your videos")}
       role="main"
       className="cb-home"
       onDragOver={(event) => { if (onFootage && event.dataTransfer.types.includes("Files")) { event.preventDefault(); setOver(true); } }}
-      onDragLeave={(event) => { if (event.currentTarget === event.target) setOver(false); }}
+      onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false); }}
       onDrop={(event) => {
         if (!onFootage) return;
         event.preventDefault();
@@ -188,134 +264,57 @@ export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onPlanV
         startFrom([...event.dataTransfer.files]);
       }}
     >
-      <div className="cb-home-inner">
-        <header className="cb-home-bar">
-          <h1>Cobble</h1>
-          <span className="cb-home-grow" />
-          <ConnectionPill />
-          {onClose && <button type="button" className="cb-btn" disabled={locked} onClick={onClose} aria-label={t("Close videos")}>{t("Back to editor")}</button>}
-          <ProfileMenu />
-        </header>
-
-        <section className="cb-home-hello" aria-labelledby="home-hello">
-          <div className="cb-home-hello-row">
-            <h2 id="home-hello" className="cb-display" data-testid="home-greeting">{name ? t("Hi {name}", { name }) : t("Hi")}</h2>
-            {/* One mascot per screen: with no videos yet it sits on the empty card below instead. */}
-            {projects.length > 0 && <Mascot mood="happy" size={44} className="cb-mascot-hello" />}
-          </div>
-          <p>{t("What are you making today?")}</p>
-          <NudgeLine now={now} />
-        </section>
-
-        <div className="cb-start">
-          <button type="button" className="cb-start-card cb-start-main" data-testid="home-plan-video" data-main disabled={locked || !onPlanVideo} onClick={() => onPlanVideo && void begin(t("Starting…"), onPlanVideo)}>
-            {/* The dither glow, on the card's right half only, never behind its words. */}
-            <span className="dither cb-start-dither" aria-hidden="true" />
-            <span className="cb-main-tile"><PenLine aria-hidden /></span>
-            <div className="cb-start-words">
-              <h3>{t("Plan a video")}</h3>
-              <p>{t("Write the script and shot list, then film")}</p>
+      <header className="cb-home-bar">
+        <h1>Cobble</h1>
+        <span className="cb-home-grow" />
+      {homeAsked().asked && (
+          <nav className="cb-home-switch" aria-label={t("Three ways Home could be")}>
+            {HOME_VERSIONS.map((one) => <button key={one} type="button" aria-pressed={one === home} data-testid={`home-version-${one}`} onClick={() => { setHome(one); setVersion(one); setTyping(false); }}>{one}</button>)}
+          </nav>
+        )}
+        <ConnectionPill />
+        {onClose && <button type="button" className="cb-round" disabled={locked} onClick={onClose} aria-label={t("Close videos")} title={t("Back to editor")}><ArrowLeft aria-hidden /></button>}
+        <ProfileMenu />
+      </header>
+      <div className="cb-home-inner" data-testid="home-drop" data-over={over || undefined}>
+        {home === "1" && <>
+          <OneBox {...head} />
+          {wrong}
+          {projects.length > 0 && section}
+          {empty}{none}
+          <ul className="cb-home-grid">{cards}</ul>
+        </>}
+        {home === "2" && (
+          <div className="cb-two">
+            <div className="cb-two-main">
+              <StartBox starts={starts} />
+              {wrong}
+              {projects.length > 0 && section}
+              {empty}{none}
+              <ul className="cb-home-grid">{cards}</ul>
             </div>
-          </button>
-          <div
-            className="cb-start-card"
-            data-testid="home-drop"
-            data-over={over || undefined}
-            role="group"
-            aria-label={t("I've filmed it")}
-          >
-            <button type="button" className="text-left" data-testid="home-new-video" disabled={locked || !onNewVideo} onClick={onNewVideo} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <Clapperboard aria-hidden />
-              <div>
-                <h3>{t("I've filmed it")}</h3>
-                <p>{t("Drop your clips, add your plan if you have one")}</p>
-              </div>
-            </button>
-            {onFootage && (
-              <div className="cb-start-foot">
-                {starting ? <span role="status">{starting}</span> : <>
-                  <span>{t("Drop footage anywhere here, or")}</span>
-                  <button type="button" className="cb-btn" disabled={locked} onClick={() => picker.current?.click()}>{t("Choose files")}</button>
-                </>}
-              </div>
-            )}
-            <input ref={picker} data-testid="home-files" type="file" multiple accept="video/*,audio/*,image/*" hidden onChange={(event) => { startFrom([...(event.target.files ?? [])]); event.target.value = ""; }} />
-          </div>
-        </div>
-        <div className="cb-start-small">
-          <button type="button" data-testid="home-new" disabled={locked} onClick={onNew}>{t("Open a blank editor")}</button>
-          {onSample && <button type="button" data-testid="home-sample" disabled={locked} onClick={() => void begin(t("Opening the sample…"), onSample)}>{t("Try the sample shoot (about 2 minutes)")}</button>}
-        </div>
-
-        <HomeIdeas />
-
-        <StreakGrid now={now} />
-
-        {error && <p role="alert" className="cb-home-error">{error}</p>}
-        {!projects.length ? (
-          <div className="cb-home-empty-card">
-            <Mascot mood="happy" size={72} className="cb-mascot-edge" />
-            <p className="cb-home-empty" data-testid="home-empty">{t("Your videos will show up here")}</p>
-          </div>
-        ) : (
-          <div className="cb-home-section">
-            <h2>{t("Your videos")}</h2>
-            <span className="cb-home-grow" />
-            {projects.length > SEARCH_AFTER && (
-              <input type="search" className="cb-home-search" data-testid="home-search" aria-label={t("Search videos")} placeholder={t("Search videos")} value={query} onChange={(event) => setQuery(event.target.value)} />
-            )}
+            <Thread talk={talk} say={say} />
           </div>
         )}
-        {!!projects.length && !shown.length && <p className="cb-home-empty">{t("No video matches that.")}</p>}
-        <ul className="cb-home-grid">
-          {shown.map((project) => {
-            const stage = stages.get(project.id) ?? "editing";
-            const action = NEXT_ACTION[stage];
-            return (
-              <li key={project.id} data-testid="project-card" data-stage={stage} className="cb-home-card">
-                <button type="button" aria-label={t("Open {name}", { name: project.name })} disabled={locked} onClick={() => void open(project)} className="cb-home-thumb">
-                  {project.thumbnailUrl
-                    ? <img src={project.thumbnailUrl} alt="" />
-                    : <span>{t("No picture yet")}</span>}
-                </button>
-                <div className="cb-home-meta">
-                  {renaming === project.id ? (
-                    <form
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        const value = new FormData(event.currentTarget).get("name");
-                        void run(project.id, () => renameProject(project, String(value ?? ""))).then(() => setRenaming(""));
-                      }}
-                    >
-                      <input name="name" aria-label={t("Video name")} defaultValue={project.name} autoFocus onKeyDown={(event) => { if (event.key === "Escape") setRenaming(""); }} className="cb-home-rename" />
-                    </form>
-                  ) : <div className="cb-home-name" title={project.name}>{project.name}</div>}
-                  <div className="cb-home-sub">
-                    <span className="cb-stage" data-testid="project-stage" data-stage={stage}>{t(STAGE_LABEL[stage])}</span>
-                    {lengthLabel(project.duration) && <span data-testid="project-length">{lengthLabel(project.duration)}</span>}
-                    <span>{busy === project.id ? t("Working…") : whenLabel(project, opened[project.id], now, t)}</span>
-                  </div>
-                  <BuildCardLine projectId={project.id} />
-                  <button type="button" className="cb-btn cb-next" data-primary={action !== "open" || undefined} data-testid="project-next" data-action={action} disabled={locked} onClick={() => next(project, action)}>{t(NEXT_LABEL[action])}</button>
-                  {deleting === project.id ? (
-                    <div className="cb-home-confirm">
-                      <p>{t("Delete this video and its media from this browser? Your original files stay. This cannot be undone.")}</p>
-                      <button type="button" data-testid="project-delete-confirm" className="cb-home-danger" disabled={locked} onClick={() => void run(project.id, () => deleteProject(project)).then(() => setDeleting(""))}>{t("Delete")}</button>
-                      <button type="button" onClick={() => setDeleting("")}>{t("Keep it")}</button>
-                    </div>
-                  ) : (
-                    <div className="cb-home-actions">
-                      {action !== "open" && <button type="button" disabled={locked} onClick={() => void open(project)}>{t("Open")}</button>}
-                      <button type="button" disabled={locked} onClick={() => setRenaming(project.id)}>{t("Rename")}</button>
-                      <button type="button" disabled={locked} onClick={() => void run(project.id, () => duplicateProject(project))}>{t("Duplicate")}</button>
-                      {project.id !== openId && <button type="button" disabled={locked} onClick={() => setDeleting(project.id)}>{t("Delete")}</button>}
-                    </div>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        {home === "3" && <>
+          {wrong}
+          {projects.length > 0 && section}
+          {none}
+          <ul className="cb-home-grid" data-slot>
+            <li className="cb-slot" data-testid="next-video">
+              <div className="cb-slot-talk" data-testid="cobble-line">
+                <BeatWords beat={talk.beat} reply={talk.reply} />
+                {talk.beat.kind === "idea" && <SourceChip idea={talk.beat.idea} />}
+                <BeatTaps beat={talk.beat} behind={talk.behind} onType={() => setTyping(true)} />
+              </div>
+              <StartBox starts={starts} rows={1} reply={typing ? { ask: t("Tell Cobble"), send: say, close: () => setTyping(false) } : undefined}>
+                <span className="cb-perch"><Cobble size={128} place="home" here={talk.here} /></span>
+              </StartBox>
+            </li>
+            {cards}
+          </ul>
+          {empty}
+        </>}
       </div>
       <Suspense fallback={null}><StyleHost /></Suspense>
     </div>

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { clipsOf, importInput, openEditor, readState, seek, settle } from "./helpers";
+import { openBlank } from "./home-doors";
 
 const REAL_FOOTAGE = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "real-interview.mp4");
 
@@ -100,7 +101,7 @@ test("imported TTML colour renders over real footage in the program monitor", as
     } catch { /* storage unavailable */ }
   });
   await page.goto("/");
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   const canvas = page.locator('canvas[aria-label^="Program frame"]');
   await canvas.waitFor({ timeout: 60_000 });
   await importInput(page).setInputFiles(REAL_FOOTAGE);

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { freePort } from "./cobble-bridge";
+import { openBlank } from "./home-doors";
 
 /**
  * Part 3, by hand, no agent (prompt 17: from the start's "Write it yourself", in Doc view, checks as notes in the margin
@@ -27,7 +28,7 @@ async function openScript(page: Page): Promise<string> {
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByTestId("home-new").first().click();
+  await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   const id = await page.evaluate(async () => {
     const store = (window as unknown as Hook).__openreelE2E.project.getState();

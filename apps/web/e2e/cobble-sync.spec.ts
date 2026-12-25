@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { mailCatcher } from "../../../packages/sync-server/test/mail-catcher";
+import { openBlank } from "./home-doors";
 
 /**
  * Optional login and sync (prompt 9, part 5), against a real sync server on this computer and a mail catcher.
@@ -61,7 +62,7 @@ async function profile(browser: Browser): Promise<Profile> {
   });
   await page.goto("/");
   // The sign-in control lives in the editor's top bar.
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await expect(page.getByTestId("sync-button")).toBeVisible({ timeout: 30_000 });
   return { context, page };
 }

@@ -32,21 +32,14 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           <h1 className="min-w-0 flex-1 text-[18px] font-semibold">{t("Settings")}</h1>
           <button type="button" aria-label={t("Close")} className="grid h-11 w-11 place-items-center rounded-[6px] text-fg-2 hover:text-fg" onClick={onClose}><X size={16} /></button>
         </div>
-        <section className="border-t border-border py-3">
-          <h2 className="text-[13px] font-medium">{t("Setup")}</h2>
-          <p className="mb-2 text-[13px] text-fg-2">{t("See the welcome screens again: your name, what you make, Claude Code and your style. Your answers are kept.")}</p>
-          <button type="button" className="cb-btn" data-testid="settings-run-setup" style={{ minHeight: 44 }} onClick={() => { onClose(); runSetupAgain(); }}>{t("Run setup again")}</button>
-        </section>
-        <section className="border-t border-border py-3">
-          <h2 className="text-[13px] font-medium">{t("What Cobble knows about you")}</h2>
-          <p className="mb-2 text-[13px] text-fg-2">{t("What you told it, the videos you made and the creators you saved. Change or delete any line.")}</p>
-          <button type="button" className="cb-btn" data-testid="settings-knows" style={{ minHeight: 44 }} onClick={() => setKnows(true)}>{t("See what Cobble knows")}</button>
-        </section>
-        <section className="border-t border-border py-3">
-          <h2 className="text-[13px] font-medium">{t("My numbers")}</h2>
-          <p className="mb-2 text-[13px] text-fg-2" data-testid="settings-numbers-count">{count === 1 ? t("1 video answered: how long it took, its length and the time from New video to export. No names or footage.") : t("{count} videos answered: how long each took, its length and the time from New video to export. No names or footage.", { count })}</p>
-          <button type="button" className="cb-btn" data-testid="settings-export-numbers" style={{ minHeight: 44 }} disabled={count === 0} onClick={downloadNumbers}>{t("Export my numbers")}</button>
-        </section>
+        <ul className="cb-settings">
+          <li><span>{t("What Cobble knows")}</span><button type="button" className="cb-tap" data-testid="settings-knows" onClick={() => setKnows(true)}>{t("See it")}</button></li>
+          <li><span title={t("Your answers are kept.")}>{t("Welcome screens")}</span><button type="button" className="cb-tap" data-testid="settings-run-setup" onClick={() => { onClose(); runSetupAgain(); }}>{t("Run setup again")}</button></li>
+          <li>
+            <span title={t("How long each video took and its length. No names or footage.")}>{t("My numbers")} <small data-testid="settings-numbers-count">{count === 1 ? t("1 video") : t("{count} videos", { count })}</small></span>
+            <button type="button" className="cb-tap" data-testid="settings-export-numbers" disabled={count === 0} onClick={downloadNumbers}>{t("Export")}</button>
+          </li>
+        </ul>
       </div>
     </div>,
     document.body,
@@ -59,6 +52,7 @@ export function ProfileMenu({ onStyle }: { onStyle?: () => void } = {}) {
   const name = useProfileStore((state) => greetingName(state.name));
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [knows, setKnows] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const [sync] = useState(() => Boolean(syncUrlFromEnv()));
   useEffect(() => {
@@ -71,19 +65,21 @@ export function ProfileMenu({ onStyle }: { onStyle?: () => void } = {}) {
   }, [open]);
   const pick = (work: () => void) => () => { setOpen(false); work(); };
   return (
-    <div className="cb-menu" ref={box}>
-      <button type="button" className="cb-menu-button" data-testid="profile-menu" aria-haspopup="menu" aria-expanded={open} aria-label={name ? t("{name}'s menu", { name }) : t("Your menu")} onClick={() => setOpen((on) => !on)}>
+    <div className="cb-hm" ref={box}>
+      <button type="button" className="cb-hm-button" data-testid="profile-menu" aria-haspopup="menu" aria-expanded={open} aria-label={name ? t("{name}'s menu", { name }) : t("Your menu")} onClick={() => setOpen((on) => !on)}>
         {name ? name.charAt(0).toUpperCase() : "·"}
       </button>
       {open && (
-        <ul className="cb-menu-list" role="menu">
+        <ul className="cb-hm-list" role="menu">
           {name && <li role="none" className="px-2 py-1 text-[13px] text-fg-2">{name}</li>}
+          <li role="none"><button type="button" role="menuitem" data-testid="menu-knows" onClick={pick(() => setKnows(true))}>{t("What Cobble knows")}</button></li>
           <li role="none"><button type="button" role="menuitem" data-testid="menu-style" onClick={pick(() => (onStyle ? onStyle() : window.dispatchEvent(new Event("cobble:style"))))}>{t("Your style")}</button></li>
           <li role="none"><button type="button" role="menuitem" data-testid="menu-settings" onClick={pick(() => setSettings(true))}>{t("Settings")}</button></li>
           <li role="none"><button type="button" role="menuitem" data-testid="menu-setup" onClick={pick(openSetup)}>{t("Setup")}</button></li>
           {sync && <li role="none"><hr /><div className="px-1 py-1"><SyncControl /></div></li>}
         </ul>
       )}
+      {knows && <KnowsScreen onClose={() => setKnows(false)} />}
       {settings && <SettingsSheet onClose={() => setSettings(false)} />}
     </div>
   );

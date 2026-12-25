@@ -2,6 +2,7 @@ import { appendFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { freePort } from "./cobble-bridge";
+import { openSample } from "./home-doors";
 
 /**
  * Prompt 15 (brand v2): screenshots of every main view, the same before and after the restyle. Not a pass/fail check on
@@ -48,7 +49,7 @@ async function fresh(page: Page, welcome = false) {
 
 /** The sample shoot on New video, its tour skipped, with the plan text given (the sample's own, or a changed one). */
 async function sample(page: Page, plan?: (text: string) => string) {
-  await page.getByTestId("home-sample").click({ timeout: 60_000 });
+  await openSample(page);
   await expect(page.getByTestId("nv-clip")).toHaveCount(4, { timeout: 120_000 });
   await expect(page.getByTestId("tour-mark")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("tour-skip").click();

@@ -8,7 +8,7 @@ import { compareWithUsual, type BuddyReel, type SavedCreator } from "@openreel/a
 import { dayKey } from "../posted";
 import { useProfileStore } from "../../stores/profile-store";
 import { useInstagramStore } from "../../stores/instagram-store";
-import { creatorReels, markOwn, useBuddy } from "./buddy-api";
+import { creatorReels, isSaved, markOwn, saveCreator, useBuddy } from "./buddy-api";
 import { canTalk, inspirationOf, talkRun } from "./buddy-run";
 import { answerAsk, keepAnswer, notForMe, planIdea } from "./idea-actions";
 import { allIdeas, claimsAbout, DOES_WELL, ideaById, SHAPE, skipIdeaAsk, waitingIdeas, type Idea } from "./ideas";
@@ -298,6 +298,10 @@ export async function typedToCobble(text: string, beat: Beat): Promise<void> {
   if (beat.kind === "ask") return answerBeat(beat, words);
   if (beat.kind === "is-you") return isYou(beat.handle, /^(y|yes|yeah|yep|it is|that's me|me)\b/i.test(words));
   heardThem(words);
+  if (/^@[\w.]+$/.test(words) || /^(https?:\/\/)?(www\.)?instagram\.com\/[\w.]+\/?(\?\S*)?$/i.test(words)) {
+    const problem = isSaved(words.replace(/^@/, "")) ? null : await saveCreator(words.startsWith("@") || /^https?:/i.test(words) ? words : `https://${words}`);
+    return reply(problem ?? "Saved. I'll look for their new reels.");
+  }
   noteTheirWords(words);
   if (/\b(i|i'm|i've|my|we|we've|our)\b/i.test(words) && !/\?\s*$/.test(words) && !isNonAnswer(words) && !/^(i )?(don't|do not|not|no)\b/i.test(words) && !sensitiveKind(words)) saveLine({ kind: "life", text: words, said: words, from: { where: "answer" } });
   if (canTalk() === "away") return reply("Connect Claude and I can answer that.");

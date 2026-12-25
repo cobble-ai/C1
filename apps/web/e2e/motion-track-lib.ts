@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { E2E_FFMPEG } from "./env";
 import { clipsOf, importInput, readState, settle } from "./helpers";
+import { openBlank } from "./home-doors";
 
 /**
  * Shared motion-tracking fixtures and helpers. A textured sprite (blue/grey tiles, no red anywhere)
@@ -84,7 +85,7 @@ export async function openEditorWith(page: Page, file: string, name: string): Pr
     } catch { /* storage unavailable; the tour just shows */ }
   });
   await page.goto("/");
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await importInput(page).setInputFiles(file);
   await page.getByLabel(`Select media ${name}`).waitFor({ timeout: 30_000 });

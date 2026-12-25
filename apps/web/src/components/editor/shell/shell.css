@@ -293,8 +293,17 @@
   font-size: 13px;
   color: var(--cb-muted);
 }
+/* Cobble sits on the box you type in (prompt 28). The strip keeps its height, so nothing moves when it does. */
+.cb-chat-perch { display: flex; align-items: flex-end; min-height: 47px; padding: 0 20px 0 12px; flex: none; }
+.cb-chat-perch > .cb-conn { flex: 1; min-width: 0; min-height: 44px; padding: 0; }
+.cb-chat-cobble { margin-left: auto; width: 56px; height: 47px; }
+.cb-chat-cobble > .cb-mascot { margin-bottom: -1px; }
+.cb-msg-agent[data-cobble] { position: relative; padding-top: 44px; }
+.cb-msg-cobble { position: absolute; left: 0; top: 0; }
+.cb-walk { position: fixed; left: 0; top: 0; z-index: 52; display: flex; align-items: center; gap: 6px; pointer-events: none; }
+.cb-walk > span { padding: 2px 10px; border-radius: 999px; background: var(--surface-3); color: var(--text); font-size: 13px; white-space: nowrap; }
 .cb-composer {
-  margin: 10px 12px 8px;
+  margin: 0 12px 12px;
   padding: 10px 10px 8px;
   border: 1px solid var(--cb-line);
   border-radius: 12px;

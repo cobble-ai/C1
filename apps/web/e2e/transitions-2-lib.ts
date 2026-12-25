@@ -4,6 +4,7 @@ import { fixturePath } from "./lumetri-basic-lib";
 import { execFileSync } from "node:child_process";
 import { programGrid, selectTransition, transitionsOf } from "./custom-transitions-lib";
 import { passthroughFrames } from "./ffmpeg-passthrough";
+import { openBlank } from "./home-doors";
 
 export interface ParityRow {
   label: string;
@@ -314,7 +315,7 @@ const CLIP_SECONDS = 2;
 export async function reopenWithClips(page: Page, names: string[]): Promise<string[]> {
   await page.goto("/");
   await page.getByRole("button", { name: "Start Fresh" }).click({ timeout: 15_000 }).catch(() => undefined);
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   // Another offer can arrive once the new project starts saving.
   await page.getByRole("button", { name: "Start Fresh" }).click({ timeout: 5_000 }).catch(() => undefined);

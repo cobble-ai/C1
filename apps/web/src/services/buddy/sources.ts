@@ -53,12 +53,12 @@ export function betterText(reel: BuddyReel, all: readonly BuddyReel[], t: Transl
   if (better.times < 1.2) return numbers;
   return `${numbers} ${better.reason
     ? t("People talk about it more: {value} comments per 1,000 likes, usually {usual}.", { value: better.reason.value, usual: better.reason.usual })
-    : t("Nothing else in its numbers stands out, so Cobble can't say why.")}`;
+    : t("Nothing else in its numbers stands out, so I can't say why.")}`;
 }
 
 export function nudgeText(nudge: Nudge, t: Translate = plain): string {
-  if (nudge.kind === "days") return t("It's been {days} days since your last video. Want something quick?", { days: nudge.days });
+  if (nudge.kind === "days") return t("Fancy something quick this week?");
   const { handle, count, times } = nudge;
-  if (count === 1) return times ? t("New reel from @{handle}. It's doing {times}× their usual.", { handle, times }) : t("New reel from @{handle}, if you want a look.", { handle });
-  return times ? t("{count} new reels from @{handle}. One's doing {times}× their usual.", { count, handle, times }) : t("{count} new reels from @{handle}, if you want a look.", { count, handle });
+  if (count === 1) return times ? t("New reel from @{handle}. It's doing {times}× their usual.", { handle, times }) : t("New reel from @{handle}. Want a look?", { handle });
+  return times ? t("{count} new reels from @{handle}. One's doing {times}× their usual.", { count, handle, times }) : t("{count} new reels from @{handle}. Want a look?", { count, handle });
 }

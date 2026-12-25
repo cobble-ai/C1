@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { openBlank } from "./home-doors";
 
 /**
  * Part 4: New video, clips and plan together. Six clips (made here with ffmpeg and say, in a temp folder) dropped on
@@ -245,7 +246,7 @@ test.describe("New video", () => {
   test("a project with a script and no clips says Add clips; the script is filled in on My script; kinds keep the script", async ({ page }) => {
     test.setTimeout(240_000);
     await toHome(page);
-    await page.getByTestId("home-new").click();
+    await openBlank(page);
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     const id = await page.evaluate(async () => {
       const s = (window as unknown as Hook).__openreelE2E.project.getState();

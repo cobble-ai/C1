@@ -233,9 +233,8 @@
   .cb-s2-docgrid { padding: 8px 14px 120px; }
 }
 
-/* the profile menu at the foot of the sidebar (the editor's .cb-menu is a popup; here it is in the flow and opens upwards) */
-.cb-s2-side-foot .cb-menu { position: relative; inset: auto; min-width: 0; max-width: none; padding: 4px 6px; border: 0; background: transparent; box-shadow: none; z-index: auto; }
-.cb-s2-side-foot .cb-menu-list { top: auto; bottom: 40px; left: 0; right: auto; z-index: 50; }
+/* the profile menu at the foot of the sidebar opens upwards */
+.cb-s2-side-foot .cb-hm-list { top: auto; bottom: 40px; left: 0; right: auto; z-index: 50; }
 /* the drag handle sits in the gutter so the part label lines up with the words */
 .cb-s2 .cb-script-lead { position: relative; padding-left: 10px; }
 .cb-s2 .cb-script-handle { position: absolute; left: -22px; top: 0; }
@@ -255,7 +254,7 @@
 .cb-s2-seg button { min-height: 44px; min-width: 52px; border-radius: var(--radius-control); }
 .cb-s2-tabs button { min-height: 44px; }
 .cb-s2-new, .cb-s2-side-link, .cb-s2-videos button { min-height: 44px; }
-.cb-s2-side-foot .cb-menu-button { width: 44px; height: 44px; }
+.cb-s2-side-foot .cb-hm-button { width: 44px; height: 44px; }
 .cb-s2 .cb-script-handle { width: 44px; height: 44px; left: -46px; top: -10px; }
 .cb-s2 .cb-script-layout, .cb-s2 .cb-script-note, .cb-s2 .cb-script-layout select { min-height: 44px; }
 .cb-s2-dock-scroll { padding-left: 50px; }

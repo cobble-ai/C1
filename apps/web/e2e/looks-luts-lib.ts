@@ -4,6 +4,7 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { clickClip, clipsOf, importInput, openEditor, programMean, readState, seek, settle } from "./helpers";
+import { openBlank } from "./home-doors";
 
 /**
  * Looks and LUTs (Color tab): every built-in look, imported LUT, saved look and white balance preset shows its
@@ -192,7 +193,7 @@ export async function openRealFootage(page: Page, file = REAL_FOOTAGE): Promise<
     }
   });
   await page.goto("/");
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator(PROGRAM_CANVAS).waitFor({ timeout: 60_000 });
   await importInput(page).setInputFiles(file);
   await page.getByLabel(`Select media ${basename(file)}`).waitFor({ timeout: 60_000 });
@@ -596,7 +597,7 @@ export function registerLooksLutsTests(): void {
       }
     });
     await page.goto("/");
-    await page.getByTestId("home-new").click();
+    await openBlank(page);
     await page.locator(PROGRAM_CANVAS).waitFor({ timeout: 60_000 });
     await expect(page.getByRole("heading", { name: "Nothing selected" })).toBeVisible();
     await expect(page.locator("[data-look-card]")).toHaveCount(0);

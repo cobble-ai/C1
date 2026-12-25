@@ -15,7 +15,7 @@ import { answerDecision, estimateSeconds, isBuilding, runCutBuild, useCutBuild, 
 import { errorText, lineName, optionText, questionText, stageRows } from "./cut-words";
 import { doDueAsks } from "../../../video-plan/due-asks";
 import "./cut.css";
-import { Mascot } from "../../brand/Mascot";
+import { Cobble } from "../../brand/Cobble";
 
 function useNow(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -124,7 +124,7 @@ const Stages: React.FC<{ progress: BuildProgress }> = ({ progress }) => {
         <div className="cb-cut-bar cb-progress-mascot" data-testid="cut-bar">
           {/* The mascot sits on the bar at the fill point, and settles there as it moves. */}
           <span className="cb-cut-bar-pin" style={{ left: `${percent}%` }}>
-            <Mascot mood={progress.stage === "done" ? "wow" : "focused"} size={44} />
+            <Cobble size={64} place="cut" here={progress.stage === "done" ? { done: true, working: false } : undefined} />
           </span>
           <div className="cb-cut-bar-track" aria-hidden="true">
             <span className="cb-cut-bar-fill" style={{ width: `${percent}%` }} />

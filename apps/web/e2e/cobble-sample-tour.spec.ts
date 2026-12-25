@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { freePort } from "./cobble-bridge";
+import { openSample } from "./home-doors";
 
 /**
  * Prompt 13, part 5: "Try the sample shoot" is a guided first video with no agent connected. New video opens with the
@@ -23,7 +24,7 @@ async function fresh(page: Page) {
 const mark = (page: Page) => page.getByTestId("tour-mark");
 
 async function toNewVideo(page: Page) {
-  await page.getByTestId("home-sample").click({ timeout: 60_000 });
+  await openSample(page);
   await expect(page.getByTestId("nv-clip")).toHaveCount(4, { timeout: 120_000 });
   await expect(page.getByTestId("nv-paste")).toHaveValue(/COBBLE PLAN/);
 }

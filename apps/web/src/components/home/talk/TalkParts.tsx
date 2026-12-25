@@ -73,12 +73,12 @@ export function BeatWords({ beat, reply }: { beat: Beat; reply: string }): React
     : beat.kind === "ask" ? t(beat.question)
       : beat.kind === "is-you" ? t("Is @{handle} you?", { handle: beat.handle })
         : beat.kind === "nudge" ? nudgeText(beat.nudge, t)
-          : beat.kind === "connect" ? t("Connect Claude and I'll think of one.")
+          : beat.kind === "connect" ? t("Connect Claude and I'll have ideas.")
             : beat.kind === "again" ? t("I got stuck on that.")
               : beat.kind === "thinking" ? "" : reply ? "" : beat.known ? t("Want an idea?") : t("I don't know you yet.");
   return (
     <div className="cb-says" data-testid="cobble-says" data-beat={beat.kind} aria-live="polite">
-      {reply && <p className="cb-says-reply" data-testid="cobble-reply">{t(reply)}</p>}
+      {(reply || beat.kind === "idea") && <p className="cb-says-reply" data-testid="cobble-reply">{reply ? t(reply) : t("How about this?")}</p>}
       {line && <p className={beat.kind === "idea" ? "cb-says-idea" : "cb-says-line"} data-testid={beat.kind === "idea" ? "idea-words" : beat.kind === "ask" ? "talk-question" : "talk-line"}>{line}</p>}
     </div>
   );

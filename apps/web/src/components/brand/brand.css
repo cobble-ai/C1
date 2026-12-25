@@ -6,7 +6,7 @@
 /* Display: Nunito 900, bone, tight. Headlines on brand moments only. */
 .cb-display,
 h1.cb-display, h2.cb-display, h3.cb-display,
-.cb-home-hello h2.cb-display, .cb-done-side h2.cb-display {
+.cb-done-side h2.cb-display {
   font-family: var(--font-display);
   font-weight: var(--font-display-weight);
   letter-spacing: var(--display-tracking);
@@ -55,39 +55,6 @@ h1.cb-display, h2.cb-display, h3.cb-display,
   .cb-cobble-stone, .cb-cobble-eyes { transition: none; }
   .cb-cobble[data-state="done"] .cb-cobble-stone { animation: none; }
 }
-
-/* Home: the greeting with the mascot beside it. */
-.cb-home-hello-row { display: flex; align-items: flex-end; gap: 12px; }
-.cb-home-hello .cb-display { font-size: 40px; }
-.cb-mascot-hello { margin-bottom: -2px; }
-
-/* Home: the empty card, with the mascot sitting on its top edge. */
-.cb-home-empty-card {
-  position: relative;
-  margin: 44px 0 16px;
-  padding: 36px 20px 20px;
-  border-radius: var(--radius-card);
-  background: var(--surface-1);
-  text-align: center;
-}
-.cb-home-empty-card .cb-home-empty { margin: 0; }
-.cb-mascot-edge { position: absolute; left: 50%; top: 0; translate: -50% -86%; }
-
-/* Home: "Plan a video", the main action. The orange tile is its one solid orange; the dither glows on the right half. */
-.cb-start-main { position: relative; overflow: hidden; isolation: isolate; }
-.cb-start-main > .cb-start-words, .cb-start-main > .cb-main-tile { position: relative; z-index: 1; }
-.cb-start-words { max-width: 50%; }
-.cb-start-dither { position: absolute; inset: 0 0 0 50%; z-index: 0; }
-.cb-main-tile {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-control);
-  background: var(--accent);
-}
-.cb-start-card .cb-main-tile svg { color: var(--on-accent); }
-.cb-start-main:focus-visible { outline-color: var(--accent); }
 
 /* Making the cut: the mascot on the progress bar, at the fill point. */
 .cb-progress-mascot { position: relative; }

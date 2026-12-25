@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { FIXTURE_DIR } from "./global-setup";
 import { clipsOf, clickClip, importInput, readState, seek, settle, snapStable } from "./helpers";
+import { openBlank } from "./home-doors";
 
 interface E2EStores {
   project: { getState(): Record<string, any> };
@@ -59,7 +60,7 @@ export async function openWithClips(page: Page, names: string[]): Promise<string
     }
   });
   await page.goto("/");
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   // Match the 640x360 sources so one source pixel is one preview pixel.
   await page.evaluate(async () => {

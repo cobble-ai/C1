@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
-  ArrowUp, Ban, Captions, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, CornerDownRight, History, LayoutGrid, ListChecks, MessageSquare,
+  ArrowUp, Ban, Captions, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, CornerDownRight, History, LayoutGrid, ListChecks,
   Paperclip, Pencil, Plus, RotateCcw, Scissors, Smartphone, Square, Star, X,
 } from "lucide-react";
 import type { AgentMode, AgentModelId } from "@openreel/agent-bridge/protocol";
@@ -14,6 +14,9 @@ import { fullTime, relativeTime } from "../../video-plan/relative-time";
 import { useT } from "@openreel/i18n/react";
 import { noteSaid } from "../../services/style-notes";
 import { noteTheirWords } from "../../services/buddy/their-words";
+import { heard } from "../../services/cobble-state";
+import { Cobble } from "../brand/Cobble";
+import { chatVersion, useAtWork } from "./chat-version";
 import { MadePreviewCards } from "./MadePreviewCard";
 import { SavedLines } from "../buddy/SavedLines";
 import { translateNow } from "@openreel/i18n/translate";
@@ -156,15 +159,21 @@ function StepLine({ step }: { step: PanelStep }) {
   );
 }
 
-/** The mark beside the working line: a small ring that turns while the agent works. */
-/**
- * The mark beside the working line: a ring with one quarter drawn, which turns a quarter each time a step starts.
- * It moves only because something happened (docs/design motion M1, M8: no loop); the timer shows time passing.
- */
-function WorkMark({ live, failed, turn }: { live: boolean; failed?: boolean; turn: number }) {
+/** The mark beside a finished working line. While it works, Cobble itself shows it. */
+function WorkMark({ live, failed }: { live: boolean; failed?: boolean }) {
   if (failed) return <CircleAlert size={13} aria-hidden className="cb-work-icon" data-failed />;
-  if (!live) return <Check size={13} aria-hidden className="cb-work-icon" />;
-  return <span className="cb-work-mark" data-live={live || undefined} style={{ transform: `rotate(${turn * 90}deg)` }} aria-hidden />;
+  return live ? null : <Check size={13} aria-hidden className="cb-work-icon" />;
+}
+
+/** Cobble in the chat, on the edge of the box; away while it is at the timeline (chat-version.ts). */
+function Perch({ children, inThread }: { children?: ReactNode; inThread: boolean }) {
+  const away = useAtWork((state) => state.away);
+  return (
+    <div className="cb-chat-perch" data-testid="chat-perch">
+      {children}
+      {!inThread && <span className="cb-chat-cobble" data-away={away || undefined}>{!away && <Cobble size={56} place="chat" />}</span>}
+    </div>
+  );
 }
 
 /** What the collapsed line says: live, the current step ("Finding angles 29s"); done, what it did and how long. */
@@ -190,7 +199,7 @@ function WorkLine({ card, now, open, onToggle }: { card: RunCard; now: number; o
   return (
     <button type="button" className="cb-work" data-testid="agent-work" data-state={live ? "live" : card.state} aria-expanded={open}
       disabled={!details && !live} onClick={onToggle} title={open ? t("Hide the steps") : t("Show the steps")}>
-      <WorkMark live={live} failed={card.state === "failed"} turn={card.steps.length + (card.state === "running" ? 1 : 0)} />
+      <WorkMark live={live} failed={card.state === "failed"} />
       <span className="cb-work-label" data-testid="agent-work-label">{label}</span>
       <span className="cb-work-time" data-testid="agent-work-time">{live ? time : `· ${time}`}</span>
       {(details || live) && <ChevronDown aria-hidden className="cb-work-chev" />}
@@ -331,7 +340,7 @@ function UserMessage({ card, attachmentView }: { card: RunCard; attachmentView?:
 /** A step that failed in a way the person must know about stays outside the collapsed part. */
 const mattersOutside = (step: PanelStep) => step.state === "not-done" && Boolean(step.reason);
 
-function Reply({ card, place, extras }: { card: RunCard; place: AgentPanelProps["place"]; extras?: AgentPanelProps["turnExtras"] }) {
+function Reply({ card, place, extras, cobble }: { card: RunCard; /** Cobble beside this one: the latest, in version 3. */ cobble?: boolean; place: AgentPanelProps["place"]; extras?: AgentPanelProps["turnExtras"] }) {
   const t = useT();
   const panel = usePanel();
   const versions = useVersions((state) => state.set);
@@ -347,7 +356,8 @@ function Reply({ card, place, extras }: { card: RunCard; place: AgentPanelProps[
   const showChange = place !== "plan" && !live && !card.fromTerminal && timelineEdits && Boolean(card.changeWords) && card.changeWords !== "Nothing on the timeline changed.";
   const cutShort = card.state === "stopped" || (card.state === "failed" && !card.signedOut && !card.denied);
   return (
-    <div className="cb-msg-agent">
+    <div className="cb-msg-agent" data-cobble={cobble || undefined}>
+      {cobble && <Cobble size={48} place="chat" className="cb-msg-cobble" />}
       <WorkLine card={card} now={now} open={open} onToggle={() => setOpen((was) => !was)} />
       {open && <WorkDetails card={card} />}
       {live && card.streamed && <p className="cb-result cb-streaming" data-testid="agent-card-streaming">{card.streamed}</p>}
@@ -400,11 +410,11 @@ function Reply({ card, place, extras }: { card: RunCard; place: AgentPanelProps[
 }
 
 /** One turn: the person's message, then the reply. */
-function Turn({ card, attachmentView, place, extras }: { card: RunCard; attachmentView?: AgentPanelProps["attachmentView"]; place: AgentPanelProps["place"]; extras?: AgentPanelProps["turnExtras"] }) {
+function Turn({ card, attachmentView, place, extras, cobble }: { card: RunCard; cobble?: boolean; attachmentView?: AgentPanelProps["attachmentView"]; place: AgentPanelProps["place"]; extras?: AgentPanelProps["turnExtras"] }) {
   return (
     <li data-testid="agent-card" data-state={card.state} data-run-id={card.id} data-session={card.sessionId} className="cb-turn">
       <UserMessage card={card} attachmentView={attachmentView} />
-      <Reply card={card} place={place} extras={extras} />
+      <Reply card={card} place={place} extras={extras} cobble={cobble} />
     </li>
   );
 }
@@ -525,6 +535,8 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
   const input = useRef<HTMLTextAreaElement>(null);
   const filePicker = useRef<HTMLInputElement>(null);
   const running = panel.running();
+  const [inThread] = useState(() => chatVersion() === "3");
+  const [moreStarts, setMoreStarts] = useState(false);
 
   useEffect(() => installAgentPanel(), []);
   useEffect(() => { if (draft) { setText(draft.text); input.current?.focus(); } }, [draft]);
@@ -560,6 +572,7 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
     if (!panel.send(prompt)) return false;
     noteTheirWords(prompt);
     noteSaid(words);
+    heard("");
     setText("");
     setAttached([]);
     return true;
@@ -581,8 +594,6 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
   return (
     <section data-testid="agent-panel" aria-label={t("Chat")} className="cb-chat">
       {!hideHeader && <header className="cb-card-head">
-        {/* The chat is the person's own Claude: labelled so, never with the mascot. */}
-        <h3><MessageSquare aria-hidden />{t("Claude")}</h3>
         <span className="cb-sp" />
         <HistoryButton />
         <button type="button" className="cb-icon" data-testid="chat-new" aria-label={t("New chat")} title={t("New chat")} disabled={Boolean(running)} onClick={() => { panel.newChat(); }}>
@@ -596,22 +607,25 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
           <div data-testid="agent-panel-empty" className="cb-empty">{emptyState}</div>
         ) : panel.cards.length === 0 && !panel.waiting ? (
           <div data-testid="agent-panel-empty" className="cb-empty">
-            <p>{t("Ask anything, or start with:")}</p>
-            {SUGGESTIONS.map(({ text: words, Icon }) => (
+            {inThread && <Cobble size={72} place="chat" />}
+            <p>{t("What shall we change?")}</p>
+            {SUGGESTIONS.slice(0, moreStarts ? undefined : 3).map(({ text: words, Icon }) => (
               <button key={words} type="button" className="cb-suggest" data-testid="chat-suggestion" onClick={() => suggest(t(words))}>
                 <Icon aria-hidden />{t(words)}
               </button>
             ))}
+            {!moreStarts && <button type="button" className="cb-suggest" data-quiet data-testid="chat-suggest-more" onClick={() => setMoreStarts(true)}><ChevronDown aria-hidden />{t("More")}</button>}
           </div>
         ) : (
           <ol ref={list} className="cb-thread">
-            {panel.cards.map((card) => <Turn key={card.id} card={card} attachmentView={attachmentView} place={place} extras={turnExtras} />)}
+            {panel.cards.map((card, index) => <Turn key={card.id} card={card} cobble={inThread && !panel.waiting && index === panel.cards.length - 1} attachmentView={attachmentView} place={place} extras={turnExtras} />)}
             {panel.waiting && <WaitingTurn prompt={panel.waiting.prompt} />}
           </ol>
         )}
         {after}
       </div>
       {aboveComposer}
+      <Perch inThread={inThread}>{!composer && <AgentBridgeChip compact />}</Perch>
       {composer ?? (<>
       <div
         className="cb-composer"
@@ -631,11 +645,11 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
           data-testid="agent-panel-input"
           rows={2}
           value={text}
-          placeholder={ready ? placeholder ?? t("Reply") : t("Your agent is not ready yet.")}
+          placeholder={ready ? placeholder ?? t("Tell Cobble") : t("Connect Claude first")}
           title={hint}
-          aria-label={t("What should the agent do?")}
+          aria-label={t("Tell Cobble what to do")}
           className="select-text"
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => { heard(event.target.value); setText(event.target.value); }}
           onKeyDown={(event) => {
             event.stopPropagation();
             if (event.key === "Enter" && !event.shiftKey) {
@@ -667,7 +681,6 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
           )}
         </div>
       </div>
-      <AgentBridgeChip />
       </>)}
     </section>
   );

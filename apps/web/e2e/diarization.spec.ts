@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { clipsOf, importInput, openEditor, readState, seek, settle, shape, undo, redo } from "./helpers";
+import { openBlank } from "./home-doors";
 
 /**
  * Speaker diarization, reassign and per-speaker caption looks against the generated three-scenes.mp4 (6 s, picture
@@ -76,7 +77,7 @@ async function openTwoVoices(page: Page) {
     }
   });
   await page.goto("/");
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await importInput(page).setInputFiles(TWO_VOICES);
   await page.getByLabel(`Select media ${basename(TWO_VOICES)}`).waitFor({ timeout: 90_000 });

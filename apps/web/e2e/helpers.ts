@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { basename } from "node:path";
 import { FIXTURE_PATH } from "./global-setup";
+import { openBlank } from "./home-doors";
 
 export const FPS = 30;
 export const FRAME = 1 / FPS;
@@ -119,7 +120,7 @@ export async function openEditor(page: Page, fixturePath = FIXTURE_PATH, entry =
     page.on("load", onLoad);
     try {
       await page.goto(entry);
-      await page.getByTestId("home-new").click();
+      await openBlank(page);
       entered = true;
       await openEditorBody(page, fixturePath);
       return;

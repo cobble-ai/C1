@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { importInput, settle } from "./helpers";
 import { E2E_FFMPEG } from "./env";
+import { openBlank } from "./home-doors";
 
 /**
  * Rotation metadata (an iPhone portrait clip is stored landscape with a 90 degree flag), WebCodecs path.
@@ -42,7 +43,7 @@ async function openWithClip(page: Page): Promise<void> {
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto("/");
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await importInput(page).setInputFiles(CLIP);
   await page.getByLabel("Select media portrait-phone.mp4").waitFor({ timeout: 30_000 });

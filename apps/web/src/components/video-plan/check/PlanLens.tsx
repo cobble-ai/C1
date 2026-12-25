@@ -19,14 +19,13 @@ import { ClipPicker, type PickerTarget } from "../plan/ClipPicker";
 import { errorText, optionText } from "../cut/cut-words";
 import { itemHeading, itemPlanCut, lineTitle, shortLabel, summaryText } from "./check-words";
 import "./check.css";
-import { Mascot } from "../../brand/Mascot";
 
 type Run = (work: () => Promise<Done>) => void;
 
 /** Where on the timeline an item is, as 0:12.8: the exact moment the card points at. */
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`;
 
-const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (item: CheckItem) => void; mascot?: boolean }> = ({ item, busy, run, onAddClip, mascot }) => {
+const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (item: CheckItem) => void  }> = ({ item, busy, run, onAddClip }) => {
   const t = useT();
   const { plan, cut } = itemPlanCut(t, item);
   const canPreview = item.lineId && item.start !== undefined;
@@ -70,15 +69,7 @@ const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (ite
       )}
       {item.state === "info" && <p className="cb-check-info">{item.kind === "auto-change" ? t("Look at this shot once; it is not counted.") : t("You chose this clip, so it is not counted.")}</p>}
       <p className="cb-check-line"><span>{t("Plan:")}</span> {plan}</p>
-      {mascot ? (
-        // Needs you: the mascot, interested, beside the missing line's message.
-        <div className="cb-check-mascot">
-          <p className="cb-check-line"><span>{t("Cut:")}</span> {cut}</p>
-          <Mascot mood="interested" size={44} testId="check-mascot" />
-        </div>
-      ) : (
-        <p className="cb-check-line"><span>{t("Cut:")}</span> {cut}</p>
-      )}
+      <p className="cb-check-line"><span>{t("Cut:")}</span> {cut}</p>
       {actions.length > 0 && (
         <div className="cb-check-actions">
           {actions.map((action) => (
@@ -119,9 +110,6 @@ export const PlanLens: React.FC<{ onPicking: (open: boolean) => void }> = ({ onP
   const mine = check.projectId === projectId ? check : null;
   const items = mine?.items ?? [];
   const open = items.filter((item) => item.state === "open");
-  // One mascot in the panel: wow when the cut matches the plan, interested beside the first missing line's message.
-  const allMatched = !!state && !!mine?.summary && open.length === 0;
-  const firstMissing = open.find((item) => item.kind === "missing")?.id;
   const info = items.filter((item) => item.state === "info");
   const kept = items.filter((item) => item.state === "kept");
   const matching = (mine?.lines ?? []).filter((line) => line.mark === "match");
@@ -149,12 +137,10 @@ export const PlanLens: React.FC<{ onPicking: (open: boolean) => void }> = ({ onP
     <>
       <div className="cb-check-mascot">
         <p className="cb-check-summary" data-testid="plan-check-summary">{!state ? t("This video has no plan yet.") : mine?.summary ? summaryText(t, mine.summary) : t("Checking…")}</p>
-        {/* Everything matched: the mascot's wow, beside the words that say so. */}
-        {allMatched && <Mascot mood="wow" size={44} testId="check-mascot" />}
       </div>
         {busy && <p className="cb-check-note" role="status">{t("Working on it…")}</p>}
         {error && <p className="cb-check-error" role="alert">{error}</p>}
-        {open.map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} mascot={item.id === firstMissing} />)}
+        {open.map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} />)}
         {info.map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} />)}
         {state && (matching.length > 0 || kept.length > 0) && (
           <details className="cb-check-matching" data-testid="plan-check-matching">

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openEditor, settle } from "./helpers";
 import { AUDIO_FIXTURE_PATH } from "./global-setup";
+import { openBlank } from "./home-doors";
 
 /**
  * Audio output device picker + solo-safe tracks, real Chrome:
@@ -187,7 +188,7 @@ test.describe("Audio output device", () => {
 
     // A fresh session applies the remembered device without opening Preferences.
     await page.reload();
-    await page.getByTestId("home-new").click();
+    await openBlank(page);
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     await openMixer(page);
     await expect.poll(async () => (await sinkCalls(page)).at(-1)).toBe("headset-id");
