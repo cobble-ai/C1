@@ -77,7 +77,7 @@ function CopyLine({ text, shown = text, label, testId }: { text: string; shown?:
   const [copied, setCopied] = useState(false);
   const done = () => {
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
+    window.setTimeout(() => setCopied(false), 6_000);
   };
   return (
     <div className="flex items-start gap-2">

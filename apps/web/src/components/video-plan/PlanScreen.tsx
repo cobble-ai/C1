@@ -17,6 +17,8 @@ import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
 import { errorText, lineName } from "./cut/cut-words";
 import { ClipPicker, type PickerTarget } from "./plan/ClipPicker";
 import { ClipThumb } from "./plan/ClipThumb";
+import { canTidy, restoreDraft, stopTidy, tidyDraft, useTidy } from "../../video-plan/tidy-draft";
+import { installAgentPanel, usePanel } from "../../agent-bridge/agent-panel";
 import { CLIP_DRAG, PlanRow, type RowActions } from "./plan/PlanRow";
 import "./plan/plan.css";
 import { goAddClips } from "../../video-plan/journey-actions";
@@ -40,9 +42,15 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot);
   const [picker, setPicker] = useState<PickerTarget | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  /** The words of a line just taken out, with Undo beside them. */
+  const [taken, setTaken] = useState<string | null>(null);
+  const tidy = useTidy();
+  const tidying = tidy.projectId === project.id ? tidy.state : "idle";
+  const claudeReady = usePanel((panel) => panel.cli?.state === "ready");
   const [announce, setAnnounce] = useState("");
 
   useEffect(() => startPlanMatching(), []);
+  useEffect(() => installAgentPanel(), []);
   // Every clip with sound is transcribed without being asked (the editor's own queue), here too.
   useEffect(() => {
     void import("../../services/auto-transcribe").then((m) => m.startAutoTranscribe());
@@ -69,7 +77,10 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
       editText: (lineId, text) => void editLineText(lineId, text).then(report),
       setLayout: (lineId, layout) => void setLineLayout(lineId, layout).then(report),
       choose: (lineId, span) => void chooseSpeech(lineId, span).then(report),
-      drop: (lineId) => void dropLine(lineId).then(report),
+      drop: (lineId) => {
+        const words = lines.find((line) => line.id === lineId)?.text ?? "";
+        void dropLine(lineId).then((result) => { report(result); if (result.success) setTaken(words); });
+      },
       openPicker: (target) => setPicker(target),
       dropClip: (lineId, mediaId, slot) => {
         const clip = clipsById.get(mediaId);
@@ -106,11 +117,14 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
     setPicker(null);
   };
 
-  const makeCut = () => navigate("cut", { projectId: project.id });
+  const makeCut = () => {
+    stopTidy();
+    navigate("cut", { projectId: project.id });
+  };
   const source = state?.plan.source;
   const sourceBadge = source === "pasted" ? t("From your paste") : source === "drafted-from-clips" ? t("Cobble's draft") : t("Your script");
   const talkingReady = clips.some((c) => c.kind === "talking" && (c.words?.length ?? 0) > 0);
-  const agentConnected = bridge.agents.length > 0;
+  const agentConnected = bridge.agents.length > 0 || claudeReady;
 
   // No plan (or an empty one, as New video leaves with "No plan"): Cobble drafts one from the clips by itself,
   // once, when transcription is done. The button stays for a draft that failed or is wanted again.
@@ -122,12 +136,16 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
     void draftFromClips().then(report);
   }, [noLines, talkingReady, waiting]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const improveDraft = async () => {
-    const { usePanel } = await import("../../agent-bridge/agent-panel");
-    const sent = usePanel.getState().send(
-      "Improve this video plan, which Cobble drafted from the clips: pick a better hook and end, and merge lines that are fragments of one sentence. Change it only through the plan tools, keep the line order otherwise, and keep the person's words.",
-    );
-    setMessage(sent ? t("On it.") : t("I'm asleep. Connect Claude, then try again."));
+  // Then the person's own Claude puts it in order, once, without being asked. Leaving the screen lets it finish.
+  const tidied = useRef(false);
+  const fresh = source === "drafted-from-clips" && drafted.current && lines.length > 1;
+  useEffect(() => {
+    if (!fresh || !claudeReady || tidied.current || waiting > 0) return;
+    tidied.current = tidyDraft();
+  }, [fresh, claudeReady, waiting]);
+
+  const improveDraft = () => {
+    if (!tidyDraft()) setMessage(canTidy() ? t("There's nothing to put in order yet.") : t("I'm asleep. Connect Claude, then try again."));
   };
 
   return (
@@ -160,9 +178,27 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
       ) : (
         <div className="flex min-h-0 flex-1">
           <main className="min-w-0 flex-1 overflow-y-auto">
-            {source === "drafted-from-clips" && agentConnected && (
+            {tidying === "working" && (
+              <p role="status" data-testid="plan-tidying" className="flex min-h-[44px] items-center gap-3 border-b border-border px-4 py-2 text-[13px] text-fg-2">
+                <span>{t("Putting what you said in a good order…")}</span>
+                <button type="button" className="min-h-[44px] underline hover:text-fg" onClick={stopTidy}>{t("Stop")}</button>
+              </p>
+            )}
+            {tidying === "done" && (
+              <p role="status" data-testid="plan-tidied" className="flex min-h-[44px] items-center gap-3 border-b border-border px-4 py-2 text-[13px]">
+                <span data-own>{tidy.said}</span>
+                <button type="button" data-testid="plan-tidy-undo" className="min-h-[44px] shrink-0 text-fg-2 underline hover:text-fg" onClick={() => void restoreDraft()}>{t("Back to the first draft")}</button>
+              </p>
+            )}
+            {taken !== null && (
+              <p role="status" data-testid="plan-taken" className="flex min-h-[44px] items-center gap-3 border-b border-border px-4 py-2 text-[13px]">
+                <span className="min-w-0 truncate">{t("Took out “{line}”", { line: taken })}</span>
+                <button type="button" data-testid="plan-taken-undo" className="min-h-[44px] shrink-0 text-fg-2 underline hover:text-fg" onClick={() => { setTaken(null); void useProjectStore.getState().undo(); }}>{t("Undo")}</button>
+              </p>
+            )}
+            {source === "drafted-from-clips" && agentConnected && tidying !== "working" && (
               <div className="flex items-center gap-2 border-b border-border px-4 py-2 text-[13px] text-fg-2">
-                <button type="button" data-testid="plan-improve" className="flex min-h-[44px] items-center gap-1 text-accent" onClick={() => void improveDraft()}>
+                <button type="button" data-testid="plan-improve" className="flex min-h-[44px] items-center gap-1 text-accent" onClick={improveDraft}>
                   <Sparkles size={14} aria-hidden />
                   {t("Improve the draft")}
                 </button>
@@ -229,7 +265,7 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
 
       {state && (
         <footer className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">
-          <span className="-my-3 self-end"><Cobble size={56} place="check-plan" here={{ asking: waiting === 0 && counts.needsYou + counts.missing > 0, working: waiting > 0 }} /></span>
+          <span className="-my-3 self-end"><Cobble size={56} place="check-plan" here={{ asking: waiting === 0 && counts.needsYou + counts.missing > 0, working: waiting > 0 || tidying === "working" }} /></span>
           <span data-testid="plan-counts" data-transcribing={waiting > 0 || undefined} data-matched={counts.matched} data-needs={counts.needsYou} data-missing={counts.missing} className="text-[14px]">
             {waiting > 0 && counts.matched === 0
               ? t("Listening… {done} of {total}", { done: transcribing.done, total: transcribing.total })

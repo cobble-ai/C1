@@ -91,4 +91,23 @@ describe("drafting a plan from clips", () => {
     expect(plan.lines[0].layout).toBe("face-full");
     expect(plan.lines[0].role).toBe("hook");
   });
+
+  describe("what a founder really leaves in a clip (prompt 29)", () => {
+    const say = (...sentences: string[]) => sentences.flatMap((text, i) => words(text, i * 20));
+    const lines = (...clips: Array<{ said: string[]; quiet?: boolean }>) => draftPlanFromClips(clips.map((clip, order) => ({ mediaId: `c${order}`, order, words: say(...clip.said), quiet: clip.quiet })), { now: 1 }).lines.map((line) => line.text);
+    it("leaves out thanks, noises and what people say before they start", () => {
+      expect(lines({ said: ["Thank you.", "Okay.", "*sigh *", "you you", "You Thank you.", "Let's go.", "I left school to build an app."] })).toEqual(["I left school to build an app."]);
+    });
+    it("leaves out a line broken off, when it was said to the end another time", () => {
+      expect(lines({ said: ["And four months ago,", "Four months ago, I left school.", "Tomorrow, I found out...", "Tomorrow, I'll find out if it was worth it."] }))
+        .toEqual(["Four months ago, I left school.", "Tomorrow, I'll find out if it was worth it."]);
+    });
+    it("keeps a word split at its hyphen whole, and no stray quote", () => {
+      expect(lines({ said: ['"Me and my co -founder built this.'] })).toEqual(["Me and my co-founder built this."]);
+    });
+    it("uses the one thing said in a clip taken for B-roll, and not a room full of talk", () => {
+      expect(lines({ said: ["My last startup got 23 users."] }, { said: ["a thousand users."], quiet: true })).toEqual(["My last startup got 23 users.", "A thousand users."]);
+      expect(lines({ said: ["My last startup got 23 users."] }, { said: ["two flat whites please", "where did they park", "it closes at nine tonight"], quiet: true })).toEqual(["My last startup got 23 users."]);
+    });
+  });
 });

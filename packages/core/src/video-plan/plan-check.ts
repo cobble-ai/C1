@@ -218,6 +218,8 @@ export function compareCutToPlan(
     const made = (project.codeOverlays ?? []).find((overlay) => overlay.made?.lineId === line.id);
     if (!list.length && made && !line.text.trim()) continue;
     if (!list.length) {
+      // Prompt 29: the line was matched to a clip and that clip is not in the cut, so somebody took it out on purpose.
+      const left = !made && matchOf.get(line.id)?.speech !== undefined;
       // Prompt 23: a line still to film keeps its place in the cut, under a "Still to film" marker.
       const hold = (project.timeline.markers ?? []).find((marker) => marker.label === `Still to film · ${label === "Hook" ? "The hook" : label === "End" ? "The end" : `Line ${label}`}`);
       items.push({
@@ -227,8 +229,8 @@ export function compareCutToPlan(
         state: "open",
         severity: "warning",
         plan: line.text ? `“${line.text}”` : layoutWords(line.layout),
-        cut: made ? "The graphic is in, but nobody says the line yet." : hold ? `Still to film, at ${clock(hold.time)}.` : "Not in the cut.",
-        params: { line: label, ...(made ? { made: 1 } : {}), ...(hold ? { at: clock(hold.time) } : {}) },
+        cut: made ? "The graphic is in, but nobody says the line yet." : hold ? `Still to film, at ${clock(hold.time)}.` : left ? "Taken out of the cut." : "Not in the cut.",
+        params: { line: label, ...(left && !hold ? { left: 1 } : {}), ...(made ? { made: 1 } : {}), ...(hold ? { at: clock(hold.time) } : {}) },
         ...(hold ? { start: round(hold.time, 6), end: round(hold.time + (hold.duration ?? 0), 6) } : {}),
         signature: "missing",
       });

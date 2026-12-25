@@ -22,6 +22,7 @@ export const UI_FLAT_SHARE = 0.55;
 export const UI_EDGE_SHARE = 0.008;
 
 export interface ClipWord {
+  readonly text?: string;
   readonly start: number;
   readonly end: number;
 }
@@ -67,18 +68,22 @@ export function clipSpeechShare(words: readonly ClipWord[], duration: number): n
   return duration > 0 ? Math.min(1, coveredSeconds(words) / duration) : 0;
 }
 
-/** This many words with no pause over a second is a sentence somebody said to be heard. Fewer is a word off camera, or what the listener makes of noise ("Thank you."). */
-const SENTENCE_WORDS = 5;
+/** This many different words with no pause over a second is a sentence somebody said to be heard. */
+const SENTENCE_WORDS = 4;
 const SENTENCE_PAUSE = 1;
+/** What the listener makes of a quiet room. */
+const HEARD_IN_NOISE = /^(?:thank|thanks|you|for|watching|okay|ok|um+|uh+|oh|yeah|so|much|very|bye)$/;
 
-/** Whether a whole sentence is said anywhere in the clip. */
+/** Whether a whole sentence is said anywhere in the clip. A word or two off camera is not one, nor is "Thank you. Thank you. Thank you." over noise. */
 export function saysASentence(words: readonly ClipWord[]): boolean {
-  let run = 0;
+  let run: string[] = [];
   let end = -Infinity;
-  for (const word of [...words].sort((a, b) => a.start - b.start)) {
-    run = word.start - end <= SENTENCE_PAUSE ? run + 1 : 1;
+  for (const [i, word] of [...words].sort((a, b) => a.start - b.start).entries()) {
+    if (word.start - end > SENTENCE_PAUSE) run = [];
     end = Math.max(end, word.end);
-    if (run >= SENTENCE_WORDS) return true;
+    const said = word.text === undefined ? String(i) : word.text.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
+    if (said && !HEARD_IN_NOISE.test(said)) run.push(said);
+    if (new Set(run).size >= SENTENCE_WORDS) return true;
   }
   return false;
 }

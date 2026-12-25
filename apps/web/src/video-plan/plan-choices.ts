@@ -109,12 +109,12 @@ export function moveLine(lineId: string, by: -1 | 1) {
   return reorderLines(next);
 }
 
-/** No plan yet: draft one from the Talking clips that have words (deterministic). */
+/** No plan yet: draft one from what is said in the clips (deterministic). Not from one the person called B-roll or a screen recording. */
 export function draftFromClips(defaultLayout?: LayoutId) {
   const { project } = useProjectStore.getState();
   const clips = matchClips(clipStates(project.mediaLibrary.items, project.videoPlan, getSourceTranscriptStore().getState().entries), project.videoPlan)
-    .filter((c) => c.kind === "talking" && c.words?.length)
-    .map((c) => ({ mediaId: c.mediaId, order: c.order, words: c.words! }));
+    .filter((c) => c.words?.length && (c.kind === "talking" || (c.kind === "broll" && project.videoPlan?.mediaKinds?.[c.mediaId]?.chosenBy !== "person")))
+    .map((c) => ({ mediaId: c.mediaId, order: c.order, words: c.words!, quiet: c.kind !== "talking" }));
   const plan = draftPlanFromClips(clips, { defaultLayout });
   if (!plan.lines.length) return notDone("No sentences were found in the clips yet. Wait for them to be transcribed, then try again.");
   return runPlanActions("Draft a plan from the clips", [planAction("plan/set", { plan, matches: [] })]);

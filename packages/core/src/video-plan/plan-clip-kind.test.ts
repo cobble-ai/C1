@@ -125,6 +125,10 @@ describe("one sentence in a long quiet clip (prompt 29)", () => {
   it("is a talking clip, or the plan never sees the line", () => {
     expect(classifyClip({ ...clip, words: said(9) })?.kind).toBe("talking");
   });
+  it("is not one when the listener heard thanks in the noise", () => {
+    const thanks = Array.from({ length: 40 }, (_, i) => ({ text: ["Thank", "you."][i % 2], start: i * 0.5, end: i * 0.5 + 0.3 }));
+    expect(classifyClip({ ...clip, duration: 204, words: thanks })?.kind).toBe("broll");
+  });
   it("is still B-roll with a word or two off camera, words far apart, or a name that says so", () => {
     expect(classifyClip({ ...clip, words: said(2) })?.kind).toBe("broll");
     expect(classifyClip({ ...clip, words: said(9, 2) })?.kind).toBe("broll");

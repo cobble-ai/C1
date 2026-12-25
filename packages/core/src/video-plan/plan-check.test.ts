@@ -114,7 +114,9 @@ describe("compareCutToPlan", () => {
     const { project } = await built();
     removeClips(project, new Set(clipsOf(project, "L3").map((clip) => clip.id)));
     const items = lineItems(check(project));
-    expect(items.find((item) => item.lineId === "L3")).toMatchObject({ kind: "missing", plan: "“First the captions were late.”" });
+    expect(items.find((item) => item.lineId === "L3")).toMatchObject({ kind: "missing", plan: "“First the captions were late.”", params: { left: 1 }, cut: "Taken out of the cut." });
+    // The line nobody filmed is still plainly missing.
+    expect(items.find((item) => item.lineId === "L4")!.params.left).toBeUndefined();
     expect(lineChecks(project, project.videoPlan!.plan, items)[2].mark).toBe("none");
   });
 

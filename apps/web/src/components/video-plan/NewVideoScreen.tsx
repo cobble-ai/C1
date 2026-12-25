@@ -27,6 +27,7 @@ import "../editor/shell/shell.css";
 import "./new-video/new-video.css";
 import { BrokenRow, ClipRow, PendingRow } from "./new-video/ClipRow";
 import { PlanPanel, usePastedPlan, type PlanTab } from "./new-video/PlanPanel";
+import { modelDownload, useListeningLeft } from "./new-video/listening";
 import { PathBar } from "./PathBar";
 import { Cobble } from "../brand/Cobble";
 import { TourMark } from "./TourMark";
@@ -148,7 +149,13 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
   /** Every clip with sound has its words, and there is at least one. */
   const heard = progress.total > 0 && progress.pending === 0 && items.every((item) => entries[item.id]?.status !== "error" && entries[item.id]?.status !== "offline");
   const pastedLines = parsed?.counts.lines ?? 0;
-  const why = busy && adding.length > 0 ? t("Wait for your clips to finish adding.")
+  const download = progress.pending > 0 ? modelDownload(entries) : null;
+  const left = useListeningLeft(items, entries, progress.pending > 0);
+  const listening = download ? t("Downloading what I listen with, just this once: {done} of {total} MB.", download)
+    : left === null ? t("Heard {done} of {total} clips.", { done: progress.done, total: progress.total })
+    : left === 0 ? t("Heard {done} of {total} clips. Less than a minute left.", { done: progress.done, total: progress.total })
+    : t("Heard {done} of {total} clips. About {minutes} min left.", { done: progress.done, total: progress.total, minutes: left });
+  const why = busy && adding.length > 0 ? t("Adding your clips. {count} to go.", { count: Math.max(1, waiting.length) })
     : !items.length ? "add"
     : tab === "paste" && parsed && pastedLines === 0 ? t("I found no lines in that. Change it, or clear it.")
     : "";
@@ -259,10 +266,10 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
       </div>
       <footer className="cb-nv-foot">
         {clipCount > 0 && <span className="cb-nv-cobble"><Cobble size={56} place="new-video" here={{ awake: true, working: progress.pending > 0 }} /></span>}
-        {error ? <p className="cb-nv-error" role="alert" data-testid="nv-error">{error}</p> : <p className="cb-nv-why" data-testid="nv-why" role="status">{(why === "add" ? "" : why) || (waitingToGo && progress.pending > 0 ? t("I'll go on by myself when I've heard them all.") : heard ? t("Heard every word. Ready when you are.") : "")}</p>}
+        {error ? <p className="cb-nv-error" role="alert" data-testid="nv-error">{error}</p> : <p className="cb-nv-why" data-testid="nv-why" role="status">{(why === "add" ? "" : why) || (progress.pending > 0 ? `${listening}${waitingToGo ? ` ${t("Then I'll go on by myself.")}` : ""}` : heard ? t("Heard every word. Ready when you are.") : "")}</p>}
         <button type="button" className="cb-nv-btn" data-testid="nv-skip" disabled={busy} onClick={() => void skip()}>{t("Skip to editor")}</button>
         {progress.pending > 0 && !why && (
-          <button type="button" className="cb-nv-btn" data-quiet data-testid="nv-continue-anyway" disabled={busy} onClick={() => void goOn()}>{t("Continue anyway")}</button>
+          <button type="button" className="cb-nv-btn" data-quiet data-testid="nv-continue-anyway" disabled={busy} onClick={() => void goOn()}>{t("Go on with what's heard")}</button>
         )}
         <button
           type="button"
@@ -272,9 +279,9 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
           data-waiting={progress.pending > 0 || undefined}
           aria-pressed={progress.pending > 0 ? waitingToGo : undefined}
           disabled={busy || Boolean(why)}
-          onClick={() => (progress.pending > 0 ? setWaitingToGo(true) : void goOn())}
+          onClick={() => (progress.pending > 0 ? setWaitingToGo(!waitingToGo) : void goOn())}
         >
-          {progress.pending > 0 ? t("Listening… {done} of {total}", { done: progress.done, total: progress.total }) : t("Continue")}
+          {progress.pending > 0 ? t("Continue when heard") : t("Continue")}
         </button>
       </footer>
     </div>
