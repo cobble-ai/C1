@@ -79,10 +79,10 @@ function AngleOffer({ offer, reopened, onPick }: { offer: Extract<BriefOffer, { 
       <div className="cb-s3-cards">
         {offer.cards.map((card, i) => (
           <button key={i} type="button" className="cb-s3-card" data-testid="angle-card" data-picked={offer.picked === i || undefined}
-            disabled={!open || running} onClick={() => pickVia(onPick, () => pickAngle(offer, i))}>
+            title={card.why} disabled={!open || running} onClick={() => pickVia(onPick, () => pickAngle(offer, i))}>
             <span className="cb-s3-num" aria-hidden>{i + 1}</span>
             <strong>{card.title}</strong>
-            <span className="cb-s2-muted">{card.why}</span>
+            <span className="sr-only">{card.why}</span>
           </button>
         ))}
       </div>
@@ -141,11 +141,11 @@ function FormatCardView({ offer, card, index, open, onPick }: { offer: BriefOffe
   const [own, setOwn] = useState(false);
   useEffect(() => { if (own) box.current?.focus(); }, [own]);
   return (
-    <div className="cb-s3-card cb-s3-fcard" data-testid="format-card" data-picked={offer.picked === index || undefined} data-usual={card.usual || undefined}>
+    <div className="cb-s3-card cb-s3-fcard" data-testid="format-card" data-picked={offer.picked === index || undefined} data-usual={card.usual || undefined} title={card.why}>
       <div className="cb-s3-fhead">
         <strong>{card.format}</strong>
         {card.usual && !card.reel?.mine && <span className="cb-s3-tag" data-testid="format-usual">{t("your usual")}</span>}
-        {card.last && !card.usual && !card.reel?.mine && <span className="cb-s3-tag" data-testid="format-last">{t("your last one")}</span>}
+        {card.last && !card.usual && !card.reel?.mine && <span className={card.source === "past-video" ? "sr-only" : "cb-s3-tag"} data-testid="format-last">{t("your last one")}</span>}
         <span className="cb-sp" />
         <span className="cb-s2-muted" data-testid="format-length">{card.length}</span>
       </div>
@@ -154,7 +154,7 @@ function FormatCardView({ offer, card, index, open, onPick }: { offer: BriefOffe
         <textarea ref={box} data-testid="format-hook" value={hook} rows={2} disabled={!open} placeholder={t("Write my own hook")}
           onChange={(event) => setHook(event.target.value)} onKeyDown={(event) => event.stopPropagation()} />
       </label>
-      {card.why && <span className="cb-s2-muted">{card.why}</span>}
+      {card.why && <span className="sr-only">{card.why}</span>}
       <span className={card.source === "common" ? "sr-only" : "cb-s3-source"} data-testid="format-source" data-source={card.source}>{card.reel && <ReelThumb reel={card.reel} />}{sourceWords(card, t)}</span>
       {open && (
         <div className="cb-s3-under">

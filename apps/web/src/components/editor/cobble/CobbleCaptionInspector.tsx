@@ -59,7 +59,7 @@ export function CobbleCaptionInspector({ subtitleId, onMore }: { subtitleId: str
             </div>
           </div>
           <button type="button" className="cb-btn self-start" onClick={() => void runControl(CONTROL_TOOLS.playRange, { start: cue.startTime, end: cue.endTime }, "Could not play the caption.")}>
-            <Play aria-hidden />{t("Play this caption")}
+            <Play aria-hidden /><span className="sr-only">{t("Play this caption")}</span>
           </button>
         </Group>
 

@@ -34,7 +34,7 @@ export function SettingsDialog() {
       onCloseAutoFocus={event => { event.preventDefault(); if (opener.current?.isConnected) opener.current.focus({ preventScroll: true }); }}>
       <DialogHeader className="shrink-0 border-b border-border px-5 py-4 pr-12 text-left">
         <DialogTitle className="flex items-center gap-2 text-sm"><Settings size={18} className="text-primary" aria-hidden />{t("Settings")}</DialogTitle>
-        <DialogDescription className="text-xs leading-5 text-fg-2">{t("Configure preferences and manage API keys for external services.")}</DialogDescription>
+        <DialogDescription className="sr-only">{t("Configure preferences and manage API keys for external services.")}</DialogDescription>
       </DialogHeader>
       <Tabs value={value} onValueChange={next => openSettings(next as SettingsTab)} className="flex min-h-0 flex-1 flex-col">
         <TabsList aria-label={t("Settings")} layoutId="settings-tabs" className="mx-5 mt-4 grid h-auto shrink-0 gap-0.5 rounded-md border border-border bg-bg-1 p-0.5" style={{ gridTemplateColumns: `repeat(${tabs.length},minmax(0,1fr))` }}>

@@ -337,7 +337,7 @@ export function changeInWords(before: Work | undefined, after: Work | undefined,
   if (added) parts.push(`added ${plural(added, "title or graphic", "titles or graphics")}`);
   if (removed) parts.push(`removed ${plural(removed, "title or graphic", "titles or graphics")}`);
   if (before.captions !== after.captions) parts.push("changed the captions");
-  if (!parts.length) return edited ? "Changed settings that move nothing on the timeline, such as volume." : script ? "Changed the script." : "Nothing on the timeline changed.";
+  if (!parts.length) return edited ? "Changed settings, such as volume." : script ? "Changed the script." : "Nothing on the timeline changed.";
   const text = parts.join(", ");
   return `${text[0].toUpperCase()}${text.slice(1)}.`;
 }

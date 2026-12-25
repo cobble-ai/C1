@@ -11,7 +11,7 @@ import { FIXTURE_PATH } from "./global-setup";
 import { creatorStandIn } from "./ig-standin";
 import { drawnShoot } from "./p27-shoot";
 import { LINES as SHOOT_LINES, buildCut, openShoot, setPlan, type Shoot } from "./plan-shoot";
-import { openBlank, videoMenu } from "./home-doors";
+import { openBlank, openSample, videoMenu } from "./home-doors";
 
 /**
  * Prompt 28: every screen a person can reach, and how to open it. Opening is kept apart from measuring
@@ -254,7 +254,7 @@ async function connect(ctx: Ctx, options: { stamp?: string; buddy?: boolean; age
       env: { ...process.env, COBBLE_AGENT_CLI: FAKE, FAKE_AGENT_PLAYBOOK: playbook, FAKE_AGENT_RESULT_LAST_SAY: "1", FAKE_AGENT_STREAM_MS: "40", ...(options.agent === "signed-out" ? { FAKE_AGENT_SIGNED_OUT: "1" } : {}) },
     });
   }
-  await expect.poll(() => page.evaluate(async () => (await import("/src/agent-bridge/client.ts" as string)).getBridgeSnapshot().status as string), { timeout: 30_000 }).toBe("paired");
+  await paired(page);
   await ctx.runs?.check();
 }
 async function disconnect(ctx: Ctx): Promise<void> {
@@ -269,6 +269,8 @@ const toHome = async (page: Page) => {
   await go(page, "#/home");
   await see(page, "projects-page");
 };
+/** The page and the bridge are paired. A page pairs again when another video opens; until then a send does nothing. */
+const paired = (page: Page) => expect.poll(() => page.evaluate(async () => (await import("/src/agent-bridge/client.ts" as string)).getBridgeSnapshot().status as string), { timeout: 30_000 }).toBe("paired");
 /** Say something in the chat on screen. */
 async function say(page: Page, words: string, until: "done" | "running" | "failed" = "done"): Promise<Locator> {
   await expect.poll(() => page.evaluate(async () => Boolean((await import("/src/agent-bridge/agent-panel.ts" as string)).usePanel.getState().running())), { timeout: 30_000 }).toBe(false);
@@ -466,6 +468,7 @@ const PLAN = group({
   { id: "plan-start-model", name: "Plan, the start, the model menu open", open: async (ctx) => { await newPlan(ctx); await id(ctx.page, "model-pill").first().click(); await see(ctx.page, "model-pill-menu"); } },
   { id: "plan-angles", name: "Plan, three angles offered", open: async (ctx) => {
     await newPlan(ctx);
+    await paired(ctx.page);
     await id(ctx.page, "script-start-input").fill(STORY);
     await id(ctx.page, "script-start-send").click();
     await see(ctx.page, "angle-offer", 60_000);
@@ -530,13 +533,15 @@ const PLAN = group({
   { id: "plan-ask", name: "Plan, the Doc view, Ask Cobble open", open: async (ctx) => { await planned(ctx); await act(ctx.page, ...SCRIPT_VIEW, "set", { view: "doc", tab: "script" }); await see(ctx.page, "script-page"); await id(ctx.page, "script-text").first().click(); await ctx.page.keyboard.press("Meta+k"); await see(ctx.page, "ask-box"); } },
   { id: "plan-sidebar", name: "Plan, the videos sidebar open", open: async (ctx) => { await planned(ctx); await act(ctx.page, ...SCRIPT_VIEW, "setSidebar", true); await see(ctx.page, "script-sidebar"); } },
   { id: "plan-your-style", name: "Plan, Your style (script rules)", open: async (ctx) => { await planned(ctx); await act(ctx.page, ...SCRIPT_VIEW, "setSidebar", true); await profileMenu(ctx.page); await id(ctx.page, "menu-style").click(); await see(ctx.page, "your-style"); } },
-  { id: "plan-ready-ask", name: "Plan, Ready to edit asks about filming", open: async (ctx) => { await closeSidebar(ctx.page); await planned(ctx); await id(ctx.page, "script-ready-edit").click(); await see(ctx.page, "script-ready-ask"); } },
   { id: "plan-question", name: "Plan, the script with a tiny question", open: async (ctx) => {
+    await closeSidebar(ctx.page);
     await planned(ctx);
     if (!(await id(ctx.page, "tiny-question").isVisible())) await say(ctx.page, "ask me something");
     await see(ctx.page, "tiny-question");
   }, timeout: 120_000 },
   { id: "plan-working", name: "Plan, Claude working", open: async (ctx) => { await planned(ctx); await say(ctx.page, "think about it slowly", "running"); await ctx.page.waitForTimeout(2500); }, timeout: 120_000 },
+  // Last on this page: its question stays open until the page is left.
+  { id: "plan-ready-ask", name: "Plan, Ready to edit asks about filming", open: async (ctx) => { await closeSidebar(ctx.page); await planned(ctx); await id(ctx.page, "script-ready-edit").click(); await see(ctx.page, "script-ready-ask"); } },
   { id: "film", name: "Film, the shot checklist", open: async (ctx) => { await planned(ctx); await go(ctx.page, `#/project/${ctx.ids.plan}/film`); await see(ctx.page, "film-screen"); } },
   { id: "plan-off", name: "Plan, the bridge off", open: async (ctx) => { await planned(ctx); await disconnect(ctx); await expect.poll(() => ctx.page.evaluate(async () => (await import("/src/agent-bridge/client.ts" as string)).getBridgeSnapshot().status as string), { timeout: 45_000 }).not.toBe("paired"); await ctx.page.waitForTimeout(1500); }, timeout: 80_000 },
 ]);
@@ -612,7 +617,7 @@ const CHECK = group({
     await expect(id(page, "nv-continue")).toBeEnabled({ timeout: 30_000 });
     await page.waitForTimeout(1500);
   }, timeout: 120_000 },
-  { id: "new-video-none", name: "New video, no plan", open: async ({ page }) => { if (!(await id(page, "new-video-screen").isVisible())) await go(page, "#/new-video"); await see(page, "new-video-screen"); await id(page, "nv-tab-none").click(); await page500(page); } },
+  { id: "new-video-none", name: "New video, no plan", open: async ({ page }) => { if (!(await id(page, "new-video-screen").isVisible())) await go(page, "#/new-video"); await see(page, "new-video-screen"); await id(page, "nv-paste").fill(""); await page500(page); } },
 ]);
 /** The screen builds the cut itself, from the shoot's plan (whose second line leaves a question). Once per page. */
 const cutForReal = async (ctx: Ctx) => {
@@ -831,7 +836,7 @@ const SAMPLE = group({
   id: "sample", name: "The sample shoot and its tour",
   setUp: async (ctx) => { await seedStorage(ctx.page, { profile: false }); await home(ctx); },
 }, [
-  { id: "tour-new-video", name: "Sample tour, New video", open: async ({ page }) => { await id(page, "home-sample").click(); await mark(page, "new-video"); await expect(id(page, "nv-continue")).toBeEnabled({ timeout: 60_000 }); }, timeout: 120_000 },
+  { id: "tour-new-video", name: "Sample tour, New video", open: async ({ page }) => { await openSample(page); await mark(page, "new-video"); await expect(id(page, "nv-continue")).toBeEnabled({ timeout: 60_000 }); }, timeout: 120_000 },
   { id: "tour-plan", name: "Sample tour, Check the plan", open: async ({ page }) => { await id(page, "nv-continue").click(); await mark(page, "plan"); await expect(id(page, "plan-make-cut")).toBeEnabled({ timeout: 60_000 }); }, timeout: 120_000 },
   { id: "tour-cut", name: "Sample tour, Making the cut", open: async ({ page }) => { await id(page, "plan-make-cut").click(); await mark(page, "cut"); await expect(id(page, "cut-question").or(id(page, "cut-done")).first()).toBeVisible({ timeout: 90_000 }); }, timeout: 120_000 },
   { id: "tour-editor", name: "Sample tour, the editor", open: async ({ page }) => { await go(page, "#/editor"); await program(page); await mark(page, "editor"); }, timeout: 90_000 },

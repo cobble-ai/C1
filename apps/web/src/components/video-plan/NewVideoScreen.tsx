@@ -135,7 +135,7 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
   const pastedLines = parsed?.counts.lines ?? 0;
   const why = busy && adding.length > 0 ? t("Wait for your clips to finish adding.")
     : !items.length ? "add"
-    : tab === "paste" && parsed && pastedLines === 0 ? t("Cobble found no lines in the pasted text. Change it, or choose No plan.")
+    : tab === "paste" && parsed && pastedLines === 0 ? t("I found no lines in that. Change it, or clear it.")
     : "";
 
   const choice = (): PlanChoice => {

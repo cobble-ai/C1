@@ -114,7 +114,7 @@ export function VersionsPanel() {
           />
           <Button size="sm" className="h-7 gap-1 px-2.5 text-[13px]" data-testid="version-save" disabled={busy} onClick={() => void save()}>
             <Save size={12} aria-hidden />
-            {t("Save version")}
+            {t("Save")}
           </Button>
         </div>
       </header>
@@ -122,7 +122,7 @@ export function VersionsPanel() {
       <div className="min-h-0 flex-1 overflow-auto">
         {versions.length === 0 ? (
           <p className="px-4 py-8 text-center text-[13px] text-fg-muted" data-testid="versions-empty">
-            {t("No versions yet. Save one before a risky edit; automatic versions appear every")} {minutes} {t("minutes while you work.")}
+            {t("Cobble saves one every {minutes} minutes.", { minutes })}
           </p>
         ) : (
           <ul aria-label={t("Version list")}>
@@ -224,7 +224,7 @@ export function VersionsPanel() {
         )}
       </div>
 
-      <footer className="border-t border-border px-3 py-2 text-[13px] text-fg-muted" data-testid="versions-footer">
+      <footer className={versions.length ? "border-t border-border px-3 py-2 text-[13px] text-fg-muted" : "sr-only"} data-testid="versions-footer">
         {formatBytes(total)} {t("used ·")} {autoCount} {t("automatic (keeps the latest")} {DEFAULT_VERSION_POLICY.maxAuto}{t(") · media files are not copied into versions")}
       </footer>
     </section>

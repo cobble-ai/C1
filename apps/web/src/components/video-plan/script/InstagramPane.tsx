@@ -349,9 +349,8 @@ function DropFile() {
       onDragOver={(event) => { event.preventDefault(); setOver(true); }}
       onDragLeave={() => setOver(false)}
       onDrop={(event) => { event.preventDefault(); setOver(false); take(event.dataTransfer.files); }}>
-      <span>{t("Or drop a reel here")}</span>
       <label className="cb-ig-btn" data-quiet>
-        {t("Choose a file")}
+        {t("Or drop a reel here")}
         <input type="file" accept="video/*" className="sr-only" data-testid="ig-file" disabled={busy} onChange={(event) => { take(event.target.files); event.target.value = ""; }} />
       </label>
       {problem && <p className="cb-ig-error" role="alert">{problem}</p>}
@@ -369,7 +368,7 @@ function Studied() {
   if (!studied.length) return null;
   return (
     <section className="cb-ig-studied" aria-labelledby="cb-ig-studied-h">
-      <h3 id="cb-ig-studied-h">{t("Studied")}</h3>
+      <h3 id="cb-ig-studied-h" className="sr-only">{t("Studied")}</h3>
       <ul>{studied.map((item) => <li key={item.id} data-testid="ig-studied"><StudiedReelCard item={item} /></li>)}</ul>
     </section>
   );

@@ -36,8 +36,8 @@ export function VersionsBar() {
           </button>
         ))}
         <button type="button" onClick={() => forkOntoNewVersion("New hook")}>{t("New from this")}</button>
-        <button type="button" onClick={() => versions.makeMainVersion(current.id)}>{t("Make main")}</button>
-        <button type="button" onClick={() => setCompare(set.versions.slice(0, 3).map((version) => version.id))}>{t("Compare")}</button>
+        {set.versions.length > 1 && <><button type="button" onClick={() => versions.makeMainVersion(current.id)}>{t("Make main")}</button>
+        <button type="button" onClick={() => setCompare(set.versions.slice(0, 3).map((version) => version.id))}>{t("Compare")}</button></>}
         <button type="button" onClick={() => setLoop((value) => !value)}>{loop ? t("Looping 3s") : t("Loop first 3s")}</button>
         <button type="button" disabled={exporting === t("Exporting…")} onClick={() => void download()}>{t("Export these")}</button>
         {exporting && <span data-testid="versions-export-status">{exporting}</span>}

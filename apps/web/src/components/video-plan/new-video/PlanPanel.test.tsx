@@ -83,8 +83,6 @@ describe("PlanPanel", () => {
     expect(screen.getByTestId("nv-tab-script")).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("nv-script")).toHaveTextContent("Hello there.");
     expect(screen.getByTestId("nv-script-count")).toHaveTextContent("Lines in your script: 2");
-    fireEvent.click(screen.getByTestId("nv-tab-none"));
-    expect(screen.getByTestId("nv-none")).toHaveTextContent("You have a script, so it stays.");
   });
 
   it("says the script is replaced when a paste would replace it", () => {
@@ -94,8 +92,7 @@ describe("PlanPanel", () => {
   });
 
   it("No plan says Cobble drafts one from the clips", () => {
-    render(<Harness />);
-    fireEvent.click(screen.getByTestId("nv-tab-none"));
-    expect(screen.getByTestId("nv-none")).toHaveTextContent("Cobble will draft a plan from your clips on the next screen.");
+    render(<PlanPanel tab="none" onTab={() => undefined} text="" onText={() => undefined} parsed={parsePlanText("")} existing={undefined} projectId="p1" onTidy={async () => true} tidied={false} />);
+    expect(screen.getByTestId("nv-none")).toHaveTextContent("I'll plan it from your clips.");
   });
 });

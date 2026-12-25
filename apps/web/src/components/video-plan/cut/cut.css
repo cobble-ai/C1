@@ -39,3 +39,6 @@
 .cb-cut-bar-pin .cb-mascot { position: static; translate: none; }
 .cb-cut h1 { font-family: var(--font-display); font-weight: var(--font-display-weight); letter-spacing: var(--display-tracking); color: var(--bone); font-size: 28px; line-height: 1.05; }
 .cb-cut-stages li[data-state="done"] .cb-cut-tick { border-color: var(--accent); color: var(--accent); }
+/* When the cut fails, Cobble stands over what went wrong; the stages are for screen readers then, and once it is done. */
+.cb-cut-sorry { display: block; width: 96px; height: 96px; margin-top: 24px; }
+.cb-cut-sorry .cb-mascot { position: static; translate: none; }

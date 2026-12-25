@@ -155,12 +155,12 @@ function Player({ onClose }: { onClose: () => void }) {
         {last ? (
           <div role="radiogroup" aria-label={t("Hear")} className="cb-compared-close">
             <span>{t("Hear")}</span>
-            {(["this", "last"] as const).map((which) => <button key={which} type="button" role="radio" aria-checked={hear === which} className="cb-pv-chip" onClick={() => setHear(which)}>{which === "this" ? t("This cut") : t("Your last video")}</button>)}
+            {(["this", "last"] as const).map((which) => <button key={which} type="button" role="radio" aria-checked={hear === which} className="cb-pv-chip" onClick={() => setHear(which)}>{which === "this" ? t("This one") : t("The last one")}</button>)}
           </div>
         ) : null}
         {last ? (
           <table className="cb-numbers" data-testid="beside-numbers">
-            <thead><tr><th /><th scope="col">{t("This cut")}</th><th scope="col">{t("Your last video")}</th></tr></thead>
+            <thead className="sr-only"><tr><th /><th scope="col">{t("This cut")}</th><th scope="col">{t("Your last video")}</th></tr></thead>
             <tbody>{shapeRows(t, mine, last.shape ?? { seconds: last.seconds }).map(([name, a, b]) => <tr key={name}><th scope="row">{name}</th><td>{a}</td><td>{b}</td></tr>)}</tbody>
           </table>
         ) : null}

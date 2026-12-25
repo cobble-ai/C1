@@ -107,7 +107,7 @@ function Strip({ timeline, time, onSeek, scale }: { timeline: PlaceholderTimelin
         onDragEnd={() => setDrag(null)}
       >
         <b>{card.label}</b>
-        <small>{made ? t("Made") : graphic ? t("Make it") : still ? t("Still to film") : card.timing === "spoken" ? t("{seconds} s read", { seconds: card.seconds.toFixed(1) }) : t("{seconds} s", { seconds: card.seconds.toFixed(1) })}</small>
+        <small>{made ? t("Made") : graphic ? t("Make it") : still ? t("Still to film") : card.timing === "spoken" ? t("{seconds} s", { seconds: card.seconds.toFixed(1) }) : t("{seconds} s", { seconds: card.seconds.toFixed(1) })}</small>
       </button>
     );
   };
@@ -399,7 +399,7 @@ export function PreviewPane({ onExportDraft, onCompare }: { onExportDraft?: () =
           <span className="cb-pv-time" data-testid="preview-time">{clock(player.time)} / {clock(timeline.seconds)}</span>
           <span className={timeline.spoken ? "cb-s2-muted" : "sr-only"} data-testid="preview-length" data-seconds={timeline.seconds} data-spoken={timeline.spoken}>
             {timeline.spoken
-              ? t("about {length} · {done} of {count} lines read", { length: lengthWords(timeline.seconds), done: String(timeline.spoken), count: String(timeline.speakable) })
+              ? t("{done} of {count} read", { done: String(timeline.spoken), count: String(timeline.speakable) })
               : t("about {length}, estimated", { length: lengthWords(timeline.seconds) })}
           </span>
           <button type="button" className="cb-script-btn cb-main" data-solid data-testid="preview-play" aria-pressed={player.playing} onClick={player.toggle}>

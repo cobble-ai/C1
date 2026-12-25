@@ -142,7 +142,7 @@ describe("agent panel", () => {
     expect(changeInWords(before, work([item("a", 0, { duration: 2, outPoint: 2 }), item("a2", 2, { duration: 2, inPoint: 2 }), item("b", 4, { inPoint: 4, outPoint: 8 })], "[1]"))).toBe("Now 3 clips (was 2), changed the captions.");
     expect(changeInWords(before, work([item("a", 0, { duration: 3, outPoint: 3 }), item("b", 4, { inPoint: 4, outPoint: 8 })]))).toBe("Trimmed or retimed 1 clip.");
     expect(changeInWords(before, before)).toBe("Nothing on the timeline changed.");
-    expect(changeInWords(before, before, true)).toBe("Changed settings that move nothing on the timeline, such as volume.");
+    expect(changeInWords(before, before, true)).toBe("Changed settings, such as volume.");
     expect(plainWords("Use `some_unknown_thing`.")).toBe("Use `some_unknown_thing`.");
   });
 

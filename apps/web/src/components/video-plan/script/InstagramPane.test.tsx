@@ -49,7 +49,7 @@ describe("the Inspiration tab", () => {
   it("says the bridge comes first when it isn't connected", () => {
     bridge.paired = false;
     render(<InstagramPane />);
-    expect(screen.getByTestId("ig-no-bridge").textContent).toContain("Instagram opens through your Cobble bridge. Connect it first");
+    expect(screen.getByTestId("ig-no-bridge").textContent).toContain("Connect Claude to open Instagram here");
     expect(screen.queryByTestId("ig-paste")).toBeNull();
   });
 
@@ -147,6 +147,7 @@ describe("the Inspiration tab", () => {
     useInspirationStore.getState().setStudied(item.id, { breakdown: { hook: "Says the number first", format: "Talking head", pace: "", captions: "", roll: "", length: "", payoff: "", numbers: "", whyItWorked: "Possibly the number" } });
     useInspirationStore.setState((s) => ({ items: s.items.map((i) => ({ ...i, status: "ready" as const })) }));
     render(<InstagramPane />);
+    fireEvent.click(screen.getByTestId("insp-more"));
     expect(screen.getByTestId("insp-breakdown").textContent).toContain("Says the number first");
     fireEvent.click(screen.getByTestId("insp-delete-video"));
     await waitFor(() => expect(useInspirationStore.getState().items[0].videoKept).toBe(false));

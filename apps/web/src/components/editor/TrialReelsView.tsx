@@ -49,7 +49,7 @@ export function TrialReelsView({ onClose }: { onClose: () => void }) {
         <header className="mb-6 flex flex-wrap items-center gap-3 border-b border-border pb-4">
           <div className="min-w-0 flex-1">
             <h1 className="text-ui-lg font-semibold leading-7">{t("Trial reels")}</h1>
-            {trial && !making && <p className="text-ui-xs text-fg-2">{t("Post each one yourself, then put its numbers here.")}</p>}
+            {trial && !making && <p className="text-ui-xs text-fg-2">{t("Post each one, then tell me how it did.")}</p>}
           </div>
           {sets.length > 0 && (
             <select aria-label={t("Trial set")} className="cb-input" style={{ width: "auto", maxWidth: 320 }} value={trial?.id ?? ""} onChange={(event) => { setSelected(event.target.value); setMaking(false); }}>
@@ -228,12 +228,14 @@ function Results({ trial, index }: { trial: TrialSet; index: number }) {
     saved ? Object.fromEntries(FIELDS.map(([key]) => [key, String(saved[key])])) : {},
   );
   const [pasting, setPasting] = useState(false);
+  const [adding, setAdding] = useState(Boolean(saved));
   const [problem, setProblem] = useState("");
   const store = (result: Partial<TrialResult>) => {
     const done = useTrialStore.getState().setResult(trial.id, index, result as TrialResult);
     setProblem("error" in done ? done.error : "");
   };
   const typed = () => store(Object.fromEntries(FIELDS.map(([key]) => [key, values[key] === undefined || values[key] === "" ? undefined : Number(values[key])])));
+  if (!adding) return <button type="button" className="cb-btn mt-auto" data-quiet data-testid="trial-add-numbers" onClick={() => setAdding(true)}>{t("Add its numbers")}</button>;
   return (
     <div className="mt-auto space-y-2 border-t border-border pt-2" data-testid="trial-results">
       <div className="grid grid-cols-2 gap-2">

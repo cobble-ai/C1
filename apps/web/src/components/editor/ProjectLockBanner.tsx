@@ -29,8 +29,8 @@ export function ProjectLockBanner() {
 
   return (
     <div role="alert" data-testid="project-lock-banner" className="flex flex-wrap items-center gap-2 border-b border-border bg-status-warning/10 px-3 py-1.5 text-xs text-fg">
-      <span className="font-semibold">{t("Read-only.")}</span>
-      <span className="min-w-0 flex-1 text-fg-2">{readOnlyMessage(holder)} {t("Edits and saving are disabled.")}</span>
+      <span className="sr-only">{t("Read-only.")}</span>
+      <span className="min-w-0 flex-1 text-fg-2">{readOnlyMessage(holder)}</span>
       <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => void retryProjectLock()}>{t("Retry")}</Button>
       <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => void saveCopy()}>{t("Save a copy…")}</Button>
     </div>

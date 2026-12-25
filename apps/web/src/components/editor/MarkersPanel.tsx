@@ -214,7 +214,7 @@ export function MarkersPanel() {
             </button>
           ))}
         </div>
-        {scope === "sequence" && <Input
+        {scope === "sequence" && markers.length > 0 && <Input
           aria-label={t("Search markers")}
           placeholder={t("Search names and comments")}
           value={query}
@@ -222,7 +222,7 @@ export function MarkersPanel() {
           onKeyDown={(event) => event.stopPropagation()}
           className="h-7 text-[13px]"
         />}
-        {scope === "sequence" && <div className="flex gap-2">
+        {scope === "sequence" && markers.length > 0 && <div className="flex gap-2">
           <select
             aria-label={t("Filter by type")}
             className={`${SELECT_CLASS} flex-1`}
@@ -257,7 +257,7 @@ export function MarkersPanel() {
           <ClipMarkersList />
         ) : markers.length === 0 ? (
           <p className="px-4 py-8 text-center text-[13px] text-fg-muted" data-testid="markers-empty">
-            {t("No markers yet. Press M to drop one at the playhead, or Alt-drag the ruler for a range.")}
+            {t("Press M to drop one here.")}
           </p>
         ) : rows.length === 0 ? (
           <p className="px-4 py-8 text-center text-[13px] text-fg-muted">{t("No markers match the filters.")}</p>
@@ -433,7 +433,7 @@ export function MarkersPanel() {
         )}
       </div>
 
-      {scope === "sequence" && <footer className="flex flex-wrap items-center gap-1.5 border-t border-border px-3 py-2">
+      {scope === "sequence" && markers.length > 0 && <footer className="flex flex-wrap items-center gap-1.5 border-t border-border px-3 py-2">
         <span className="mr-auto text-[13px] text-fg-muted">{t("Export")}</span>
         {exportButton("chapters", "Chapters")}
         {exportButton("webvtt", "VTT")}

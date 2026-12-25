@@ -422,7 +422,7 @@ const UsePreviewsToggle: React.FC<{
     >
       <Switch checked={checked} onCheckedChange={onCheckedChange} aria-label={t("Use previews")} />
       <span>{t("Use previews")}</span>
-      <span className="text-fg-muted/70">{match ? t("Rendered frames available") : t("Nothing rendered yet")}</span>
+      <span className="text-fg-muted">{match ? t("Rendered frames available") : t("Nothing rendered yet")}</span>
     </label>
   );
 };

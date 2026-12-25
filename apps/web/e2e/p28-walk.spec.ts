@@ -85,7 +85,7 @@ async function walkGroup(launch: () => Promise<Browser>, base: string, group: Gr
   };
   const start = async () => {
     browser = await launch();
-    context = await browser.newContext({ viewport: size, baseURL: base, permissions: ["clipboard-read", "clipboard-write"] });
+    context = await browser.newContext({ viewport: size, baseURL: base, storageState: { cookies: [], origins: [] }, permissions: ["clipboard-read", "clipboard-write"] });
     context.on("request", (request) => { const { protocol, hostname } = new URL(request.url()); if (/^http|^ws/.test(protocol) && !/^(127\.0\.0\.1|(.*\.)?localhost)$/.test(hostname)) outside.add(hostname); });
     const page = await context.newPage();
     page.setDefaultTimeout(20_000);

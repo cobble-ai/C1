@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Search, X, Video, Music2, Type, Palette, Wand2, Layers, Zap, Square, Move, Focus, Clock, Eye, Sliders } from "@/icons/lucide-compat";
-import { Button, Card, Input, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogClose, ToggleGroup, ToggleGroupItem, ScrollArea, cn } from "@openreel/ui";
+import { Button, Input, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogClose, ToggleGroup, ToggleGroupItem, ScrollArea, cn } from "@openreel/ui";
 import { useUIStore } from "../../stores/ui-store";
 import { useProjectStore } from "../../stores/project-store";
 import { useInspectorNavigationStore } from "../../stores/inspector-navigation-store";
@@ -411,14 +411,14 @@ function SearchEffectsContent({ query, setQuery, category, setCategory, inputRef
               className={cn("h-auto w-full min-w-0 justify-start whitespace-normal rounded-[7px] border p-3 text-left", highlighted ? "border-primary bg-bg-2" : "border-border bg-bg-1 hover:bg-bg-2")}>
               <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg", highlighted ? "bg-primary text-primary-foreground" : "bg-bg-2 text-fg-2")}><Icon size={16} aria-hidden /></span>
               <span className="min-w-0 flex-1"><span className="flex min-w-0 items-center gap-2"><span className={cn("truncate text-xs font-bold", highlighted ? "text-accent" : "text-fg")}>{effect.name}</span>
-                <Card className="shrink-0 rounded border-0 bg-bg-2 px-1 py-0 text-[13px] font-normal text-fg-2 shadow-none">{effect.category}</Card></span>
-                <span className="mt-0.5 block truncate text-xs font-normal text-fg-2">{t(effect.description)}</span></span>
-              <kbd className="shrink-0 rounded border border-border bg-bg-2 px-1 font-mono text-[13px] text-fg-2">{t("Enter")}</kbd>
+                <span className="sr-only">{effect.category}</span></span>
+                <span className={highlighted ? "mt-0.5 block truncate text-[13px] font-normal text-fg-2" : "sr-only"}>{t(effect.description)}</span></span>
+              {highlighted && <kbd className="shrink-0 rounded border border-border bg-bg-2 px-1 font-mono text-[13px] text-fg-2">{t("Enter")}</kbd>}
             </Button>
           </div>; })}
       </div>
     </ScrollArea>
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-[13px] text-fg-2">
+    <div className="sr-only">
       <span>{filteredEffects.length} {t("effect")}{filteredEffects.length !== 1 ? "s" : ""} {t("available")}</span>
       <span><kbd>↑</kbd> <kbd>↓</kbd> {t("Navigate ·")} <kbd>{t("Enter")}</kbd> {t("Select")}</span>
     </div>

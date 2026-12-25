@@ -90,7 +90,7 @@ describe("no made-up facts, no copied words", () => {
     expect(errorOf({ ...how, ask: { question: "What do you do first?", answers: ["Read it twice", "Laugh"] } })).toBe("");
   });
   it("keeps an idea to one line", () => {
-    expect(errorOf({ ...good, idea: "Read all of Cheesy Carl's DMs out loud to the camera one after another with one card for each and an answer" })).toMatch(/at most 14 words/);
+    expect(errorOf({ ...good, idea: "Read all of Cheesy Carl's DMs out loud to the camera one after another with one card for each and an answer" })).toMatch(/at most 12 words/);
   });
   it("refuses five words in a row from a creator, in the idea or in take", () => {
     expect(errorOf({ ...good, idea: "The secret life of the snow leopard, but it's Cheesy Carl" })).toMatch(/wording/);
@@ -162,7 +162,7 @@ describe("the nudge", () => {
   it("after 5 days, once for each video, and quiet after 30", () => {
     const at = (days: number) => nudgeFor({ now: NOW, reels: [], lastVideo: { id: "v", at: NOW - days * DAY }, state: empty });
     expect(at(4).nudge).toBeNull();
-    expect(nudgeText(at(6).nudge!)).toBe("It's been 6 days since your last video. Want something quick?");
+    expect(nudgeText(at(6).nudge!)).toBe("Fancy something quick this week?");
     expect(at(31).nudge).toBeNull();
     expect(nudgeFor({ now: NOW + DAY, reels: [], lastVideo: { id: "v", at: NOW - 6 * DAY }, state: at(6).state }).nudge).toBeNull();
   });

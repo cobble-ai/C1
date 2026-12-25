@@ -85,8 +85,8 @@ export const CodeOverlayTimelineItem: React.FC<Props> = ({ overlay, pixelsPerSec
       aria-label={overlay.made ? `${label}, ${t("made clip")}${error ? ", failed" : ""}` : `${label}, motion overlay${error ? ", failed" : ""}`}
       data-made={overlay.made ? "" : undefined}
       aria-pressed={selected}
-      className={`cb-lane-chip absolute top-1 z-20 flex h-6 min-w-[12px] items-center overflow-hidden border text-ui-xs text-white ${
-        error ? "border-red-300/70 bg-red-600/80" : selected ? "border-accent bg-sky-600 ring-1 ring-accent" : "border-sky-300/70 bg-sky-600/85"
+      className={`cb-lane-chip absolute top-1 z-20 flex h-6 min-w-[12px] items-center overflow-hidden border text-ui-xs ${
+        error ? "border-red-300/70 bg-red-600/80 text-white" : selected ? "border-accent bg-sky-600 text-bg ring-1 ring-accent" : "border-sky-300/70 bg-sky-600 text-bg"
       } ${gesture === "move" ? "cursor-grabbing" : "cursor-grab"}`}
       style={{ left: overlay.start * pixelsPerSecond, width: Math.max(12, overlay.duration * pixelsPerSecond) }}
       onMouseDown={(event) => begin(event, "move")}
@@ -97,7 +97,7 @@ export const CodeOverlayTimelineItem: React.FC<Props> = ({ overlay, pixelsPerSec
       <button
         type="button"
         aria-label={`Delete ${label}`}
-        className="ml-auto flex h-full items-center px-1 text-white/80 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+        className="ml-auto flex h-full items-center px-1 opacity-80 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
         onMouseDown={(event) => event.stopPropagation()}
         onClick={(event) => {
           event.stopPropagation();

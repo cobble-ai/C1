@@ -792,3 +792,8 @@
 .cb-answered-q { color: var(--cb-muted); font-size: 13px; }
 .cb-answered-a { font-size: 14px; }
 .cb-answered-open { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+/* Copy waits for the pointer or the keys, as it does under the person's own message. */
+.cb-msg-agent .cb-reply-acts { opacity: 0; transition: opacity var(--dur-fast, 120ms) ease; }
+.cb-msg-agent:hover .cb-reply-acts, .cb-msg-agent:focus-within .cb-reply-acts { opacity: 1; }
+/* One thing at a time: while Check the cut is open, the chat's own openers wait behind it. */
+body:has([data-testid="cut-review-panel"]) .cb-starters { visibility: hidden; }

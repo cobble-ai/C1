@@ -1455,7 +1455,7 @@ export const AssetsPanel: React.FC = () => {
                   <>
                     <ShadcnButton variant="ghost" onClick={triggerFileInput} className="workspace-empty-bin w-full h-auto whitespace-normal" aria-label={t("Import Media")}>
                       <span><MediaLibraryIcon name="empty-upload" /></span><strong>{mediaItems.length ? (panelData.searching || mediaFilter !== "all" || showOnlyMissing ? t("No matching media") : t("This bin is empty")) : t("Drop video, audio or images")}</strong>
-                      <p>{t("MP4, MOV, WebM, MP3, WAV, PNG, JPG")}<br />{t("Files stay on your device")}</p>
+                      <p className="sr-only">{t("MP4, MOV, WebM, MP3, WAV, PNG, JPG")}<br />{t("Files stay on your device")}</p>
                     </ShadcnButton>
                     {!mediaItems.length && typeof window !== "undefined" && window.localStorage.getItem("cobble-show-openreel-extras") === "1" && <div className="workspace-other-starts">
                       <h3>{t("OTHER WAYS TO START")}</h3>

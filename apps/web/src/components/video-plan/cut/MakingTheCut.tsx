@@ -82,7 +82,7 @@ const Question: React.FC<{ decision: PlanDecision; index: number; count: number;
         }
       }}
     >
-      <p className="cb-cut-count">{t("Question {k} of {n}", { k: String(index + 1), n: String(count) })}</p>
+      <p className={count > 1 ? "cb-cut-count" : "sr-only"}>{t("Question {k} of {n}", { k: String(index + 1), n: String(count) })}</p>
       <h2 id="cut-question">{question}</h2>
       {!!decision.about?.length && <div className="cb-cut-thumbs">{decision.about.map((span, i) => <Thumb key={i} span={span} />)}</div>}
       <div className="cb-cut-options">
@@ -120,7 +120,7 @@ const Stages: React.FC<{ progress: BuildProgress }> = ({ progress }) => {
   const percent = Math.round(filled * 100);
   return (
     <>
-      {progress.stage !== "failed" && (
+      {progress.stage === "failed" ? <span className="cb-cut-sorry"><Cobble size={96} place="cut" here={{ stuck: true, working: false }} /></span> : (
         <div className="cb-cut-bar cb-progress-mascot" data-testid="cut-bar">
           {/* The mascot sits on the bar at the fill point, and settles there as it moves. */}
           <span className="cb-cut-bar-pin" style={{ left: `${percent}%` }}>
@@ -131,7 +131,7 @@ const Stages: React.FC<{ progress: BuildProgress }> = ({ progress }) => {
           </div>
         </div>
       )}
-      <ol className="cb-cut-stages" data-testid="cut-stages">
+      <ol className={running ? "cb-cut-stages" : "sr-only"} data-testid="cut-stages">
         {rows.map((row) => (
           <li key={row.key} data-state={row.state} data-testid={`cut-stage-${row.key}`}>
             <span className="cb-cut-tick" aria-hidden="true">
@@ -200,7 +200,7 @@ export const MakingTheCut: React.FC = () => {
 
   return (
     <main className="cb-cut" data-testid="cut-screen">
-      <h1>{t("Making the cut")}</h1>
+      <h1>{failed ? t("That cut didn't work") : done ? t("The cut is ready") : t("Making the cut")}</h1>
       {confirmAgain && !progress ? (
         <section className="cb-cut-again" data-testid="cut-again">
           <h2>{t("Cut it again?")}</h2>
@@ -218,9 +218,9 @@ export const MakingTheCut: React.FC = () => {
 
       {failed && (
         <section className="cb-cut-failed" role="alert">
-          <p>{t("The cut was not built.")} {progress?.error ? errorText(t, progress.error) : ""} {t("Try again, or go back to the plan.")}</p>
+          <p>{progress?.error ? errorText(t, progress.error) : t("Try again, or go back to the plan.")}</p>
           <div className="cb-cut-options">
-            <button type="button" className="cb-btn" onClick={start}>{t("Try again")}</button>
+            <button type="button" className="cb-btn cb-main" data-primary="" onClick={start}>{t("Try again")}</button>
             <button type="button" className="cb-btn" data-quiet="" onClick={() => navigate("plan", { projectId })}>{t("Back to the plan")}</button>
           </div>
         </section>

@@ -6,7 +6,6 @@ import { COBBLE_LANE_HEIGHT, CobbleLaneHeaders, CobbleLanes, useCobbleLanes } fr
 import { PlanHoverStyle, PlanRowHeader, PlanTimelineRow, useHasPlan } from "../video-plan/check/PlanTimelineRow";
 import { ReviewRow } from "../video-plan/check/ReviewRow";
 import { count } from "./cobble/ui";
-import { keyboardShortcuts } from "../../services/keyboard-shortcuts";
 import { Button as ShadcnButton, Input, Slider, Popover as ShadcnPopover, PopoverContent, PopoverTrigger } from "@openreel/ui";
 import { MousePointer2, Bookmark, MoreHorizontal, Columns2, Link2, Hand, Mic, Music2, Rows3 as TimelineIcon, Type as TextIcon } from "lucide-react";
 import { showOpenReelExtras } from "../../cobble-extras";
@@ -1906,7 +1905,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
               }
             }}
           >
-            {project.timeline.duration === 0 && <div className="workspace-timeline-empty" aria-hidden="true"><MediaLibraryIcon name="stock-start" /><strong>{t("Drag clips here to start your sequence")}</strong><span>{t("Or use + on anything in the media bin · Press")} {keyboardShortcuts.formatShortcut("playback.markLoopStart") || keyboardShortcuts.formatShortcut("file.import")} {t("to import")}</span></div>}
+            {project.timeline.duration === 0 && <div className="workspace-timeline-empty" aria-hidden="true"><MediaLibraryIcon name="stock-start" /><strong>{t("Drag clips here")}</strong></div>}
             <div
               style={{ width: `${timelineDuration * pixelsPerSecond + timelineInset * 2}px`, paddingLeft: timelineInset, paddingRight: timelineInset }}
               className="workspace-timeline-lanes min-w-full min-h-full relative"

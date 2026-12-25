@@ -117,7 +117,7 @@ export function CobbleClipInspector({ clipId, onMore }: { clipId: string; onMore
             await runControl(CONTROL_TOOLS.fades, { clipId, fadeIn: 0, fadeOut: 0 });
           }}
         >
-          <RotateCcw aria-hidden />{t("Reset speed, volume and fades")}
+          <RotateCcw aria-hidden />{t("Reset")}
         </button>
       </div>
     </div>

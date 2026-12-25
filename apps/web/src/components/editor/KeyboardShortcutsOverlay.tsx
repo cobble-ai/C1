@@ -169,7 +169,7 @@ export const KeyboardShortcutsOverlay: React.FC<
           <Keyboard size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden />
           <div className="min-w-0 flex-1">
             <DialogTitle className="truncate text-[15px] font-semibold leading-5 text-fg">{t("Keyboard Shortcuts")}</DialogTitle>
-            <DialogDescription className="mt-1 text-[13px] leading-4 text-fg-muted">{t("Find shortcuts, choose a preset, or customize your keys.")}</DialogDescription>
+            <DialogDescription className="sr-only">{t("Find shortcuts, choose a preset, or customize your keys.")}</DialogDescription>
           </div>
           <DialogClose asChild>
             <Button variant="ghost" size="icon-sm" aria-label={t("Close dialog")} className="h-7 w-7 shrink-0 rounded-[7px] text-fg-muted hover:bg-bg-2 hover:text-fg">
@@ -194,7 +194,7 @@ export const KeyboardShortcutsOverlay: React.FC<
                       setSearchQuery(event.target.value);
                     }}
                     placeholder={t("Search shortcuts...")}
-                    className="h-8 w-full rounded-[7px] border-border bg-bg-0 pl-8 text-[13px]"
+                    className="h-8 w-full rounded-[7px] border-border bg-bg-0 pl-8 text-[13px] placeholder:text-fg-2"
                   />
                 </div>
               </div>
@@ -267,11 +267,11 @@ export const KeyboardShortcutsOverlay: React.FC<
                       {categoryShortcuts.map((shortcut) => (
                         <Card key={shortcut.id} className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-transparent text-fg p-2 group flex items-center justify-between hover:bg-background-tertiary"
                         >
-                          <div className="flex-1">
+                          <div className="flex-1" title={t(shortcut.description)}>
                             <span className="text-[13px] leading-5 text-fg-2 font-normal block">
                               {shortcut.name}
                             </span>
-                            <span className="text-fg-2 font-normal block text-[13px]">
+                            <span className="sr-only">
                               {t(shortcut.description)}
                             </span>
                           </div>
@@ -324,9 +324,7 @@ export const KeyboardShortcutsOverlay: React.FC<
         </div>
         <DialogFooter className="shrink-0 items-center justify-end border-t border-border bg-bg-1 px-5 py-4">
           <span className="text-fg-2 font-normal block text-center text-[13px]">
-            {t("Click a shortcut key to customize • Press")}{" "}
-            <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-border bg-bg-2 px-1.5 font-mono text-[13px] font-semibold uppercase leading-none text-fg-2 shadow-sm">{t("Esc")}</kbd>{" "}
-            {t("to close")}
+            {t("Click a key to change it")}
           </span>
         </DialogFooter>
       </DialogContent>

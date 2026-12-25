@@ -26,6 +26,7 @@ const DOWNLOADED_KEY = "cobble-bridge-downloaded";
 const SKIPPED_KEY = "cobble-hosted-setup-skipped";
 
 type Os = "unix" | "windows";
+type StepId = "browser" | "claude" | "download" | "run";
 
 function guessOs(): Os {
   const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.platform ?? "";
@@ -52,16 +53,17 @@ function Check({ done }: { done: boolean }) {
   return <span aria-hidden className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[13px] ${done ? "bg-fg text-bg" : "border border-border"}`}>{done ? "✓" : ""}</span>;
 }
 
-function Step({ id, n, done, title, children }: { id: string; n: number; done: boolean; title: string; children?: React.ReactNode }) {
+/** One step. Its heading opens it; one is open at a time. */
+function Step({ id, n, done, title, open, onOpen, children }: { id: StepId; n: number; done: boolean; title: string; open: boolean; onOpen: (id: StepId) => void; children?: React.ReactNode }) {
   const t = useT();
   return (
-    <li data-testid={`hosted-step-${id}`} data-done={done} className="rounded-lg border border-border p-4">
-      <div className="flex items-center gap-2 text-sm font-medium">
+    <li data-testid={`hosted-step-${id}`} data-done={done} data-open={open || undefined} className="rounded-lg border border-border px-4">
+      <button type="button" className="flex min-h-[52px] w-full items-center gap-2 text-left text-sm font-medium" aria-expanded={open} onClick={() => onOpen(id)}>
         <Check done={done} />
-        <span>{n}. {title}</span>
+        <span className={open || done ? undefined : "text-fg-2"}>{n}. {title}</span>
         {done && <span className="sr-only">{t("Done")}</span>}
-      </div>
-      {children && <div className="mt-2 space-y-2 pl-7 text-xs text-fg-2">{children}</div>}
+      </button>
+      {children && open && <div className="space-y-2 pb-4 pl-7 text-xs text-fg-2">{children}</div>}
     </li>
   );
 }
@@ -127,6 +129,8 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   const [unreachable, setUnreachable] = useState(false);
   const [hidden, setHidden] = useState(() => stored(SKIPPED_KEY, sessionStorage));
   const [closing, setClosing] = useState(false);
+  /** The step the person opened; without one, the first that is not done. */
+  const [picked, setPicked] = useState<StepId | null>(null);
 
   useEffect(() => startAgentBridge(), []);
   // The panel's store hears which agent the bridge found; on Home the editor's panel is not there to listen yet.
@@ -164,6 +168,9 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   const bridgeOk = paired && step !== "outdated";
   const downloadDone = (downloaded || paired) && step !== "outdated";
   const allDone = browserOk && agentOk;
+  // Until the bridge runs, nothing can say whether Claude Code is there: that step is passed by the person's own tap.
+  useEffect(() => setPicked(null), [step]);
+  const current: StepId | null = picked ?? (allDone ? null : !browserOk ? "browser" : step === "missing" || step === "signed-out" ? "claude" : step === "outdated" ? "download" : paired || tried || downloaded || bridge.status === "impostor" || bridge.status === "refused" ? "run" : "claude");
   useEffect(() => {
     if (!allDone) return;
     setClosing(true);
@@ -190,7 +197,7 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   else if (step === "looking") waiting = stuck
     ? t("The bridge is running but hasn't found Claude Code. In Terminal, run claude --version. If that fails, install Claude Code (step 1), then run the command again.")
     : t("Bridge running, looking for Claude Code…");
-  else if (step === "missing" || step === "signed-out") waiting = t("Bridge running. Claude Code isn't installed or signed in: see step 1.");
+  else if (step === "missing" || step === "signed-out") waiting = t("The bridge is running.");
   // Only once Connect was pressed and didn't pair: some Chrome profiles report "denied" for a site that still reaches
   // the bridge (prompt 22's stranger test paired by itself under that answer).
   else if (permission === "denied" && tried) waiting = t("Chrome is blocking this site from reaching your computer. Click the icon at the left of the address bar, open Site settings, set Local network access (or Loopback network) to Allow, then reload this page.");
@@ -212,23 +219,25 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
 
   let n = 0;
   const steps = (
+    <>
         <ol className="space-y-3">
           {!browserOk && (
-            <Step id="browser" n={++n} done={false} title={t("Use Chrome or Edge")}>
+            <Step id="browser" open={current === "browser"} onOpen={setPicked} n={++n} done={false} title={t("Use Chrome or Edge")}>
               <p>{kind === "safari" ? t("Safari blocks the connection to your computer, so the agent can't work here. Open this page in Chrome or Edge.") : t("Cobble's connection to your computer is tested in Chrome and Edge only. Open this page in one of them.")}</p>
             </Step>
           )}
-          <Step id="claude" n={++n} done={agentOk} title={agentOk ? t("Claude Code is ready") : t("Install Claude Code")}>
+          <Step id="claude" open={current === "claude"} onOpen={setPicked} n={++n} done={agentOk} title={agentOk ? t("Claude Code is ready") : t("Install Claude Code")}>
             {!agentOk && (
               <>
                 <p data-testid="hosted-agent-line">{agentLine}</p>
                 {fixLine && <CopyLine testId="hosted-fix" text={fixLine} label={t("Copy")} />}
                 {(step === "missing" || step === "signed-out") && <Button type="button" variant="secondary" data-testid="hosted-check" onClick={() => checkCli()}>{t("Check again")}</Button>}
                 <a className="inline-flex min-h-[44px] items-center text-fg underline underline-offset-4" href={CLAUDE_CODE_INSTALL_URL} target="_blank" rel="noreferrer">{t("Claude Code install page")}</a>
+                {step !== "missing" && step !== "signed-out" && <Button type="button" className="ml-4" data-testid="hosted-have-it" onClick={() => setPicked(downloadDone ? "run" : "download")}>{t("I have it")}</Button>}
               </>
             )}
           </Step>
-          <Step id="download" n={++n} done={downloadDone} title={t("Download the bridge")}>
+          <Step id="download" open={current === "download"} onOpen={setPicked} n={++n} done={downloadDone} title={t("Download the bridge")}>
             {!bridgeOk && (
               <>
                 <a
@@ -239,6 +248,7 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
                   onClick={() => {
                     store(DOWNLOADED_KEY);
                     setDownloaded(true);
+                    setPicked("run");
                   }}
                 >
                   {t("Download {file}", { file: BRIDGE_FILE })}
@@ -248,7 +258,7 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
               </>
             )}
           </Step>
-          <Step id="run" n={++n} done={bridgeOk} title={t("Run one command")}>
+          <Step id="run" open={current === "run"} onOpen={setPicked} n={++n} done={bridgeOk} title={t("Run one command")}>
             {!bridgeOk && (
               <>
                 <p>{os === "windows" ? t("Paste this in PowerShell. Keep that window open.") : t("Paste this in Terminal. Keep that window open.")}</p>
@@ -260,9 +270,12 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
                 </div>
               </>
             )}
-            <p role="status" data-testid="hosted-status" data-state={bridge.status} data-step={step} data-stuck={stuck || undefined} data-permission={permission}>{waiting}</p>
           </Step>
         </ol>
+        {/* The plain wait is only said beside its command; anything else always shows. */}
+        <p role="status" data-testid="hosted-status" data-state={bridge.status} data-step={step} data-stuck={stuck || undefined} data-permission={permission}
+          className={step === "waiting" && !stuck && !tried && current !== "run" && bridge.status !== "impostor" && bridge.status !== "refused" ? "sr-only" : "mt-4 text-[13px] text-fg-2"}>{waiting}</p>
+    </>
   );
   if (embedded) return <div data-testid="hosted-setup" data-done={allDone} className="text-fg">{steps}</div>;
   return (

@@ -6,7 +6,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Columns2, Printer, CircleAlert, Download, X } from "lucide-react";
+import { Columns2, Printer, CircleAlert, Download, X, RotateCcw } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { CLOSENESS, momentText, REVIEW_LENSES, SOUND_TARGET, type Closeness, type Project, type ReviewLens } from "@openreel/core";
 import { useProjectStore } from "../../../stores/project-store";
@@ -205,7 +205,7 @@ const Lens: React.FC<{ lens: Exclude<ReviewLens, "plan">; project: Project; busy
         </details>
       )}
       {(own.status === "done" || own.status === "error") && !running && (
-        <button type="button" className="cb-btn cb-lens-again" data-testid="review-again" disabled={busy} onClick={() => void runReview([lens])}>{t("Run it again")}</button>
+        <button type="button" className="cb-btn cb-lens-again" data-testid="review-again" aria-label={t("Run it again")} title={t("Run it again")} disabled={busy} onClick={() => void runReview([lens])}><RotateCcw aria-hidden /></button>
       )}
       {own.status === "idle" && <button type="button" className="cb-btn cb-lens-again" data-testid="review-run-one" disabled={busy} onClick={() => void runReview([lens])}>{t("Run this one")}</button>}
     </>

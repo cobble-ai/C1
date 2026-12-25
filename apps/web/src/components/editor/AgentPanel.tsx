@@ -132,14 +132,13 @@ function FixSteps() {
       </p>
       <ol className="list-decimal space-y-2 pl-4">
         {cli.state === "missing" && <>
-          <li>{t("Install Claude Code: open Terminal and run")}<Command text="curl -fsSL https://claude.ai/install.sh | bash" /></li>
-          <li>{t("Run {command} once in Terminal and sign in.", { command: "claude" })}<Command text="claude" /></li>
-          <li className="text-fg-2">{t("Or use Codex instead: install it with")}<Command text="npm install -g @openai/codex" />{t("then sign in with")}<Command text="codex login" /></li>
+          <li>{t("Paste this in Terminal")}<Command text="curl -fsSL https://claude.ai/install.sh | bash" /></li>
+          <li>{t("Then this, and sign in")}<Command text="claude" /></li>
+          <li className="text-fg-2 list-none"><details><summary>{t("Or use Codex")}</summary><Command text="npm install -g @openai/codex" /><Command text="codex login" /></details></li>
         </>}
         {cli.state === "signed-out" && (codex
-          ? <li>{t("Run {command} once in Terminal and sign in.", { command: "codex login" })}<Command text="codex login" /></li>
-          : <li>{t("Run {command} once in Terminal and sign in.", { command: "claude" })}<Command text="claude" /></li>)}
-        <li>{t("Then check again.")}</li>
+          ? <li>{t("Paste this in Terminal, and sign in")}<Command text="codex login" /></li>
+          : <li>{t("Paste this in Terminal, and sign in")}<Command text="claude" /></li>)}
       </ol>
       <button type="button" data-testid="agent-panel-check" className="cb-chip mt-2" onClick={check}>{t("Check again")}</button>
     </div>
@@ -201,7 +200,7 @@ function WorkLine({ card, now, open, onToggle }: { card: RunCard; now: number; o
       disabled={!details && !live} onClick={onToggle} title={open ? t("Hide the steps") : t("Show the steps")}>
       <WorkMark live={live} failed={card.state === "failed"} />
       <span className="cb-work-label" data-testid="agent-work-label">{label}</span>
-      <span className="cb-work-time" data-testid="agent-work-time">{live ? time : `· ${time}`}</span>
+      <span className={!live && /^\ds$/.test(time) ? "sr-only" : "cb-work-time"} data-testid="agent-work-time">{live ? time : `· ${time}`}</span>
       {(details || live) && <ChevronDown aria-hidden className="cb-work-chev" />}
     </button>
   );
@@ -386,8 +385,9 @@ function Reply({ card, place, extras, cobble }: { card: RunCard; /** Cobble besi
       {!live && card.signedOut && <p className="cb-said">{t("{name} is not signed in. See the steps above.", { name: card.agent })}</p>}
 
       {showChange && (
-        <div className="cb-differs">
-          <h4>{t("What changed")}</h4>
+        // Its own words come first; what changed on the timeline is with the steps, one tap away.
+        <div className={open || !result || card.undone || card.plan ? "cb-differs" : "sr-only"}>
+          <h4 className="sr-only">{t("What changed")}</h4>
           <p data-testid="agent-card-change">{card.undone ? t("Undone.") : card.plan && !card.appliedBy && !card.edits ? t("Nothing has changed yet. Apply the plan to make these edits.") : card.changeWords}</p>
         </div>
       )}
@@ -401,7 +401,7 @@ function Reply({ card, place, extras, cobble }: { card: RunCard; /** Cobble besi
 
       {cutShort && (
         <p className="cb-cutshort" data-testid="agent-card-cut-short">
-          <span>{card.state === "stopped" ? t("Stopped before it finished.") : t("This stopped before it finished.")}</span>
+          <span className={result && card.state !== "stopped" ? "sr-only" : undefined}>{card.state === "stopped" ? t("Stopped before it finished.") : t("This stopped before it finished.")}</span>
           {card.sessionId && !card.apply && <button type="button" className="cb-chip" data-testid="agent-card-continue" disabled={busy} onClick={() => panel.continueRun(card.id)}><CornerDownRight size={12} aria-hidden /> {t("Continue")}</button>}
         </p>
       )}
