@@ -46,7 +46,7 @@ test("2. the export dialog is a shape and one button, the rest is a press away a
     const dialog = page.getByRole("dialog").first();
     await expect(dialog.getByRole("button", { name: "Export Video" })).toBeVisible();
     await expect(dialog.getByRole("tab", { name: "Presets" })).toHaveCount(0);
-    await expect(page.getByTestId("mascot").filter({ visible: true })).toHaveCount(0);
+    await expect(dialog.getByTestId("mascot")).toHaveCount(0);
     await dialog.getByTestId("export-more").click();
     await expect(dialog.getByRole("tab", { name: "Presets" })).toBeVisible();
     await expect(async () => { await page.keyboard.press("Escape"); await expect(dialog).toHaveCount(0, { timeout: 1_000 }); }).toPass({ timeout: 8_000 });

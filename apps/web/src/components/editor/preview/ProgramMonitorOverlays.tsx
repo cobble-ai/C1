@@ -406,7 +406,7 @@ const FalseColorToggle: React.FC = () => {
         title={t("False colour (IRE bands)")}
         onClick={() => set(!on)}
         className={`absolute right-2 top-2 z-[12] rounded px-1.5 py-0.5 text-[13px] font-semibold uppercase tracking-wide ${
-          on ? "bg-accent text-white" : "bg-black/55 text-white/70 hover:text-white"
+          on ? "bg-accent text-white" : "bg-black/55 text-white/70 opacity-0 hover:text-white focus-visible:opacity-100 group-hover:opacity-100"
         }`}
       >
         FC

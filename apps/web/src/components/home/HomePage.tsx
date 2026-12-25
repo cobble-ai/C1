@@ -238,7 +238,7 @@ export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onPlanV
   );
   const empty = !projects.length && (
     <div className="cb-home-empty-row" data-testid="home-empty">
-      <p className="cb-home-quiet">{t("Your videos will show up here")}</p>
+      <p className="cb-home-quiet">{t("Your videos land here")}</p>
       {onSample && <button type="button" className="cb-tap" data-testid="home-sample-first" disabled={locked} onClick={starts.sample}>{t("Try the sample shoot")}</button>}
     </div>
   );

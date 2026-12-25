@@ -132,7 +132,7 @@ test("Home: one box, two ways in, the small entries behind …, no 'No projects 
   await expect(page.getByTestId("home-sample")).toHaveText("Try the sample shoot");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("home-new")).toHaveCount(0);
-  await expect(page.getByTestId("home-empty")).toContainText("Your videos will show up here");
+  await expect(page.getByTestId("home-empty")).toContainText("Your videos land here");
   await expect(page.getByText(/No projects yet/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "New project", exact: true })).toHaveCount(0);
   await expect(page.getByTestId("home-agent")).toHaveAttribute("data-state", "not-connected", { timeout: 15_000 });

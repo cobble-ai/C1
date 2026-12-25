@@ -119,7 +119,7 @@ describe("HomePage", () => {
 
   it("shows an empty list in plain words", () => {
     render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} />);
-    expect(screen.getByTestId("home-empty")).toHaveTextContent("Your videos will show up here");
+    expect(screen.getByTestId("home-empty")).toHaveTextContent("Your videos land here");
     expect(screen.queryByText(/No projects yet/)).toBeNull();
   });
 });
