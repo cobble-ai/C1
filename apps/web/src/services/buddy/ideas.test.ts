@@ -236,6 +236,9 @@ describe("what nobody told Cobble stays out", () => {
     expect(takesForGranted("What does Alex bring you?", ["Bike parts", "Customers' bikes", "Something else"], "A courier called Alex comes every Friday")).toMatch(/for granted/);
     expect(takesForGranted("What does Alex bring you?", ["Bike parts", "Nothing"], "A courier called Alex comes every Friday")).toBeNull();
     expect(takesForGranted("Does Alex bring you anything?", ["Yes", "Sometimes"], "A courier called Alex comes every Friday")).toBeNull();
+    expect(takesForGranted("Do you sew the bags by hand?", ["Yes, by hand", "On a machine", "Both"], "I make bags out of old sails")).toMatch(/“sew”/);
+    expect(takesForGranted("Do you sew the bags by hand?", ["By hand", "I don't sew them"], "I make bags out of old sails")).toBeNull();
+    expect(takesForGranted("Do you make the bags by hand?", ["By hand", "On a machine"], "I make bags out of old sails")).toBeNull();
     expect(takesForGranted("Where do you sell them?", ["The market", "Online"], life)).toBeNull();
     expect(takesForGranted("What do you want people to feel?", ["Calm", "Curious"], life)).toBeNull();
   });

@@ -175,7 +175,11 @@ export function takesForGranted(question: string, answers: readonly string[], li
   // “Have you started the hotel's tiles?” with “Not yet”: a hotel asked, and nobody said they took it on.
   const started = /\b(?:start(?:ed|ing)?|beg[au]n|beginning)\b/.exec(asked);
   if (started && !/\b(?:start|beg[aiu]n)/.test(fold(life)) && !answers.some((answer) => /\b(?:not doing|won t|will not|never|said no|turned|not going to)\b/.test(fold(answer).replace(/['’]/g, " ")))) return `“${started[0]}” takes it for granted that they said yes to it, and they never said so. Ask whether it's happening (“Are you printing the tiles?”, with “No”), or give an answer like “I'm not doing it”.`;
-  if (!WH.test(asked) || answers.some((answer) => SAYS_NO.test(fold(answer)))) return null;
+  if (answers.some((answer) => SAYS_NO.test(fold(answer)))) return null;
+  // “Do you sew the bags by hand?” with “By hand”, “On a machine”: they make bags, and nobody said they sew them.
+  const does = /^(?:do|did) you (?:(?:two|both|usually|first|still|really|ever|always) )*([\p{L}]+)/u.exec(asked)?.[1];
+  if (does && !ASKABLE.has(stem(does)) && !new Set(allWords(fold(life)).map(stem)).has(stem(does))) return `“${does}” takes it for granted that they do that, and they never said so. Ask with an answer that says no (“I don't ${does} them”), or use their own word.`;
+  if (!WH.test(asked)) return null;
   const verb = /\b(?:where|when|how|why|what|which|who)\b[^?]*?\b(?:do|did|would|will|can|could|should) you (?:(?:two|both|usually|first|still|really) )*([\p{L}]+)/u.exec(asked)?.[1];
   if (verb && (ASKABLE.has(stem(verb)) || new Set(allWords(fold(life)).map(stem)).has(stem(verb)))) return null;
   return "The question takes something for granted that they never said. Ask whether (“Did…?”, “Is there…?”), or give an answer that says no.";
