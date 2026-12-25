@@ -27,6 +27,7 @@ import {
 import { useProjectStore } from "../stores/project-store";
 import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 import { activeStyle } from "../stores/style-store";
+import { keepCaptionsOffFaces, placedByHand } from "../services/faces/caption-clear";
 import { captionLook } from "../services/style/style-apply";
 import { DEFAULT_STYLE, type StyleValues } from "../services/style/style-profile";
 import { cuesFromPlacedWords } from "../agent-bridge/caption-cues";
@@ -59,6 +60,8 @@ export interface BuildSummary {
   /** Lines whose layout on the timeline is not the plan's, after the build. */
   readonly layoutsOff: string[];
   readonly orderOk: boolean;
+  /** The captions sit at this percent of the frame's height: their usual place was on a face. */
+  readonly captionsAt?: number;
   readonly seconds: number;
 }
 
@@ -275,6 +278,7 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
   const s = store();
   s.beginHistoryGroup(options.description ?? (options.lineId ? "Re-cut a line from the plan" : "Make the cut from the plan"));
   let error: string | undefined;
+  let captionsAt: number | undefined;
   let applied = 0;
   const run = async (actions: readonly Action[]) => {
     for (const action of actions) {
@@ -303,7 +307,14 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
       if (made.changed || made.markerIds.length) await run([planAction("codeOverlay/setAll", { overlays: made.overlays }), ...made.markerIds.map((markerId) => planAction("marker/remove", { markerId }))]);
       const existing = after.timeline.subtitles ?? [];
       const fresh = captionCues(result.captionWords, after, values, existing[0]?.style);
-      const subtitles = options.lineId ? spliceCues(existing, result.range, fresh.map((cue) => ({ ...cue, ...(existing[0]?.style ? { style: existing[0].style } : {}) }))) : fresh;
+      // A height or a position the person gave the captions stays; otherwise they keep off faces (prompt 29).
+      const byHand = placedByHand(existing, projectId);
+      const moved = existing.some((cue) => cue.style && cue.style.position !== values.captionPosition);
+      const all = (options.lineId ? spliceCues(existing, result.range, fresh.map((cue) => ({ ...cue, ...(existing[0]?.style ? { style: existing[0].style } : {}) }))) : fresh)
+        .map((cue) => (byHand && !cue.cueSettings ? { ...cue, cueSettings: byHand } : cue));
+      const placed = byHand || (moved && options.lineId) ? { cues: all } : await keepCaptionsOffFaces(store().project, all);
+      captionsAt = placed.moved;
+      const subtitles = placed.cues;
       await run([
         planAction("subtitle/setAll", { subtitles }),
         planAction("plan/setDecision", { decisions: result.decisions }),
@@ -332,6 +343,7 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
     autoChanges: summarizeAutoChanges(result.autoChanges),
     layoutsOff: check.layoutsOff,
     orderOk: check.orderOk,
+    ...(captionsAt === undefined ? {} : { captionsAt }),
     seconds: Math.round((Date.now() - startedAt) / 100) / 10,
   };
   report({ stage: "done", finishedAt: Date.now(), summary });

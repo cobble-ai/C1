@@ -93,6 +93,11 @@ describe("made clips in a review", () => {
     expect(kinds({ seconds: 0.4, texts: [{ text: "A whole sentence that takes a while to read out loud", px: 100 }] })).toEqual(["made-short"]);
     expect(kinds({ face: 0.6 })).toEqual(["made-face"]);
     expect(kinds({ face: null })).toEqual([]);
+    // A found face is a whole head, so little may be covered; a guess can be off by more, and says that it is one.
+    expect(kinds({ face: 0.1 })).toEqual(["made-face"]);
+    expect(kinds({ face: 0.03 })).toEqual([]);
+    expect(kinds({ face: 0.1, faceGuess: true })).toEqual([]);
+    expect(madeFindings([{ ...look, face: 0.6, faceGuess: true }])[0].detail).toContain("guess");
     expect(kinds({ error: "ReferenceError" })).toEqual(["made-broken"]);
     expect(secondsToReadTwice([{ text: "one two three four five six" }])).toBeGreaterThan(secondsToReadTwice([{ text: "one" }]));
   });

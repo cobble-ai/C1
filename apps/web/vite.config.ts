@@ -79,7 +79,7 @@ export default defineConfig({
   worker: { format: "es" },
   optimizeDeps: {
     // Found late (a worker loads it), which made the dev server reload the page in the middle of the first import.
-    include: ["@huggingface/transformers"],
+    include: ["@huggingface/transformers", "@mediapipe/tasks-vision", "mediabunny"],
     exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util", "@ffmpeg/core", "@ffmpeg/core-mt"],
   },
   build: {
