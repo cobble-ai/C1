@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openFiveTrackEditor as openEditor, settle } from "./helpers";
+import { openFiveTrackEditor as openEditor, settle, showExtras } from "./helpers";
 import { AUDIO_FIXTURE_PATH } from "./global-setup";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Hosted audio plugins on TRACKS and submix BUSES (the Audio Track Mixer's plugin slots), real Chrome, real offline mixdown

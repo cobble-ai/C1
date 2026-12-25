@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { openEditor, settle, setZoom } from "./helpers";
+import { openFiveTrackEditor as openEditor, settle, setZoom, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
 

@@ -38,7 +38,10 @@ interface E2EWindow {
 }
 
 async function openVoiceOverPanel(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Record", exact: true }).click();
+  // The Record menu is in the media panel's search bar, which is folded until asked for.
+  const record = page.getByRole("button", { name: "Record", exact: true });
+  if (!(await record.isVisible())) await page.getByTestId("media-search").click();
+  await record.click();
   await page.getByRole("menuitem", { name: "Record voice-over" }).click();
   await expect(page.getByTestId("voiceover-panel")).toBeVisible();
 }

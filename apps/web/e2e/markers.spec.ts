@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { clickClip, clipsOf, focusEditor, openEditor, press, readState, seek, setZoom, settle, splitIntoThree, track, undo, showExtras } from "./helpers";
+import { openBlank } from "./home-doors";
 
 test.beforeEach(({ page }) => showExtras(page));
 
@@ -118,7 +119,8 @@ test.describe("Markers panel, range markers, navigation and export", () => {
     const projectId = await page.evaluate(() => (window as unknown as Hook).__openreelE2E.project.getState().project.id);
     await page.evaluate(() => (window as unknown as Hook).__openreelE2E.project.getState().forceSave());
     await page.reload();
-    await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 }).catch(() => undefined);
+    await openBlank(page); // Home comes first after a reload
+    await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     const recovered = await page.evaluate(async (savedId) => {
       const store = (window as unknown as Hook).__openreelE2E.project;
       store.setState({ project: { ...store.getState().project, id: savedId } });

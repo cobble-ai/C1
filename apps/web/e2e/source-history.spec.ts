@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clickClip, clipsOf, openEditor, press, readSource, readState, seek, settle, splitIntoThree } from "./helpers";
+import { clickClip, clipsOf, openEditor, press, readSource, readState, seek, settle, splitIntoThree, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Source monitor history keeps each clip's In/Out and playhead, and Reverse Match Frame (Shift+F)

@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boxOf, clipsOf, drag, focusEditor, openEditor, readState, redo, undo } from "./helpers";
+import { boxOf, clipsOf, drag, focusEditor, openEditor, readState, redo, undo, showExtras } from "./helpers";
 import { seedClips } from "./timeline-perf-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Off-screen selected clips are NOT mounted once more than MAX_MOUNTED_OFFSCREEN_SELECTION (32) are selected

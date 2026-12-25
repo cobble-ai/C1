@@ -11,8 +11,10 @@ import {
   seek,
   settle,
   splitIntoThree,
-  undo,
-} from "./helpers";
+  undo, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Render In to Out (render cache), checked in real Chrome:

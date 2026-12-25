@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { clipsOf, openEditor, readState, settle } from "./helpers";
+import { clipsOf, openEditor, readState, settle, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * The VR effects runtime (CPU reference, GLSL, shader uniforms, about 23 KB) is a lazy chunk. The e2e hook normally
@@ -25,7 +28,8 @@ test("VR runtime is lazy: loads on first VR render and the first frame has the e
   const requested: string[] = [];
   page.on("request", (request) => {
     const url = request.url();
-    if (/\/vr-runtime-/.test(url)) requested.push(url);
+    // The runtime itself: vr-runtime.ts from the dev server, vr-runtime-<hash>.js in a build. The small loader is always there.
+    if (/\/vr-runtime(?!-loader)[-.]/.test(url)) requested.push(url);
   });
 
   await openEditor(page);
@@ -82,7 +86,7 @@ test("VR runtime is lazy: loads on first VR render and the first frame has the e
   expect(rendered.vsPlainPreview, "preview frame has the rotation applied (a 90 degree pan moves the picture)").toBeGreaterThan(4);
   expect(rendered.vsPlainExport, "export-mode frame has the rotation applied").toBeGreaterThan(4);
   expect(rendered.previewVsExport, "preview and export-mode frames agree").toBeLessThan(0.5);
-  expect(requested.filter((url) => /vr-runtime-/.test(url)).length, "the runtime chunk is requested once").toBe(1);
+  expect(requested.length, "the runtime chunk is requested once").toBe(1);
 
 });
 

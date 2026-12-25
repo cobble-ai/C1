@@ -129,6 +129,8 @@ interface Stage {
 }
 async function readStage(page: Page): Promise<Stage> {
   const stage = page.getByTestId("spectral-stage");
+  // The inspector is lower than the section is long: bring the whole stage into view, or a drag starts outside it.
+  await stage.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const box = await stage.boundingBox();
   if (!box) throw new Error("spectral stage is not visible");
   const num = async (name: string) => Number(await stage.getAttribute(name));

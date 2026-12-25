@@ -93,7 +93,8 @@ const SCENES: Scene[] = [
   {
     name: "source-monitor",
     run: async (page) => {
-      await page.getByRole("tab", { name: "Source", exact: true }).first().click();
+      await page.getByRole("button", { name: "Preview options" }).click();
+      await page.getByRole("menuitem", { name: "Source monitor", exact: true }).click();
       await settle(page, 600);
     },
     focus: true,

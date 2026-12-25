@@ -35,6 +35,8 @@ for (const format of ["audio/webm", "audio/mp4"]) {
     const supported = await page.evaluate(mime => MediaRecorder.isTypeSupported(mime), format);
     test.skip(!supported, `This browser cannot record ${format}`);
     await openBlank(page);
+    // The Record menu is in the media panel's search bar, which is folded until asked for.
+    await page.getByTestId("media-search").click();
     await page.getByRole("button", { name: "Record", exact: true }).click();
     await page.getByRole("menuitem", { name: "Record voice-over" }).click();
     await page.getByTestId("voiceover-preroll").selectOption("0");

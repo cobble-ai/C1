@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clipsOf, openEditor, press, readState, redo, undo } from "./helpers";
+import { clipsOf, openEditor, press, readState, redo, undo, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Premiere "1000+ clip" measurement in the real editor: a 1000-clip sequence,

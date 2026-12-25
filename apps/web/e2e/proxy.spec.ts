@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { clickClip, clipsOf, importInput, openEditor, press, readState, seek, settle, showExtras } from "./helpers";
+import { openBlank } from "./home-doors";
 import { E2E_FFMPEG, E2E_FFPROBE } from "./env";
 
 // These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
@@ -297,7 +298,8 @@ test.describe("Proxy and ingest workflow", () => {
     const projectId: string = await E(page, "h.project.getState().project.id");
     await E(page, "h.project.getState().forceSave()");
     await page.reload();
-    await page.locator(PROGRAM).waitFor({ timeout: 60_000 }).catch(() => undefined);
+    await openBlank(page); // Home comes first after a reload
+    await page.locator(PROGRAM).waitFor({ timeout: 60_000 });
     const recovered = await page.evaluate(async (savedId) => {
       const store = (window as any).__openreelE2E.project;
       store.setState({ project: { ...store.getState().project, id: savedId } });
@@ -356,10 +358,8 @@ test.describe("Proxy and ingest workflow", () => {
     await page.evaluate((mediaId) => (window as any).__openreelE2E.proxy.deleteProxyBytes(mediaId), id);
     await E(page, "h.project.getState().forceSave()");
     await page.reload();
-    await page.addLocatorHandler(page.getByTestId("projects-page"), async (dialog) => {
-      await dialog.getByRole("button", { name: "New project" }).click();
-    });
-    await page.locator(PROGRAM).waitFor({ timeout: 60_000 }).catch(() => undefined);
+    await openBlank(page); // Home comes first after a reload
+    await page.locator(PROGRAM).waitFor({ timeout: 60_000 });
     await page.evaluate(async (savedId) => {
       const store = (window as any).__openreelE2E.project;
       store.setState({ project: { ...store.getState().project, id: savedId } });

@@ -117,7 +117,10 @@ export async function auditLayout(page: Page, options: { focus?: boolean; scope?
     if (focus) {
       for (const el of controls.slice(0, 60)) {
         if (el.matches(":disabled") || el.getAttribute("tabindex") === "-1") continue;
-        const read = () => { const s = getComputedStyle(el); return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.borderColor, s.backgroundColor, s.color, s.textDecorationLine].join("|"); };
+        // The ring may be on the control, on its ::before (a small chip in a tall target) or round the box a bare text field fills:
+        // for those two only an outline counts, which is a ring and not just a slightly darker line.
+        const ring = (s: CSSStyleDeclaration) => (s.outlineStyle === "none" ? "" : `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`);
+        const read = () => { const s = getComputedStyle(el); const around = `${ring(getComputedStyle(el, "::before"))}/${el.matches("input, textarea") && el.parentElement ? ring(getComputedStyle(el.parentElement)) : ""}`; return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.borderColor, s.backgroundColor, s.color, s.textDecorationLine, around].join("|"); };
         // A control that already has focus (a dialog focuses its first button) is measured unfocused first.
         if (document.activeElement === el) { el.blur(); await new Promise<void>((resolve) => requestAnimationFrame(() => resolve())); }
         const before = read();

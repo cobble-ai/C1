@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openEditor, seek, settle } from "./helpers";
+import { openEditor, seek, settle, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 const PROGRAM = 'canvas[aria-label^="Program frame"]';
 
