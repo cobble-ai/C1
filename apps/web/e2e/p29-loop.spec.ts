@@ -1,0 +1,99 @@
+import { execFileSync } from "node:child_process";
+import { renameSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+import { connect, home } from "./buddy-kit";
+import { importInput, openEditor } from "./helpers";
+import { makeShoot, setPlan } from "./plan-shoot";
+import { expectPaired, freePort, startCompanion } from "./cobble-bridge";
+
+/**
+ * Prompt 29, part 1: what broke on real footage, held in place with generated clips.
+ *
+ *  1. The tab closed halfway through New video: the clips and the pasted script are both there again, and "Wake me up"
+ *     does not come up over them when Claude is connected.
+ *  2. A voice from across the room (16 dB down) comes out of the first cut at a level people can hear.
+ */
+
+test("the tab closed halfway: the clips and the pasted script come back, and nothing covers them", async ({ page }) => {
+  test.setTimeout(240_000);
+  const shoot = makeShoot();
+  // The same pairing token before and after, so the companion can be there first, as `pnpm cobble` is.
+  await page.addInitScript(() => {
+    const real = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = ((into: Uint8Array) => (into instanceof Uint8Array && into.length === 24 ? into.fill(41) : real(into))) as typeof crypto.getRandomValues;
+  });
+  const port = await home(page);
+  let setup = await connect(page, port, [], []);
+  try {
+    await page.getByTestId("home-files").setInputFiles([shoot.talking, shoot.broll]);
+    await expect(page.getByTestId("nv-clip")).toHaveCount(2, { timeout: 120_000 });
+    const script = "Nobody tells you how long editing takes.\nI timed my last video at six hours.";
+    await page.getByTestId("nv-paste").fill(script);
+    // The project is saved a moment after its last change.
+    await page.waitForTimeout(3_000);
+    const url = new URL(page.url());
+    url.searchParams.set("firstRun", "1");
+    const { token } = setup.companion;
+    // A page of the same address with nothing of Cobble on it.
+    await page.goto("/favicon.svg");
+    await setup.companion.close();
+    setup = await connect(page, port, [], [], undefined, { token, editorUrl: url.href });
+    setup.companion.relay.setSkills(["Claude Code"]);
+    await page.goto(url.href);
+    await expect(page.getByTestId("nv-clip")).toHaveCount(2, { timeout: 60_000 });
+    await expect(page.getByTestId("nv-paste")).toHaveValue(script);
+    // Longer than setup waits (12 s) before it calls something missing.
+    await page.waitForTimeout(13_000);
+    await expect(page.getByTestId("setup-screen")).toHaveCount(0);
+  } finally {
+    await setup.companion.close();
+    rmSync(shoot.dir, { recursive: true, force: true });
+  }
+});
+
+test("a voice from across the room comes out loud enough, without a button", async ({ page }) => {
+  test.setTimeout(400_000);
+  const shoot = makeShoot();
+  const quiet = join(shoot.dir, "quiet.mp4");
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-i", shoot.talking, "-c:v", "copy", "-af", "volume=-16dB", "-c:a", "aac", "-b:a", "128k", quiet]);
+  renameSync(quiet, shoot.talking);
+  const port = await freePort();
+  await openEditor(page, shoot.talking, `/?bridgePort=${port}`);
+  await importInput(page).setInputFiles([shoot.screen, shoot.broll]);
+  await page.getByLabel("Select media screen.mp4").waitFor({ timeout: 90_000 });
+  await page.getByLabel("Select media broll.mp4").waitFor({ timeout: 90_000 });
+  await page.evaluate(async (words) => {
+    const { getSourceTranscriptStore } = await import("/src/stores/source-transcript-store.ts" as string);
+    const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+    const media = useProjectStore.getState().project.mediaLibrary.items.find((item: { name: string }) => item.name === "talking.mp4");
+    getSourceTranscriptStore().setState({ entries: { [media.id]: { status: "ready", mediaHash: "test", transcript: { words } } } });
+  }, shoot.words);
+  const projectId = await setPlan(page, shoot);
+  await page.evaluate((id) => { location.hash = `#/project/${id}/cut`; }, projectId);
+  await page.getByTestId("cut-option-middle").click({ timeout: 90_000 });
+  await expect(page.getByTestId("cut-done")).toBeVisible({ timeout: 60_000 });
+  await page.getByTestId("cut-open").click();
+  await expect(page.locator('canvas[aria-label^="Program frame"]')).toBeVisible({ timeout: 30_000 });
+  const companion = await startCompanion(page, port);
+  await expectPaired(page);
+  try {
+    const downloading = page.waitForEvent("download", { timeout: 300_000 });
+    expect(await companion.mcp("export").call("export_project", { width: 540, height: 960, fps: 30 }, 300_000)).toMatch(/^Done\. Saved /);
+    const file = join(shoot.dir, "export.mp4");
+    await (await downloading).saveAs(file);
+    const loudness = (path: string) => {
+      const said = execFileSync("sh", ["-c", `ffmpeg -hide_banner -nostats -i "$0" -af ebur128 -f null - 2>&1`, path]).toString();
+      return Number(/Integrated loudness:\s*I:\s*(-?[\d.]+) LUFS/.exec(said)?.[1]);
+    };
+    const before = loudness(shoot.talking), after = loudness(file);
+    test.info().annotations.push({ type: "measured", description: `${before} LUFS filmed, ${after} LUFS exported` });
+    console.log(`filmed ${before} LUFS, exported ${after} LUFS`);
+    expect(before).toBeLessThan(-32);
+    expect(after).toBeGreaterThan(-17);
+    expect(after).toBeLessThan(-12);
+  } finally {
+    await companion.close();
+    rmSync(shoot.dir, { recursive: true, force: true });
+  }
+});
