@@ -53,7 +53,7 @@ The same walk checks both sizes for one main action, 13 px text, AA contrast, "C
 
 - **PASS:** typecheck, the i18n check in six languages, the production build, unit tests (web 4106, core 7565, bridge 241).
 - **End to end PASS:** the back and forth, skipped answers not saved, "Is this you?", the mascot in a real run, a failure and a finished cut, every old action reachable, ten screens by keyboard alone, and the older specs for the screens that changed.
-- **FAIL, and they fail the same way on the old checkout:** four in `smart-render`, one in `keyboard-presets`, and the pairing-code and overlay specs already listed for prompt 29. NOT CHECKED on the old checkout: two Insert tests in `edit-commands`.
+- **FAIL:** four in `smart-render`, one in `keyboard-presets`, and the pairing-code and overlay specs already listed for prompt 29. I ran `keyboard-presets` and two of the `smart-render` four on the old checkout and they fail there too. The other two look for a button that an earlier prompt hid. NOT CHECKED on the old checkout: two Insert tests in `edit-commands`.
 
 ## Summary
 
