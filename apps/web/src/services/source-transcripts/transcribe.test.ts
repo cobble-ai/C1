@@ -250,6 +250,13 @@ describe("transcribeMediaItem", () => {
     expect(worker.requests).toHaveLength(1);
   });
 
+  it("says the disk is full when the companion could not write, and does not try the browser", async () => {
+    const worker = stubWorker(browserReply);
+    const companion = fakeCompanion({ transcribe: () => ndjson({ type: "error", message: "ENOSPC: no space left on device, write" }) });
+    await expect(transcribeMediaItem(media(), { companion: companion.deps })).rejects.toThrow("The disk is full, so this clip could not be transcribed. Free some space, then try again.");
+    expect(worker.requests).toEqual([]);
+  });
+
   it("says both when the companion fails and the browser cannot take over", async () => {
     stubWorker({ type: "error", message: "Failed to fetch" });
     const companion = fakeCompanion({ transcribe: () => ndjson({ type: "error", message: "whisper_full failed: -7" }) });
