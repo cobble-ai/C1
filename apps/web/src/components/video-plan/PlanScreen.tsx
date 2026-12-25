@@ -131,10 +131,11 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
   // once, when transcription is done. The button stays for a draft that failed or is wanted again.
   const noLines = !state || state.plan.lines.length === 0;
   const drafted = useRef(false);
+  const draftNow = () => void draftFromClips().then((result) => { if (result.success) freshDrafts.add(project.id); report(result); setDraftedAt(Date.now()); });
   useEffect(() => {
     if (!noLines || !talkingReady || waiting > 0 || drafted.current) return;
     drafted.current = true;
-    void draftFromClips().then((result) => { if (result.success) freshDrafts.add(project.id); report(result); setDraftedAt(Date.now()); });
+    draftNow();
   }, [noLines, talkingReady, waiting]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Then the person's own Claude puts it in order, once, without being asked. Leaving the screen lets it finish.
@@ -171,10 +172,10 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
 
       {noLines ? (
         <main className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-          <Cobble size={160} place="check-plan" />
-          <h2 className="text-[18px] font-semibold">{talkingReady ? t("No plan yet. I can draft one.") : t("I'll draft a plan when I've heard your clips.")}</h2>
-          <button type="button" data-testid="plan-draft" disabled={!talkingReady} className="min-h-[44px] rounded-[8px] bg-brand-accent px-4 text-[14px] font-semibold text-brand-on-accent disabled:opacity-50" onClick={() => void draftFromClips().then(report)}>
-            {t("Draft it")}
+          <Cobble size={160} place="check-plan" here={{ working: waiting > 0 }} />
+          <h2 className="text-[18px] font-semibold">{talkingReady && waiting === 0 ? t("No plan yet. I can draft one.") : t("I'll draft a plan when I've heard your clips.")}</h2>
+          <button type="button" data-testid="plan-draft" disabled={!talkingReady} data-quiet={waiting > 0 || undefined} className={`min-h-[44px] rounded-[8px] px-4 text-[14px] font-semibold disabled:opacity-50 ${waiting > 0 ? "border border-border hover:bg-hover" : "bg-brand-accent text-brand-on-accent"}`} onClick={draftNow}>
+            {waiting > 0 ? t("Draft it now") : t("Draft it")}
           </button>
           <button type="button" data-testid="plan-paste" className="min-h-[44px] px-4 text-[14px] text-fg-2 underline" onClick={() => goAddClips(project.id)}>{t("I have a script")}</button>
         </main>
@@ -276,7 +277,7 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
               : [counts.needsYou > 0 ? counts.needsYou === 1 ? t("Pick a clip for 1 line") : t("Pick a clip for {count} lines", { count: counts.needsYou }) : "", counts.missing > 0 ? t("{count} without a clip", { count: counts.missing }) : ""].filter(Boolean).join(" · ")}
           </span>
           <span className="ml-auto text-[13px] text-fg-2" data-testid="plan-cut-note">
-            {withSpeech === 0
+            {noLines ? "" : withSpeech === 0
               ? t("One line needs a clip first.")
               : waiting > 0
                 ? t("Still listening to {count}.", { count: waiting })

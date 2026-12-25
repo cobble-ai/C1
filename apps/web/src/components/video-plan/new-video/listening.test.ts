@@ -4,13 +4,13 @@ import { minutesLeft, modelDownload, soundHeard } from "./listening";
 const clip = (id: string, duration: number, channels = 1) => ({ id, type: "video", isPlaceholder: false, metadata: { duration, channels } }) as never;
 
 describe("what New video says while it listens", () => {
-  it("counts seconds of sound, not clips: a long clip half heard is half its length", () => {
+  it("counts the listening, half a minute at a time: a long clip half heard is half its length, a short one is a whole go", () => {
     const items = [clip("a", 10), clip("b", 200), clip("silent", 50, 0)];
-    expect(soundHeard(items, { a: { status: "ready" }, b: { status: "transcribing", progress: 0.5 } })).toEqual({ heard: 110, total: 210 });
+    expect(soundHeard(items, { a: { status: "ready" }, b: { status: "transcribing", progress: 0.5 } })).toEqual({ heard: 135, total: 240 });
   });
 
   it("does not wait for a clip that could not be heard", () => {
-    expect(soundHeard([clip("a", 10), clip("b", 20)], { a: { status: "error" }, b: { status: "queued" } })).toEqual({ heard: 10, total: 30 });
+    expect(soundHeard([clip("a", 10), clip("b", 20)], { a: { status: "error" }, b: { status: "queued" } })).toEqual({ heard: 30, total: 60 });
   });
 
   it("knows the one-time download from listening", () => {

@@ -9183,11 +9183,11 @@
   "Needs Node.js 22 or newer.": "Needs Node.js 22 or newer.",
   "Only the plan changed. The video is the same.": "Only the plan changed. The video is the same.",
   "I'm making a lighter copy of this clip to play. Your export uses the original.": "I'm making a lighter copy of this clip to play. Your export uses the original.",
-  "{seconds} seconds, no cuts.": "{seconds} seconds, no cuts.",
-  "{seconds} seconds, 1 cut.": "{seconds} seconds, 1 cut.",
-  "{seconds} seconds, {cuts} cuts.": "{seconds} seconds, {cuts} cuts.",
   "Pick a clip for 1 line": "Pick a clip for 1 line",
   "Pick a clip for {count} lines": "Pick a clip for {count} lines",
   "Better in a moment, when the lines are in order.": "Better in a moment, when the lines are in order.",
-  "Make it now": "Make it now"
+  "Make it now": "Make it now",
+  "Getting ready to listen. This can take 2 minutes.": "Getting ready to listen. This can take 2 minutes.",
+  "Draft it now": "Draft it now",
+  "{seconds} seconds long.": "{seconds} seconds long."
 }

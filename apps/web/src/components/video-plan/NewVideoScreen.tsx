@@ -151,7 +151,8 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
   const pastedLines = parsed?.counts.lines ?? 0;
   const download = progress.pending > 0 ? modelDownload(entries) : null;
   const left = useListeningLeft(items, entries, progress.pending > 0);
-  const listening = download ? t("Downloading what I listen with, just this once: {done} of {total} MB.", download)
+  const listening = download && download.done >= download.total ? t("Getting ready to listen. This can take 2 minutes.")
+    : download ? t("Downloading what I listen with, just this once: {done} of {total} MB.", download)
     : left === null ? t("Heard {done} of {total} clips.", { done: progress.done, total: progress.total })
     : left === 0 ? t("Heard {done} of {total} clips. Less than a minute left.", { done: progress.done, total: progress.total })
     : t("Heard {done} of {total} clips. About {minutes} min left.", { done: progress.done, total: progress.total, minutes: left });

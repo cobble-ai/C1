@@ -9183,11 +9183,11 @@
   "Needs Node.js 22 or newer.": "Il faut Node.js 22 ou plus récent.",
   "Only the plan changed. The video is the same.": "Seul le plan a changé. La vidéo est la même.",
   "I'm making a lighter copy of this clip to play. Your export uses the original.": "Je prépare une copie plus légère de ce clip pour la lecture. Votre export utilise l’original.",
-  "{seconds} seconds, no cuts.": "{seconds} secondes, aucune coupe.",
-  "{seconds} seconds, 1 cut.": "{seconds} secondes, 1 coupe.",
-  "{seconds} seconds, {cuts} cuts.": "{seconds} secondes, {cuts} coupes.",
   "Pick a clip for 1 line": "Choisissez un clip pour 1 ligne",
   "Pick a clip for {count} lines": "Choisissez un clip pour {count} lignes",
   "Better in a moment, when the lines are in order.": "Mieux dans un instant, quand les lignes seront en ordre.",
-  "Make it now": "Le monter maintenant"
+  "Make it now": "Le monter maintenant",
+  "Getting ready to listen. This can take 2 minutes.": "Je me prépare à écouter. Cela peut prendre 2 minutes.",
+  "Draft it now": "Le rédiger maintenant",
+  "{seconds} seconds long.": "Dure {seconds} secondes."
 }

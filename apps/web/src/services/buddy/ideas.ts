@@ -11,7 +11,7 @@ import { allWords, contentWords, fold, isNonAnswer, numbersIn, overlap, sharedRu
 export type IdeaSource =
   | { kind: "memory"; id: string; text: string; at: number }
   | { kind: "video"; id: string; name: string }
-  | { kind: "reel"; id: string; handle: string; url: string; postedAt: number | null; likes: number | null; times?: number; metric?: "views" | "likes"; count?: number; known: number; /** Measured on this computer when it was read: what the card says about the reel itself. */ seconds?: number; cuts?: number }
+  | { kind: "reel"; id: string; handle: string; url: string; postedAt: number | null; likes: number | null; times?: number; metric?: "views" | "likes"; count?: number; known: number; /** Measured on this computer when it was read: what the card says about the reel itself. */ seconds?: number }
   | { kind: "questions"; id: string; handle: string; url: string; count: number; about: string }
   | { kind: "web"; id: string; host: string; about: string };
 
@@ -101,8 +101,8 @@ export interface Known {
   reels: readonly BuddyReel[];
   /** What is said in a studied reel, by code. */
   transcripts: Readonly<Record<string, string>>;
-  /** How long a studied reel is and how often it cuts, by code. */
-  measured?: Readonly<Record<string, { seconds: number; cuts: number }>>;
+  /** How long a studied reel is, by code. */
+  measured?: Readonly<Record<string, { seconds: number }>>;
   /** Pages this run's search really returned. */
   web: readonly string[];
   /** The rest that is known about them: the profile, in words. */
@@ -169,6 +169,9 @@ const WH = /\b(?:where|when|how|why|what|which|who)\b/;
  */
 export function takesForGranted(question: string, answers: readonly string[], life: string): string | null {
   const asked = fold(question);
+  // “Did you finish the studio's map?” says they took the job on, when all they said is that a studio asked.
+  const begun = /\b(?:finish(?:ed|ing)?|complet(?:e|ed|ing)|stop(?:ped|ping)?|still|again|anymore|go(?:ne)? back|went back)\b/.exec(asked);
+  if (begun && !fold(life).includes(begun[0]) && !answers.some((answer) => /\b(?:didn t|did not|haven t|have not|never|don t|do not|not started)\b/.test(fold(answer).replace(/['’]/g, " ")))) return `“${begun[0]}” takes it for granted that they began, and they never said so. Ask whether it happened at all (“Did you make the map?”), or give an answer like “I never started”.`;
   if (!WH.test(asked) || answers.some((answer) => SAYS_NO.test(fold(answer)))) return null;
   const verb = /\b(?:where|when|how|why|what|which|who)\b[^?]*?\b(?:do|did|would|will|can|could|should) you (?:(?:two|both|usually|first|still|really) )*([\p{L}]+)/u.exec(asked)?.[1];
   if (verb && (ASKABLE.has(stem(verb)) || new Set(allWords(fold(life)).map(stem)).has(stem(verb)))) return null;

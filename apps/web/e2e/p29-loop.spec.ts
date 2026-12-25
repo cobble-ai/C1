@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { renameSync, rmSync } from "node:fs";
+import { mkdtempSync, renameSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { connect, home } from "./buddy-kit";
@@ -95,6 +96,54 @@ test("a voice from across the room comes out loud enough, without a button", asy
   } finally {
     await companion.close();
     rmSync(shoot.dir, { recursive: true, force: true });
+  }
+});
+
+/**
+ *  4. With a smaller preview (the computer short of memory, or a big project) captions and titles keep their size in the
+ *     picture. They grew to twice the size in the middle of playing, over the person's face.
+ */
+test("captions keep their size in the picture when the preview gets smaller", async ({ page }) => {
+  test.setTimeout(240_000);
+  const dir = mkdtempSync(join(tmpdir(), "p29-caption-"));
+  const black = join(dir, "black.mp4");
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=1080x1920:r=30:d=4", "-pix_fmt", "yuv420p", black]);
+  try {
+    await openEditor(page, black);
+    await page.evaluate(async () => {
+      const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+      const { useTimelineStore } = await import("/src/stores/timeline-store.ts" as string);
+      const store = useProjectStore.getState();
+      await store.updateSettings({ width: 1080, height: 1920 });
+      await store.addSubtitle({ id: "cap", text: "my second app", startTime: 0, endTime: 3, style: { fontSize: 72, fontFamily: "Inter", color: "#ffffff", position: "bottom" } });
+      useTimelineStore.getState().setPlayheadPosition(1);
+    });
+    const canvas = page.locator('canvas[aria-label^="Program frame"]');
+    /** The caption's box, as shares of the frame. */
+    const box = (quality: string) => canvas.evaluate(async (el: HTMLCanvasElement, wanted) => {
+      const { useUIStore } = await import("/src/stores/ui-store.ts" as string);
+      useUIStore.getState().setPlaybackQuality(wanted);
+      await new Promise((done) => setTimeout(done, 1500));
+      const copy = document.createElement("canvas");
+      copy.width = el.width; copy.height = el.height;
+      const ctx = copy.getContext("2d")!;
+      ctx.drawImage(el, 0, 0);
+      const { data } = ctx.getImageData(0, 0, copy.width, copy.height);
+      let left = copy.width, right = -1, top = copy.height, bottom = -1;
+      for (let y = 0; y < copy.height; y++) for (let x = 0; x < copy.width; x++) if (data[(y * copy.width + x) * 4 + 1] > 160) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); }
+      return { canvas: copy.width, width: (right - left) / copy.width, top: top / copy.height, height: (bottom - top) / copy.height };
+    }, quality);
+    await expect.poll(async () => (await box("full")).width, { timeout: 30_000 }).toBeGreaterThan(0.3);
+    const full = await box("full");
+    for (const quality of ["half", "quarter"]) {
+      const small = await box(quality);
+      expect(small.canvas).toBeLessThan(full.canvas);
+      expect(Math.abs(small.width - full.width), quality).toBeLessThan(0.03);
+      expect(Math.abs(small.height - full.height), quality).toBeLessThan(0.02);
+      expect(Math.abs(small.top - full.top), quality).toBeLessThan(0.02);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 

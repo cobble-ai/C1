@@ -9183,11 +9183,11 @@
   "Needs Node.js 22 or newer.": "Node.js 22 veya daha yenisi gerekir.",
   "Only the plan changed. The video is the same.": "Yalnızca plan değişti. Video aynı.",
   "I'm making a lighter copy of this clip to play. Your export uses the original.": "Bu klibin oynatmak için daha hafif bir kopyasını hazırlıyorum. Dışa aktarma orijinali kullanır.",
-  "{seconds} seconds, no cuts.": "{seconds} saniye, kesme yok.",
-  "{seconds} seconds, 1 cut.": "{seconds} saniye, 1 kesme.",
-  "{seconds} seconds, {cuts} cuts.": "{seconds} saniye, {cuts} kesme.",
   "Pick a clip for 1 line": "1 satır için klip seç",
   "Pick a clip for {count} lines": "{count} satır için klip seç",
   "Better in a moment, when the lines are in order.": "Birazdan, satırlar sıraya girince daha iyi olacak.",
-  "Make it now": "Şimdi yap"
+  "Make it now": "Şimdi yap",
+  "Getting ready to listen. This can take 2 minutes.": "Dinlemeye hazırlanıyorum. 2 dakika sürebilir.",
+  "Draft it now": "Taslağı şimdi yap",
+  "{seconds} seconds long.": "{seconds} saniye uzunluğunda."
 }

@@ -36,13 +36,8 @@ describe("an idea always has a source", () => {
     expect(out.idea.sources.map((source) => sourceText(source, undefined, NOW, "en"))).toEqual(["You said Cheesy Carl keeps DMing you", "@natgeo's reel from Tuesday did 4× their usual"]);
   });
   it("says of a reel only what was measured, never the shape somebody picked for it", () => {
-    const says = (cuts: number) => {
-      const out = checkIdea(good, { ...known, measured: { NEW1: { seconds: 48, cuts } } }, [], NOW);
-      return "idea" in out ? sourceText(out.idea.sources[1], undefined, NOW, "en") : out.error;
-    };
-    expect(says(0)).toBe("@natgeo's reel from Tuesday did 4× their usual. 48 seconds, no cuts.");
-    expect(says(1)).toBe("@natgeo's reel from Tuesday did 4× their usual. 48 seconds, 1 cut.");
-    expect(says(12)).toBe("@natgeo's reel from Tuesday did 4× their usual. 48 seconds, 12 cuts.");
+    const out = checkIdea(good, { ...known, measured: { NEW1: { seconds: 48 } } }, [], NOW);
+    expect("idea" in out ? sourceText(out.idea.sources[1], undefined, NOW, "en") : out.error).toBe("@natgeo's reel from Tuesday did 4× their usual. 48 seconds long.");
   });
   it("refuses none, a made-up id, and a page the search never returned", () => {
     expect(errorOf({ ...good, sources: [] })).toMatch(/No source, no idea/);
@@ -226,6 +221,10 @@ describe("what nobody told Cobble stays out", () => {
     const life = "I sell candles at a Saturday market";
     expect(takesForGranted("Where do you make your candles?", ["At home", "In a workshop", "Somewhere else"], life)).toMatch(/for granted/);
     expect(takesForGranted("Where do you make your candles?", ["At home", "I don't make them"], life)).toBeNull();
+    expect(takesForGranted("Did you finish the studio's map?", ["Yes", "Still working", "Not yet"], "A game studio asked you for a map")).toMatch(/“finish”/);
+    expect(takesForGranted("Did you finish the studio's map?", ["Yes", "I never started"], "A game studio asked you for a map")).toBeNull();
+    expect(takesForGranted("Did you make the studio's map?", ["Yes", "No"], "A game studio asked you for a map")).toBeNull();
+    expect(takesForGranted("Did you finish it?", ["Yes", "No"], "I'm trying to finish my grandad's boat")).toBeNull();
     expect(takesForGranted("What does Alex bring you?", ["Bike parts", "Customers' bikes", "Something else"], "A courier called Alex comes every Friday")).toMatch(/for granted/);
     expect(takesForGranted("What does Alex bring you?", ["Bike parts", "Nothing"], "A courier called Alex comes every Friday")).toBeNull();
     expect(takesForGranted("Does Alex bring you anything?", ["Yes", "Sometimes"], "A courier called Alex comes every Friday")).toBeNull();

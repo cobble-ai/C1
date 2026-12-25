@@ -9183,11 +9183,11 @@
   "Needs Node.js 22 or newer.": "Je potřeba Node.js 22 nebo novější.",
   "Only the plan changed. The video is the same.": "Změnil se jen plán. Video je stejné.",
   "I'm making a lighter copy of this clip to play. Your export uses the original.": "Připravuji lehčí kopii tohoto klipu pro přehrávání. Export použije originál.",
-  "{seconds} seconds, no cuts.": "{seconds} sekund, žádný střih.",
-  "{seconds} seconds, 1 cut.": "{seconds} sekund, 1 střih.",
-  "{seconds} seconds, {cuts} cuts.": "{seconds} sekund, střihů: {cuts}.",
   "Pick a clip for 1 line": "Vyberte klip pro 1 řádek",
   "Pick a clip for {count} lines": "Vyberte klip, řádků: {count}",
   "Better in a moment, when the lines are in order.": "Za chvíli to bude lepší, až budou řádky v pořadí.",
-  "Make it now": "Sestříhat hned"
+  "Make it now": "Sestříhat hned",
+  "Getting ready to listen. This can take 2 minutes.": "Připravuji se k poslechu. Může to trvat 2 minuty.",
+  "Draft it now": "Navrhnout hned",
+  "{seconds} seconds long.": "Délka: {seconds} s."
 }

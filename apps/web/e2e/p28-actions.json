@@ -1072,11 +1072,7 @@
 "editor-empty",
 "tour-editor",
 "editor-restart"
-],
-"now": {
-"on": "editor-ratio",
-"see": "button:Toggle false colour"
-}
+]
 },
 "button:No dropped frames during this playback": {
 "name": "No dropped frames during this playback",
@@ -1084,11 +1080,7 @@
 "editor-empty",
 "tour-editor",
 "editor-restart"
-],
-"now": {
-"on": "editor-ratio",
-"see": "button:No dropped frames during this playback"
-}
+]
 },
 "slider:Preview position": {
 "name": "Preview position",
@@ -4689,7 +4681,7 @@
 "check-cut-sound"
 ],
 "now": {
-"on": "check-cut-sound",
+"on": "check-cut-viewer",
 "see": "finding-play"
 }
 },
@@ -4700,7 +4692,7 @@
 "check-cut-sound"
 ],
 "now": {
-"on": "check-cut-sound",
+"on": "check-cut-viewer",
 "see": "finding-fix"
 }
 },
@@ -4711,7 +4703,7 @@
 "check-cut-sound"
 ],
 "now": {
-"on": "check-cut-sound",
+"on": "check-cut-viewer",
 "see": "finding-ignore"
 }
 },

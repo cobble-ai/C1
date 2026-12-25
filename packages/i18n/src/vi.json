@@ -9183,11 +9183,11 @@
   "Needs Node.js 22 or newer.": "Cần Node.js 22 trở lên.",
   "Only the plan changed. The video is the same.": "Chỉ kế hoạch thay đổi. Video vẫn như cũ.",
   "I'm making a lighter copy of this clip to play. Your export uses the original.": "Tôi đang tạo bản nhẹ hơn của clip này để phát. Bản xuất vẫn dùng bản gốc.",
-  "{seconds} seconds, no cuts.": "{seconds} giây, không cắt.",
-  "{seconds} seconds, 1 cut.": "{seconds} giây, 1 lần cắt.",
-  "{seconds} seconds, {cuts} cuts.": "{seconds} giây, {cuts} lần cắt.",
   "Pick a clip for 1 line": "Chọn clip cho 1 dòng",
   "Pick a clip for {count} lines": "Chọn clip cho {count} dòng",
   "Better in a moment, when the lines are in order.": "Chờ một lát sẽ tốt hơn, khi các dòng đã theo thứ tự.",
-  "Make it now": "Dựng ngay"
+  "Make it now": "Dựng ngay",
+  "Getting ready to listen. This can take 2 minutes.": "Tôi đang chuẩn bị nghe. Có thể mất 2 phút.",
+  "Draft it now": "Soạn ngay",
+  "{seconds} seconds long.": "Dài {seconds} giây."
 }
