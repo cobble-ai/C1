@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MARKER_KINDS, sortMarkers, type Marker, type MarkerKind } from "@openreel/core";
 import { Button, Input } from "@openreel/ui";
-import { Bookmark, Download, Plus, Trash2 } from "@/icons/lucide-compat";
+import { Download, Plus, Trash2 } from "@/icons/lucide-compat";
 import { ClipMarkersList } from "./ClipMarkersList";
 import { useEditorWorkspaceStore } from "../../stores/editor-workspace-store";
 import { useProjectStore } from "../../stores/project-store";
@@ -169,9 +169,8 @@ export function MarkersPanel() {
       <header className="flex flex-col gap-2 border-b border-border px-3 py-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-1.5 text-[13px] font-semibold">
-            <Bookmark size={14} aria-hidden />
-            {t("Markers")}
-            <span className="rounded-full bg-bg-2 px-1.5 text-[13px] font-normal text-fg-muted" data-testid="markers-count">
+            <span className="sr-only">{t("Markers")}</span>
+            <span className={markers.length ? "rounded-full bg-bg-2 px-1.5 text-[13px] font-normal text-fg-muted" : "sr-only"} data-testid="markers-count">
               {markers.length}
             </span>
           </h2>

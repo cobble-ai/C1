@@ -81,8 +81,8 @@ export interface Measure {
  * a user called Carl…") is split: that piece is theirs, the rest is the app's. With file names and @handles this finds
  * own content wherever a redesign puts it, with no selector.
  */
-export function measure(page: Page, ownTexts: readonly string[] = []): Promise<Measure> {
-  return page.evaluate(([ownList, notOwnList, theirs]) => {
+export function measure(page: Page, ownTexts: readonly string[] = [], /** Actions further down a list too, not only the ones in the window. */ scrolled = false): Promise<Measure> {
+  return page.evaluate(([ownList, notOwnList, theirs, further]) => {
     const OWN_SELECTOR = ownList.join(", ");
     const NOT_OWN_SELECTOR = notOwnList.join(", ");
     const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -327,7 +327,8 @@ export function measure(page: Page, ownTexts: readonly string[] = []): Promise<M
       const box = visibleBoxes(el, [el.getBoundingClientRect()])[0];
       return box ? [{ el, box }] : [];
     });
-    const actions: Action[] = controls.map(({ el }) => ({
+    const offered = further ? [...document.querySelectorAll(CAN)].filter((el) => shown(el) || el.matches("select, input")).map((el) => ({ el })) : controls;
+    const actions: Action[] = offered.map(({ el }) => ({
       role: roleOf(el), name: nameOf(el), testId: el.getAttribute("data-testid") ?? "",
       disabled: el.matches(':disabled, [aria-disabled="true"], [data-disabled]'),
     }));
@@ -375,5 +376,5 @@ export function measure(page: Page, ownTexts: readonly string[] = []): Promise<M
       mains, mascots, clipped, actions,
       frames: [...document.querySelectorAll("iframe")].filter((el) => visibleBoxes(el, [el.getBoundingClientRect()]).length > 0).length,
     };
-  }, [[...OWN], [...NOT_OWN], [...ownTexts]] as const);
+  }, [[...OWN], [...NOT_OWN], [...ownTexts], scrolled] as const);
 }
