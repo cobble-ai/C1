@@ -53,6 +53,8 @@ export const ERRORS = {
   "claude-request-too-long": "Message too long",
   "claude-unknown": "Claude stopped with an unknown error",
   "bridge-outdated": "Bridge out of date",
+  "bridge-other": "Found a bridge that belongs to another tab",
+  "bridge-no-answer": "Pressed Connect: no bridge answered",
   "import-empty": "Clip not added: empty file",
   "import-gone": "Clip not added: file moved or drive gone",
   "import-disk-full": "Clip not added: disk full",

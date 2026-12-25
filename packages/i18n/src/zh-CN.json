@@ -9175,5 +9175,8 @@
   "Leave it out of the plan": "也从计划中取出",
   "Worth one look. Nothing you have to do.": "值得看一眼。你什么都不用做。",
   "You chose this clip, so I left it.": "这个片段是你选的，所以我没动它。",
-  "A small file that lets this page talk to Claude on your computer.": "一个小文件，让这个页面能和你电脑上的 Claude 对话。"
+  "A small file that lets this page talk to Claude on your computer.": "一个小文件，让这个页面能和你电脑上的 Claude 对话。",
+  "An older bridge is still running, so I left it alone. Copy the command, run it in a new Terminal window, then press Connect.": "较早的桥接程序仍在运行，我没有动它。复制命令，在新的终端窗口中运行，然后按“连接”。",
+  "Found a bridge that belongs to another tab": "发现属于其他标签页的桥接程序",
+  "Pressed Connect: no bridge answered": "已按“连接”：没有桥接程序响应"
 }

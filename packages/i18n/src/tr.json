@@ -9175,5 +9175,8 @@
   "Leave it out of the plan": "Plandan da çıkar",
   "Worth one look. Nothing you have to do.": "Bir kez bakmaya değer. Yapmanız gereken bir şey yok.",
   "You chose this clip, so I left it.": "Bu klibi siz seçtiniz, ben de dokunmadım.",
-  "A small file that lets this page talk to Claude on your computer.": "Bu sayfanın bilgisayarınızdaki Claude ile konuşmasını sağlayan küçük bir dosya."
+  "A small file that lets this page talk to Claude on your computer.": "Bu sayfanın bilgisayarınızdaki Claude ile konuşmasını sağlayan küçük bir dosya.",
+  "An older bridge is still running, so I left it alone. Copy the command, run it in a new Terminal window, then press Connect.": "Eski bir köprü hâlâ çalışıyor, ona dokunmadım. Komutu kopyalayın, yeni bir Terminal penceresinde çalıştırın, sonra Bağla’ya basın.",
+  "Found a bridge that belongs to another tab": "Başka sekmeye ait bir köprü bulundu",
+  "Pressed Connect: no bridge answered": "Bağla’ya basıldı: hiçbir köprü yanıt vermedi"
 }

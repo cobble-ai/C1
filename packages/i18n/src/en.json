@@ -9175,5 +9175,8 @@
   "Leave it out of the plan": "Leave it out of the plan",
   "Worth one look. Nothing you have to do.": "Worth one look. Nothing you have to do.",
   "You chose this clip, so I left it.": "You chose this clip, so I left it.",
-  "A small file that lets this page talk to Claude on your computer.": "A small file that lets this page talk to Claude on your computer."
+  "A small file that lets this page talk to Claude on your computer.": "A small file that lets this page talk to Claude on your computer.",
+  "An older bridge is still running, so I left it alone. Copy the command, run it in a new Terminal window, then press Connect.": "An older bridge is still running, so I left it alone. Copy the command, run it in a new Terminal window, then press Connect.",
+  "Found a bridge that belongs to another tab": "Found a bridge that belongs to another tab",
+  "Pressed Connect: no bridge answered": "Pressed Connect: no bridge answered"
 }

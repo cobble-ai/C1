@@ -9175,5 +9175,8 @@
   "Leave it out of the plan": "Vyřadit i z plánu",
   "Worth one look. Nothing you have to do.": "Stojí za jeden pohled. Nemusíte nic dělat.",
   "You chose this clip, so I left it.": "Tento klip jste vybrali vy, a tak jsem ho nechal.",
-  "A small file that lets this page talk to Claude on your computer.": "Malý soubor, díky kterému tato stránka mluví s Claudem na vašem počítači."
+  "A small file that lets this page talk to Claude on your computer.": "Malý soubor, díky kterému tato stránka mluví s Claudem na vašem počítači.",
+  "An older bridge is still running, so I left it alone. Copy the command, run it in a new Terminal window, then press Connect.": "Starší most stále běží, nechal jsem ho být. Zkopírujte příkaz, spusťte ho v novém okně Terminálu a stiskněte Připojit.",
+  "Found a bridge that belongs to another tab": "Nalezen most, který patří jiné kartě",
+  "Pressed Connect: no bridge answered": "Stisknuto Připojit: žádný most neodpověděl"
 }

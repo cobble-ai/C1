@@ -3,6 +3,7 @@ import { Button } from "@openreel/ui";
 import { useT } from "@openreel/i18n/react";
 import { connectNow, getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../agent-bridge/client";
 import { installAgentPanel, usePanel } from "../../agent-bridge/agent-panel";
+import { noteProblem } from "../../services/problem-log";
 import { SHOW_SETUP } from "../../services/first-run";
 import { SomethingWrongLink } from "../connection/ConnectionHelp";
 import { Cobble } from "../brand/Cobble";
@@ -20,7 +21,7 @@ import {
   connectStep,
   loopbackPermission,
   maskToken,
-  reachBridge,
+  reachAnyBridge,
 } from "../../services/hosted";
 
 const DOWNLOADED_KEY = "cobble-bridge-downloaded";
@@ -188,8 +189,9 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   const connect = async () => {
     setTried(true);
     // From the click: Chrome shows its prompt for the first request to this computer made from a user gesture.
-    const reached = await reachBridge(bridge.port);
+    const reached = await reachAnyBridge(bridge.port);
     setUnreachable(!reached);
+    if (!reached) noteProblem("bridge-no-answer");
     setPermission(await loopbackPermission());
     connectNow();
   };
@@ -203,8 +205,8 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   else if (step === "missing" || step === "signed-out") waiting = t("The bridge is running.");
   // Only once Connect was pressed and didn't pair: some Chrome profiles report "denied" for a site that still reaches
   // the bridge (prompt 22's stranger test paired by itself under that answer).
-  else if (permission === "denied" && tried) waiting = t("Chrome is blocking me. Click the icon left of the address bar, open Site settings, allow Local network access, then reload.");
-  else if (bridge.status === "impostor") waiting = t("Something else answered on the bridge's port, or the bridge was started from another tab. Stop it (Ctrl+C in its window) and run the command above again.");
+  else if (permission === "denied" && tried && unreachable) waiting = t("Chrome is blocking me. Click the icon left of the address bar, open Site settings, allow Local network access, then reload.");
+  else if (bridge.status === "impostor") waiting = t("An older bridge is still running, so I left it alone. Copy the command, run it in a new Terminal window, then press Connect.");
   else if (bridge.status === "refused") waiting = t("Cobble is open in another tab. Close that one.");
   else if (tried && unreachable) waiting = t("No answer yet. Is that window still open?");
   // "The command above" is there only while its step is open; before that, waiting is all there is to do.

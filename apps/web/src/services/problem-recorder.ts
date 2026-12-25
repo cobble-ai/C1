@@ -114,12 +114,15 @@ export function startProblemRecorder(): void {
 
   let paired = getBridgeSnapshot().status === "paired";
   let old = false;
+  let other = false;
   if (paired) noteAction("connected");
   onBridgeGone(() => noteProblem("claude-connection-lost"));
   subscribeBridge(() => {
     const now = getBridgeSnapshot();
     if (now.status === "paired" && !paired) noteAction("connected");
     paired = now.status === "paired";
+    if (now.status === "impostor" && !other) noteProblem("bridge-other");
+    other = now.status === "impostor";
     if (paired && now.outdated && !old) noteProblem("bridge-outdated");
     old = paired && now.outdated;
   });

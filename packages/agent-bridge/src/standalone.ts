@@ -9,7 +9,8 @@ import { startBridgeHttp } from "./http";
 import { buddyFor } from "./buddy-http";
 import { instagramService } from "./ig-http";
 import { PairingGate } from "./pairing";
-import { BRIDGE_HOST } from "./protocol";
+import { BRIDGE_HOST, BRIDGE_PORTS } from "./protocol";
+import { onFreePort } from "./free-port";
 import { EditorRelay } from "./relay";
 import { installedSkills, writeSession } from "./session-file";
 import { SpeechEngine } from "./speech-engine";
@@ -109,13 +110,14 @@ async function serve(command: Extract<ReturnType<typeof parseStandaloneArgs>, { 
   try {
     const instagram = await instagramService(homedir());
     const buddy = buddyFor(instagram, homedir(), { busy: () => runs.busy() !== null, open: () => relay.isPaired() });
-    http = await startBridgeHttp({ port: command.port, gate, relay, editorOrigins: command.origins, speech, instagram, buddy, voice: true });
+    const start = (port: number) => startBridgeHttp({ port, gate, relay, editorOrigins: command.origins, speech, instagram, buddy, voice: true });
+    http = await onFreePort(command.portAsked ? [command.port] : BRIDGE_PORTS, start);
     // Its timer holds nothing open; it goes with the process.
     buddy.start();
   } catch (error) {
     removeDir();
     const code = (error as { code?: string }).code;
-    if (code === "EADDRINUSE") fail(`Port ${command.port} is already in use. Is Cobble's bridge already running in another window? Close it, or add --port <another number>.`);
+    if (code === "EADDRINUSE") fail(command.portAsked ? `Port ${command.port} is already in use. Close the window that uses it, or run the command without --port.` : "Too many bridges are running. Close the other Terminal windows, then run the command again.");
     fail(`Cobble's bridge could not start: ${error instanceof Error ? error.message : String(error)}`);
   }
   writeSession(sessionFile, { token, bridgePort: http.port, editorUrl: command.origins[0], pid: process.pid });

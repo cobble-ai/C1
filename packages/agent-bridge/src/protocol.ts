@@ -2,6 +2,11 @@
 
 export const BRIDGE_HOST = "127.0.0.1";
 export const DEFAULT_BRIDGE_PORT = 47321;
+/**
+ * Where a bridge started by hand looks for room, and where the hosted editor looks for its bridge (prompt 29): yesterday's
+ * window still open must not stop today's. 47322 belongs to the phone link.
+ */
+export const BRIDGE_PORTS = [DEFAULT_BRIDGE_PORT, 47330, 47331, 47332, 47333] as const;
 export const MCP_PATH = "/mcp";
 export const EDITOR_SOCKET_PATH = "/editor";
 

@@ -9175,5 +9175,8 @@
   "Leave it out of the plan": "Le retirer du plan aussi",
   "Worth one look. Nothing you have to do.": "À regarder une fois. Rien à faire.",
   "You chose this clip, so I left it.": "Vous avez choisi ce clip, je l'ai donc laissé.",
-  "A small file that lets this page talk to Claude on your computer.": "Un petit fichier qui permet à cette page de parler à Claude sur votre ordinateur."
+  "A small file that lets this page talk to Claude on your computer.": "Un petit fichier qui permet à cette page de parler à Claude sur votre ordinateur.",
+  "An older bridge is still running, so I left it alone. Copy the command, run it in a new Terminal window, then press Connect.": "Un ancien pont tourne encore, je n’y ai pas touché. Copiez la commande, lancez-la dans une nouvelle fenêtre du Terminal, puis cliquez sur Connectez.",
+  "Found a bridge that belongs to another tab": "Pont d’un autre onglet trouvé",
+  "Pressed Connect: no bridge answered": "Connectez cliqué : aucun pont n’a répondu"
 }

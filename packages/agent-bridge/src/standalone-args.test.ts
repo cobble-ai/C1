@@ -41,7 +41,7 @@ describe("the command line", () => {
     expect(() => parseStandaloneArgs(["--editor-origin", "https://a.example", "--editor-origin", "*"])).toThrow(/wildcards/);
   });
   it("takes a port and a token file", () => {
-    expect(parseStandaloneArgs(["--editor-origin", "https://a.example", "--port", "48123", "--token-file", "C:\\Users\\Ada Lovelace\\token.txt"])).toEqual({ kind: "serve", origins: ["https://a.example"], port: 48123, tokenFile: "C:\\Users\\Ada Lovelace\\token.txt" });
+    expect(parseStandaloneArgs(["--editor-origin", "https://a.example", "--port", "48123", "--token-file", "C:\\Users\\Ada Lovelace\\token.txt"])).toEqual({ kind: "serve", origins: ["https://a.example"], port: 48123, portAsked: true, tokenFile: "C:\\Users\\Ada Lovelace\\token.txt" });
     for (const bad of ["0", "65536", "abc", "12.5", "-1"]) expect(() => parseStandaloneArgs(["--editor-origin", "https://a.example", "--port", bad])).toThrow(/--port/);
     expect(() => parseStandaloneArgs(["--editor-origin"])).toThrow(/needs a value/);
   });

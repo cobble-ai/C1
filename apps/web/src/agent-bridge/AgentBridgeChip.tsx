@@ -20,7 +20,7 @@ const STATUS: Record<ReturnType<typeof getBridgeSnapshot>["status"], string> = {
 };
 
 function bridgeText(snapshot: ReturnType<typeof getBridgeSnapshot>): string {
-  if (!snapshot.managed) return translateNow(STATUS[snapshot.status]);
+  if (!snapshot.managed) return translateNow(snapshot.status === "impostor" && hostedEditor() ? "Found a bridge that belongs to another tab" : STATUS[snapshot.status]);
   if (snapshot.status === "paired") return snapshot.agents.length ? translateNow("Connected: {agents}", { agents: snapshot.agents.join(", ") }) : translateNow("Paired, waiting for an agent");
   if (snapshot.status === "refused") return translateNow("Cobble is open in another tab");
   if (snapshot.status === "impostor") return translateNow(STATUS.impostor);

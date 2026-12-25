@@ -9175,5 +9175,8 @@
   "Leave it out of the plan": "Bỏ khỏi kế hoạch luôn",
   "Worth one look. Nothing you have to do.": "Đáng xem qua một lần. Bạn không phải làm gì.",
   "You chose this clip, so I left it.": "Bạn đã chọn clip này nên tôi để nguyên.",
-  "A small file that lets this page talk to Claude on your computer.": "Một tệp nhỏ giúp trang này nói chuyện với Claude trên máy tính của bạn."
+  "A small file that lets this page talk to Claude on your computer.": "Một tệp nhỏ giúp trang này nói chuyện với Claude trên máy tính của bạn.",
+  "An older bridge is still running, so I left it alone. Copy the command, run it in a new Terminal window, then press Connect.": "Một cầu nối cũ vẫn đang chạy nên tôi để yên. Sao chép lệnh, chạy trong cửa sổ Terminal mới, rồi nhấn Kết nối.",
+  "Found a bridge that belongs to another tab": "Tìm thấy cầu nối của thẻ khác",
+  "Pressed Connect: no bridge answered": "Đã nhấn Kết nối: không cầu nối nào trả lời"
 }

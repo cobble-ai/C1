@@ -1,4 +1,4 @@
-import { DEFAULT_BRIDGE_PORT } from "@openreel/agent-bridge";
+import { BRIDGE_PORTS, DEFAULT_BRIDGE_PORT } from "@openreel/agent-bridge";
 import { useAgentActivity } from "../stores/agent-activity-store";
 import { useProjectStore } from "../stores/project-store";
 import { useVersions } from "../stores/versions-store";
@@ -34,7 +34,11 @@ type Listener = () => void;
 
 let token = "";
 let status: BridgeStatus = "offline";
-let port = DEFAULT_BRIDGE_PORT;
+let port: number = DEFAULT_BRIDGE_PORT;
+/** The address names the port (?bridgePort=), so no other is tried. */
+let portNamed = false;
+/** This round over BRIDGE_PORTS met a bridge that is not this tab's: yesterday's window, or another tab's. */
+let metAnother = false;
 let socket: WebSocket | null = null;
 let users = 0;
 let reconnectTimer = 0;
@@ -120,8 +124,12 @@ function mint(): string {
   return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+/** The hosted editor looks for its bridge on each port a bridge starts on; the one that proves this tab's token is it. */
+const looksAround = (): boolean => !MANAGED && !portNamed && hostedEditor();
+
 function emit(): void {
-  snapshot = { status, token, port, managed: MANAGED, agents, skills, root, outdated, checked };
+  // Where it was found says nothing about the command: a bridge finds its own port.
+  snapshot = { status, token, port: looksAround() ? DEFAULT_BRIDGE_PORT : port, managed: MANAGED, agents, skills, root, outdated, checked };
   for (const listener of listeners) listener();
 }
 
@@ -209,7 +217,7 @@ function connect(): void {
   }
   if (!token) token = freshToken();
   disconnect();
-  if (status !== "refused") setStatus("connecting");
+  if (status !== "refused" && !(status === "impostor" && looksAround())) setStatus("connecting");
   if (!MANAGED) {
     open();
     return;
@@ -246,6 +254,19 @@ function open(): void {
       if (MANAGED) reconnectSoon();
       return;
     }
+    if (looksAround() && status !== "paired") {
+      const next = (BRIDGE_PORTS.indexOf(port as (typeof BRIDGE_PORTS)[number]) + 1) % BRIDGE_PORTS.length;
+      port = BRIDGE_PORTS[next];
+      if (next !== 0) {
+        window.clearTimeout(reconnectTimer);
+        if (users > 0) reconnectTimer = window.setTimeout(connect, 60);
+        return;
+      }
+      setStatus(metAnother ? "impostor" : "offline");
+      metAnother = false;
+      reconnectSoon();
+      return;
+    }
     setStatus("offline");
     reconnectSoon();
   };
@@ -269,7 +290,8 @@ async function onMessage(ws: WebSocket, raw: string, handshake: { nonce: string;
     const expected = key ? await proof(key, "companion", handshake.nonce, message.nonce) : "";
     if (!key || !sameHex(expected, message.proof)) {
       // Whatever is on this port does not hold our secret. Tell it nothing more.
-      setStatus("impostor");
+      if (looksAround()) metAnother = true;
+      else setStatus("impostor");
       ws.close();
       return;
     }
@@ -284,10 +306,12 @@ async function onMessage(ws: WebSocket, raw: string, handshake: { nonce: string;
   if (message.type === "paired") {
     // Only a companion that proved itself can pair this tab.
     if (!handshake.proven) {
-      setStatus("impostor");
+      if (looksAround()) metAnother = true;
+      else setStatus("impostor");
       ws.close();
       return;
     }
+    metAnother = false;
     setStatus("paired");
     for (const listener of controlListeners) listener({ type: "paired" });
     const version = message.version;
@@ -376,7 +400,10 @@ export function startAgentBridge(): () => void {
   installVersions();
   const params = new URLSearchParams(window.location.search);
   const requested = Number(params.get("bridgePort"));
-  if (Number.isInteger(requested) && requested > 0 && requested < 65536) port = requested;
+  if (Number.isInteger(requested) && requested > 0 && requested < 65536) {
+    port = requested;
+    portNamed = true;
+  }
   if (!token) token = freshToken();
   if (!socket || socket.readyState === WebSocket.CLOSED) connect();
   return () => {
@@ -406,8 +433,10 @@ let sessionRead: Promise<boolean> | null = null;
 export async function companionBase(): Promise<string> {
   const params = new URLSearchParams(window.location.search);
   const requested = Number(params.get("bridgePort"));
-  if (Number.isInteger(requested) && requested > 0 && requested < 65536) port = requested;
-  else if (MANAGED && status !== "paired") {
+  if (Number.isInteger(requested) && requested > 0 && requested < 65536) {
+    port = requested;
+    portNamed = true;
+  } else if (MANAGED && status !== "paired") {
     sessionRead ??= readSession().finally(() => {
       sessionRead = null;
     });
