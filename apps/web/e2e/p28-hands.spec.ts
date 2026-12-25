@@ -64,6 +64,8 @@ async function tabbed(page: Page, most: number) {
     const stop = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
+      // Inside a video's own buttons: letting go and taking hold again would start them over.
+      if (el.tagName === "VIDEO" && el.dataset.stop !== undefined) return null;
       const looks = () => { let at: HTMLElement | null = el; const out: string[] = []; for (let up = 0; at && up < 6; up++, at = at.parentElement) { const s = getComputedStyle(at); const b = getComputedStyle(at, "::before"); out.push([b.outlineStyle === "none" ? "" : `${b.outlineWidth} ${b.outlineColor}`, s.outlineStyle === "none" ? "" : `${s.outlineWidth} ${s.outlineColor}`, s.boxShadow, s.borderColor, s.backgroundColor, s.opacity].join("|")); } return out.join("~"); };
       const box = el.getBoundingClientRect();
       const now = looks();
