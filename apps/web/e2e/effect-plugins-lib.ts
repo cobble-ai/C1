@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, type Page } from "@playwright/test";
 import { createStoredZip } from "../../../packages/core/src/plugins/zip";
-import { openHookPage } from "./helpers";
+import { chooseMenu, openHookPage } from "./helpers";
 
 export const EXAMPLES = resolve(dirname(fileURLToPath(import.meta.url)), "../../../examples/effect-plugins");
 export const OUT = join(tmpdir(), `openreel-plugin-e2e-${process.pid}`);
@@ -30,9 +30,7 @@ export function packRaw(name: string, files: Record<string, string>): string {
 }
 
 export async function openManager(page: Page): Promise<void> {
-  const menubar = page.getByRole("menubar", { name: "Application menu" });
-  await menubar.getByText("Effects", { exact: true }).click();
-  await page.getByRole("menuitem", { name: /Manage plugins/ }).click();
+  await chooseMenu(page, "View", ["Panels", "Manage plugins"]);
   await page.getByRole("dialog", { name: "Manage Plugins" }).waitFor();
 }
 

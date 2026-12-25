@@ -248,9 +248,29 @@ export const redo = (page: Page) => press(page, "Meta+Shift+z");
 
 /** Select a timeline clip by clicking its centre. */
 export async function clickClip(page: Page, clipId: string): Promise<void> {
-  const box = await clipLocator(page, clipId).boundingBox();
-  if (!box) throw new Error(`clip ${clipId} not visible`);
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  // Click the middle of the part of the clip that is on screen. A lane below the visible part of the timeline, or a
+  // clip beside it, is scrolled to first: a click at a hidden clip's middle lands on whatever covers that place.
+  const spot = await clipLocator(page, clipId).evaluate((el) => {
+    const visible = () => {
+      const r = el.getBoundingClientRect();
+      let [left, top, right, bottom] = [r.left, r.top, r.right, r.bottom];
+      for (let a = el.parentElement; a; a = a.parentElement) {
+        const style = getComputedStyle(a);
+        const view = a.getBoundingClientRect();
+        if (style.overflowX !== "visible") [left, right] = [Math.max(left, view.left), Math.min(right, view.right)];
+        if (style.overflowY !== "visible") [top, bottom] = [Math.max(top, view.top), Math.min(bottom, view.bottom)];
+      }
+      return { x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top, tall: r.height };
+    };
+    let part = visible();
+    if (part.width < 4 || part.height < part.tall / 2) {
+      el.scrollIntoView({ block: "center", inline: "center" });
+      part = visible();
+    }
+    return part;
+  });
+  if (spot.width <= 0 || spot.height <= 0) throw new Error(`clip ${clipId} not visible`);
+  await page.mouse.click(spot.x, spot.y);
   await settle(page, 250);
 }
 
@@ -442,8 +462,11 @@ export async function openHookPage(page: Page): Promise<void> {
  * collapsed and the choice never fired. Hovering the leaf makes every replayed move land on the leaf.
  * Each attempt re-opens whatever level a slow runner closed, so the whole path is retried, not one step.
  */
-export async function chooseFileMenu(page: Page, path: string[]): Promise<void> {
-  const trigger = page.getByRole("menubar", { name: "Application menu" }).getByText("File", { exact: true });
+export const chooseFileMenu = (page: Page, path: string[]): Promise<void> => chooseMenu(page, "File", path);
+
+/** The same for any menu of the application menu bar. */
+export async function chooseMenu(page: Page, menu: string, path: string[]): Promise<void> {
+  const trigger = page.getByRole("menubar", { name: "Application menu" }).getByText(menu, { exact: true });
   const items = path.map((name) => page.getByRole("menuitem", { name }).first());
   await expect(async () => {
     if (!(await items[0].isVisible())) {

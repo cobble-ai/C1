@@ -3,9 +3,12 @@ import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Download, type Page } from "@playwright/test";
-import { diffSnaps, openEditor, press, readState, seek, snapStable } from "./helpers";
+import { addEditingTracks, diffSnaps, openEditor, press, readState, seek, snapStable, showExtras } from "./helpers";
 import { firstClip, freePort, blockReservedPorts, openBridged, Mcp } from "./audit-lib";
 import { expectPaired, readBridgeToken } from "./cobble-bridge";
+
+// These controls are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Audit: each test checks what the person sees or gets, or what the tool told
@@ -30,7 +33,7 @@ interface Hook {
 const subtitles = (page: Page) =>
   page.evaluate(() => (window as unknown as Hook).__openreelE2E.project.getState().project.timeline.subtitles ?? []);
 
-/** The id of the new project's own text track, which sits above the video. */
+/** The id of the project's own text track, which sits above the video. */
 async function titlesTrack(mcp: Mcp): Promise<string> {
   const found = /Track (\S+) “[^”]*” \(text/.exec((await mcp.call("read_timeline")).text);
   if (!found) throw new Error("the project has no text track");
@@ -103,6 +106,7 @@ test.describe("the five riskiest gaps", () => {
   test("R2 code overlay: after Done, the overlay is in the picture", async ({ page }) => {
     const bridge = await openBridged(page);
     try {
+      await addEditingTracks(page); // a new project has only Main; this title goes on the Titles track
       await pictureAt(page, 1, "clean");
       await pictureAt(page, 1, "clean-again");
       expect((await diffSnaps(page, "clean", "clean-again")).changed, "control: the paused picture is stable").toBe(0);
@@ -133,6 +137,7 @@ test.describe("the five riskiest gaps", () => {
   test("R3 versions: text added in version B is gone from the picture on version A", async ({ page }) => {
     const bridge = await openBridged(page);
     try {
+      await addEditingTracks(page); // a new project has only Main; this title goes on the Titles track
       await pictureAt(page, 1, "a-before");
       expect((await bridge.mcp.call("create_version", { name: "Titled" })).text).toMatch(/^Done/);
       const added = await bridge.mcp.call("edit_add_overlay", { kind: "text", trackId: await titlesTrack(bridge.mcp), startTime: 0, duration: 5, text: "ONLY IN VERSION B" });

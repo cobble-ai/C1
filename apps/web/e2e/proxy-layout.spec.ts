@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { openEditor, settle } from "./helpers";
+import { openEditor, settle, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * The Proxies controls used to expand inline inside the Media panel, which left the media list a ~30 px sliver on

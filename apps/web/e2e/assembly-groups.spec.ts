@@ -2,7 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { copyFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { AUDIO_FIXTURE_PATH, FIXTURE_DIR, FIXTURE_PATH } from "./global-setup";
-import { boxOf, clipsOf, clickClip, drag, importInput, openEditor, press, readState, seek, setZoom, settle } from "./helpers";
+import { boxOf, clipsOf, clickClip, drag, importInput, openEditor, press, readState, seek, setZoom, settle, showExtras } from "./helpers";
+
+// These controls are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // 1x1 PNG.
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");

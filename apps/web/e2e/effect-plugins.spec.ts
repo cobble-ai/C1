@@ -22,7 +22,7 @@ test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Effect plugin SDK, end to end in a real browser:
- *  - install a .orplugin from a file through Effects > Manage plugins (and reject a broken one),
+ *  - install a .orplugin from a file through View > Panels > Manage plugins (and reject a broken one),
  *  - apply it from the Effects panel, keyframe a parameter, export, and compare the exported frame
  *    with the preview,
  *  - remove the plugin: the effect stays as a placeholder and the picture falls back; reinstall restores it,

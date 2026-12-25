@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { E2E_FFMPEG } from "./env";
-import { clipsOf, importInput, readState, settle } from "./helpers";
+import { addEditingTracks, clipsOf, importInput, readState, settle } from "./helpers";
 import { openBlank } from "./home-doors";
 
 /**
@@ -87,6 +87,7 @@ export async function openEditorWith(page: Page, file: string, name: string): Pr
   await page.goto("/");
   await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
+  await addEditingTracks(page); // the badge that follows the track goes on Titles
   await importInput(page).setInputFiles(file);
   await page.getByLabel(`Select media ${name}`).waitFor({ timeout: 30_000 });
   await page.getByRole("button", { name: `Media actions for ${name}` }).click();

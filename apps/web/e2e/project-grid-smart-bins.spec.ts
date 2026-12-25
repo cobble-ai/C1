@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readState, settle, undo } from "./helpers";
+import { readState, settle, undo, showExtras } from "./helpers";
 import { SOFTWARE_GPU } from "./env";
 import { openBlank } from "./home-doors";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Project panel: virtualised grid with 2,000 items, log metadata columns,
@@ -186,7 +189,7 @@ test.describe("Project panel grid and smart bins", () => {
     // ---- Find (Cmd/Ctrl+F in the panel) spans every metadata field ----
     await row("g-1").click(); // focus inside the panel
     await page.keyboard.press("ControlOrMeta+f");
-    const search = page.getByLabel("Search media");
+    const search = page.getByRole("textbox", { name: "Search media" });
     await expect(search).toBeFocused();
     await search.fill("rain");
     await expect(page.getByTestId("search-scope")).toContainText("1 result");
