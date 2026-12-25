@@ -116,8 +116,9 @@ export class AutoSaveManager {
   private intervalId: ReturnType<typeof setInterval> | null = null;
   private debounceTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private lastSavedData: string = "";
-  /** The project of the last save. The first save of another one is compared with what was kept of it. */
   private lastSavedId: string = "";
+  /** The open project as it was kept, for as long as nothing in it was changed. */
+  private untouched: { authored: string; timestamp: number; thumbnailUrl?: string } | null = null;
   private currentSlot: number = 0;
   private listeners: Map<AutoSaveEventType, Set<AutoSaveEventCallback>> =
     new Map();
@@ -341,16 +342,18 @@ export class AutoSaveManager {
       throw new Error("Auto-save database not initialized");
     }
 
-    // Opening a video is not editing it: the first save after opening keeps the date and the picture it had when
-    // nothing was changed.
-    const kept = this.lastSavedId === project.id ? null : await this.newestOf(project.id);
-    const same = kept && authored(kept.data) === authored(data) ? kept : null;
-    const picture = same?.preview?.thumbnailUrl;
+    // Opening a video is not editing it: until something in it is changed, its saves keep the date and the picture it had.
+    if (this.lastSavedId !== project.id) {
+      const kept = await this.newestOf(project.id);
+      this.untouched = kept && { authored: authored(kept.data), timestamp: kept.timestamp, thumbnailUrl: kept.preview?.thumbnailUrl };
+    }
+    if (this.untouched && this.untouched.authored !== authored(data)) this.untouched = null;
+    const picture = this.untouched?.thumbnailUrl;
     const record: AutoSaveRecord = {
       id: `${project.id}-slot-${this.currentSlot}`,
       projectId: project.id,
       projectName: project.name,
-      timestamp: same?.timestamp ?? Date.now(),
+      timestamp: this.untouched?.timestamp ?? Date.now(),
       slot: this.currentSlot,
       data,
       preview: getProjectPreview(project.id, project.modifiedAt) ?? {

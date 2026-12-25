@@ -272,14 +272,10 @@
 /* Prompt 18: the stage strip, the angle and format cards, the brief. No orange fills here: the one solid orange
    stays on the start's send or Ready to edit. Orange is only the current stage's 2px underline and a tick. */
 .cb-s3-strip { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); flex: none; flex-wrap: wrap; }
-.cb-s3-strip ol { display: flex; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; flex-wrap: wrap; }
-.cb-s3-strip li { display: inline-flex; align-items: center; gap: 2px; }
-.cb-s3-strip li button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; border-radius: var(--radius-control); background: transparent; color: var(--text-muted); font-size: 13px; border-bottom: 2px solid transparent; }
+.cb-s3-strip li { display: inline-flex; }
+.cb-s3-strip li button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; background: transparent; }
 .cb-s3-strip li button:disabled { cursor: default; opacity: 1; }
-.cb-s3-strip li button[data-current] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); border-radius: 0; }
-.cb-s3-strip li button[data-done] { color: var(--text); }
-.cb-s3-strip li button[data-done]:hover:not(:disabled) { background: var(--surface-2); }
-.cb-s3-strip li button svg { width: 14px; height: 14px; color: var(--accent); stroke-width: 2.4; }
+.cb-s3-strip > .cb-path-now { flex: 1; min-width: 0; margin-left: 4px; }
 
 .cb-s3-offer { margin: 12px 0; display: flex; flex-direction: column; gap: 8px; }
 .cb-s3-offer-q { margin: 0; font-weight: 600; }

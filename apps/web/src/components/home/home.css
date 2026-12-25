@@ -41,7 +41,7 @@
 /* What Cobble says: the idea is the biggest thing, the source the smallest. */
 .cb-says p { margin: 0; }
 .cb-says-reply { color: var(--text-muted); font-size: 15px; }
-.cb-says-idea, .cb-says-line { color: var(--text); font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; overflow-wrap: anywhere; text-wrap: balance; }
+.cb-says-idea, .cb-says-line { color: var(--text); font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; overflow-wrap: anywhere; text-wrap: balance; }
 .cb-source { position: relative; }
 .cb-source-chip { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; min-height: 44px; border-radius: var(--radius-control); color: var(--text-muted); font-size: 13px; text-align: left; }
 .cb-source-chip:hover { color: var(--text); }
@@ -54,7 +54,7 @@
 .cb-source-more p { margin: var(--space-2) 0 0; color: var(--text-muted); }
 
 /* Home 1: one box, Cobble on it, its one thing under it. */
-.cb-one { width: 100%; max-width: 720px; margin: 64px auto var(--space-3); }
+.cb-one { width: 100%; max-width: 720px; margin: 64px auto var(--space-1); }
 .cb-one-talk { display: grid; justify-items: start; gap: var(--space-0); min-height: 128px; padding: var(--space-3) var(--space-3) 0; }
 /* While it thinks, the next idea's room is kept, so the videos below stay where they are. */
 .cb-one-talk[data-beat="thinking"] { min-height: 176px; }
@@ -65,9 +65,8 @@
 .cb-two { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-5); align-items: start; }
 .cb-two-main { padding-top: var(--space-1); }
 .cb-two .cb-box { margin-bottom: var(--space-4); }
-.cb-hthread { position: sticky; top: 64px; display: flex; flex-direction: column; height: calc(100vh - 96px); min-height: 360px; border-radius: var(--radius-card); background: var(--surface-1); overflow: hidden; }
+.cb-hthread { position: sticky; top: 64px; display: flex; flex-direction: column; max-height: calc(100vh - 96px); border-radius: var(--radius-card); background: var(--surface-1); overflow: hidden; }
 .cb-hthread-turns { flex: 1; display: flex; flex-direction: column; gap: var(--space-2); overflow-y: auto; padding: var(--space-3); }
-.cb-hthread-turns > :first-child { margin-top: auto; }
 .cb-hturn { align-self: flex-start; max-width: 85%; margin: 0; color: var(--text-muted); font-size: 15px; overflow-wrap: anywhere; }
 .cb-hturn[data-who="you"] { align-self: flex-end; padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); background: var(--surface-3); color: var(--text); }
 .cb-hthread-now { display: grid; gap: var(--space-2); }
@@ -75,16 +74,18 @@
 .cb-hthread-box { display: flex; align-items: center; gap: var(--space-0); margin: 0 var(--space-2) var(--space-2); padding: 0 var(--space-0) 0 var(--space-2); border-radius: var(--radius-control); background: var(--surface-2); }
 .cb-hthread-box textarea { flex: 1; min-width: 0; resize: none; padding: 11px 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 15px; }
 .cb-hthread-box:focus-within { outline: 2px solid var(--emph); outline-offset: 1px; }
-@media (max-width: 900px) { .cb-two { grid-template-columns: 1fr; } .cb-hthread { position: static; height: 420px; } }
+@media (max-width: 900px) { .cb-two { grid-template-columns: 1fr; } .cb-hthread { position: static; } }
 
-/* Home 3: the next video is the first tile, with Cobble in it. */
-.cb-slot { position: relative; grid-column: span 3; grid-row: span 2; display: flex; flex-direction: column; justify-content: space-between; gap: 84px; min-height: 380px; padding: var(--space-4) var(--space-2) var(--space-2); border-radius: var(--radius-card); background: var(--surface-1); }
+/* Home 3: the next video is the first tile, with Cobble in it, and the ones they made beside it. */
+.cb-three { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; padding-top: var(--space-1); }
+.cb-three .cb-home-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.cb-slot { position: sticky; top: 64px; display: flex; flex-direction: column; justify-content: space-between; gap: 84px; min-height: 380px; padding: var(--space-4) var(--space-2) var(--space-2); border-radius: var(--radius-card); background: var(--surface-1); }
 .cb-slot-talk { display: grid; justify-items: start; gap: var(--space-0); padding: 0 var(--space-1); }
 .cb-slot .cb-taps { margin-top: var(--space-1); }
 .cb-slot .cb-says-idea, .cb-slot .cb-says-line { font-size: 32px; line-height: 1.15; }
 .cb-slot .cb-box { border-color: transparent; background: var(--surface-2); }
 .cb-slot .cb-box textarea { font-size: 15px; }
-@media (max-width: 760px) { .cb-slot { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .cb-three { grid-template-columns: 1fr; } .cb-slot { position: relative; top: 0; } }
 
 /* The person's videos. */
 .cb-home-section { display: flex; align-items: center; gap: var(--space-1); min-height: 44px; margin: 0 0 var(--space-1); }
@@ -97,7 +98,7 @@
 .cb-home-empty-row .cb-tap { background: var(--surface-2); }
 .cb-home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .cb-home-card { position: relative; min-width: 0; }
-.cb-home-thumb { display: block; width: 100%; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--radius-control); background: var(--footage-bg); }
+.cb-home-thumb { display: block; width: 100%; aspect-ratio: 8 / 9; overflow: hidden; border-radius: var(--radius-control); background: var(--footage-bg); }
 .cb-home-thumb:hover:not(:disabled) { outline: 1px solid var(--line-strong); outline-offset: 0; }
 .cb-home-thumb:focus-visible { outline: 2px solid var(--emph); outline-offset: 2px; }
 .cb-home-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
@@ -113,9 +114,11 @@
 /* The stage is said by the next step beside it; its own word is for a screen reader. */
 .cb-stage { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* One next step at rest, on the video they were last on. The others show theirs when pointed at. */
-.cb-next { font-size: 13px; padding: 0 var(--space-2); }
+.cb-tap.cb-next { font-size: 13px; padding: 0; gap: 2px; background: transparent; }
+.cb-tap.cb-next svg { width: 14px; height: 14px; }
+.cb-tap.cb-next:hover:not(:disabled) { background: transparent; text-decoration: underline; text-underline-offset: 3px; }
 @media (hover: hover) {
-  .cb-home-card:not(.cb-home-card:first-child, .cb-slot + .cb-home-card) .cb-next { opacity: 0; }
+  .cb-home-card:not(:first-child) .cb-next { opacity: 0; }
   .cb-home-card:is(:hover, :focus-within) .cb-next.cb-next { opacity: 1; }
 }
 .cb-home-rename { width: 100%; min-height: 44px; padding: 0 var(--space-1); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--bg); color: var(--text); font: inherit; }

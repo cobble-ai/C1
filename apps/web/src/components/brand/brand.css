@@ -36,6 +36,7 @@ h1.cb-display, h2.cb-display, h3.cb-display,
  * change costs no layout and no paint outside its own box.
  */
 .cb-mascot { display: block; flex: none; max-width: none; user-select: none; pointer-events: none; }
+[data-cobble-in-dialog] .cb-mascot:not([role="dialog"] .cb-mascot) { visibility: hidden; }
 .cb-cobble { overflow: visible; contain: layout style; }
 .cb-cobble-body { fill: var(--bone); }
 .cb-cobble-glint { fill: var(--cobble-glint); }
@@ -69,8 +70,10 @@ h1.cb-display, h2.cb-display, h3.cb-display,
 .cb-check-mascot { display: flex; align-items: center; gap: 12px; }
 
 /* The end screen: the wow on the corner of the finished cut, and the dither from below. */
-.cb-done-preview { position: relative; align-self: start; padding-bottom: 120px; isolation: isolate; }
+.cb-done-preview { position: relative; align-self: start; }
 .cb-done-preview > video, .cb-done-preview > .cb-done-none { position: relative; z-index: 1; }
 .cb-done-preview .cb-mascot { position: absolute; right: 16px; top: -40px; z-index: 2; }
-.cb-done-dither { position: absolute; inset: auto -24px 0 -24px; height: 200px; z-index: 0; }
+/* The floor: it rises from the window's own edge, so it never ends in the air. */
+.cb-done-dither { position: fixed; inset: auto 0 0 0; height: 160px; z-index: 0; }
+.cb-done-side { position: relative; z-index: 1; }
 .cb-done-side h2.cb-display { font-size: 34px; margin: 0 0 12px; }

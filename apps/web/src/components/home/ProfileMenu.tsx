@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { User, X } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { downloadNumbers, myNumbers } from "../../services/journey";
 import { syncUrlFromEnv } from "../../services/sync/api";
@@ -67,7 +67,7 @@ export function ProfileMenu({ onStyle }: { onStyle?: () => void } = {}) {
   return (
     <div className="cb-hm" ref={box}>
       <button type="button" className="cb-hm-button" data-testid="profile-menu" aria-haspopup="menu" aria-expanded={open} aria-label={name ? t("{name}'s menu", { name }) : t("Your menu")} onClick={() => setOpen((on) => !on)}>
-        {name ? name.charAt(0).toUpperCase() : "·"}
+        {name ? name.charAt(0).toUpperCase() : <User size={18} aria-hidden />}
       </button>
       {open && (
         <ul className="cb-hm-list" role="menu">

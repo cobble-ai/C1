@@ -4,7 +4,7 @@
  * "Rewrite the script for the new format?". None of these is orange: the one orange action stays where it was.
  */
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Pencil, Play, RefreshCw } from "lucide-react";
+import { ChevronDown, ChevronRight, Pencil, Play, RefreshCw } from "lucide-react";
 import { BRIEF_FIELDS, stageDone, stageOfField, type BriefField, type BriefStage, type PlanBrief } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import { usePanel } from "../../../agent-bridge/agent-panel";
@@ -39,6 +39,7 @@ export function StageStrip({ brief }: { brief: PlanBrief }) {
   const projectId = useProjectStore((s) => s.project.id);
   const skipping = useScriptUi((s) => Boolean(s.justWrite[projectId]));
   const choosing = (brief.stage === "angle" || brief.stage === "format") && !(brief.angle && brief.format && brief.hook);
+  const after = STAGES[STAGES.indexOf(brief.stage) + 1];
   return (
     <nav className="cb-s3-strip" aria-label={t("Stages")} data-testid="stage-strip" data-stage={brief.stage}>
       <ol>
@@ -51,12 +52,13 @@ export function StageStrip({ brief }: { brief: PlanBrief }) {
                 aria-current={current ? "step" : undefined} disabled={!done || running}
                 title={done ? t("Go back to {stage}", { stage: t(STAGE_NAMES[stage]) }) : t(STAGE_NAMES[stage])}
                 onClick={() => void goToStage(stage)}>
-                {current ? t(STAGE_NAMES[stage]) : <>{done ? <Check aria-hidden /> : <span className="cb-path-dot" aria-hidden />}<span className="cb-path-name">{t(STAGE_NAMES[stage])}</span></>}
+                <span className="cb-path-piece" aria-hidden /><span className="sr-only">{t(STAGE_NAMES[stage])}</span>
               </button>
             </li>
           );
         })}
       </ol>
+      <span className="cb-path-now" aria-hidden><b>{t(STAGE_NAMES[brief.stage])}</b>{after && <><ChevronRight />{t(STAGE_NAMES[after])}</>}</span>
       {brief.stage === "shots" && <SeeItAsVideo />}
       {choosing && !skipping && (
         <button type="button" className="cb-chip-s2" data-quiet data-testid="just-write-it" disabled={running} onClick={() => void justWriteIt()}>{t(JUST_WRITE_IT)}</button>

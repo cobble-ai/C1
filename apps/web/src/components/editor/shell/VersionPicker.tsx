@@ -16,7 +16,8 @@ export function VersionPicker() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" className="cb-tb-btn" data-testid="version-picker" aria-label={t("Version: {name}", { name: label })} title={t("Switch version")}>
-          <ListTree aria-hidden /><span className="max-w-48 truncate">{label}</span><ChevronDown aria-hidden className="cb-chev" />
+          {/* With one version there is nothing to tell apart: the mark is enough. */}
+          <ListTree aria-hidden />{set.versions.length > 1 && <span className="max-w-48 truncate">{label}</span>}<ChevronDown aria-hidden className="cb-chev" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">

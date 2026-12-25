@@ -5,7 +5,7 @@ import { GROUPS, shoot, type Ctx } from "./p28-screens";
 import { measure } from "./p28-measure";
 const OUT = process.env.P28_LOOK ?? "/tmp/claude-504/p28/look";
 const report = async (page: import("@playwright/test").Page, name: string) => {
-  await page.screenshot({ path: `${OUT}/${name}.png` });
+  await page.addStyleTag({ content: ".cb-home-switch,[data-testid=home-switch]{display:none!important}" }); await page.screenshot({ path: `${OUT}/${name}.png` });
   const m = await measure(page);
   console.log(`LOOK ${name}`, JSON.stringify({ words: m.words, small: m.small, contrast: m.contrast, claude: m.claude, mains: m.mains, mascots: m.mascots, clipped: m.clipped }));
 };

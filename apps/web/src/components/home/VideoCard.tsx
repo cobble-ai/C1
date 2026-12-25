@@ -1,6 +1,6 @@
 /** One of the person's videos: its picture, name, when, how long, and what comes next. The rest is behind "…". */
 import { useState } from "react";
-import { Clapperboard, MoreHorizontal, PenLine } from "lucide-react";
+import { ChevronRight, Clapperboard, MoreHorizontal, PenLine } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import type { SavedProject } from "../../services/projects";
 import { NEXT_ACTION, NEXT_LABEL, STAGE_LABEL, type NextAction, type Stage } from "../../video-plan/project-stage";
@@ -65,7 +65,7 @@ export function VideoCard({ project, stage, length, when, busy, locked, isOpen, 
           <div className="cb-home-sub">
             <span className="cb-stage" data-testid="project-stage" data-stage={stage}>{t(STAGE_LABEL[stage])}</span>
             <time title={when.long} data-own>{busy ? t("Working…") : when.short}</time>
-            {action !== "open" && <button type="button" className="cb-tap cb-next" data-testid="project-next" data-action={action} aria-label={`${t(NEXT_LABEL[action])}: ${project.name}`} disabled={locked} onClick={() => act.next(project, action)}>{t(SHORT[action])}</button>}
+            {action !== "open" && <button type="button" className="cb-tap cb-next" data-testid="project-next" data-action={action} aria-label={`${t(NEXT_LABEL[action])}: ${project.name}`} disabled={locked} onClick={() => act.next(project, action)}>{t(SHORT[action])}<ChevronRight aria-hidden /></button>}
           </div>
         )}
         <BuildCardLine projectId={project.id} />

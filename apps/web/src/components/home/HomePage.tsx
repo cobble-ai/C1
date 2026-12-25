@@ -112,11 +112,11 @@ function OneBox({ talk, starts, typing, setTyping, say }: HeadProps) {
   const { beat } = talk;
   return (
     <section className="cb-one" aria-label={t("Start a video")}>
-      <StartBox starts={starts} reply={typing ? { ask: t("Tell Cobble"), send: say, close: () => setTyping(false) } : undefined}>
+      <StartBox starts={starts} asked={beat.kind === "ask"} reply={typing ? { ask: t("Tell Cobble"), send: say, close: () => setTyping(false) } : undefined}>
         <span className="cb-perch"><Cobble size={92} place="home" here={talk.here} /></span>
       </StartBox>
       <div className="cb-one-talk" data-testid="cobble-line" data-beat={beat.kind}>
-        <BeatWords beat={beat} reply={talk.reply} />
+        <BeatWords beat={beat} reply={talk.reply} or />
         {beat.kind === "idea" && <SourceChip idea={beat.idea} />}
         <BeatTaps beat={beat} behind={talk.behind} onType={() => setTyping(true)} />
       </div>
@@ -287,7 +287,7 @@ export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onPlanV
         {home === "2" && (
           <div className="cb-two">
             <div className="cb-two-main">
-              <StartBox starts={starts} />
+              <StartBox starts={starts} words={false} />
               {wrong}
               {projects.length > 0 && section}
               {empty}{none}
@@ -298,22 +298,23 @@ export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onPlanV
         )}
         {home === "3" && <>
           {wrong}
-          {projects.length > 0 && section}
-          {none}
-          <ul className="cb-home-grid" data-slot>
-            <li className="cb-slot" data-testid="next-video">
+          <div className="cb-three">
+            <section className="cb-slot" aria-label={t("Start a video")} data-testid="next-video">
               <div className="cb-slot-talk" data-testid="cobble-line" data-beat={talk.beat.kind}>
                 <BeatWords beat={talk.beat} reply={talk.reply} />
                 {talk.beat.kind === "idea" && <SourceChip idea={talk.beat.idea} />}
                 <BeatTaps beat={talk.beat} behind={talk.behind} onType={() => setTyping(true)} />
               </div>
-              <StartBox starts={starts} rows={1} reply={typing ? { ask: t("Tell Cobble"), send: say, close: () => setTyping(false) } : undefined}>
+              <StartBox starts={starts} rows={1} asked={talk.beat.kind === "ask"} reply={typing ? { ask: t("Tell Cobble"), send: say, close: () => setTyping(false) } : undefined}>
                 <span className="cb-perch"><Cobble size={104} place="home" here={talk.here} /></span>
               </StartBox>
-            </li>
-            {cards}
-          </ul>
-          {empty}
+            </section>
+            <div>
+              {projects.length > 0 && section}
+              {empty}{none}
+              <ul className="cb-home-grid">{cards}</ul>
+            </div>
+          </div>
         </>}
       </div>
       <Suspense fallback={null}><StyleHost /></Suspense>

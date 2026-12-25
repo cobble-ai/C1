@@ -854,6 +854,7 @@ export const Preview: React.FC = () => {
   const phone = usePhoneEditor();
   // The desktop layout's viewer card: a plain head, the frame, a thin scrubber and the transport.
   const cards = !useCompactEditor();
+  const sequences = useProjectStore((state) => state.project.sequences?.length ?? 1);
   const sequenceName = useProjectStore((state) => state.project.sequences?.find((sequence) => sequence.id === state.project.activeSequenceId)?.name ?? "");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -8810,7 +8811,7 @@ export const Preview: React.FC = () => {
         <div className="workspace-preview-header" data-cards={cards || undefined}>
           {cards ? <>
             <h3 className="cb-title"><MonitorPlay aria-hidden /><span className="sr-only">{t("Viewer")}</span></h3>
-            <span data-testid="viewer-sequence">{sequenceName || t("Sequence 1")}</span>
+            <span data-testid="viewer-sequence" className={sequences > 1 ? undefined : "sr-only"}>{sequenceName || t("Sequence 1")}</span>
           </> : <><MonitorTabs active="program" /><span>{t("Timeline 1")}</span></>}
           <div className="workspace-preview-options">
             <CanvasRatioMenu compact={!cards} />

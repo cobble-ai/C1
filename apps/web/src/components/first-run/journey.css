@@ -119,20 +119,17 @@
   font-size: 13px;
   scrollbar-width: none;
 }
-.cb-path ol { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; }
-.cb-path li { display: flex; align-items: center; white-space: nowrap; }
-.cb-path-step { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; min-height: 36px; border-radius: var(--radius-control); }
-.cb-path-step[data-state="current"] { padding: 0 var(--space-1); color: var(--text); font-weight: 600; }
-.cb-path-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; border: 1px solid var(--text-muted); }
-[data-state="done"] > .cb-path-dot { background: var(--text-muted); }
-[data-state="optional"] > .cb-path-dot { border-style: dotted; }
-/* A step's name, when it is pointed at or focused; always there for a screen reader. */
-.cb-path-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.cb-path-step:is(:hover, :focus-visible) { padding: 0 var(--space-1); color: var(--text); }
-.cb-path-step:is(:hover, :focus-visible) > .cb-path-name { position: static; width: auto; height: auto; clip-path: none; }
-.cb-path li[data-next] .cb-path-step { padding: 0 var(--space-1); color: var(--text-muted); }
-.cb-path li[data-next] .cb-path-name { position: static; width: auto; height: auto; clip-path: none; }
-button.cb-path-step:hover { background: var(--surface-2); }
+.cb-path ol, .cb-s3-strip ol { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; }
+.cb-path li { display: flex; align-items: center; }
+.cb-path-step { display: inline-flex; align-items: center; min-height: 36px; padding: 0 2px; }
+/* One track: done is filled, this one is bright, the rest is still to come. */
+.cb-path-piece { width: 24px; height: 4px; flex: none; border-radius: 2px; background: var(--surface-3); transition: background-color var(--dur) var(--ease); }
+[data-state="done"] > .cb-path-piece, [data-done] > .cb-path-piece { background: var(--text-muted); }
+[data-state="current"] > .cb-path-piece, [data-current] > .cb-path-piece { background: var(--text); }
+:is(button.cb-path-step, .cb-s3-strip button:not(:disabled)):hover > .cb-path-piece { background: var(--emph); }
+.cb-path-now { display: inline-flex; align-items: center; gap: var(--space-0); margin-left: var(--space-2); color: var(--text-muted); font-size: 13px; white-space: nowrap; }
+.cb-path-now b { color: var(--text); font-weight: 600; }
+.cb-path-now svg { width: 14px; height: 14px; }
 button.cb-path-step:focus-visible { outline: 2px solid var(--emph); outline-offset: 1px; }
 
 /* ---- Film and the end screen ------------------------------------------------------------------------------------- */

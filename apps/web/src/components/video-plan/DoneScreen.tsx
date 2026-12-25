@@ -96,12 +96,16 @@ export const DoneScreen: React.FC = () => {
           <div className="cb-done-side">
             <Cobble size={120} place="done" moment here={{ done: true, working: false, thinking: false, dragging: false }} />
             <h2 className="cb-display">{t("Your video is ready")}</h2>
+            {record && <p data-testid="done-where" title={baseName(record.file)}>{record.delivery === "file" ? t("Saved to {file}", { file: record.file }) : t("In your Downloads folder.")}</p>}
+            <div className="cb-done-next">
+              <button type="button" className="cb-btn cb-main" data-primary data-testid="done-plan-next" disabled={starting} onClick={() => void next()}>{starting ? t("Starting…") : t("Plan the next one")}</button>
+              {error && <p role="alert" className="cb-home-error">{error}</p>}
+            </div>
             {record && (
               <>
-                <p data-testid="done-where" title={baseName(record.file)}>{record.delivery === "file" ? t("Saved to {file}", { file: record.file }) : t("It's in your Downloads.")}</p>
                 <div className="cb-done-row">
                   {revealable && <button type="button" className="cb-btn" data-testid="done-reveal" onClick={() => void window.openreel!.fs.revealInFolder(record.file)}>{t("Reveal in folder")}</button>}
-                  {!revealable && file && <button type="button" className="cb-btn" data-testid="done-download" onClick={download}>{t("Download")}</button>}
+                  {!revealable && file && <button type="button" className="cb-btn" data-testid="done-download" onClick={download}>{t("Save it again")}</button>}
                 </div>
                 <label className="cb-done-posted">
                   <input type="checkbox" data-testid="done-posted" checked={posted} onChange={() => togglePosted(projectId, postedDay)} />
@@ -111,7 +115,7 @@ export const DoneScreen: React.FC = () => {
             )}
             {open > 0 && (
               <div className="cb-done-row" data-testid="done-open-items">
-                <p style={{ margin: 0 }}>{open === 1 ? t("1 thing left to check") : t("{n} things left to check", { n: open })}</p>
+                <p style={{ margin: 0 }}>{open === 1 ? t("1 thing you could still fix") : t("{n} things you could still fix", { n: open })}</p>
                 <button type="button" className="cb-btn" data-testid="done-review" onClick={() => goToStep("check-cut", projectId)}>{t("Review")}</button>
               </div>
             )}
@@ -143,10 +147,6 @@ export const DoneScreen: React.FC = () => {
                 )}
               </section>
             )}
-            <div className="cb-done-next">
-              <button type="button" className="cb-btn cb-main" data-primary data-testid="done-plan-next" disabled={starting} onClick={() => void next()}>{starting ? t("Starting…") : t("Plan the next one")}</button>
-              {error && <p role="alert" className="cb-home-error">{error}</p>}
-            </div>
           </div>
         </div>
       </div>

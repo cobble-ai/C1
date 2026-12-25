@@ -55,7 +55,7 @@ export function SourceChip({ idea }: { idea: Idea }) {
 }
 
 /** Cobble's words for the beat, 20 at most. */
-export function BeatWords({ beat, reply }: { beat: Beat; reply: string }): ReactNode {
+export function BeatWords({ beat, reply, or }: { beat: Beat; reply: string; /** It stands under the start box: the other way to begin. */ or?: boolean }): ReactNode {
   const t = useT();
   const line = beat.kind === "idea" ? beat.idea.idea
     : beat.kind === "ask" ? t(beat.question)
@@ -66,7 +66,7 @@ export function BeatWords({ beat, reply }: { beat: Beat; reply: string }): React
               : beat.kind === "thinking" ? "" : reply ? "" : beat.known ? t("Want an idea?") : t("I don't know you yet.");
   return (
     <div className="cb-says" data-testid="cobble-says" data-beat={beat.kind} aria-live="polite">
-      {(reply || beat.kind === "idea") && <p className="cb-says-reply" data-testid="cobble-reply">{reply ? t(reply) : t("How about this?")}</p>}
+      {(reply || beat.kind === "idea") && <p className="cb-says-reply" data-testid="cobble-reply">{reply ? t(reply) : or ? t("Or how about this?") : t("How about this?")}</p>}
       {line && <p className={beat.kind === "idea" ? "cb-says-idea" : "cb-says-line"} data-testid={beat.kind === "idea" ? "idea-words" : beat.kind === "ask" ? "talk-question" : "talk-line"}>{line}</p>}
     </div>
   );

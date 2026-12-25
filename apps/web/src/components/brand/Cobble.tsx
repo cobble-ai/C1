@@ -86,5 +86,13 @@ export const CobbleDrawing: React.FC<Omit<CobbleProps, "here"> & { state: Cobble
   );
 };
 
-/** Cobble, as it is now. */
-export const Cobble: React.FC<CobbleProps> = ({ here, ...rest }) => <CobbleDrawing {...rest} state={useCobble(here)} />;
+/** Cobble, as it is now. In a dialog it comes to the front: the one behind it steps out, so there is one of it in view. */
+export const Cobble: React.FC<CobbleProps> = ({ here, ...rest }) => {
+  const at = React.useRef<HTMLSpanElement>(null);
+  React.useLayoutEffect(() => {
+    if (!at.current?.closest('[role="dialog"]')) return;
+    document.documentElement.dataset.cobbleInDialog = "";
+    return () => { delete document.documentElement.dataset.cobbleInDialog; };
+  }, []);
+  return <><span ref={at} hidden /><CobbleDrawing {...rest} state={useCobble(here)} /></>;
+};

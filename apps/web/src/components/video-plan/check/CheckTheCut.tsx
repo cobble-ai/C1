@@ -312,7 +312,7 @@ export const CheckTheCut: React.FC<{ onClose: () => void; asked: { lens?: Review
             : clear ? (
               <button type="button" className="cb-btn cb-check-main" data-testid="review-export" onClick={() => { onClose(); useUIStore.getState().openModal("export"); }}><Download aria-hidden /> {t("Export")}</button>
             ) : (
-              <button type="button" className="cb-btn cb-check-main" data-testid="review-run-all" disabled={!!state.fixing} onClick={() => void runAll()}>{again ? t("Check again") : t("Check it all")}</button>
+              <button type="button" className="cb-btn cb-check-main" data-testid="review-run-all" disabled={!!state.fixing} onClick={() => void runAll()}>{again ? t("Check again") : t("Run all four checks")}</button>
             )}
           {!running && <button type="button" className="cb-icon-btn" data-testid="review-beside" aria-label={t("Beside your last video")} title={t("Beside your last video")} onClick={() => useBeside.getState().show()}><Columns2 aria-hidden /></button>}
           {again && !running && <button type="button" className="cb-icon-btn" data-testid="review-print" aria-label={t("Print or send this list")} title={t("Print or send this list")} onClick={() => { openReviewPage(); window.location.hash = `#/project/${encodeURIComponent(project.id)}/script`; }}><Printer aria-hidden /></button>}

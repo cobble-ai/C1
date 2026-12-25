@@ -43,7 +43,7 @@ function MoreStarts({ starts }: { starts: Starts }) {
   );
 }
 
-export function StartBox({ starts, reply, box, children, rows = 2 }: {
+export function StartBox({ starts, reply, box, children, rows = 2, words = true, asked = false }: {
   starts: Starts;
   /** The box answers Cobble: what is sent, and how to go back. */
   reply?: { ask: string; send: (text: string) => void; close: () => void };
@@ -51,6 +51,10 @@ export function StartBox({ starts, reply, box, children, rows = 2 }: {
   /** On its top edge: Cobble. */
   children?: ReactNode;
   rows?: number;
+  /** Without words it is only the ways to start: Cobble's own box, beside it, takes the words (Home 2). */
+  words?: boolean;
+  /** Cobble is asking something under it: one question at a time, so the box doesn't ask one too. */
+  asked?: boolean;
 }) {
   const t = useT();
   const own = useRef<HTMLTextAreaElement>(null);
@@ -71,19 +75,19 @@ export function StartBox({ starts, reply, box, children, rows = 2 }: {
   return (
     <form className="cb-box" onMouseDown={focusInside} data-testid="home-start" data-reply={reply ? true : undefined} onSubmit={(event) => { event.preventDefault(); send(); }}>
       {children}
-      <textarea
+      {(words || reply) && <textarea
         ref={area}
         rows={rows}
         value={value}
         data-testid={reply ? "talk-input" : "home-words"}
         aria-label={reply ? reply.ask : t("What are we making?")}
-        placeholder={reply ? reply.ask : t("What are we making?")}
+        placeholder={reply ? reply.ask : asked ? t("Or type an idea") : t("What are we making?")}
         onChange={(event) => set(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (value.trim()) send(); }
           if (event.key === "Escape" && reply) { event.stopPropagation(); reply.close(); }
         }}
-      />
+      />}
       <div className="cb-box-row">
         {reply ? (
           <button type="button" className="cb-round" data-testid="talk-close" aria-label={t("Stop answering")} title={t("Stop answering")} onClick={reply.close}><X aria-hidden /></button>
