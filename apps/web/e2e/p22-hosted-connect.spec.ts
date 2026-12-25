@@ -24,6 +24,9 @@ async function expectHostedSetup(page: Page, where: string): Promise<void> {
     expect(text, `${where}: nothing for running Cobble from the code`).not.toMatch(LOCAL_ONLY);
     return text;
   };
+  // Opened again on the same page, it is at the step that was left open; the first one is a tap back.
+  const claude = setup.getByTestId("hosted-step-claude");
+  if ((await claude.getAttribute("data-open")) !== "true") await claude.getByRole("button", { name: "Install Claude Code" }).click();
   await expect(setup.getByTestId("hosted-agent-line")).toBeVisible();
   await words();
   await setup.getByTestId("hosted-have-it").click();
