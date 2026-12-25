@@ -4,6 +4,7 @@ import { useT } from "@openreel/i18n/react";
 import { connectNow, getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../agent-bridge/client";
 import { installAgentPanel, usePanel } from "../../agent-bridge/agent-panel";
 import { SHOW_SETUP } from "../../services/first-run";
+import { SomethingWrongLink } from "../connection/ConnectionHelp";
 import { Cobble } from "../brand/Cobble";
 import {
   BRIDGE_FILE,
@@ -297,6 +298,7 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
         >
           {allDone ? t("Continue") : t("Skip for now")}
         </Button>
+        {!allDone && <SomethingWrongLink />}
       </div>
     </div>
   );

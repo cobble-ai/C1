@@ -1,9 +1,11 @@
+import { useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
 import type { ClipKind, MediaItem, MediaKindTag } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import { useClipPicture } from "../../../services/clip-picture";
 import { hasSound } from "../../../services/auto-transcribe";
-import type { SourceTranscriptEntry } from "../../../stores/source-transcript-store";
+import { getSourceTranscriptStore, type SourceTranscriptEntry } from "../../../stores/source-transcript-store";
+import { explainUndecodableVideo } from "../../editor/preview/undecodable-reason";
 import type { BrokenClip } from "../../../video-plan/new-video-actions";
 
 /** A length as m:ss, or h:mm:ss. Empty when it is not known. */
@@ -61,6 +63,20 @@ export function transcriptStatus(item: MediaItem, entry: SourceTranscriptEntry |
   }
 }
 
+/** A video whose format this browser can't draw. Asked only while there is no picture. */
+function useNoPicture(item: MediaItem, picture: boolean): boolean {
+  const [cannot, setCannot] = useState(false);
+  const { blob, type } = item;
+  useEffect(() => {
+    setCannot(false);
+    if (picture || type !== "video" || !blob) return;
+    let live = true;
+    void explainUndecodableVideo(blob, false).then((why) => { if (live) setCannot(why !== null); });
+    return () => { live = false; };
+  }, [picture, type, blob]);
+  return cannot;
+}
+
 export function ClipRow({ item, entry, tag, onRetag, onRemove }: {
   item: MediaItem;
   entry: SourceTranscriptEntry | undefined;
@@ -74,6 +90,7 @@ export function ClipRow({ item, entry, tag, onRetag, onRemove }: {
   const names: Record<ClipKind, string> = { talking: t("Talking"), broll: t("B-roll"), screen: t("Screen") };
   const length = clipLength(item.metadata.duration);
   const picture = useClipPicture(item);
+  const noPicture = useNoPicture(item, Boolean(picture));
   return (
     <li className="cb-nv-clip" data-testid="nv-clip" data-media-id={item.id} data-kind={tag?.kind ?? "checking"} data-status={status.state}>
       <div className="cb-nv-thumb" data-upright={(item.metadata.height ?? 0) > (item.metadata.width ?? 0) || undefined}>
@@ -88,9 +105,11 @@ export function ClipRow({ item, entry, tag, onRetag, onRemove }: {
       <div className="cb-nv-name">
         <strong title={item.name}>{item.name}</strong>
         <span data-testid="nv-clip-status" role={status.state === "error" ? "alert" : undefined}>{status.text}</span>
+        {noPicture && <span className="bad" role="alert" data-testid="nv-clip-no-picture">{t("This browser can't show this clip's format. Save it as MP4 (H.264), then add that instead.")}</span>}
         {item.metadata.soundLinedUp && <span data-testid="nv-clip-lined-up">{t("Its sound was out of step, so I lined it up. Check the lips.")}</span>}
       </div>
       <div className="cb-nv-side">
+        {status.state === "error" && entry?.status === "error" && <button type="button" className="cb-nv-btn" data-testid="nv-clip-again" onClick={() => void getSourceTranscriptStore().getState().transcribe(item)}>{t("Try again")}</button>}
         <select
           className="cb-nv-kind"
           data-testid="nv-kind"

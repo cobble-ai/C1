@@ -44,6 +44,7 @@ let skills: string[] = [];
 let root = "";
 let outdated = false;
 let checked = false;
+let pairedVersion = "";
 let snapshot: BridgeSnapshot = { status, token, port, managed: MANAGED, agents, skills, root, outdated, checked };
 
 let ownStamp: Promise<string> | null = null;
@@ -133,6 +134,9 @@ function setStatus(next: BridgeStatus): void {
   }
   emit();
 }
+
+/** The version the paired bridge says it is; empty when it said none, or none is paired. */
+export const bridgeVersion = (): string => (status === "paired" ? pairedVersion : "");
 
 export function getBridgeSnapshot(): BridgeSnapshot {
   return snapshot;
@@ -287,6 +291,7 @@ async function onMessage(ws: WebSocket, raw: string, handshake: { nonce: string;
     setStatus("paired");
     for (const listener of controlListeners) listener({ type: "paired" });
     const version = message.version;
+    pairedVersion = typeof version === "string" ? version.slice(0, 60) : "";
     checked = false;
     void bridgeOutdated(version).then((old) => {
       if (socket !== ws || status !== "paired") return;

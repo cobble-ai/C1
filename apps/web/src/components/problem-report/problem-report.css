@@ -1,0 +1,33 @@
+/* "Something wrong?" and the crash screen. They bring their own styles: either can be all that is left on the page. */
+.cb-report-back { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: var(--space-3); background: color-mix(in srgb, var(--footage-bg) 60%, transparent); }
+.cb-report { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; max-width: 560px; max-height: 100%; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface-1); color: var(--text); font-size: 15px; line-height: 1.45; }
+.cb-report p, .cb-report h1, .cb-report pre { margin: 0; }
+.cb-report header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); }
+.cb-report h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.cb-report > p { color: var(--text-muted); }
+.cb-report-close { display: grid; place-items: center; width: 44px; height: 44px; margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) 0; border-radius: var(--radius-button); background: transparent; color: var(--text-muted); }
+.cb-report-close:hover { color: var(--text); background: var(--surface-2); }
+.cb-report-close svg, .cb-report-copy svg { width: 18px; height: 18px; }
+.cb-report pre { flex: 1 1 auto; min-height: 120px; overflow: auto; padding: var(--space-2); border-radius: var(--radius-button); background: var(--bg); color: var(--text); font-family: var(--font-mono); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.cb-report footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.cb-report footer p { color: var(--text-muted); font-size: 13px; }
+.cb-report-copy { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-button); background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 600; }
+.cb-report-copy:hover { background: color-mix(in srgb, var(--accent), var(--text) 10%); }
+.cb-report :is(button, pre):focus-visible, .cb-crash button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+.cb-crash { position: fixed; inset: 0; display: grid; place-items: center; padding: var(--space-5); background: var(--bg); color: var(--text); font-family: var(--font-ui); }
+.cb-crash > div { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); max-width: 460px; }
+.cb-crash h1 { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); letter-spacing: var(--display-tracking); font-size: 36px; line-height: 1.1; }
+.cb-crash p { margin: 0; color: var(--text-muted); font-size: 15px; line-height: 1.45; }
+.cb-crash-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.cb-crash button { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-button); font-size: 15px; font-weight: 600; background: var(--surface-2); color: var(--text); }
+.cb-crash button[data-main] { background: var(--accent); color: var(--on-accent); }
+.cb-crash button.cb-help-link { padding: 0 var(--space-1); background: transparent; color: var(--text-muted); font-size: 13px; font-weight: 400; }
+
+/* One part of the editor stopped; the rest goes on. */
+.cb-crash-part { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); padding: var(--space-3); color: var(--text); font-size: 13px; line-height: 1.45; text-align: center; }
+.cb-crash-part p { margin: 0; max-width: 40ch; }
+.cb-crash-part .cb-crash-row { justify-content: center; }
+.cb-crash-part button { min-height: 44px; padding: 0 var(--space-2); border-radius: var(--radius-button); background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 500; }
+.cb-crash-part button[data-quiet] { background: transparent; color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; }
+.cb-crash-part button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }

@@ -160,7 +160,7 @@ describe("useExportRunner", () => {
       result.current.failExport(caught);
     });
     expect(result.current.state.isExporting).toBe(false);
-    expect(result.current.state.error).toBe("boom");
+    expect(result.current.state.error).toBe("The export stopped before it finished. Your edit is safe. Try again.");
   });
 
   it("swallows AbortError without surfacing an error", () => {

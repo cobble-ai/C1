@@ -21,6 +21,7 @@ vi.mock("./project-store", () => ({
 vi.mock("./ui-store", () => ({ useUIStore: { getState: () => ({ exportState: { isExporting: false } }) } }));
 vi.mock("./notification-store", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
+  useNotificationStore: { getState: () => ({ notifications: [], addNotification: vi.fn() }) },
 }));
 vi.mock("../services/render-cache-service", () => ({ renderCacheService: { isRenderingNow: () => false } }));
 vi.mock("../services/export-runner", () => ({
@@ -288,7 +289,7 @@ describe("export queue store", () => {
     await flush();
     await flush();
     expect(status()).toEqual(["A:failed", "B:running"]);
-    expect(useExportQueueStore.getState().queue.jobs[0].error).toBe("encoder crashed");
+    expect(useExportQueueStore.getState().queue.jobs[0].error).toBe("The export stopped before it finished. Your edit is safe. Try again.");
 
     useExportQueueStore.getState().retry(useExportQueueStore.getState().queue.jobs[0].id);
     expect(status()).toEqual(["B:running", "A:queued"]);
@@ -344,7 +345,7 @@ describe("export queue store", () => {
     await new Promise((resolve) => setTimeout(resolve, 700));
     expect(hoisted.runs).toHaveLength(1);
     expect(status()).toEqual(["A:failed"]);
-    expect(useExportQueueStore.getState().queue.jobs[0].error).toMatch(/hardware encoder failed.*not retried in software/i);
+    expect(useExportQueueStore.getState().queue.jobs[0].error).toMatch(/hardware encoder failed\. Choose Auto or Software/i);
   });
 
   it("cancels a running job (the runner sees it and the engine is told) and moves on", async () => {

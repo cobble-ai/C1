@@ -1,3 +1,5 @@
+import { hostedEditor } from "../hosted";
+import { isDiskFull } from "../plain-errors";
 import type { MediaItem, Subtitle, SubtitleWord } from "@openreel/core";
 import { backgroundTasks } from "@openreel/core/tasks/task-registry";
 import { WHISPER_SAMPLE_RATE } from "../../utils/whisper-audio";
@@ -190,13 +192,15 @@ export async function transcribeAudioBlob(
         return finish(wordChunksToCues(chunks, duration, idPrefix), recordEngineOf(result.engine), `${result.engine} on this computer`);
       } catch (error) {
         if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
+        // A full disk stops the browser's model too: say that, instead of trying what can't work.
+        if (isDiskFull(error)) throw new PlainError("The disk is full, so this clip could not be transcribed. Free some space, then try again.");
         if (setting === "companion") throw new PlainError("Cobble's speech engine on this computer stopped. Try again.");
         note = "Cobble's speech engine on this computer stopped, so this clip was transcribed in the browser instead.";
       }
     } else if (setting === "companion") {
       throw new PlainError(
         status === null
-          ? "Cobble's speech engine is not running. Start Cobble with pnpm cobble, then try again."
+          ? hostedEditor() ? "Cobble's speech engine is not running. Start the bridge, then try again." : "Cobble's speech engine is not running. Start Cobble with pnpm cobble, then try again."
           : "Cobble's speech engine on this computer is not ready. Try again in a minute.",
       );
     }
@@ -235,7 +239,9 @@ export async function transcribeAudioBlob(
     return finish(toCues(result.chunks, duration, idPrefix), result.words ? "whisper-words" : "whisper", BROWSER_LABEL, note);
   } catch (error) {
     if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
-    const reason = plainTranscribeError(error);
+    // Not one byte of the model arrived: it was the download, whatever the model's own error says.
+    const { ready, total } = browserModelState();
+    const reason = plainTranscribeError(!ready && total === 0 && !isDiskFull(error) ? new Error("The speech model download failed") : error);
     if (!note) throw new PlainError(reason);
     throw new PlainError(`Cobble's speech engine on this computer stopped, and the browser could not take over: ${reason.charAt(0).toLowerCase()}${reason.slice(1)}`);
   } finally {

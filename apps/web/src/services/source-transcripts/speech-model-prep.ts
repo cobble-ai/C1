@@ -1,3 +1,4 @@
+import { isDiskFull } from "../plain-errors";
 import { megabytes, aboutTime, RateMeter } from "./progress-words";
 import {
   defaultSleep,
@@ -177,7 +178,9 @@ async function run(deps: SpeechPrepDeps): Promise<void> {
         return;
       }
       if (status?.problem) {
-        setState({ phase: "failed", problem: "Cobble could not get its speech model. It will try again when you transcribe a clip." });
+        setState({ phase: "failed", problem: isDiskFull(status.problem)
+          ? "The disk is full, so the speech model could not be saved. Free 1 GB, then transcribe a clip."
+          : "The speech model did not finish downloading. Check your internet and free disk space. The next clip tries again." });
         return;
       }
       // The companion went away while downloading: the browser can get its own model.
@@ -212,8 +215,8 @@ async function run(deps: SpeechPrepDeps): Promise<void> {
   try {
     await browser.preload();
     setState({ phase: "ready", remaining: null, received: state.total });
-  } catch {
-    setState({ phase: "failed", problem: "The speech model could not be downloaded. Check your internet connection; Cobble will try again when you transcribe a clip." });
+  } catch (error) {
+    setState({ phase: "failed", problem: isDiskFull(error) ? "The disk is full, so the speech model could not be saved. Free 1 GB, then transcribe a clip." : "The speech model could not be downloaded. Check your internet connection; Cobble will try again when you transcribe a clip." });
   } finally {
     stop();
   }

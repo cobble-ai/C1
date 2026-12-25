@@ -5,6 +5,7 @@
  */
 import { create } from "zustand";
 import { compareWithUsual, type BuddyReel, type SavedCreator } from "@openreel/agent-bridge/buddy-types";
+import { problemWords } from "../plain-errors";
 import { dayKey } from "../posted";
 import { useProfileStore } from "../../stores/profile-store";
 import { useInstagramStore } from "../../stores/instagram-store";
@@ -114,6 +115,8 @@ interface Talk {
   opened: string[];
   thinking: boolean;
   failed: (() => Promise<void>) | null;
+  /** Why it failed, in plain words; "" when there is nothing more to say than that it did. */
+  why?: string;
   /** How many ideas in a row they said no to. */
   noes: number;
 }
@@ -197,7 +200,7 @@ async function turn(ask: Ask, waiting: string): Promise<void> {
     const outcome = await talkRun(talkPrompt(ask, lines, creatorReels(), allIdeas(), useTalk.getState().turns.slice(0, -2)));
     const fresh = allIdeas().filter((idea) => !before.has(idea.id));
     if (!outcome.ok && !fresh.length) {
-      useTalk.setState(outcome.stopped ? { reply: "" } : { reply: "", failed: () => turn(ask, waiting) });
+      useTalk.setState(outcome.stopped ? { reply: "" } : { reply: "", failed: () => turn(ask, waiting), why: outcome.problem && outcome.problem.kind !== "unknown" ? problemWords(outcome.problem) : "" });
       return;
     }
     const words = safeReply(outcome.said, lines, ask.kind === "typed" ? ask.text : ask.kind === "answer" ? ask.answer : "");

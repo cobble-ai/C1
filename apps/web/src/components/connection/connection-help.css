@@ -1,0 +1,22 @@
+/* Help with the connection: used on Home, Plan, in the editor and in Setup, so it brings its own styles. */
+.cb-help { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface-1); color: var(--text); font-size: 13px; line-height: 1.45; }
+.cb-help .cb-help { padding: 0; border: 0; }
+.cb-help p { margin: 0; }
+.cb-help-words { display: flex; align-items: flex-start; gap: var(--space-1); font-weight: 500; overflow-wrap: anywhere; }
+.cb-help-words > svg { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--danger); }
+.cb-help-quiet { color: var(--text-muted); }
+.cb-help ol { align-self: stretch; display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0 0 0 20px; list-style: decimal; }
+.cb-help-other { list-style: none; color: var(--text-muted); }
+.cb-help-other summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.cb-help-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.cb-help-command { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-0); }
+.cb-help-command code { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text; font-family: var(--font-mono); font-size: 13px; }
+.cb-help-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-0); flex: none; min-height: 44px; padding: 0 var(--space-2); border-radius: var(--radius-button); background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.cb-help-btn svg { width: 14px; height: 14px; }
+.cb-help-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--surface-2), var(--text) 8%); }
+.cb-help-btn:disabled { opacity: 0.5; }
+.cb-help-link { min-height: 44px; padding: 0 var(--space-1); background: transparent; color: var(--text-muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.cb-help-link:hover { color: var(--text); }
+.cb-help :is(button, summary):focus-visible, .cb-help-link:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.cb-help-why { display: flex; align-items: flex-start; gap: var(--space-1); margin: 0; padding: var(--space-0) var(--space-2) var(--space-1); color: var(--text); font-size: 13px; line-height: 1.45; }
+.cb-help-why svg { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--danger); }

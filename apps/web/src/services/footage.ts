@@ -1,6 +1,7 @@
 import type { MediaItem, Subtitle } from "@openreel/core";
 import { useProjectStore } from "../stores/project-store";
 import { getSourceTranscriptStore } from "../stores/source-transcript-store";
+import { notAdded, tellNotAdded, type NotAdded } from "./import-failures";
 import { createEditorProject } from "./project-creation";
 
 /**
@@ -17,14 +18,15 @@ export async function startFromFootage(files: readonly File[], options: {
   const name = options.name ?? (files[0].name.replace(/\.[^.]+$/, "") || "New reel");
   const created = await createEditorProject({ name, settings: { width: 1920, height: 1080, frameRate: 30 } });
   const store = useProjectStore.getState;
-  const problems: string[] = [];
+  const problems: NotAdded[] = [];
   for (const [index, file] of files.entries()) {
     options.onProgress?.(files.length > 1 ? `Adding ${index + 1} of ${files.length}…` : "Adding your footage…");
     const result = await store().importMedia(file);
     if (store().project.id !== created.id) throw new Error("Another project was opened meanwhile.");
-    if (!result.success) problems.push(`${file.name}: ${result.error?.message ?? "not a file Cobble can read"}`);
+    if (!result.success) problems.push(await notAdded(file, result.error?.message));
   }
-  if (!store().project.mediaLibrary.items.length) throw new Error(problems.join(" ") || "None of those files could be read.");
+  if (!store().project.mediaLibrary.items.length) throw new Error(problems.map((file) => `${file.name}: ${file.reason}`).join(" ") || "None of those files could be read.");
+  tellNotAdded(problems);
   await placeMainFootage(options.transcripts);
 }
 

@@ -8,6 +8,10 @@ import "./brand/app-tokens.css";
 import "./index.css";
 import "./cobble-ui.css";
 import "./components/brand/brand.css";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { CrashScreen } from "./components/problem-report/CrashScreen";
+import { ProblemReportHost } from "./components/problem-report/ProblemReport";
+import { noteError } from "./services/problem-log";
 import { AppProviders } from "./components/AppProviders";
 import { registerServiceWorker } from "./services/service-worker";
 import { initCustomFonts } from "./components/editor/inspector/font-options";
@@ -85,6 +89,23 @@ registerServiceWorker().then((registration) => {
 
 void initCustomFonts();
 
+// "Something wrong?": errors go into this tab's own log, already cut down. Nothing is sent.
+window.addEventListener("error", (event) => noteError(event.error ?? event.message));
+window.addEventListener("unhandledrejection", (event) => { if ((event.reason as { name?: unknown } | null)?.name !== "AbortError") noteError(event.reason); });
+
+/** A crash of the whole screen: save what is open before the person reloads. */
+function keepWork(): void {
+  void Promise.all([import("./services/auto-save"), import("./stores/project-store")])
+    .then(([{ autoSaveManager }, { useProjectStore }]) => {
+      if (!useProjectStore.getState().hasOpenProject) return;
+      const project = useProjectStore.getState().getFullProject();
+      // A project that is itself broken is not saved over the last good copy: every reload would crash again.
+      if (typeof project.name !== "string" || !Array.isArray(project.timeline?.tracks) || !Array.isArray(project.mediaLibrary?.items)) return;
+      return autoSaveManager.forceSave(project);
+    })
+    .catch(() => undefined);
+}
+
 const root = document.getElementById("root")!;
 
 async function renderCompositionWindow(compositionId: string): Promise<void> {
@@ -141,10 +162,15 @@ async function renderApplication(): Promise<void> {
     }
   }
 
+  // Watches what is done, for the report. After the first screen is up, so it costs the start nothing.
+  window.setTimeout(() => void import("./services/problem-recorder").then((module) => module.startProblemRecorder()).catch(() => undefined), 1_500);
   performance.mark("openreel:first-render");
   ReactDOM.createRoot(root).render(
     <React.StrictMode>
-      <AppProviders>{application}</AppProviders>
+      <ErrorBoundary fallback={<CrashScreen />} onError={keepWork}>
+        <AppProviders>{application}</AppProviders>
+      </ErrorBoundary>
+      <ProblemReportHost />
     </React.StrictMode>,
   );
 }

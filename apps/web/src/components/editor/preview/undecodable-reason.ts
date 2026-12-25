@@ -3,6 +3,7 @@
  * DNxHD and similar, and a blank preview with a generic "unavailable" label reads as a bug. The
  * desktop app decodes these directly, so this only matters on the web.
  */
+import { translateNow } from "@openreel/i18n/translate";
 
 const KNOWN_CODEC_LABELS: Array<[RegExp, string]> = [
   [/prores|apc[nohs]|ap4[hx]/i, "ProRes"],
@@ -23,7 +24,7 @@ export function describeCodec(codec: string | null | undefined, fileName?: strin
 export function undecodableMessage(label: string, desktop: boolean): string {
   return desktop
     ? `This video's codec (${label}) could not be decoded. Check that the original file is still on disk, or create a proxy.`
-    : `This browser cannot decode ${label} video. Create a preview proxy for this clip (Media panel, Proxies) or use the OpenReel desktop app, which plays it directly.`;
+    : translateNow("This browser can't show {format} video. Save the clip as MP4 (H.264) and add that, or make a proxy in the Media panel.", { format: label });
 }
 
 /** The explanation for a Blob whose video track exists but cannot be decoded here; null when decoding is fine. */

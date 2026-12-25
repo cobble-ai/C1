@@ -7,7 +7,7 @@ import { bridgeBehind, usePanel } from "../../agent-bridge/agent-panel";
 import { removeCreator, saveCreator, useBuddy } from "../../services/buddy/buddy-api";
 import { checkAndThink, installBuddy } from "../../services/buddy/buddy-run";
 import { betterText, dayName } from "../../services/buddy/sources";
-import { RestartLine } from "../editor/AgentPanel";
+import { RestartLine } from "../connection/ConnectionHelp";
 
 function StatusLine() {
   const t = useT();

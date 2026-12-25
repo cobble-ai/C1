@@ -27,7 +27,7 @@ const ToastItem = React.memo(function ToastItem({ notification, onRemove }: {
       <Icon size={20} className={`mt-0.5 shrink-0 ${color}`} aria-hidden />
       <div className="min-w-0 flex-1">
         <AlertTitle className="text-sm leading-5 tracking-normal">{t(notification.title)}</AlertTitle>
-        {notification.message && <AlertDescription className="text-xs leading-relaxed text-fg-muted">{notification.message}</AlertDescription>}
+        {notification.message && <AlertDescription className="whitespace-pre-line text-[13px] leading-relaxed text-fg-muted">{notification.message}</AlertDescription>}
       </div>
       {notification.dismissible && <Button
         variant="ghost" size="icon-sm" aria-label={t("Dismiss notification")}

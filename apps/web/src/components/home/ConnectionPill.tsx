@@ -7,6 +7,7 @@ import { useT } from "@openreel/i18n/react";
 import { getBridgeSnapshot, startAgentBridge, subscribeBridge, type BridgeSnapshot } from "../../agent-bridge/client";
 import { installAgentPanel, usePanel } from "../../agent-bridge/agent-panel";
 import { SHOW_SETUP } from "../../services/first-run";
+import { connectWords } from "../../services/plain-errors";
 
 export type PillState = "connected" | "connecting" | "not-connected";
 
@@ -54,14 +55,16 @@ export function ConnectionPill() {
     return () => window.clearTimeout(timer);
   }, [pairedAt]);
   const state = pillState(bridge, cli, pairedAt === null ? 0 : Math.max(0, now - pairedAt), retrying);
-  const words = state === "connected" ? t("Claude Code connected") : state === "connecting" ? t("Connecting…") : t("Claude Code not connected");
+  // An older bridge pairs, but refuses the newest tools: nothing works until it is started again.
+  const behind = bridge.status === "paired" && bridge.outdated;
+  const words = behind ? t("Your Cobble bridge is out of date. Restart it") : state === "connected" ? t("Claude Code connected") : state === "connecting" ? t("Connecting…") : t("Claude Code not connected");
   return (
-    <div className="cb-pill" data-testid="home-agent" data-state={state} data-bridge={bridge.status} data-connected={state === "connected"} role="status" aria-label={words} title={words}>
+    <div className="cb-pill" data-testid="home-agent" data-state={behind ? "not-connected" : state} data-bridge={bridge.status} data-connected={state === "connected" && !behind} role="status" aria-label={words} title={words}>
       <span className="cb-pill-dot" aria-hidden />
       {/* i18n-ignore: a name, the same in every language */}
-      {state === "connected" && <span>Claude</span>}
-      {state === "connecting" && <span>{t("Connecting…")}</span>}
-      {state === "not-connected" && <button type="button" data-testid="home-connect" onClick={openSetup}>{t("Connect Claude")}</button>}
+      {state === "connected" && !behind && <span>Claude</span>}
+      {state === "connecting" && !behind && <span>{t("Connecting…")}</span>}
+      {(behind || state === "not-connected") && <button type="button" data-testid="home-connect" onClick={openSetup}>{behind ? t("Restart the bridge") : connectWords(cli, bridge.status === "paired")}</button>}
     </div>
   );
 }

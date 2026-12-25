@@ -7,6 +7,7 @@
  */
 import React from "react";
 import { ChevronRight } from "lucide-react";
+import { openProblemReport } from "../../services/problem-log";
 import { useT } from "@openreel/i18n/react";
 import { useProjectStore } from "../../stores/project-store";
 import { useUIStore } from "../../stores/ui-store";
@@ -33,7 +34,7 @@ export function goToStep(step: StepId, projectId: string): void {
   if (step === "export") window.setTimeout(() => useUIStore.getState().openModal("export"), 300);
 }
 
-export const PathBarView: React.FC<{ facts: StageFacts; current: StepId; projectId?: string }> = ({ facts, current, projectId }) => {
+export const PathBarView: React.FC<{ facts: StageFacts; current: StepId; projectId?: string; /** The quiet way to the report, on screens with no menu of their own. */ help?: boolean }> = ({ facts, current, projectId, help }) => {
   const t = useT();
   if (!showsPath(facts)) return null;
   const steps = pathSteps(facts, current);
@@ -66,13 +67,14 @@ export const PathBarView: React.FC<{ facts: StageFacts; current: StepId; project
         })}
       </ol>
       <span className="cb-path-now" aria-hidden><b>{names[0]}</b>{names[1] && <><ChevronRight />{names[1]}</>}</span>
+      {help && <button type="button" className="cb-path-help" data-testid="something-wrong" onClick={openProblemReport}>{t("Something wrong?")}</button>}
     </nav>
   );
 };
 
 /** The path bar for the open project. `facts` overrides it (New video before its project exists). */
-export const PathBar: React.FC<{ current: StepId; facts?: StageFacts }> = ({ current, facts }) => {
+export const PathBar: React.FC<{ current: StepId; facts?: StageFacts; help?: boolean }> = ({ current, facts, help = true }) => {
   const open = useOpenProjectFacts();
   const projectId = useProjectStore((s) => (s.hasOpenProject ? s.project.id : undefined));
-  return <PathBarView facts={facts ?? open} current={current} projectId={facts ? undefined : projectId} />;
+  return <PathBarView facts={facts ?? open} current={current} projectId={facts ? undefined : projectId} help={help} />;
 };

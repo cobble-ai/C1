@@ -130,7 +130,9 @@
 .cb-path-now { display: inline-flex; align-items: center; gap: var(--space-0); margin-left: var(--space-2); color: var(--text-muted); font-size: 13px; white-space: nowrap; }
 .cb-path-now b { color: var(--text); font-weight: 600; }
 .cb-path-now svg { width: 14px; height: 14px; }
-button.cb-path-step:focus-visible { outline: 2px solid var(--emph); outline-offset: 1px; }
+.cb-path-help { min-height: 44px; margin-left: auto; padding: 0 var(--space-1); background: transparent; color: var(--text-muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.cb-path-help:hover { color: var(--text); }
+:is(button.cb-path-step, .cb-path-help):focus-visible { outline: 2px solid var(--emph); outline-offset: 1px; }
 
 /* ---- Film and the end screen ------------------------------------------------------------------------------------- */
 .cb-film, .cb-done { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--fg); font-size: 13px; }

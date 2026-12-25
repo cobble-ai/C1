@@ -6,6 +6,7 @@
  * with the same style on its script screen.
  */
 import React, { useEffect, useState } from "react";
+import { openProblemReport } from "../../services/problem-log";
 import { useT } from "@openreel/i18n/react";
 import { useProjectStore } from "../../stores/project-store";
 import { lastExport, previousExport, saveNumber, saveVsLast, SPEEDS, VS_LAST, type Speed, type VsLast } from "../../services/journey";
@@ -81,6 +82,7 @@ export const DoneScreen: React.FC = () => {
       <header className="cb-done-bar">
         <a href="#/home" data-testid="done-home">{t("Home")}</a>
         <h1>{projectName}</h1>
+        <button type="button" className="cb-path-help" data-testid="something-wrong" onClick={openProblemReport}>{t("Something wrong?")}</button>
       </header>
       <div className="cb-done-body">
         <div className="cb-done-inner">

@@ -1,3 +1,5 @@
+import { CONNECTION_LOST } from "../services/plain-errors";
+import { hostedEditor } from "../services/hosted";
 import { styleNotesContext } from "../services/style-notes";
 import type { MessageAttachment } from "../stores/plan-refs-store";
 import { create } from "zustand";
@@ -7,6 +9,7 @@ import { useProjectStore } from "../stores/project-store";
 import { useVersions } from "../stores/versions-store";
 import { changeBetween, workOf, wordsFor, type Work } from "./agent-work";
 import { getBridgeSnapshot, onCompanionControl, sendToCompanion, subscribeBridge } from "./client";
+import { onBridgeGone } from "./bridge-gone";
 import { checkpointOf, handEditsSince, restoreCheckpoint, saveCheckpoint } from "./checkpoints";
 import { addVersions, projectOfVersion, removeVersion, switchToVersion } from "./version-timeline";
 
@@ -626,6 +629,8 @@ export const usePanel = create<PanelState>((set, get) => ({
   },
   restartBridge: () => {
     if (get().running()) return;
+    // The downloaded bridge has nothing that would start it again, and the old file would only be old again.
+    if (hostedEditor()) return set({ restart: "manual" });
     const asked = sendToCompanion({ type: "bridge-restart" });
     set({ restart: asked ? "asked" : "manual" });
     if (!asked) return;
@@ -635,6 +640,10 @@ export const usePanel = create<PanelState>((set, get) => ({
       const now = getBridgeSnapshot();
       if (get().restart === "asked" && now.status === "paired" && now.outdated && now.token === before.token) set({ restart: "manual" });
     }, 6_000);
+    // It stopped and nothing started it again: the same.
+    window.setTimeout(() => {
+      if (get().restart === "asked" && getBridgeSnapshot().status !== "paired") set({ restart: "manual" });
+    }, RESTART_WAIT_MS);
   },
   prepareReplace: (id, options) => {
     const { cards } = get();
@@ -708,7 +717,8 @@ export const usePanel = create<PanelState>((set, get) => ({
     return get().send("Carry on from where you stopped.", card.sessionId ? { resume: card.sessionId } : undefined);
   },
   stop: (id) => {
-    sendToCompanion({ type: "run-stop", runId: id });
+    // With the connection gone nothing would answer: the request has ended with it, so the card ends here.
+    if (!sendToCompanion({ type: "run-stop", runId: id })) onRunEvent(id, { kind: "end", ok: false, stopped: true, exitCode: null, text: "" });
   },
   apply: (id, inNewVersion) => {
     const card = get().cards.find((item) => item.id === id);
@@ -762,6 +772,16 @@ export function openVersion(versionId: string): void {
 
 let installed = false;
 
+/** How long a restarted bridge gets to pair again before the steps to do it by hand are shown. */
+const RESTART_WAIT_MS = 20_000;
+
+/** The bridge stops its runs when the editor's connection drops, so a request that was going has ended. */
+function endLostRuns(): void {
+  for (const card of usePanel.getState().cards) {
+    if (card.state === "starting" || card.state === "running") onRunEvent(card.id, { kind: "end", ok: false, exitCode: null, text: CONNECTION_LOST });
+  }
+}
+
 /** Listen to the companion. Safe to call more than once. */
 export function installAgentPanel(): void {
   if (installed) return;
@@ -791,6 +811,7 @@ export function installAgentPanel(): void {
   if (getBridgeSnapshot().status === "paired") { lastPaired = Date.now(); greet(); }
   // A held message goes once a fresh bridge pairs (after Restart).
   let pairedNow = getBridgeSnapshot().status === "paired";
+  onBridgeGone(endLostRuns);
   subscribeBridge(() => {
     const paired = getBridgeSnapshot().status === "paired";
     if (paired || pairedNow) lastPaired = Date.now();
@@ -801,9 +822,7 @@ export function installAgentPanel(): void {
     if (message.type === "paired") {
       greet();
       // A run that was going when the editor lost the companion has ended with it.
-      for (const card of usePanel.getState().cards) {
-        if (card.state === "starting" || card.state === "running") onRunEvent(card.id, { kind: "end", ok: false, exitCode: null, text: "The companion restarted, so this request stopped." });
-      }
+      endLostRuns();
       return;
     }
     if (message.type === "agent-cli") usePanel.setState({ cli: message as unknown as AgentCliStatus });

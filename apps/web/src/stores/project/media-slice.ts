@@ -5,6 +5,7 @@ import { claimNativeSource, probeFootageShape, isRawFileName, type Action, type 
 import { buildRawMediaItem } from "../../services/raw-import";
 import type { ProjectState } from "../project-store";
 import { getMediaBridge, initializeMediaBridge } from "../../bridges/media-bridge";
+import { tellNotKept } from "../../services/import-failures";
 import { saveMediaBlob, deleteMediaBlob } from "../../services/media-storage";
 import { toast } from "../notification-store";
 import { useSettingsStore } from "../settings-store";
@@ -108,7 +109,7 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
             await saveMediaBlob(rawProject.id, newRawItem.id, newRawItem.blob as Blob, newRawItem.metadata);
           } catch (err) {
             console.error("[ProjectStore] Failed to persist media blob:", err);
-            toast.warning(translateNow("Media could not be saved in browser storage"), translateNow("Keep the original {name} so you can relink it after reloading.", { name: String(file.name) }));
+            tellNotKept(err, String(file.name));
           }
           return { success: true, actionId: newRawItem.id };
         } catch (error) {
@@ -292,10 +293,7 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
           );
         } catch (err) {
           console.error("[ProjectStore] Failed to persist media blob:", err);
-          toast.warning(
-            translateNow("Media could not be saved in browser storage"),
-            translateNow("Keep the original {name} so you can relink it after reloading.", { name: String(file.name) }),
-          );
+          tellNotKept(err, String(file.name));
         }
 
         if (mediaType === "video" && !thumbnailUrl) {
@@ -565,10 +563,7 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
           );
         } catch (error) {
           console.error("[ProjectStore] Failed to persist replacement media:", error);
-          toast.warning(
-            translateNow("Replacement media could not be saved in browser storage"),
-            translateNow("Keep the original {name} so you can relink it after reloading.", { name: String(file.name) }),
-          );
+          tellNotKept(error, String(file.name));
         }
 
         if (updatedItem.type === "video" && !updatedItem.thumbnailUrl) {

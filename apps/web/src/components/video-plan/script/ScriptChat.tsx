@@ -1,7 +1,7 @@
 import { StylePill } from "./StylePill";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useT } from "@openreel/i18n/react";
-import { usePanel, type RunCard } from "../../../agent-bridge/agent-panel";
+import { bridgeBehind, pairingAgain, usePanel, type RunCard } from "../../../agent-bridge/agent-panel";
 import { getBridgeSnapshot, subscribeBridge } from "../../../agent-bridge/client";
 import { useProjectStore } from "../../../stores/project-store";
 import { SCRIPT_OPENING_QUESTION } from "../../../video-plan/script-context";
@@ -10,6 +10,7 @@ import { answerTinyQuestion, sendWhenFree } from "../../../video-plan/tiny-quest
 import { Cobble } from "../../brand/Cobble";
 import { ChatIdeas } from "../../buddy/ChatIdeas";
 import { AgentPanel } from "../../editor/AgentPanel";
+import { useNotReady, WhyLine } from "../../connection/ConnectionHelp";
 import { TinyQuestionCard } from "./TinyQuestionCard";
 export { MicButton } from "./MicButton";
 import { PlanBox, SentAttachments } from "./PlanBox";
@@ -181,6 +182,8 @@ export function ScriptChat() {
   const open = openQuestion(question, projectId, plan?.lines);
   const paired = bridge.status === "paired";
   const canvasAsk = useCanvasAsk((s) => s.fill);
+  const why = useNotReady();
+  const [tried, setTried] = useState(false);
 
   // A new message: it carries the answers given since the last one. Answering by typing closes what was open.
   useEffect(() => usePanel.subscribe((state, previous) => {
@@ -193,7 +196,8 @@ export function ScriptChat() {
     ui.noteAnswers(projectId, last.id);
   }), [projectId]);
 
-  if (!paired) {
+  // A dropped connection keeps the conversation on screen: only an empty chat gives way to this.
+  if (!paired && !cards.length) {
     return (
       <section className="cb-s2-chat" aria-label={t("Chat")} data-testid="script-chat">
         <div className="cb-script-connect" data-testid="script-connect">
@@ -214,8 +218,16 @@ export function ScriptChat() {
         after={loose.length && runs ? <ItemList items={loose} /> : null}
         aboveComposer={open ? <TinyQuestionCard question={open} where="chat" /> : null}
         attachmentView={(attachments) => <SentAttachments attachments={attachments} />}
-        composer={<PlanBox variant="chat" placeholder={t("Reply")} label={t("Reply to Cobble")} pill={<StylePill />} fill={canvasAsk ?? undefined}
-          onSend={({ text, attachments, context }) => usePanel.getState().send(text, { context, attachments })} />}
+        composer={<>
+          {tried && why && <WhyLine words={why} />}
+          <PlanBox variant="chat" placeholder={t("Reply")} label={t("Reply to Cobble")} pill={<StylePill />} fill={canvasAsk ?? undefined}
+            onSend={({ text, attachments, context }) => {
+              // With Claude not there, say why instead of doing nothing. What they typed stays in the box.
+              const sent = !(why && !pairingAgain() && !bridgeBehind()) && usePanel.getState().send(text, { context, attachments });
+              setTried(!sent);
+              return sent;
+            }} />
+        </>}
       />
     </section>
   );

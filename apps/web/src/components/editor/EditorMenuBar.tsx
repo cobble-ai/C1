@@ -42,7 +42,8 @@ import { useSourceMonitorStore } from "../../stores/source-monitor-store";
 import { flattenMulticamCommand } from "../../services/multicam-controller";
 import { useRouter } from "../../hooks/use-router";
 import { launchEditorTour, launchMoGraphTour } from "./tour/tour-launch";
-import { DOCS_URL, ISSUES_URL } from "./about-links";
+import { openProblemReport } from "../../services/problem-log";
+import { DOCS_URL } from "./about-links";
 import { openAudioChannelsForSelection } from "../../services/audio-channels";
 import { runEnhanceSpeechCommand } from "../../services/enhance-speech";
 import { canResetClipTransform, resetClipTransform } from "../../services/reset-clip-transform";
@@ -425,7 +426,7 @@ export function EditorMenuBar({
       { label: t("Editor tour"), action: launchEditorTour },
       { label: t("Animation & effects tour"), action: launchMoGraphTour },
       { label: t("Documentation"), action: () => { window.open(DOCS_URL, "_blank", "noopener,noreferrer"); } },
-      { label: t("Report an issue"), action: () => { window.open(ISSUES_URL, "_blank", "noopener,noreferrer"); } },
+      { label: t("Something wrong?"), action: openProblemReport },
       null,
       { label: t("About Cobble Desktop"), action: () => setAboutOpen(true) },
       { label: t("Set up Cobble…"), action: () => window.dispatchEvent(new Event(SHOW_SETUP)) },

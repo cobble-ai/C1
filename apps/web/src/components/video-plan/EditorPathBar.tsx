@@ -10,7 +10,7 @@ export const EditorPathBar: React.FC = () => {
   const checking = usePlanCheckPanelOpen();
   return (
     <>
-      <PathBar current={exporting ? "export" : checking ? "check-cut" : "cut"} />
+      <PathBar current={exporting ? "export" : checking ? "check-cut" : "cut"} help={false} />
       {!exporting && <TourMark mark="editor" />}
     </>
   );

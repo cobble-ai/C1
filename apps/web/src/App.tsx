@@ -312,7 +312,7 @@ function App() {
   return (
     <div className="h-screen h-[100dvh] w-screen bg-background text-text-primary overflow-clip">
       {/* overflow: clip, not hidden: a hidden box can still be scrolled by code (scrollIntoView), which slid the whole app up. */}
-      <MobileBlocker />
+      {!isSharePage && <MobileBlocker />}
       <Suspense fallback={null}>
         <KieAIPollerHost />
       </Suspense>

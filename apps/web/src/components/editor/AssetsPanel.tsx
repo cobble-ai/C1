@@ -1,3 +1,4 @@
+import { notAdded, tellNotAdded, type NotAdded } from "../../services/import-failures";
 import { addAudioOnlyToTimeline } from "../../services/audio-only";
 import { hasSound } from "../../services/auto-transcribe";
 import { showOpenReelExtras } from "../../cobble-extras";
@@ -950,6 +951,8 @@ export const AssetsPanel: React.FC = () => {
         else fileArray.push(...sequence.frames);
       }
       setIsImporting(true);
+      const failed: NotAdded[] = [];
+      let importing: File | null = null;
       try {
         for (const sequence of sequences) {
           if (!owns()) return;
@@ -963,16 +966,20 @@ export const AssetsPanel: React.FC = () => {
         for (let i = 0; i < fileArray.length; i++) {
           if (!owns()) return;
           const file = fileArray[i];
+          importing = file;
           setImportProgress(`Importing ${file.name} (${i + 1}/${fileArray.length})...`);
           const imported = await importMedia(file, stage => {
             if (owns()) setImportProgress(`${stage} · ${file.name} (${i + 1}/${fileArray.length})`);
           });
+          if (imported && !imported.success && owns()) failed.push(await notAdded(file, imported.error?.message));
           if (imported?.success && imported.actionId && owns()) void import("../../services/xmp-import").then((m) => m.applyImportedXmp(imported.actionId!, file));
           if (!owns()) return;
         }
       } catch (error) {
         console.error("Import failed:", error);
+        if (importing && owns()) failed.push(await notAdded(importing, error));
       } finally {
+        tellNotAdded(failed);
         if (mediaImportRequest.current === owner) {
           mediaImportRequest.current = null;
           setIsImporting(false);

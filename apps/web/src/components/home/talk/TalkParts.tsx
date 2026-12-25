@@ -9,7 +9,7 @@ import { readNudge, writeNudge } from "../../../services/buddy/nudge";
 import { betterText, nudgeText, sourceText } from "../../../services/buddy/sources";
 import { answerBeat, askIdea, askMeSomething, isYou, laterBeat, moreLike, notThat, planBeat, skipBeat, useTalk, type Beat } from "../../../services/buddy/talk";
 import { useAway } from "../../../hooks/use-away";
-import { RestartLine } from "../../editor/AgentPanel";
+import { RestartLine } from "../../connection/ConnectionHelp";
 import { IgImage } from "../../editor/IgImage";
 import { openSetup } from "../ConnectionPill";
 
@@ -57,12 +57,13 @@ export function SourceChip({ idea }: { idea: Idea }) {
 /** Cobble's words for the beat, 20 at most. */
 export function BeatWords({ beat, reply, or }: { beat: Beat; reply: string; /** It stands under the start box: the other way to begin. */ or?: boolean }): ReactNode {
   const t = useT();
+  const why = useTalk((state) => state.why);
   const line = beat.kind === "idea" ? beat.idea.idea
     : beat.kind === "ask" ? t(beat.question)
       : beat.kind === "is-you" ? t("Is @{handle} you?", { handle: beat.handle })
         : beat.kind === "nudge" ? nudgeText(beat.nudge, t)
           : beat.kind === "connect" ? t("Connect Claude and I'll have ideas.")
-            : beat.kind === "again" ? t("I got stuck on that.")
+            : beat.kind === "again" ? why || t("I got stuck on that.")
               : beat.kind === "thinking" ? "" : reply ? "" : beat.known ? t("Want an idea?") : t("I don't know you yet.");
   return (
     <div className="cb-says" data-testid="cobble-says" data-beat={beat.kind} aria-live="polite">

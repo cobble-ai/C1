@@ -1,3 +1,4 @@
+import { notAdded, tellNotAdded } from "../../../services/import-failures";
 import { useTimelineToolGesture } from "./useTimelineToolGesture";
 import { TimelineToolGhost } from "./TimelineToolGhost";
 import React, { useRef, useCallback, useEffect, useState, useMemo } from "react";
@@ -255,6 +256,7 @@ export const TrackLane: React.FC<TrackLaneProps> = React.memo(function TrackLane
               useProjectStore.getState().project.mediaLibrary.items.map(i => i.id)
             );
             const result = await importMedia(file);
+            if (!result.success) tellNotAdded([await notAdded(file, result.error?.message)]);
             if (result.success) {
               const newItem = useProjectStore
                 .getState()
@@ -266,6 +268,7 @@ export const TrackLane: React.FC<TrackLaneProps> = React.memo(function TrackLane
             }
           } catch (err) {
             console.error("[TrackLane] External file drop failed:", err);
+            tellNotAdded([await notAdded(file, err)]);
           }
         }
         return;

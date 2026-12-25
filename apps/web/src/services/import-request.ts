@@ -1,3 +1,4 @@
+import { notAdded, tellNotAdded, type NotAdded } from "./import-failures";
 import { useProjectStore } from "../stores/project-store";
 
 /**
@@ -19,13 +20,17 @@ export async function requestMediaImport(files: readonly File[]): Promise<void> 
   const detail: ImportRequestDetail = { files, taken: false };
   window.dispatchEvent(new CustomEvent<ImportRequestDetail>(IMPORT_REQUEST, { detail }));
   if (detail.taken) return;
+  const failed: NotAdded[] = [];
   for (const file of files) {
     try {
-      await useProjectStore.getState().importMedia(file);
+      const result = await useProjectStore.getState().importMedia(file);
+      if (!result.success) failed.push(await notAdded(file, result.error?.message));
     } catch (error) {
       console.error("Import failed:", error);
+      failed.push(await notAdded(file, error));
     }
   }
+  tellNotAdded(failed);
 }
 
 /** For the Media panel: take every request while it is mounted. */

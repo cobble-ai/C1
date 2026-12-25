@@ -14,7 +14,9 @@ import {
   subscribeSpeechPrep,
 } from "../../services/source-transcripts/speech-model-prep";
 import { defaultCompanionDeps } from "../../services/source-transcripts/speech-companion";
-import { hostedEditor } from "../../services/hosted";
+import { startAgainWords } from "../../services/plain-errors";
+import { FixSteps, RestartLine, SomethingWrongLink } from "../connection/ConnectionHelp";
+import { CONNECT_STUCK_MS, hostedEditor } from "../../services/hosted";
 import { HostedSetup } from "./HostedSetup";
 import { Cobble } from "../brand/Cobble";
 
@@ -148,6 +150,16 @@ function LocalSetup({ requested = false, embedded = false }: { requested?: boole
     if (forced) setShown(true);
   }, [forced]);
   const allDone = missing.length === 0;
+  // Paired, but Claude Code is signed out or not installed: the command to add Cobble to it would not help.
+  const broken = bridge.status === "paired" && agent === "claude" && (cli?.state === "signed-out" || cli?.state === "missing");
+  const [late, setLate] = useState(false);
+  const paired = bridge.status === "paired";
+  useEffect(() => {
+    setLate(false);
+    if (paired) return;
+    const timer = window.setTimeout(() => setLate(true), CONNECT_STUCK_MS);
+    return () => window.clearTimeout(timer);
+  }, [paired]);
   useEffect(() => {
     if (!shown || !allDone) return;
     const timer = window.setTimeout(() => {
@@ -172,6 +184,7 @@ function LocalSetup({ requested = false, embedded = false }: { requested?: boole
     <>
         <ol className="space-y-3">
           <Step id="agent" done={agentDone} open title={agentDone ? (agentName ? t("Your agent is connected ({name})", { name: agentName }) : t("Your agent is connected")) : t("Connect Claude Code")}>
+            {bridge.outdated ? <div className="mt-3"><RestartLine /></div> : broken ? <div className="mt-3"><FixSteps /></div> : <>
             {!others && <button type="button" className="mt-3 min-h-[32px] text-xs text-fg-2 underline underline-offset-4 hover:text-fg" data-testid="setup-others" onClick={() => setOthers(true)}>{t("Not Claude Code?")}</button>}
             {others && <div role="group" aria-label={t("Agent")} className="mt-3 flex gap-3 text-xs">
               {(Object.keys(AGENTS) as Agent[]).map((id) => (
@@ -180,7 +193,8 @@ function LocalSetup({ requested = false, embedded = false }: { requested?: boole
             </div>}
             <p className="mt-2 text-sm text-fg-2">{agent === "cursor" ? t("Add this to ~/.cursor/mcp.json, then open Cursor’s agent.") : t("Paste this in a terminal, then start {agent}.", { agent: AGENTS[agent] })}</p>
             <Copyable text={commands[agent]} label={t("Copy connect command")} />
-            <p className="mt-2 text-xs text-fg-2">{bridge.status === "paired" ? t("Waiting for Claude…") : bridge.status === "refused" ? t("Cobble is open in another tab. Close that one.") : t("Looking for pnpm cobble…")}</p>
+            <p className="mt-2 text-xs text-fg-2">{bridge.status === "paired" ? t("Waiting for Claude…") : bridge.status === "refused" ? t("Cobble is open in another tab. Close that one.") : bridge.status === "impostor" ? t("Something else is using Cobble's connection. Close it, then run pnpm cobble again.") : late ? startAgainWords(bridge.managed) : t("Looking for pnpm cobble…")}</p>
+            </>}
           </Step>
           <Step id="skill" done={skillDone} open={agentDone} title={skillDone ? t("The editing skill is installed") : t("Add the editing skill")}>
             <p className="mt-3 text-sm text-fg-2">{t("Paste this too. It's how I cut a reel.")}</p>
@@ -199,6 +213,7 @@ function LocalSetup({ requested = false, embedded = false }: { requested?: boole
         <h1 className="cb-display mb-6 mt-4 text-3xl">{allDone ? t("All set") : t("Wake me up")}</h1>
         {steps}
         <Button type="button" variant="secondary" className="mt-6" onClick={close}>{allDone ? t("Continue") : t("Skip for now")}</Button>
+        {!allDone && <SomethingWrongLink />}
       </div>
     </div>
   );

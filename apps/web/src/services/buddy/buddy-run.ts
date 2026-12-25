@@ -7,6 +7,8 @@
 import type { RunEvent } from "@openreel/agent-bridge";
 import { compareWithUsual, type BuddyReel, type BuddyStatus } from "@openreel/agent-bridge/buddy-types";
 import { onCompanionControl, sendToCompanion, subscribeBridge } from "../../agent-bridge/client";
+import { onBridgeGone } from "../../agent-bridge/bridge-gone";
+import { claudeProblem, type PlainProblem } from "../plain-errors";
 import { bridgeBehind, usePanel } from "../../agent-bridge/agent-panel";
 import { dayKey } from "../posted";
 import { useInspirationStore } from "../../stores/inspiration-store";
@@ -77,7 +79,7 @@ export function buddyPrompt(reels: readonly BuddyReel[], all: readonly BuddyReel
 }
 
 /** How a run ended: whether it finished by itself, its last words, and why not. */
-export interface RunOutcome { ok: boolean; said: string; stopped?: boolean }
+export interface RunOutcome { ok: boolean; said: string; stopped?: boolean; /** What stopped it, when known. */ problem?: PlainProblem }
 let ending: Promise<RunOutcome> | null = null;
 
 function start(prompt: string, options: { talk?: boolean; web?: boolean }): Promise<RunOutcome> {
@@ -87,18 +89,20 @@ function start(prompt: string, options: { talk?: boolean; web?: boolean }): Prom
   ending = new Promise((resolve) => {
     const finish = (outcome: RunOutcome, note = "") => {
       off();
+      offGone();
       window.clearTimeout(timer);
       run.id = null;
       useBuddy.setState({ doing: "", note });
       resolve(outcome);
     };
     const off = onCompanionControl((message) => {
-      if (message.type === "paired") return finish({ ok: false, said: "" });
+      if (message.type === "paired") return finish({ ok: false, said: "", problem: { kind: "connection-lost" } });
       if (message.type !== "run" || message.runId !== runId) return;
       const event = message.event as RunEvent;
       if (event.kind === "web") run.web = [...new Set([...run.web, ...event.urls])].slice(-60);
-      if (event.kind === "end") finish({ ok: event.ok, said: event.ok ? event.text ?? "" : "", ...(event.stopped ? { stopped: true } : {}) }, event.ok || event.stopped ? "" : "Cobble stopped before it had ideas. It tries again later.");
+      if (event.kind === "end") finish({ ok: event.ok, said: event.ok ? event.text ?? "" : "", ...(event.stopped ? { stopped: true } : event.ok ? {} : { problem: claudeProblem(event.text, { signedOut: event.signedOut }) }) }, event.ok || event.stopped ? "" : "Cobble stopped before it had ideas. It tries again later.");
     });
+    const offGone = onBridgeGone(() => finish({ ok: false, said: "", problem: { kind: "connection-lost" } }));
     const timer = window.setTimeout(() => { sendToCompanion({ type: "run-stop", runId }); finish({ ok: false, said: "" }, "That took too long, so Cobble stopped. It tries again later."); }, options.talk ? TALK_MS : LIMIT_MS);
     useBuddy.setState({ doing: "thinking", note: "" });
     if (!sendToCompanion({ type: "buddy-start", runId, prompt, model: usePanel.getState().model, web: options.web === true, ...(options.talk ? { talk: true } : {}) })) finish({ ok: false, said: "" });

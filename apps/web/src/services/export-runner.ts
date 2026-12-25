@@ -1,8 +1,10 @@
+import { noteAction, noteError, noteProblem } from "./problem-log";
+import { exportProblem, plainExportError } from "./plain-errors";
 import { EXPORTED_FILE_EVENT, type ExportedFileDetail } from "./last-export-file";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { prepareObjectRemovalForExport } from "./export-object-removal";
 import { ensureProjectFonts } from "./project-fonts";
-import { toast } from "../stores/notification-store";
+import { toast, useNotificationStore } from "../stores/notification-store";
 import { reportExportLoudness } from "./export-loudness-report";
 import { createExportFrameSource, getUseExportPreviews } from "./export-queue/export-queue-activity";
 import {
@@ -480,6 +482,7 @@ export function useExportRunner(options: ExportRunnerOptions): UseExportRunner {
     epoch.current += 1;
     cancelled.current = false;
     activeWritable.current = writable ?? null;
+    noteAction("export-start");
     setState({
       isExporting: true,
       progress: 0,
@@ -505,6 +508,7 @@ export function useExportRunner(options: ExportRunnerOptions): UseExportRunner {
   const markComplete = useCallback(() => {
     assertNotCancelled();
     activeWritable.current = null;
+    noteAction("export-done");
     setState((prev) => ({ ...prev, isExporting: false, progress: 100, complete: true, phase: "Saved!" }));
   }, [assertNotCancelled]);
 
@@ -522,10 +526,16 @@ export function useExportRunner(options: ExportRunnerOptions): UseExportRunner {
       setState(INITIAL_STATE);
       return;
     }
+    const words = plainExportError(error);
+    const kind = exportProblem(error);
+    noteProblem(`export-${kind}`);
+    if (kind === "failed") noteError(error);
+    // The header button has room for two words, so the reason and what to do are said here in full.
+    useNotificationStore.getState().addNotification({ type: "error", noted: true, title: translateNow("The video wasn't exported"), message: words, duration: 0 });
     setState((prev) => ({
       ...prev,
       isExporting: false,
-      error: error instanceof Error ? error.message : "Export failed",
+      error: words,
     }));
   }, []);
 
