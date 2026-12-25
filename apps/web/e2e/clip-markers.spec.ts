@@ -1,10 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clipLocator, clipsOf, openEditor, readState, seek, setZoom, settle, splitIntoThree, undo } from "./helpers";
+import { clipLocator, clipsOf, openEditor, readState, seek, setZoom, settle, splitIntoThree, undo, showExtras } from "./helpers";
 
 /**
  * Master-clip markers: a marker set in the Source monitor lives on the media and shows on every
  * timeline instance at the right offset (here: only on the split clip whose source range holds it).
  */
+
+test.beforeEach(({ page }) => showExtras(page));
 
 const MEDIA = "Select media three-scenes.mp4";
 

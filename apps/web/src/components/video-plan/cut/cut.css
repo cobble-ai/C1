@@ -44,6 +44,8 @@
 .cb-cut-sorry .cb-mascot { position: static; translate: none; }
 .cb-cut-again { border-top: 0; }
 .cb-cut-again .cb-cut-sorry { height: 84px; }
+/* What is in and what is not is the news, so it is not small print. */
+.cb-cut-done .cb-cut-note { font-size: 15px; color: var(--fg); }
 .cb-cut-again .cb-cut-note { margin: 4px 0 16px; }
 /* What to do next is a button, not a band across the page. */
 :is(.cb-cut-failed, .cb-cut-again) .cb-cut-options { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }

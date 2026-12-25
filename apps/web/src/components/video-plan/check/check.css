@@ -173,3 +173,8 @@ button.cb-check-title:hover .cb-check-at { text-decoration: none; }
 .cb-beside-play { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-2); }
 .cb-beside-play .cb-btn { min-height: 44px; }
 .cb-beside .cb-check-info { margin: 0; color: var(--text-muted); }
+
+/* While there is something to fix, the fix is the orange one: the first of them. Running the checks again waits its turn. */
+.cb-check-body .cb-btn[data-fix]:not(:disabled, .cb-check-card:has([data-fix]) ~ .cb-check-card [data-fix]) { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+:has(> .cb-check-body [data-fix]:not(:disabled)) > .cb-check-foot .cb-check-main { border-color: var(--border); background: var(--bg-2); color: var(--fg); }
+:has(> .cb-check-body [data-fix]:not(:disabled)) > .cb-check-foot .cb-check-main:hover:not(:disabled) { border-color: var(--line-strong); background: var(--bg-2); color: var(--fg); filter: none; }

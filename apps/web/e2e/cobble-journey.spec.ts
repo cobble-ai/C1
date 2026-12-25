@@ -248,7 +248,7 @@ test("the whole journey with no agent: Plan a video → … → the end screen �
   await expect(done).toBeVisible({ timeout: 60_000 });
   expect(new URL(page.url()).hash).toBe(`#/project/${firstId}/done`);
   await expect(done).toContainText("Your video is ready");
-  await expect(page.getByTestId("done-where")).toContainText("It's in your Downloads.");
+  await expect(page.getByTestId("done-where")).toContainText("In your Downloads folder.");
   await expect(page.getByTestId("done-where")).toHaveAttribute("title", /\.mp4$/);
   await expect(page.getByTestId("done-download")).toBeVisible();
   const video = page.getByTestId("done-video");

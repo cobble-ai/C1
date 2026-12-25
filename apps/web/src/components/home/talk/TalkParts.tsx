@@ -66,6 +66,7 @@ export function BeatWords({ beat, reply, or }: { beat: Beat; reply: string; /** 
               : beat.kind === "thinking" ? "" : reply ? "" : beat.known ? t("Want an idea?") : t("I don't know you yet.");
   return (
     <div className="cb-says" data-testid="cobble-says" data-beat={beat.kind} aria-live="polite">
+      {!reply && beat.kind === "ask" && <p className="cb-says-reply">{t("For your next video:")}</p>}
       {(reply || beat.kind === "idea") && <p className="cb-says-reply" data-testid="cobble-reply">{reply ? t(reply) : or ? t("Or how about this?") : t("How about this?")}</p>}
       {line && <p className={beat.kind === "idea" ? "cb-says-idea" : "cb-says-line"} data-testid={beat.kind === "idea" ? "idea-words" : beat.kind === "ask" ? "talk-question" : "talk-line"}>{line}</p>}
     </div>

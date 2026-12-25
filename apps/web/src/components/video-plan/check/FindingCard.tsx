@@ -49,7 +49,7 @@ export const FindingCard: React.FC<{ finding: Finding; ignored?: boolean }> = ({
           <button type="button" className="cb-btn" data-testid="finding-undo" onClick={() => void undoFix(finding.id)}>{t("Undo")}</button>
         ) : (
           <>
-            {finding.fix && <button type="button" className="cb-btn" data-testid="finding-fix" disabled={!!state.fixing || !now} onClick={() => void fixFinding(finding.id)}>{fixLabel(t, finding)}</button>}
+            {finding.fix && <button type="button" className="cb-btn" data-fix="" data-testid="finding-fix" disabled={!!state.fixing || !now} onClick={() => void fixFinding(finding.id)}>{fixLabel(t, finding)}</button>}
             <button type="button" className="cb-btn" data-quiet data-testid="finding-ignore" disabled={busy} onClick={() => ignoreFinding(finding.id)}>{t("Ignore")}</button>
           </>
         )}

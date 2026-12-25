@@ -43,10 +43,10 @@ describe("PlanPanel", () => {
     render(<Harness />);
     expect(screen.queryByTestId("nv-parse")).toBeNull();
     fireEvent.change(screen.getByTestId("nv-paste"), { target: { value: PLAN } });
-    expect(screen.getByTestId("nv-parse")).toHaveTextContent("Found 3 lines, 3 shots, 2 layouts");
+    expect(screen.getByTestId("nv-parse")).toHaveTextContent("Found 3 lines, 3 shots");
     expect(screen.queryByTestId("nv-unsure")).toBeNull();
     fireEvent.change(screen.getByTestId("nv-paste"), { target: { value: "just one line of words" } });
-    expect(screen.getByTestId("nv-parse")).toHaveTextContent("Found 1 line, 0 shots, 1 layout");
+    expect(screen.getByTestId("nv-parse")).toHaveTextContent("Found 1 line, 0 shots");
     expect(screen.getByTestId("nv-unsure")).toBeInTheDocument();
   });
 

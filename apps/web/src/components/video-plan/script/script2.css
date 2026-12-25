@@ -274,6 +274,9 @@
 .cb-s3-strip { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); flex: none; flex-wrap: wrap; }
 .cb-s3-strip li { display: inline-flex; }
 .cb-s3-strip li button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; background: transparent; }
+/* Dots here: the long pieces are the whole video's path, above. */
+.cb-s3-strip .cb-path-piece { width: 8px; height: 8px; border-radius: 50%; }
+.cb-s3-strip li button { padding: 0 3px; }
 .cb-s3-strip li button:disabled { cursor: default; opacity: 1; }
 .cb-s3-strip > .cb-path-now { flex: 1; min-width: 0; margin-left: 4px; }
 

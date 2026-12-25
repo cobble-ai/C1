@@ -125,7 +125,7 @@ test.describe("New video", () => {
     await expect(page.getByTestId("nv-plan").getByRole("tab")).toHaveCount(0);
 
     await page.getByTestId("nv-paste").fill(PLAN);
-    await expect(page.getByTestId("nv-parse").getByRole("status")).toHaveText("Found 6 lines, 6 shots, 4 layouts");
+    await expect(page.getByTestId("nv-parse").getByRole("status")).toHaveText("Found 6 lines, 6 shots");
     await expect(page.getByTestId("nv-unsure")).toHaveCount(0);
 
     await expect(page.getByTestId("nv-continue")).toBeEnabled();

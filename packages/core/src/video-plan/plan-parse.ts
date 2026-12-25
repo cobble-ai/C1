@@ -13,6 +13,7 @@
  * description. A shot phrase it does not know becomes a `custom` layout with the phrase as the
  * shot note, and is reported; a line with no shot gets the default layout, marked suggested.
  */
+import { LAYOUT_NAMES } from "./plan-script-checklist";
 import { makePlanLine } from "./plan-state";
 import { findCobblePlanBlock, parseCobbleRows } from "./plan-format";
 import { readLayoutPhrase, tidyNote } from "./plan-layout-phrases";
@@ -32,7 +33,7 @@ export interface PlanParseResult {
   /** What the parser was unsure about, in plain words, to show the person. */
   readonly unsure: string[];
   readonly format: "cobble" | "table" | "list" | "lines" | "empty";
-  /** "Found 6 lines, 6 shots, 4 layouts". */
+  /** "Found 6 lines, 6 shots". */
   readonly counts: { readonly lines: number; readonly shots: number; readonly layouts: number };
 }
 
@@ -559,14 +560,14 @@ export function parsePlanText(input: string, options: PlanParseOptions = {}): Pl
     );
   });
   if (suggestedCount && suggestedCount < lines.length)
-    unsure.push(`${suggestedCount} line${suggestedCount > 1 ? "s have" : " has"} no shot, so ${suggestedCount > 1 ? "they use" : "it uses"} ${defaultLayout} (suggested).`);
-  else if (suggestedCount && lines.length) unsure.push(`No shots were given, so every line uses ${defaultLayout} (suggested).`);
+    unsure.push(`${suggestedCount} line${suggestedCount > 1 ? "s have" : " has"} no shot, so ${suggestedCount > 1 ? "they use" : "it uses"} “${LAYOUT_NAMES[defaultLayout]}”.`);
+  else if (suggestedCount && lines.length) unsure.push(`No shots were given, so every line uses “${LAYOUT_NAMES[defaultLayout]}”.`);
   if (!lines.length) unsure.push("No lines were found. Put each line on its own row, or use the Cobble plan format.");
   return result(lines, lines.length ? format : "empty");
 }
 
-/** "Found 6 lines, 6 shots, 4 layouts" (shots = lines whose shot was given, not suggested). */
+/** "Found 6 lines, 6 shots" (shots = lines whose shot was given, not suggested). */
 export function describePlanCounts(counts: PlanParseResult["counts"]): string {
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  return `Found ${plural(counts.lines, "line")}, ${plural(counts.shots, "shot")}, ${plural(counts.layouts, "layout")}`;
+  return `Found ${plural(counts.lines, "line")}, ${plural(counts.shots, "shot")}`;
 }

@@ -78,7 +78,7 @@ const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (ite
       {actions.length > 0 && (
         <div className="cb-check-actions">
           {actions.map((action) => (
-            <button key={action.id} type="button" className="cb-btn" data-primary={action.primary ? "" : undefined} data-testid={`check-${action.id}`} disabled={busy} onClick={action.act}>
+            <button key={action.id} type="button" className="cb-btn" data-primary={action.primary ? "" : undefined} data-fix={action.primary ? "" : undefined} data-testid={`check-${action.id}`} disabled={busy} onClick={action.act}>
               {action.label}
             </button>
           ))}

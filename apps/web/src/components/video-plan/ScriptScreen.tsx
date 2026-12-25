@@ -69,10 +69,10 @@ function ReadyToEdit({ lines, projectId }: { lines: readonly PlanLine[]; project
   const box = useAway<HTMLSpanElement>(asking, () => setAsking(false));
   return (
     <span className="cb-s2-ready" ref={box}>
-      <button type="button" className={ready.state === "ready" ? "cb-script-btn cb-main" : "cb-script-btn"} data-solid={ready.state === "ready" || undefined}
+      <button type="button" className={ready.state === "ready" ? "cb-script-btn cb-main" : "cb-script-btn"} data-solid={ready.state === "ready" || undefined} data-quiet={ready.state === "no-plan" || undefined}
         data-testid="script-ready-edit" data-state={ready.state} aria-expanded={ready.state === "ready" ? undefined : asking}
         onClick={() => (ready.state === "ready" ? go() : setAsking((on) => !on))}>
-        {t("Ready to edit")} <ArrowRight aria-hidden />
+        {ready.state === "no-plan" ? t("Edit without a plan") : <>{t("Ready to edit")} <ArrowRight aria-hidden /></>}
       </button>
       {asking && ready.state !== "ready" && (
         <span className="cb-s2-gapask" role="dialog" aria-label={t("Ready to edit")} data-testid="script-ready-ask">
