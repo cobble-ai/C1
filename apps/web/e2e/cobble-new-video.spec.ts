@@ -297,7 +297,8 @@ test.describe("New video", () => {
 
     await page.getByTestId("nv-files").setInputFiles([clip("talk-1.mp4")]);
     await expect(page.getByTestId("nv-clip")).toHaveCount(1, { timeout: 120_000 });
-    await page.getByTestId("nv-continue").click();
+    // The clip is still being listened to, and nothing here needs its words.
+    await page.getByTestId("nv-continue-anyway").click();
     await expect(page.getByTestId("plan-screen")).toBeAttached({ timeout: 30_000 });
     const plan = await planState(page);
     expect(plan.plan.lines.map((l: any) => l.text)).toEqual(["Plan first.", "Then film.", "Then cut."]);

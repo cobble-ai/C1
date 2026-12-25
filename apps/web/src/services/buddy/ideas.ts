@@ -288,7 +288,9 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
     const options = (Array.isArray(answers) ? answers : []).map((answer) => text(answer, 40)).filter(Boolean).slice(0, 3);
     if (!q || options.length < 2) return { error: "ask needs one short question and 2 or 3 short answers to tap." };
     if (allWords(q).length > 14) return { error: "The question is too long. Keep it to 12 words." };
-    ask = { question: q, answers: options };
+    // “Did you make the farmer's map?” with “Not yet” says they will. A plain no is true either way (prompt 29).
+    const denies = options.some((answer) => /\b(?:no|none|never|nothing|nobody|don't|didn't|isn't|not doing)\b/.test(fold(answer)));
+    ask = { question: q, answers: denies ? options : options.map((answer) => (/^not yet$/i.test(answer) ? "No" : answer)) };
   }
   if (!life.length && !ask) return { error: "Nothing in it comes from their own life. Add ask with one tiny question about them, or a memory line or past video as a source." };
 

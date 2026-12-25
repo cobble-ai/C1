@@ -218,6 +218,11 @@ describe("what nobody told Cobble stays out", () => {
     expect(error({ idea: "Text reminders nobody else has, for a groomer in Leeds", ask })).toMatch(/nobody measured/);
     expect(error({ idea: "The groomer in Leeds and the text reminders, told in three shots", ask })).toBe("");
   });
+  it("“Not yet” is a plain no: they never said they would", () => {
+    const answers = (given: string[]) => { const out = checkIdea({ ...good, ask: { question: "Did you read one out?", answers: given } }, known, [], NOW); return "error" in out ? out.error : out.idea.ask?.answers; };
+    expect(answers(["Yes", "Not yet", "Partly"])).toEqual(["Yes", "No", "Partly"]);
+    expect(answers(["Yes", "Not yet", "No"])).toEqual(["Yes", "Not yet", "No"]);
+  });
   it("not a trip nobody said they made", () => {
     expect(unsaid("Taking wool to the Bristol shop, told in order", "", [], "A shop in Bristol sold out of it")).toMatch(/taking/);
     expect(unsaid("Carrying soil up the stairs, told in order", "", [], "You carried 40 bags of soil up the stairs")).toBeNull();
