@@ -696,7 +696,7 @@ export const EditorInterface: React.FC = () => {
           className="editor-panel cb-card bg-bg-1 min-w-0 min-h-0 overflow-hidden workspace-surface flex flex-col"
           style={{ gridArea: "inspector" }}
         >
-          {!compact && <header className="cb-card-head"><h3><SlidersHorizontal aria-hidden />{t("Inspector")}</h3></header>}
+          {!compact && <header className="cb-card-head"><h3><SlidersHorizontal aria-hidden /><span className="sr-only">{t("Inspector")}</span></h3></header>}
           <div className="min-h-0 flex-1 overflow-hidden">
           <PanelErrorBoundary name="Inspector">
             {chatVisible && !compact ? <React.Suspense fallback={null}><ChangesPanel /></React.Suspense> : <InspectorPanel />}

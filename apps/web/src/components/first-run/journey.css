@@ -115,17 +115,19 @@
   font-size: 13px;
   scrollbar-width: none;
 }
-.cb-path ol { display: flex; align-items: center; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.cb-path li { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
-.cb-path li + li::before { content: "→"; margin: 0 6px; color: var(--line-strong); }
-.cb-path-step { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: var(--radius-control); transition: background-color var(--dur) var(--ease); }
-/* Brand v2: the current step is the solid orange pill (dark text), done steps carry an orange tick, the rest are muted. */
-.cb-path-step[data-state="current"] { min-height: 28px; padding: 0 12px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
-.cb-path-step[data-state="done"] { color: var(--text); }
-.cb-path-step[data-state="optional"] { font-style: italic; }
+.cb-path ol { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; }
+.cb-path li { display: flex; align-items: center; white-space: nowrap; }
+.cb-path-step { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; min-height: 36px; border-radius: var(--radius-control); }
+.cb-path-step[data-state="current"] { padding: 0 var(--space-1); color: var(--text); font-weight: 600; }
+.cb-path-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; border: 1px solid var(--text-muted); }
+[data-state="done"] > .cb-path-dot { background: var(--text-muted); }
+[data-state="optional"] > .cb-path-dot { border-style: dotted; }
+/* A step's name, when it is pointed at or focused; always there for a screen reader. */
+.cb-path-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cb-path-step:is(:hover, :focus-visible) { padding: 0 var(--space-1); color: var(--text); }
+.cb-path-step:is(:hover, :focus-visible) > .cb-path-name { position: static; width: auto; height: auto; clip-path: none; }
 button.cb-path-step:hover { background: var(--surface-2); }
-button.cb-path-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.cb-path-tick { color: var(--accent); font-size: 13px; font-weight: 600; }
+button.cb-path-step:focus-visible { outline: 2px solid var(--emph); outline-offset: 1px; }
 
 /* ---- Film and the end screen ------------------------------------------------------------------------------------- */
 .cb-film, .cb-done { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--fg); font-size: 13px; }

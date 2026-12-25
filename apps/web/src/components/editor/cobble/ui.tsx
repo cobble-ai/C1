@@ -32,13 +32,15 @@ export function PanelState({ kind, icon: Icon, title, text, action }: { kind: "e
   );
 }
 
-/** A section of an inspector. Its heading folds it away and opens it again. */
-export function Group({ title, icon: Icon, children, testId, hint }: { title: string; icon?: LucideIcon; children: ReactNode; testId?: string; hint?: string }) {
-  const [open, setOpen] = useState(true);
+/** Folds the person opened or closed: they stay that way until the page is closed. */
+const folds = new Map<string, boolean>();
+/** A section of an inspector. Its heading folds it away and opens it again; `folded` ones start as only their heading. */
+export function Group({ title, icon: Icon, children, testId, hint, folded = false }: { title: string; icon?: LucideIcon; children: ReactNode; testId?: string; hint?: string; folded?: boolean }) {
+  const [open, setOpen] = useState(() => folds.get(testId ?? title) ?? !folded);
   return (
     <section className="cb-group" data-testid={testId} aria-label={title} data-open={open}>
       <h3 className="cb-group-title">
-        <button type="button" className="cb-group-toggle" aria-expanded={open} onClick={() => setOpen((was) => !was)}>
+        <button type="button" className="cb-group-toggle" aria-expanded={open} onClick={() => { folds.set(testId ?? title, !open); setOpen(!open); }}>
           <ChevronDown aria-hidden className="cb-group-chev" />{Icon ? <Icon aria-hidden /> : null}<span className="flex-1">{title}</span>
         </button>
         {hint ? <span className="cb-num font-normal normal-case tracking-normal">{hint}</span> : null}

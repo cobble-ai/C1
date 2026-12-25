@@ -70,7 +70,7 @@ export function CobbleProjectInspector() {
   return (
     <div className="cb-panel h-full" data-testid="cobble-project-inspector">
       <div className="cb-panel-body">
-        <Group title={t("Project")} icon={Film} testId="inspector-project">
+        <Group title={t("Project")} icon={Film} testId="inspector-project" folded>
           <Row label={t("Resolution")} htmlFor="inspector-resolution">
             <select id="inspector-resolution" className="cb-input cb-select" value={`${settings.width}×${settings.height}`}
               onChange={(event) => { const [width, height] = event.target.value.split("×").map(Number); update({ width, height }); }}>
@@ -90,7 +90,7 @@ export function CobbleProjectInspector() {
             </select>
           </Row>
         </Group>
-        <Group title={t("Captions")} icon={Captions} testId="inspector-project-captions">
+        <Group title={t("Captions")} icon={Captions} testId="inspector-project-captions" folded>
           <Row label={t("Words at a time")} htmlFor="inspector-words">
             <select id="inspector-words" className="cb-input cb-select" disabled={noCaptions} value={noCaptions ? "" : String(Math.min(6, Math.max(1, longest)))}
               onChange={(event) => void runControl(CONTROL_TOOLS.captions, { wordsPerCaption: Number(event.target.value) }, "Could not change the words per caption.")}>
@@ -105,9 +105,8 @@ export function CobbleProjectInspector() {
               {LOOKS.map(([name, label]) => <option key={name} value={name}>{t(label)}</option>)}
             </select>
           </Row>
-          {noCaptions && <p className="cb-hint">{t("Ask the agent to add captions, then set them here.")}</p>}
+          {noCaptions && <p className="cb-hint">{t("Ask Cobble for captions first.")}</p>}
         </Group>
-        <p className="cb-ghost" data-testid="panel-empty">{t("Click a clip, a caption or a motion graphic on the timeline to edit it here.")}</p>
       </div>
     </div>
   );

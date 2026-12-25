@@ -1336,7 +1336,8 @@ export const AssetsPanel: React.FC = () => {
                   </DropdownMenuContent>
                 </DropdownMenu>}
               </div>}
-              <div className="workspace-chips">{[["all","All"],["video","Video"],["audio","Audio"],["image","Images"]].map(([value,label]) => <ShadcnButton key={value} variant="ghost" aria-pressed={mediaFilter===value} onClick={() => setMediaFilter(value)}>{t(label)}</ShadcnButton>)}</div>
+              {/* With a handful of clips they are all in view: the filters come with the search. */}
+              {(!cards || searchShown || mediaFilter !== "all" || mediaItems.length > 12) && <div className="workspace-chips">{[["all","All"],["video","Video"],["audio","Audio"],["image","Images"]].map(([value,label]) => <ShadcnButton key={value} variant="ghost" aria-pressed={mediaFilter===value} onClick={() => setMediaFilter(value)}>{t(label)}</ShadcnButton>)}</div>}
             </div>
             {/* Folders, proxies and sequences are OpenReel extras: off in the Cobble first cut, so the panel is a title, a search and the media. */}
             {showOpenReelExtras() && <ProjectPanelBar data={panelData} selectionCount={mediaSelectionCount} />}
@@ -1475,7 +1476,7 @@ export const AssetsPanel: React.FC = () => {
               </div>
             </ScrollArea>
             )}
-            <div className="workspace-panel-footer">
+            {(!cards || searchShown || sortOrder !== "none" || mediaItems.length > 12) && <div className="workspace-panel-footer">
               <span>
                 {mediaItems.length === 0 ? t("No media yet") : (mediaItems.length === 1 ? t("1 item") : t("{count} items", { count: mediaItems.length }))}
                 {mediaItems.length > 0 && mediaSizeLabel && ` · ${mediaSizeLabel}`}
@@ -1485,7 +1486,7 @@ export const AssetsPanel: React.FC = () => {
                   ? t("Sort: {column} {direction}", { column: t(MEDIA_COLUMNS.find(({ id }) => id === panelSort.column)?.title ?? panelSort.column), direction: panelSort.direction === "asc" ? "↑" : "↓" })
                   : t("Sort: {order} ▾", { order: sortOrder === "none" ? t("Recent") : sortOrder === "asc" ? "A–Z" : "Z–A" })}
               </ShadcnButton>
-            </div>
+            </div>}
             </>}</div>
           </div>
         );
@@ -1601,7 +1602,7 @@ export const AssetsPanel: React.FC = () => {
 
         {cards && (
           <header className="cb-card-head" data-testid="media-head">
-            <h3>{activeTab === "plan" ? <ListChecks aria-hidden /> : activeTab === "takes" ? <TextQuote aria-hidden /> : <Images aria-hidden />}{activeTab === "plan" ? t("Plan") : activeTab === "takes" ? t("Lines") : activeTab === "media" ? t("Media") : t(SECTION_TITLES[activeTab] ?? "Media")}</h3>
+            <h3>{activeTab === "plan" ? <ListChecks aria-hidden /> : activeTab === "takes" ? <TextQuote aria-hidden /> : <Images aria-hidden />}{activeTab === "plan" ? t("Plan") : activeTab === "takes" ? t("Lines") : activeTab === "media" ? <span className="sr-only">{t("Media")}</span> : t(SECTION_TITLES[activeTab] ?? "Media")}</h3>
             <button type="button" className="cb-icon" data-testid="media-all" aria-pressed={activeTab === "media"} aria-label={t("All media")} title={t("All media")} onClick={() => setActiveTab("media")}><FolderClosed aria-hidden /></button>
             <button type="button" className="cb-icon" data-testid="media-lines" aria-pressed={activeTab === "takes"} aria-label={t("Lines")} title={t("Lines: the clips of each spoken line")} onClick={() => setActiveTab("takes")}><TextQuote aria-hidden /></button>
             {(hasPlan || activeTab === "plan") && <button type="button" className="cb-icon" data-testid="media-plan" aria-pressed={activeTab === "plan"} aria-label={t("Plan")} title={t("Plan: each line and whether the cut matches it")} onClick={() => setActiveTab("plan")}><ListChecks aria-hidden /></button>}
@@ -1610,7 +1611,7 @@ export const AssetsPanel: React.FC = () => {
               <button type="button" className="cb-icon" data-testid="media-search" aria-pressed={searchShown} aria-label={t("Search media")} title={t("Search media")}
                 onClick={() => { if (searchShown) { setSearchQuery(""); setSearchOpen(false); } else setSearchOpen(true); }}><SearchIcon aria-hidden /></button>
             )}
-            <button type="button" className="cb-chip" aria-label={t("Import media")} onClick={triggerFileInput}>{t("Import")}</button>
+            <button type="button" className="cb-icon" aria-label={t("Import media")} title={t("Import media")} onClick={triggerFileInput}><Plus aria-hidden /></button>
           </header>
         )}
 

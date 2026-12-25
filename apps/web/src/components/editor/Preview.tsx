@@ -8809,7 +8809,7 @@ export const Preview: React.FC = () => {
       {!isMaximized && !isFullscreen && (
         <div className="workspace-preview-header" data-cards={cards || undefined}>
           {cards ? <>
-            <h3 className="cb-title"><MonitorPlay aria-hidden />{t("Viewer")}</h3>
+            <h3 className="cb-title"><MonitorPlay aria-hidden /><span className="sr-only">{t("Viewer")}</span></h3>
             <span data-testid="viewer-sequence">{sequenceName || t("Sequence 1")}</span>
           </> : <><MonitorTabs active="program" /><span>{t("Timeline 1")}</span></>}
           <div className="workspace-preview-options">

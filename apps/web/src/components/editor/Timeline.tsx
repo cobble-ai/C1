@@ -1601,7 +1601,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
   };
   const cardsHeader = (
     <div className="cb-card-head cb-tl-head" data-testid="timeline-head">
-      <h3 className="cb-title"><TimelineIcon aria-hidden />{t("Timeline")}</h3>
+      <h3 className="cb-title"><TimelineIcon aria-hidden /><span className="sr-only">{t("Timeline")}</span></h3>
       <div className="cb-tl-tools">
         <TLTool title={t("Selection tool (V)")} active={tool === "select"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("select")}><MousePointer2 aria-hidden /></TLTool>
         <TLTool title={t("Blade tool (B)")} active={tool === "blade"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("blade")}><Scissors aria-hidden /></TLTool>

@@ -92,7 +92,7 @@ export function CobbleClipInspector({ clipId, onMore }: { clipId: string; onMore
         </Group>
 
         {/* Volume and fades share one group, so the fades stay in view above the agent strip at 1440×900. */}
-        <Group title={t("Volume and fades")} icon={Volume2} testId="inspector-volume">
+        <Group title={t("Volume and fades")} icon={Volume2} testId="inspector-volume" folded>
           <Row label={t("Level")}>
             <SliderField label={t("Volume level")} value={clip.volume} min={0} max={1} step={0.01} format={(value) => `${Math.round(value * 100)}%`} onCommit={(volume) => void runControl(CONTROL_TOOLS.volume, { clipId, volume }, "Could not change the volume.")} />
           </Row>

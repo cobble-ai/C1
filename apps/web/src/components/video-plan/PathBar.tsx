@@ -1,7 +1,7 @@
 /**
  * The path bar: one slim row under the top bar of every screen a video goes through,
- * Plan → Film → Clips → Check the plan → Cut → Check the cut → Export. The current step is highlighted, finished steps
- * are ticked and go back to their screen (the screens keep their state, so nothing is lost). A video that started with
+ * Plan → Film → Clips → Check the plan → Cut → Check the cut → Export. A dot a step (prompt 28): only the current one is
+ * named, the others when pointed at or focused. Finished steps are filled dots and go back to their screen (the screens keep their state, so nothing is lost). A video that started with
  * "I've filmed it" shows Plan and Film as optional; a blank editor shows no path bar until it has a plan.
  * It replaces prompt 11's step pills, so there is one way to show progress.
  */
@@ -43,20 +43,19 @@ export const PathBarView: React.FC<{ facts: StageFacts; current: StepId; project
           const label = t(STEP_LABEL[step.id]);
           const inner = (
             <>
-              {step.state === "done" && <span className="cb-path-tick" aria-hidden>✓</span>}
-              {label}
+              {step.state === "current" ? label : <><span className="cb-path-dot" aria-hidden /><span className="cb-path-name">{label}</span></>}
               {step.state === "optional" && <span className="sr-only"> {t("(optional)")}</span>}
             </>
           );
           return (
             <li key={step.id} data-testid={`path-${step.id}`} data-state={step.state}>
               {step.state === "done" && projectId ? (
-                <button type="button" className="cb-path-step" data-state="done" aria-label={t("{step}: done. Go back to it", { step: label })} onClick={() => goToStep(step.id, projectId)}>{inner}</button>
+                <button type="button" className="cb-path-step" data-state="done" title={label} aria-label={t("{step}: done. Go back to it", { step: label })} onClick={() => goToStep(step.id, projectId)}>{inner}</button>
               ) : step.id === "film" && current === "plan" && step.state === "todo" && projectId ? (
                 // Prompt 20: Ready to edit replaced Ready to film; the shot checklist stays one click away here.
-                <button type="button" className="cb-path-step" data-state="todo" data-testid="path-film-open" aria-label={t("Film: open the shot checklist")} onClick={() => goFilm(projectId)}>{inner}</button>
+                <button type="button" className="cb-path-step" data-state="todo" data-testid="path-film-open" title={label} aria-label={t("Film: open the shot checklist")} onClick={() => goFilm(projectId)}>{inner}</button>
               ) : (
-                <span className="cb-path-step" data-state={step.state} aria-current={step.state === "current" ? "step" : undefined} title={step.state === "optional" ? t("Optional: you filmed first") : undefined}>{inner}</span>
+                <span className="cb-path-step" data-state={step.state} aria-current={step.state === "current" ? "step" : undefined} title={step.state === "optional" ? `${label}. ${t("Optional: you filmed first")}` : step.state === "current" ? undefined : label}>{inner}</span>
               )}
             </li>
           );
