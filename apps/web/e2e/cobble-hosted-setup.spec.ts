@@ -62,6 +62,10 @@ async function openSite(page: Page, port: number): Promise<void> {
 
 /** Download the bridge from the site into `folder`, check its hash against the screen, and return the shown command. */
 async function download(page: Page, folder: string): Promise<string> {
+  // One step is open at a time (prompt 28): "I have it" passes Claude Code, and the file's hash is one tap in.
+  await page.getByTestId("hosted-have-it").click();
+  await page.getByText("Check the file", { exact: true }).click();
+  await expect(page.getByTestId("hosted-sha")).toBeVisible();
   await expect(page.getByTestId("hosted-sha")).toHaveText(/^SHA-256 [0-9a-f]{64}$/);
   const shown = (await page.getByTestId("hosted-sha").textContent())!.replace("SHA-256 ", "");
   const downloading = page.waitForEvent("download");
@@ -71,7 +75,8 @@ async function download(page: Page, folder: string): Promise<string> {
   expect(createHash("sha256").update(readFileSync(file)).digest("hex")).toBe(shown);
   expect(readFileSync(join(DIST, "bridge", "SHA256.txt"), "utf8")).toContain(shown);
   expect(readdirSync(folder)).toEqual(["cobble-bridge.mjs"]);
-  await page.getByRole("button", { name: "Mac or Linux (Terminal)" }).click();
+  // Downloading opens the command, for this computer (Mac or Linux).
+  await expect(page.getByTestId("hosted-step-run")).toHaveAttribute("data-open", "true");
   // The page shows the command with the token masked (prompt 22); Copy puts the real one on the clipboard.
   await expect(page.getByTestId("hosted-command-unix")).toHaveText(/COBBLE_BRIDGE_TOKEN=•••••• node/);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(page.url()).origin });
@@ -94,7 +99,7 @@ test("the setup screen: download the bridge, run the shown command in an empty f
   await expect(page.getByTestId("hosted-step-download")).toHaveAttribute("data-done", "true");
   expect(command).toBe(command.replace(/\s+/g, " "));
   expect(command).toMatch(new RegExp(`^cd ~/Downloads && COBBLE_BRIDGE_TOKEN=[0-9a-f]{48} node cobble-bridge\\.mjs --editor-origin ${origin.replace(/\./g, "\\.")} --port ${port}$`));
-  await page.getByRole("button", { name: "Windows (PowerShell)" }).click();
+  await page.getByRole("button", { name: "On Windows?" }).click();
   await expect(page.getByTestId("hosted-command-windows")).toHaveText(new RegExp(`^cd "\\$HOME\\\\Downloads"; \\$env:COBBLE_BRIDGE_TOKEN="••••••"; node \\.\\\\cobble-bridge\\.mjs --editor-origin ${origin.replace(/\./g, "\\.")} --port ${port}$`));
 
   const bridge = startBridge(folder, stubs, command.replace(/^cd ~\/Downloads && /, ""));
@@ -170,7 +175,7 @@ test("Chrome's local network permission: blocked, the screen says how to undo it
       info.annotations.push({ type: "NOT TESTED", description: "This Chrome did not gate 127.0.0.1 for the overridden site (--ip-address-space-overrides had no effect), so the blocked case could not be shown." });
     } else {
       expect(await status.getAttribute("data-permission")).not.toBe("granted");
-      await expect(status).toHaveText(/(Site settings|isn't answering|Waiting for the bridge)/);
+      await expect(status).toHaveText(/(Site settings|No answer yet|Waiting for the bridge)/);
     }
     await blocked.close();
 

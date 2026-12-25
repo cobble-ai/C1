@@ -1,5 +1,6 @@
 import { existsSync, rmSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { openFinding, showAllFindings } from "./check-kit";
 import { buildCut, makeShoot, openShoot } from "./plan-shoot";
 
 /**
@@ -152,15 +153,15 @@ test("the plan beside the cut: Plan tab, plan row, top bar, re-cut changed lines
     await button.click();
     const panel = page.getByTestId("plan-check-panel");
     await expect(panel).toBeVisible();
-    await panel.locator('[data-kind="missing"]').getByTestId("check-remove").click();
+    await (await openFinding(panel.locator('[data-kind="missing"]'))).getByTestId("check-remove").click();
     await expect(panel.locator('[data-kind="missing"]')).toHaveCount(0);
     await expect(page.getByTestId("plan-line-L5")).toHaveCount(0);
-    await panel.locator('[data-kind="decision"]').getByTestId("check-option-first").click();
+    await (await openFinding(panel.locator('[data-kind="decision"]'))).getByTestId("check-option-first").click();
     await expect(panel.locator('[data-kind="decision"]')).toHaveCount(0, { timeout: 30_000 });
     for (let guard = 0; guard < 40; guard += 1) {
       const open = panel.locator('[data-kind="auto-change"][data-state="open"]');
       if ((await open.count()) === 0) break;
-      await open.first().getByTestId("check-fine").click();
+      await (await openFinding(open.first())).getByTestId("check-fine").click();
       await page.waitForTimeout(300);
     }
     await expect(panel.locator('[data-testid="check-item"][data-state="open"]')).toHaveCount(0);
@@ -206,28 +207,39 @@ test("the plan check: every item from a scripted edit, Use the plan on one line,
     const panel = page.getByTestId("plan-check-panel");
     await expect(panel.getByRole("heading", { name: "Check the cut" })).toBeVisible();
     const card = (id: string) => panel.locator(`[data-item-id="${id}"]`);
-    await expect(card("missing:L5")).toBeVisible();
+    // One finding is open at first; the others are behind "N more", each with its name (prompt 28).
+    await expect(panel.locator('[data-testid="check-item"][data-opened]')).toHaveCount(1);
+    await showAllFindings(page);
+    await openFinding(card("missing:L5"));
     await expect(card("missing:L5")).toContainText("Plan: “This sentence about penguins was never recorded.”");
     await expect(card("missing:L5")).toContainText("Cut: Not in the cut.");
     await expect(card("layout:L4")).toContainText("Line 3: Layout differs");
+    await openFinding(card("layout:L4"));
+    await expect(panel.locator('[data-testid="check-item"][data-opened]')).toHaveCount(1);
     await expect(card("layout:L4")).toContainText("Plan: B-roll");
     await expect(card("layout:L4")).toContainText("Cut: Face, full frame");
     await expect(card("text:L1")).toContainText("The hook: Text not heard");
+    await openFinding(card("text:L1"));
     await expect(card("text:L1")).toContainText("Plan: “Nobody tells you how long editing takes.”");
     await expect(card("clip:L6")).toHaveAttribute("data-state", "info");
+    await openFinding(card("clip:L6"));
     await expect(card("clip:L6")).toContainText("Cut: talking.mp4 at");
     await expect(card("text:L6")).toHaveAttribute("data-state", "open");
+    await openFinding(card("order:L3"));
     await expect(card("order:L3")).toContainText("Plan: After line 1.");
     await expect(card("order:L3")).toContainText("Cut: After the end.");
     expect(await panel.locator('[data-kind="auto-change"][data-state="open"]').count()).toBeGreaterThan(0);
     await expect(panel.locator('[data-kind="decision"]')).toHaveCount(1);
-    await expect(panel.locator('[data-kind="decision"]').getByRole("button", { name: /^Use the/ })).toHaveCount(3);
-    for (const id of ["missing:L5", "layout:L4", "text:L1", "order:L3"]) expect(await card(id).getByRole("button").count()).toBeGreaterThanOrEqual(2);
+    await expect((await openFinding(panel.locator('[data-kind="decision"]'))).getByRole("button", { name: /^Use the/ })).toHaveCount(3);
+    for (const id of ["missing:L5", "layout:L4", "text:L1", "order:L3"]) expect(await (await openFinding(card(id))).getByRole("button").count()).toBeGreaterThanOrEqual(2);
+    await openFinding(card("layout:L4"));
     await expect(card("layout:L4").getByTestId("check-keep")).toHaveText("Keep the cut");
     await expect(card("layout:L4").getByTestId("check-plan")).toHaveText("Use the plan");
+    await openFinding(card("missing:L5"));
     await expect(card("missing:L5").getByTestId("check-remove")).toHaveText("Remove from plan");
     await expect(card("missing:L5").getByTestId("check-add")).toHaveText("Add a clip");
     const change = panel.locator('[data-kind="auto-change"][data-state="open"]').first();
+    await openFinding(change);
     await expect(change.getByTestId("check-undo")).toHaveText("Undo it");
     await expect(change.getByTestId("check-fine")).toHaveText("Fine");
     const summary = (await page.getByTestId("plan-check-summary").textContent()) ?? "";
@@ -239,7 +251,7 @@ test("the plan check: every item from a scripted edit, Use the plan on one line,
 
     // ---- Use the plan re-cuts that line only, as one undo step -------------------------------------------------------
     const others = { L1: await lineClips(page, "L1"), L2: await lineClips(page, "L2"), L3: await lineClips(page, "L3"), L6: await lineClips(page, "L6") };
-    await card("layout:L4").getByTestId("check-plan").click();
+    await (await openFinding(card("layout:L4"))).getByTestId("check-plan").click();
     await expect(card("layout:L4")).toHaveCount(0, { timeout: 30_000 });
     const fixed = await lineClips(page, "L4");
     expect(fixed.some((c) => c.part === "picture")).toBe(true);
@@ -254,7 +266,7 @@ test("the plan check: every item from a scripted edit, Use the plan on one line,
 
     // ---- Keep the cut: the item stops counting, and shows with the lines that match ----------------------------------
     const countBefore = Number(await page.getByTestId("plan-check-count").textContent());
-    await card("order:L3").getByTestId("check-keep").click();
+    await (await openFinding(card("order:L3"))).getByTestId("check-keep").click();
     await expect(card("order:L3")).toHaveAttribute("data-state", "kept");
     await expect(page.getByTestId("plan-check-count")).toHaveText(String(countBefore - 1));
 
@@ -297,7 +309,7 @@ test("the plan check: every item from a scripted edit, Use the plan on one line,
     await page.getByRole("button", { name: "Export", exact: true }).first().click();
     const line = page.getByTestId("export-plan-line");
     await expect(line).toBeVisible();
-    await expect(line).toHaveText(new RegExp(`^${Number(await page.getByTestId("plan-check-count").textContent())} things still open in Check the cut·Review$`));
+    await expect(line).toHaveText(new RegExp(`^${Number(await page.getByTestId("plan-check-count").textContent())} things left to check·Review$`));
     await expect(page.getByRole("button", { name: "Export Video" })).toBeEnabled();
     await page.getByTestId("export-plan-review").click();
     await expect(line).toHaveCount(0);

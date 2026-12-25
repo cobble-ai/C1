@@ -98,8 +98,8 @@ test("stand-in agent: what happened, 3 angles, pick, formats, edit the hook, pic
     { match: "^i just launched and there's this guy called cheesy carl", commands: ["call read_profile {}", `call offer_angles ${JSON.stringify(ANGLES)}`] },
   ], async () => {
     const start = page.getByTestId("script-start");
-    await expect(start).toContainText("A DM, a bug, a win, a number. Or paste a script you wrote.");
-    await expect(page.getByTestId("script-start-idea")).toHaveText("I already have an idea");
+    await expect(start.getByTestId("script-start-input")).toHaveAttribute("placeholder", "A bug, a win, a script, a reel link…");
+    await expect(page.getByTestId("script-start-idea")).toHaveText("I have an idea");
     await shot(page, "1-start");
     await page.getByTestId("script-start-input").fill(STORY);
     await page.getByTestId("script-start-send").click();
@@ -172,6 +172,7 @@ test("stand-in agent: what happened, 3 angles, pick, formats, edit the hook, pic
     await shot(page, "7-rewrite-ask");
     const before = (await plan(page)).lines.map((l: { text: string }) => l.text);
     await page.getByTestId("rewrite-keep").click();
+    if ((await dock.getByTestId("brief-open").getAttribute("aria-expanded")) === "false") await dock.getByTestId("brief-open").click();
     await expect(dock.getByTestId("brief-angle")).toContainText("The funny things that happen during the fix");
     await expect(strip).toHaveAttribute("data-stage", "shots");
     expect((await plan(page)).lines.map((l: { text: string }) => l.text)).toEqual(before);

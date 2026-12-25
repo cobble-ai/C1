@@ -10,7 +10,7 @@ import { startBridgeHttp } from "../../../packages/agent-bridge/src/http";
 import { PairingGate } from "../../../packages/agent-bridge/src/pairing";
 import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
 import { freePort, Mcp, readBridgeToken } from "./cobble-bridge";
-import { openBlank } from "./home-doors";
+import { openBlank, openVideo } from "./home-doors";
 
 /**
  * The person's real brief on their real footage, with the real headless Claude Code, in Chrome. It never runs in
@@ -163,8 +163,7 @@ test("the real brief on the real footage", async ({ page: throwaway, baseURL }) 
       const name = (await snapshot(page)).projectName as string;
       await page.waitForTimeout(2000);
       await page.reload();
-      const tile = page.locator("article, li, div").filter({ hasText: name }).filter({ has: page.getByRole("button", { name: "Open", exact: true }) }).last();
-      await tile.getByRole("button", { name: "Open", exact: true }).click({ timeout: 60_000 });
+      await openVideo(page, name);
       const fresh = await readBridgeToken(page, 60_000);
       gate.rotate(fresh);
       writeSession(sessionFile, { token: fresh, bridgePort: port, editorUrl: page.url(), pid: process.pid });

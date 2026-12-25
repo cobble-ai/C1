@@ -13,3 +13,7 @@ export async function videoMenu(page: Page, name: string, item: "Open" | "Rename
   await card.getByTestId("project-more").click();
   await card.getByRole("menuitem", { name: item, exact: true }).click();
 }
+/** Opens a video from Home: its picture is the button. */
+export async function openVideo(page: Page, name: string): Promise<void> {
+  await page.getByTestId("project-card").getByRole("button", { name: `Open ${name}`, exact: true }).first().click({ timeout: 60_000 });
+}

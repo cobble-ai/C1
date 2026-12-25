@@ -55,7 +55,7 @@ test.describe("Premiere-parity: keyboard presets", () => {
     await expect(palette(page)).toHaveCount(0);
 
     // Switching back restores the default Cmd+K palette.
-    await choosePreset(page, "OpenReel Default");
+    await choosePreset(page, "Cobble");
     await press(page, "Meta+k");
     await expect(palette(page)).toBeVisible();
   });

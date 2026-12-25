@@ -42,20 +42,23 @@ test("first run: every screen filled once, and a reload resumes where it was", a
   await fresh(page, port);
   const run = page.getByTestId("first-run");
   await expect(run).toHaveAttribute("data-step", "welcome", { timeout: 30_000 });
-  await expect(run).toContainText("Plan your video, film it, and Cobble cuts it to your plan.");
-  await expect(run).toContainText("Your footage stays on your computer.");
+  await expect(run).toContainText("You film it. I cut it.");
+  await expect(run).toContainText("Your footage stays on this computer.");
   await shot(page, "01-first-run-welcome");
   await page.getByTestId("first-run-start").click();
   await expect(run).toHaveAttribute("data-step", "about");
+  // One question at a time: the name, what they make, how often (prompt 28).
   await page.getByTestId("first-run-name").fill("Peter");
+  await page.getByTestId("first-run-next").click();
   await page.getByTestId("first-run-make-talking").click();
   await page.getByTestId("first-run-make-build-in-public").click();
+  await page.getByTestId("first-run-next").click();
   await page.getByTestId("first-run-cadence-few-a-week").click();
   await shot(page, "02-first-run-about");
   await expect.poll(() => profile(page)).toMatchObject({ name: "Peter", makes: ["talking", "build-in-public"], cadence: "few-a-week", firstRunStep: "about" });
   await page.getByTestId("first-run-next").click();
   await expect(run).toHaveAttribute("data-step", "connect");
-  await expect(run).toContainText("Cobble uses your own Claude to help write scripts and edit by chat.");
+  await expect(run).toContainText("I think with your own Claude.");
   await expect(page.getByTestId("first-run-setup")).toBeVisible();
   await expect(page.getByTestId("first-run-later")).toBeVisible();
   await shot(page, "03-first-run-connect");
@@ -64,18 +67,19 @@ test("first run: every screen filled once, and a reload resumes where it was", a
   await expect(run).toHaveAttribute("data-step", "connect", { timeout: 30_000 });
   await page.getByTestId("first-run-later").click();
   await expect(run).toHaveAttribute("data-step", "style");
-  await expect(page.getByTestId("first-run-later-note")).toContainText("Scripting help needs Claude Code");
+  await expect(page.getByTestId("first-run-later-note")).toContainText("I'll doze till you connect Claude");
   await shot(page, "04-first-run-style");
   // Show Cobble your style with one generated video.
   const shoot = planShoot();
   await page.getByTestId("first-run-style-files").setInputFiles(shoot.files[0]);
   await page.getByTestId("first-run-find-style").click();
-  await expect(page.getByTestId("first-run-style-message")).toContainText(/Found your style|did not work/, { timeout: 120_000 });
-  const found = (await page.getByTestId("first-run-style-message").textContent())?.includes("Found your style");
+  await expect(page.getByTestId("first-run-style-message")).toContainText(/Got it\. That's how I'll cut\.|did not work/, { timeout: 120_000 });
+  const found = (await page.getByTestId("first-run-style-message").textContent())?.includes("Got it.");
   await page.getByTestId(found ? "first-run-done" : "first-run-skip").click();
   await expect(run).toHaveCount(0);
   await expect(page.getByTestId("projects-page")).toBeVisible();
-  await expect(page.getByTestId("home-greeting")).toHaveText("Hi Peter");
+  // Home greets no more (prompt 28); the name is on the menu.
+  await expect(page.getByTestId("profile-menu")).toHaveAccessibleName("Peter's menu");
   expect(await profile(page)).toMatchObject({ firstRunDone: true, connectSkipped: true });
   // Once done, never again.
   await page.reload();
@@ -95,13 +99,16 @@ test("first run: every screen skipped once", async ({ page }) => {
   await fresh(page, port);
   const run = page.getByTestId("first-run");
   await page.getByTestId("first-run-start").click();
-  await page.getByTestId("first-run-skip").click();
+  for (const question of ["What should I call you?", "What do you make?", "How often do you post?"]) {
+    await expect(run.getByRole("heading", { name: question, exact: true })).toBeVisible();
+    await page.getByTestId("first-run-skip").click();
+  }
   await expect(run).toHaveAttribute("data-step", "connect");
   await page.getByTestId("first-run-later").click();
   await expect(run).toHaveAttribute("data-step", "style");
   await page.getByTestId("first-run-skip").click();
   await expect(run).toHaveCount(0);
-  await expect(page.getByTestId("home-greeting")).toHaveText("Hi");
+  await expect(page.getByTestId("profile-menu")).toHaveAccessibleName("Your menu");
   // Skip setup from any screen ends it too.
   await page.getByTestId("profile-menu").click();
   await page.getByTestId("menu-settings").click();
@@ -113,22 +120,23 @@ test("first run: every screen skipped once", async ({ page }) => {
   await expect(page.getByTestId("setup-screen")).toHaveCount(0);
 });
 
-test("Home: one line, two cards, the small entries, no 'No projects yet'", async ({ page }) => {
+test("Home: one box, two ways in, the small entries behind …, no 'No projects yet'", async ({ page }) => {
   const port = await freePort();
   await fresh(page, port, false);
   await expect(page.getByTestId("projects-page")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("What are you making today?")).toBeVisible();
-  await expect(page.getByTestId("home-plan-video")).toContainText("Plan a video");
-  await expect(page.getByTestId("home-plan-video")).toContainText("Write the script and shot list, then film");
-  await expect(page.getByTestId("home-new-video")).toContainText("I've filmed it");
-  await expect(page.getByTestId("home-new-video")).toContainText("Drop your clips, add your plan if you have one");
-  await expect(page.getByTestId("home-new")).toHaveText("Open a blank editor");
-  await expect(page.getByTestId("home-sample")).toHaveText("Try the sample shoot (about 2 minutes)");
-  await expect(page.getByTestId("home-empty")).toHaveText("Your videos will show up here");
+  await expect(page.getByRole("textbox", { name: "What are we making?" })).toBeVisible();
+  await expect(page.getByTestId("home-plan-video")).toHaveText("Plan a video");
+  await expect(page.getByTestId("home-new-video")).toHaveText("I've filmed it");
+  await page.getByTestId("home-more").click();
+  await expect(page.getByTestId("home-new")).toHaveText("Blank editor");
+  await expect(page.getByTestId("home-sample")).toHaveText("Try the sample shoot");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("home-new")).toHaveCount(0);
+  await expect(page.getByTestId("home-empty")).toContainText("Your videos will show up here");
   await expect(page.getByText(/No projects yet/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "New project", exact: true })).toHaveCount(0);
   await expect(page.getByTestId("home-agent")).toHaveAttribute("data-state", "not-connected", { timeout: 15_000 });
-  await expect(page.getByTestId("home-agent")).toContainText("Claude Code not connected");
+  await expect(page.getByTestId("home-agent")).toHaveAccessibleName("Claude Code not connected");
   await shot(page, "05-home-empty");
 });
 
@@ -240,7 +248,8 @@ test("the whole journey with no agent: Plan a video → … → the end screen �
   await expect(done).toBeVisible({ timeout: 60_000 });
   expect(new URL(page.url()).hash).toBe(`#/project/${firstId}/done`);
   await expect(done).toContainText("Your video is ready");
-  await expect(page.getByTestId("done-where")).toContainText("Saved to your Downloads folder as");
+  await expect(page.getByTestId("done-where")).toContainText("It's in your Downloads.");
+  await expect(page.getByTestId("done-where")).toHaveAttribute("title", /\.mp4$/);
   await expect(page.getByTestId("done-download")).toBeVisible();
   const video = page.getByTestId("done-video");
   await expect(video).toBeVisible();
@@ -269,10 +278,12 @@ test("the whole journey with no agent: Plan a video → … → the end screen �
   await expect(page.getByTestId("project-card")).toHaveCount(2, { timeout: 30_000 });
   const first = page.getByTestId("project-card").filter({ has: page.locator('[data-stage="exported"]') });
   await expect(first.getByTestId("project-stage")).toHaveText("Exported");
-  await expect(first.getByTestId("project-next")).toHaveText("Plan the next video");
+  await expect(first.getByTestId("project-next")).toHaveText("Plan the next");
+  await expect(first.getByTestId("project-next")).toHaveAccessibleName(/^Plan the next video: /);
   const second = page.getByTestId("project-card").filter({ has: page.locator('[data-stage="planning"]') });
   await expect(second.getByTestId("project-stage")).toHaveText("Planning");
-  await expect(second.getByTestId("project-next")).toHaveText("Continue the script");
+  await expect(second.getByTestId("project-next")).toHaveText("Script");
+  await expect(second.getByTestId("project-next")).toHaveAccessibleName(/^Continue the script: /);
   await shot(page, "15-home-two-videos");
   // Settings > Export my numbers is a small JSON file.
   await page.getByTestId("profile-menu").click();
@@ -294,7 +305,7 @@ test("a returning person: no first run, and Home shows their videos", async ({ p
   await page.goto(`/?welcome&bridgePort=${port}`);
   await expect(page.getByTestId("projects-page")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("first-run")).toHaveCount(0);
-  await expect(page.getByTestId("home-greeting")).toHaveText("Hi Sam");
+  await expect(page.getByTestId("profile-menu")).toHaveAccessibleName("Sam's menu");
   await page.getByTestId("home-plan-video").click();
   await expect(page.getByTestId("script-screen")).toBeVisible({ timeout: 30_000 });
   await page.evaluate(async () => { await (window as unknown as Hook).__openreelE2E.project.getState().forceSave(); });
@@ -311,7 +322,7 @@ test("the connection pill: every state, by driving the bridge into it", async ({
   const pill = page.getByTestId("home-agent");
   // No bridge on the port: not connected, with Connect, and it stays so through the quiet retries.
   await expect(pill).toHaveAttribute("data-state", "not-connected", { timeout: 15_000 });
-  await expect(pill).toContainText("Claude Code not connected");
+  await expect(pill).toHaveAccessibleName("Claude Code not connected");
   await expect(pill.getByTestId("home-connect")).toBeVisible();
   for (let i = 0; i < 6; i += 1) {
     await page.waitForTimeout(500);
@@ -336,7 +347,8 @@ test("the connection pill: every state, by driving the bridge into it", async ({
     await shot(page, "17-pill-connecting");
     say("ready");
     await expect(pill).toHaveAttribute("data-state", "connected");
-    await expect(pill).toContainText("Claude Code connected");
+    await expect(pill).toHaveAccessibleName("Claude Code connected");
+    await expect(pill).toHaveText("Claude");
     await shot(page, "18-pill-connected");
     say("signed-out");
     await expect(pill).toHaveAttribute("data-state", "not-connected");

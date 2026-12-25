@@ -219,7 +219,8 @@ test.describe("Home", () => {
     await page.getByTestId("open-projects").click();
     const card = page.getByTestId("project-card").first();
     await expect(card).toBeVisible({ timeout: 30_000 });
-    await expect(card).toContainText("Edited just now");
+    await expect(card.locator("time")).toHaveText("Today");
+    await expect(card.locator("time")).toHaveAttribute("title", /^(Edited|Opened) just now$/);
     await expect(card.getByTestId("project-length")).toHaveText(/^\d+:\d\d$/);
     await expect(card.locator("img")).toBeVisible();
     await expect(page.getByTestId("home-agent")).toBeVisible();
