@@ -33,10 +33,8 @@ export function sourceText(source: IdeaSource, t: Translate = plain, now = Date.
       const did = source.times === undefined
         ? t("too few numbers yet to say how it's doing")
         : source.times >= 1.2 ? t("did {times}× their usual", { times: timesLabel(source.times) }) : source.times <= 0.8 ? t("did less than their usual") : t("did about their usual");
-      const how = source.seconds === undefined || source.cuts === undefined ? ""
-        : source.cuts === 0 ? t("{seconds} seconds, no cuts.", { seconds: source.seconds })
-        : source.cuts === 1 ? t("{seconds} seconds, 1 cut.", { seconds: source.seconds })
-        : t("{seconds} seconds, {cuts} cuts.", { seconds: source.seconds, cuts: source.cuts });
+      // Its length only. Cobble's own count of the cuts was out by half on two reels in three (prompt 29).
+      const how = source.seconds === undefined ? "" : t("{seconds} seconds long.", { seconds: source.seconds });
       return how ? `${who} ${source.times === undefined ? `(${did})` : did}. ${how}` : `${who} ${did}`;
     }
   }
