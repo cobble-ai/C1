@@ -15,7 +15,7 @@ import {
   aloneFrames, changesFigures, drawnBox, givenFigures, lookOne, madeById, madeClips, measuredFacts, placeOfLine, readable, readMade, settingsFor, settledAt, shotsUnder, startParams, unprovenFigures, videoLook, TYPED,
 } from "./made-clips";
 import { choosePlace, clearNear, placeKeys, placeWords, withRegion, type Chosen } from "./made-place";
-import { freeStretches, roomNotes } from "./made-room";
+import { dimsFace, freeStretches, roomNotes } from "./made-room";
 import { useMadePreviews } from "./made-previews";
 import { MADE_TOOLS } from "./made-tool-names";
 import { action, captureFrames, fail, isRecord, num, projectNow, secs, str, type AgentResult } from "./session";
@@ -259,6 +259,7 @@ async function makeClip(input: Record<string, unknown>): Promise<AgentResult> {
       read = chosen.spot.reading;
     }
   }
+  if (!("dim" in checked.params) && !lineId && await dimsFace(overlay, project)) overlay.params = { ...overlay.params, dim: 0 };
   const wrong = figureProblem(overlay, read.texts, project);
   if (wrong) return fail(`Not done. ${wrong}`);
   const hasFigures = template ? template.numbers : reading.texts.some((item) => /\d/.test(item.text));

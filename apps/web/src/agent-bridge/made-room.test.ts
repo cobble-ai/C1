@@ -7,7 +7,13 @@ vi.mock("./made-clips", async (original) => {
   const overlapping = async (clip: CodeOverlay, project: Project) => real.madeClips(project).filter((other) => other.id !== clip.id && other.start < clip.start + clip.duration && other.start + other.duration > clip.start);
   return { ...real, overlapping };
 });
-const { freeStart, freeStretches, gapsBetween, roomNotes, screenStretches } = await import("./made-room");
+// One face, high in the frame, whenever the talking clip shows.
+vi.mock("../services/faces/faces-over", async (original) => ({
+  ...await original<typeof import("../services/faces/faces-over")>(),
+  facesOver: async (_: Project, start: number, end: number) => (start < 3 || end > 6 ? [{ at: start, faces: [{ x: 300, y: 200, w: 400, h: 500 }], guess: false }] : [{ at: start, faces: [], guess: false }]),
+}));
+const { inDrawingOrder } = await import("./overlay-renderer");
+const { dimsFace, freeStart, freeStretches, gapsBetween, roomNotes, screenStretches } = await import("./made-room");
 
 const clip = (id: string, startTime: number, duration: number, mediaId: string) => ({ id, startTime, duration, mediaId, inPoint: 0, outPoint: duration, transform: { position: { x: 0, y: 0 }, scale: { x: 1, y: 1 }, rotation: 0, opacity: 1, anchor: { x: 0.5, y: 0.5 } } });
 const made = (id: string, start: number, duration: number, patch: Partial<CodeOverlay> = {}) => ({ id, start, duration, code: "x", params: {}, made: { name: id, by: "template", fields: [] }, ...patch }) as unknown as CodeOverlay;
@@ -43,5 +49,17 @@ describe("room for a graphic (prompt 29)", () => {
     expect(await roomNotes(chart, cut([chart]), reading)).toEqual([expect.stringMatching(/^It hides the screen recording under it\..*start it at 6/)]);
     const later = made("chart", 7, 3);
     expect(await roomNotes(later, cut([later]), reading)).toEqual([]);
+  });
+  it("puts the later graphic after the last shot when there is no room for it, so neither is too short to read", async () => {
+    const all = made("all", 0, 12), late = made("late", 7, 3);
+    const [note] = await roomNotes(late, cut([all, late]), reading);
+    expect(note).toMatch(/start late at 12(\.0+)? ?s?, after the last shot/);
+  });
+  it("a box does not darken a face, and never the graphic beside it", async () => {
+    const box = (start: number, dim?: number) => made("box", start, 2, { template: "highlight-box", params: { x: 0.1, y: 0.7, w: 0.8, h: 0.2, ...(dim === undefined ? {} : { dim }) } });
+    expect(await dimsFace(box(0), cut([]))).toBe(true);
+    expect(await dimsFace(box(0, 0), cut([]))).toBe(false);
+    expect(await dimsFace(box(3.5), cut([]))).toBe(false);
+    expect(inDrawingOrder([made("number", 3, 3), box(3)]).map((item) => item.id)).toEqual(["box", "number"]);
   });
 });

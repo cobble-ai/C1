@@ -1,7 +1,7 @@
 /** Room in the cut for a made clip (prompt 29): the stretches with no other graphic on them, and what a graphic would hide. */
 import type { CodeOverlay, Project } from "@openreel/core";
 import { overlap, type Box } from "../services/faces/face-boxes";
-import { momentsOver, pictureBoxesAt } from "../services/faces/faces-over";
+import { facesOver, momentsOver, pictureBoxesAt } from "../services/faces/faces-over";
 import { drawnBox, frameOf, madeClips, overlapping, takesOver, type MadeReading } from "./made-clips";
 import { secs } from "./session";
 
@@ -61,6 +61,14 @@ const marked = (overlay: CodeOverlay, project: Project): Box | null => {
   return overlay.template === "highlight-box" && [x, y, w, h].every((part) => typeof part === "number") ? { x: Number(x) * width, y: Number(y) * height, w: Number(w) * width, h: Number(h) * height } : null;
 };
 
+/** A box that dims the rest would darken a face there (prompt 29): it then marks without dimming. */
+export async function dimsFace(overlay: CodeOverlay, project: Project): Promise<boolean> {
+  if (overlay.template !== "highlight-box" || Number(overlay.params?.dim ?? 0.45) <= 0) return false;
+  const box = marked(overlay, project);
+  const moments = await facesOver(project, overlay.start, overlay.start + overlay.duration);
+  return moments.some((moment) => !moment.guess && moment.faces.some((face) => !box || overlap(face, box) < 0.5 * face.w * face.h));
+}
+
 /** What to do about graphics that meet, in the words of the tools. The newest ask comes first: the older one makes room. */
 export async function roomNotes(overlay: CodeOverlay, project: Project, reading: MadeReading): Promise<string[]> {
   const notes: string[] = [];
@@ -68,9 +76,10 @@ export async function roomNotes(overlay: CodeOverlay, project: Project, reading:
   for (const other of await overlapping(overlay, project, box ?? undefined)) {
     const mover = box ? other : overlay;
     const free = freeStart(project, mover);
-    const doing = free === null ? `make ${mover.id} shorter so they are not on together` : `move ${mover.id} to start at ${secs(free)} with edit_made_clip, where there is room for all of it`;
+    const doing = free === null ? `there is no room for all of it in the cut, so start ${mover.id} at ${secs(cutEnd(project))}, after the last shot, with place full and background solid. Don't make either one too short to read` : `move ${mover.id} to start at ${secs(free)} with edit_made_clip, where there is room for all of it`;
     notes.push(`${box ? `${other.id} (${other.made!.name}) sits on what you put the box round` : `It sits over ${other.id} (${other.made!.name}), on screen from ${secs(other.start)} to ${secs(other.start + other.duration)}`}: ${doing}. Do it now, in this reply, and don't ask the person.`);
   }
+  if (await dimsFace(overlay, project)) notes.push("It darkens their face: set dim to 0 with edit_made_clip now, in this reply.");
   const drawn = box || takesOver(overlay) || notes.length ? undefined : drawnBox(reading);
   if (drawn) {
     const hidden = momentsOver(project, overlay.start, overlay.start + overlay.duration).some((at) => screensAt(project, at).some((screen) => overlap(drawn, screen) > 0.25 * Math.min(drawn.w * drawn.h, screen.w * screen.h)));

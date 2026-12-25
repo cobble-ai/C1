@@ -124,7 +124,8 @@ function graphicsThere(start: number, end: number): string {
     const free = takesOver(item) ? null : freeStart(projectNow(), item);
     return `${item.id} (${item.made!.name})${free !== null && Math.abs(free - item.start) > 0.2 ? `, which has room at ${secs(free)}` : ""}`;
   });
-  return ` The picture changed under ${ways.join(" and ")}. Each must still point at the right thing, and hide neither the face nor what the person just asked to see: move it with edit_made_clip now, in this reply, and don't ask.`;
+  const dims = there.filter((item) => item.template === "highlight-box" && Number(item.params?.dim ?? 0.45) > 0).map((item) => item.id);
+  return `${dims.length ? ` ${dims.join(" and ")} darkens the rest of the picture, their face too if it is there now: then set its dim to 0.` : ""} The picture changed under ${ways.join(" and ")}. Each must still point at the right thing, and hide neither the face nor what the person just asked to see: move it with edit_made_clip now, in this reply, and don't ask.`;
 }
 
 /** A split that is there already: turned, swapped, or one half moved and zoomed inside its box. One undo step. */
