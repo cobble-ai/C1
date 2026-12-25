@@ -11,7 +11,7 @@ import { allWords, contentWords, fold, isNonAnswer, numbersIn, overlap, sharedRu
 export type IdeaSource =
   | { kind: "memory"; id: string; text: string; at: number }
   | { kind: "video"; id: string; name: string }
-  | { kind: "reel"; id: string; handle: string; url: string; postedAt: number | null; likes: number | null; times?: number; metric?: "views" | "likes"; count?: number; known: number; take?: string }
+  | { kind: "reel"; id: string; handle: string; url: string; postedAt: number | null; likes: number | null; times?: number; metric?: "views" | "likes"; count?: number; known: number; /** Measured on this computer when it was read: what the card says about the reel itself. */ seconds?: number; cuts?: number }
   | { kind: "questions"; id: string; handle: string; url: string; count: number; about: string }
   | { kind: "web"; id: string; host: string; about: string };
 
@@ -101,6 +101,8 @@ export interface Known {
   reels: readonly BuddyReel[];
   /** What is said in a studied reel, by code. */
   transcripts: Readonly<Record<string, string>>;
+  /** How long a studied reel is and how often it cuts, by code. */
+  measured?: Readonly<Record<string, { seconds: number; cuts: number }>>;
   /** Pages this run's search really returned. */
   web: readonly string[];
   /** The rest that is known about them: the profile, in words. */
@@ -203,9 +205,11 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
   const listed = Array.isArray(raw.sources) ? raw.sources.filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null).slice(0, 4) : [];
   if (!listed.length) return { error: "No source, no idea: name where it came from by id, or leave it out." };
   const sources: IdeaSource[] = [];
-  /** What the cited sources say, for the numbers and the claims. A `take` is the agent's own words, so it never counts. */
+  /** What the cited sources say, for the numbers and the claims. A `take` is the agent's own words, so it never counts, and a reel's is never shown: even from a fixed list of shapes it picked a wrong one (prompt 29). */
   const says: string[] = [];
   const life: string[] = [];
+  /** The shapes it borrows: words the idea may use for how it is filmed. */
+  const borrowed: string[] = [];
   for (const item of listed) {
     // memory_read shows a past video as video:<id>.
     const id = item.kind === "video" ? text(item.id, 300).replace(/^video:/, "") : text(item.id, 300);
@@ -227,8 +231,9 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
       if (!reel) return { error: `No reel ${id || "with that code"} was found by Cobble's check. Use a code you were given.` };
       if (item.kind === "reel") {
         const better = compareWithUsual(reel, known.reels);
-        if (!(REEL_SHAPES as readonly string[]).includes(fold(take))) return { error: `take is the shape to borrow, one of: ${REEL_SHAPES.map((shape) => `“${shape}”`).join(", ")}. Pick the one you saw, or leave the reel out.` };
-        sources.push({ kind: "reel", id, handle: reel.handle, url: reel.url, postedAt: reel.postedAt, likes: reel.likes, known: knownReels(reel, known.reels), take: fold(take), ...(better ? { times: Math.round(better.times * 10) / 10, metric: better.metric, count: better.count } : {}) });
+        if (take && !(REEL_SHAPES as readonly string[]).includes(fold(take))) return { error: `take is the shape to borrow, one of: ${REEL_SHAPES.map((shape) => `“${shape}”`).join(", ")}. Pick the one you saw, or leave take out.` };
+        borrowed.push(take);
+        sources.push({ kind: "reel", id, handle: reel.handle, url: reel.url, postedAt: reel.postedAt, likes: reel.likes, known: knownReels(reel, known.reels), ...known.measured?.[id], ...(better ? { times: Math.round(better.times * 10) / 10, metric: better.metric, count: better.count } : {}) });
         says.push(...(better ? [`${Math.round(better.times)} ${better.times.toFixed(1)}`] : []), String(reel.likes ?? ""), String(reel.comments ?? ""));
       } else {
         const ids = Array.isArray(item.questionIds) ? [...new Set(item.questionIds.filter((q): q is string => typeof q === "string"))] : [];
@@ -267,7 +272,7 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
   // Nothing about the person that the sources don't say.
   const theirs = new Set(contentWords([...says, ...life, known.about, ...known.memory.map((line) => `${line.text} ${line.said}`), ...known.videos.map((video) => `${video.name} ${video.text}`)].join(" ")));
   const lifeWords = new Set(contentWords(life.join(" ")).concat(allWords(life.join(" "))));
-  const strange = wordsNobodySaid(idea, [...theirs, ...sources.flatMap((source) => contentWords("take" in source ? source.take ?? "" : "about" in source ? source.about : ""))], ask);
+  const strange = wordsNobodySaid(idea, [...theirs, ...sources.flatMap((source) => contentWords("about" in source ? source.about : "")), ...contentWords(borrowed.join(" "))], ask);
   // True of every reel here: they saved its creator.
   if (sources.some((source) => source.kind === "reel" || source.kind === "questions")) lifeWords.add("saved");
   for (const verb of claimsAbout(shown)) {
@@ -293,7 +298,7 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
   const bad = numbersIn(shown.replace(SHAPE, " ")).filter((n) => !allowed.has(n));
   if (bad.length) return { error: `The number ${bad[0]} is not in its sources. Leave it out.` };
   const backed = sources.some((source) => source.kind === "web" || (source.kind === "reel" && (source.times ?? 0) >= 1.2));
-  const well = DOES_WELL.exec(fold(`${shown} ${sources.map((source) => ("take" in source ? source.take ?? "" : "")).join(" ")}`));
+  const well = DOES_WELL.exec(fold(shown));
   if (well && !backed && !fold(life.join(" ")).includes(well[0])) return { error: `“${well[0]}” says it does well, and no source's numbers say that (too few to compare, or about their usual). Say what the structure would do for this idea instead.` };
   const hook = HOOK_WORD.exec(fold(idea));
   if (hook && !fold(own).includes(fold(idea).slice(hook.index, hook.index + 24))) return { error: `“${hook[0]}” promises an answer they never gave (“What changed in your desks” says something changed). Say what is filmed: who or what, where, in which shape.` };

@@ -9182,19 +9182,9 @@
   "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "这段素材太大，无法和其他素材一起显示，所以这里先隐藏。导出时仍会包含它。",
   "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "这段素材太大，无法和其他素材一起显示，所以这里先隐藏。按 Shift+P 使用较小的副本。",
   "Needs Node.js 22 or newer.": "需要 Node.js 22 或更高版本。",
-  "{who} {did}. To borrow: {take}": "{who}{did}。可以借用：{take}",
-  "a list, one thing at a time": "一个清单，一次一件",
-  "one thing from start to finish": "一件事从头到尾",
-  "a day or a trip, told in order": "按顺序讲的一天或一段旅程",
-  "a question first, then the answer": "先提问，再回答",
-  "a claim first, then the proof": "先说结论，再给证据",
-  "before and after": "前后对比",
-  "a story told to the camera": "对着镜头讲的故事",
-  "a voice over what we see": "画面配旁白",
-  "words on the picture": "画面上的文字",
-  "hands at work, close up": "双手操作的特写",
-  "a tour of one place": "参观一个地方",
-  "two people talking": "两个人对话",
   "Only the plan changed. The video is the same.": "只改了计划，视频没有变。",
-  "I'm making a lighter copy of this clip to play. Your export uses the original.": "我正在为这段素材制作更轻的副本用于播放。导出仍使用原始素材。"
+  "I'm making a lighter copy of this clip to play. Your export uses the original.": "我正在为这段素材制作更轻的副本用于播放。导出仍使用原始素材。",
+  "{seconds} seconds, no cuts.": "{seconds} 秒，没有剪切。",
+  "{seconds} seconds, 1 cut.": "{seconds} 秒，1 次剪切。",
+  "{seconds} seconds, {cuts} cuts.": "{seconds} 秒，{cuts} 次剪切。"
 }

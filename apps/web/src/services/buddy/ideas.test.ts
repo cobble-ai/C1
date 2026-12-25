@@ -33,7 +33,16 @@ describe("an idea always has a source", () => {
   it("keeps one that joins their life with what is working, and says where it came from from the facts", () => {
     const out = checkIdea(good, known, [], NOW);
     if ("error" in out) throw new Error(out.error);
-    expect(out.idea.sources.map((source) => sourceText(source, undefined, NOW, "en"))).toEqual(["You said Cheesy Carl keeps DMing you", "@natgeo's reel from Tuesday did 4× their usual. To borrow: a list, one thing at a time"]);
+    expect(out.idea.sources.map((source) => sourceText(source, undefined, NOW, "en"))).toEqual(["You said Cheesy Carl keeps DMing you", "@natgeo's reel from Tuesday did 4× their usual"]);
+  });
+  it("says of a reel only what was measured, never the shape somebody picked for it", () => {
+    const says = (cuts: number) => {
+      const out = checkIdea(good, { ...known, measured: { NEW1: { seconds: 48, cuts } } }, [], NOW);
+      return "idea" in out ? sourceText(out.idea.sources[1], undefined, NOW, "en") : out.error;
+    };
+    expect(says(0)).toBe("@natgeo's reel from Tuesday did 4× their usual. 48 seconds, no cuts.");
+    expect(says(1)).toBe("@natgeo's reel from Tuesday did 4× their usual. 48 seconds, 1 cut.");
+    expect(says(12)).toBe("@natgeo's reel from Tuesday did 4× their usual. 48 seconds, 12 cuts.");
   });
   it("refuses none, a made-up id, and a page the search never returned", () => {
     expect(errorOf({ ...good, sources: [] })).toMatch(/No source, no idea/);

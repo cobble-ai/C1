@@ -78,7 +78,7 @@ export const buddyTools: BridgeTool[] = [
         sources: z.array(z.object({
           kind: z.enum(["memory", "video", "reel", "questions", "web"]),
           id: z.string().min(1).max(300).describe("memory: the line's id. video: the past video's id or exact name. reel and questions: the reel's code. web: the page's address from your search."),
-          take: z.string().max(80).optional().describe(`reel: the shape to borrow, exactly one of: ${REEL_SHAPES.join("; ")}. ` +
+          take: z.string().max(80).optional().describe(`reel: optional, the shape the idea borrows (the card never shows it), exactly one of: ${REEL_SHAPES.join("; ")}. ` +
             "questions: what viewers asked about, in your words (“how he got his first users”). web: what the page says, in a few words."),
           questionIds: z.array(z.string()).max(12).optional().describe("questions: the ids of the comments that ask it."),
         })).min(1).max(4),
