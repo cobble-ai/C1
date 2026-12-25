@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { clickClip, clipLocator, clipsOf, openEditor, readState } from "./helpers";
+import { clickClip, clipLocator, clipsOf, openEditor, readState, showExtras } from "./helpers";
 import { applyMorphCutCard, lumaOf, makeJumpCut, psnr, renderBoth, waitForAnalysis } from "./morph-cut-lib";
 import { transitionsOf } from "./custom-transitions-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Morph Cut and Optical Flow slow motion together in the real editor: a jump cut with a Morph Cut, the incoming

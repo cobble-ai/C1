@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { GPU_ARGS } from "./env";
-import { openEditor, readState, settle } from "./helpers";
+import { openEditor, readState, settle, showExtras } from "./helpers";
 import { installFakeMicFallback } from "./voiceover-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Voice-over recording against Chrome's fake microphone (--use-fake-device-for-media-stream feeds a beep
@@ -35,7 +38,10 @@ interface E2EWindow {
 }
 
 async function openVoiceOverPanel(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Record", exact: true }).click();
+  // The Record menu is in the media panel's search bar, which is folded until asked for.
+  const record = page.getByRole("button", { name: "Record", exact: true });
+  if (!(await record.isVisible())) await page.getByTestId("media-search").click();
+  await record.click();
   await page.getByRole("menuitem", { name: "Record voice-over" }).click();
   await expect(page.getByTestId("voiceover-panel")).toBeVisible();
 }

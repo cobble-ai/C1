@@ -4,11 +4,14 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { clickClip, importInput, openEditor, settle } from "./helpers";
+import { clickClip, importInput, openFiveTrackEditor as openEditor, settle, showExtras } from "./helpers";
 import { E2E_FFMPEG } from "./env";
 import { resample } from "../../../packages/core/src/audio/enhance/resample";
 import { readPcm16Wav, roomImpulseResponse, siSdr } from "../../../packages/core/src/audio/enhance/enhance-test-signals";
 import { fftConvolve, tailLevelChangeDb } from "../../../packages/core/src/audio/reverb/reverb-metrics";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Reduce Reverb and the Speech / Background balance, checked in real Chrome with real audio (10 s of public-domain read speech

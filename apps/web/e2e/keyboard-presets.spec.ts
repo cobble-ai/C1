@@ -38,12 +38,9 @@ test.describe("Premiere-parity: keyboard presets", () => {
     await press(page, "Meta+k");
     await expect(palette(page), "Cmd+K must not open the palette in the Premiere preset").toHaveCount(0);
     const after = await readState(page);
-    // Split at 3 s; the second half runs to where the clip ended (its sound is a few ms over 6 s).
-    const [[, , , end]] = shape(clipsOf(before, "Main"));
-    expect(end).toBeCloseTo(6, 1);
     expect(shape(clipsOf(after, "Main"))).toEqual([
       [0, 3, 0, 3],
-      [3, Math.round((end - 3) * 1000) / 1000, 3, end],
+      [3, 3, 3, 6],
     ]);
     expect(after.historyLength - before.historyLength).toBe(1);
 

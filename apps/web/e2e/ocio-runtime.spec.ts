@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { SOFTWARE_GPU } from "./env";
 import { assertOcioProductResult, ensureLumetriFixtures, runGpuParity, runOcioProductFlow } from "./ocio-runtime-lib";
-import { openHookPage } from "./helpers";
+import { openHookPage, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * OpenColorIO runtime.

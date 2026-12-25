@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { openHookPage } from "./helpers";
+import { openHookPage, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Drives Canvas2DFallbackRenderer itself (the renderer the factory returns when
 // WebGPU is unavailable) in a real browser: each of the formerly missing

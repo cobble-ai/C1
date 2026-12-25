@@ -11,8 +11,10 @@ import {
   setZoom,
   splitIntoThree,
   undo,
-  type ClipState,
-} from "./helpers";
+  type ClipState, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Trim Monitor and Scene Edit Detection. The fixture's scenes are testsrc2 (0-2 s), solid red (2-4 s) and

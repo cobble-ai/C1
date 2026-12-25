@@ -123,7 +123,7 @@
 .cb-path li { display: flex; align-items: center; }
 .cb-path-step { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
 /* One track: done is filled, this one is bright, the rest is still to come. */
-.cb-path-piece { width: 24px; height: 4px; flex: none; border-radius: 2px; background: var(--surface-3); transition: background-color var(--dur) var(--ease); }
+.cb-path-piece { width: 40px; height: 4px; flex: none; border-radius: 2px; background: var(--surface-3); transition: background-color var(--dur) var(--ease); }
 [data-state="done"] > .cb-path-piece, [data-done] > .cb-path-piece { background: var(--text-muted); }
 [data-state="current"] > .cb-path-piece, [data-current] > .cb-path-piece { background: var(--text); }
 :is(button.cb-path-step, .cb-s3-strip button:not(:disabled)):hover > .cb-path-piece { background: var(--emph); }

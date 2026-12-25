@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, renameSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { clickClip, clipsOf, importInput, openEditor, readState, seek, settle, waitForPresentedPlayhead } from "./helpers";
+import { chooseMenu, clickClip, clipsOf, importInput, openEditor, readState, seek, settle, waitForPresentedPlayhead } from "./helpers";
 import { FIXTURE_PATH } from "./global-setup";
 import { SOFTWARE_GPU } from "./env";
 import { openBlank } from "./home-doors";
@@ -17,6 +17,11 @@ import { openBlank } from "./home-doors";
  * Shared by the gpu project (overlays-templates.spec.ts) and the fallback projects (fallback-overlays-templates.spec.ts).
  */
 const SHOTS = process.env.OPENREEL_OVERLAY_SHOTS ?? join(tmpdir(), "polish-b", "overlays-templates", "e2e");
+
+/** The gallery is a panel of the editor: View > Panels > Project templates (Home has no gallery any more, commit 8259c115). */
+async function openTemplateGallery(page: Page): Promise<void> {
+  await chooseMenu(page, "View", ["Panels", "Project templates"]);
+}
 
 interface Region {
   x0: number;
@@ -414,7 +419,8 @@ export function registerOverlayTemplateTests(): void {
     });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await page.getByRole("button", { name: "Browse templates" }).click();
+    await openBlank(page);
+    await openTemplateGallery(page);
     const thumbs = page.locator("[data-template-thumb]");
     await expect(thumbs.first()).toBeVisible({ timeout: 30_000 });
     expect(await thumbs.count(), "every built-in template has a card").toBeGreaterThanOrEqual(9);
@@ -428,6 +434,8 @@ export function registerOverlayTemplateTests(): void {
           results.push({ id: host.getAttribute("data-template-thumb") ?? "", w: 0, h: 0, boxW: 0, boxH: 0, cardW: 0, cardH: 0, std: 0, sig: [], icon: false });
           continue;
         }
+        img.scrollIntoView({ block: "center" }); // pictures further down load when they come near
+        for (let i = 0; i < 100 && !(img.complete && img.naturalWidth > 0); i++) await new Promise((done) => setTimeout(done, 100));
         await img.decode().catch(() => undefined);
         const canvas = document.createElement("canvas");
         canvas.width = 64;
@@ -448,13 +456,16 @@ export function registerOverlayTemplateTests(): void {
         const box = host.getBoundingClientRect();
         const cardEl = host.closest("button");
         const cardBox = cardEl?.getBoundingClientRect();
+        // The panel's cards have a margin inside: the picture fills what is left of the width.
+        const inside = cardEl ? getComputedStyle(cardEl) : null;
+        const margins = inside ? ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"].reduce((sum, key) => sum + parseFloat(inside[key as "paddingLeft"]), 0) : 0;
         results.push({
           id: host.getAttribute("data-template-thumb") ?? "",
           w: img.naturalWidth,
           h: img.naturalHeight,
           boxW: box.width,
           boxH: box.height,
-          cardW: cardBox?.width ?? 0,
+          cardW: (cardBox?.width ?? 0) - margins,
           cardH: cardBox?.height ?? 0,
           std: Math.sqrt(Math.max(0, sq / n - (sum / n) ** 2)),
           sig,
@@ -486,13 +497,15 @@ export function registerOverlayTemplateTests(): void {
     }
     for (const empty of ["Facebook", "Twitter/X", "LinkedIn", "Pinterest"]) {
       await expect(page.getByRole("tab", { name: new RegExp(empty) })).toHaveCount(0);
+      await expect(page.getByRole("radio", { name: new RegExp(empty) })).toHaveCount(0);
     }
     await page.screenshot({ path: `${SHOTS}/${testInfo.project.name}-template-gallery.png` });
 
     await page.getByRole("button", { name: "TikTok Promo" }).first().click();
-    const hero = page.locator('[role="dialog"] [data-template-thumb] img');
-    await expect(hero).toBeVisible({ timeout: 20_000 });
-    expect(await hero.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThanOrEqual(600);
+    // The dialog is the template's own fields now; the picture is on the card behind it.
+    const dialog = page.getByRole("dialog", { name: "TikTok Promo" });
+    await expect(dialog).toBeVisible({ timeout: 20_000 });
+    expect(await dialog.getByRole("textbox").count(), "the dialog asks for the template's words").toBeGreaterThan(0);
     await page.screenshot({ path: `${SHOTS}/${testInfo.project.name}-template-modal.png` });
   });
 
@@ -688,7 +701,7 @@ export function registerOverlayTemplateTests(): void {
   // and 404). Blocking it keeps the route in charge; the dev server has no worker, which is why this only failed against a built bundle.
   test.describe("cloud list mocked by route", () => {
     test.use({ serviceWorkers: "block" });
-    test("Saved and cloud templates get a lazily rendered thumbnail; the modal hero plays the template on hover and focus", async ({ page }, testInfo) => {
+    test("Saved and cloud templates get a lazily rendered thumbnail", async ({ page }, testInfo) => {
       test.setTimeout(180_000);
       mkdirSync(SHOTS, { recursive: true });
       await page.addInitScript(() => {
@@ -697,7 +710,7 @@ export function registerOverlayTemplateTests(): void {
       });
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto("/");
-      await page.getByRole("button", { name: "Browse templates" }).waitFor({ timeout: 30_000 });
+      await openBlank(page);
       await page.waitForFunction(() => !!(window as any).__openreelE2E, undefined, { timeout: 30_000 });
       // A saved (IndexedDB) and a cloud (network) template built from real built-ins, with no thumbnail of their own.
       const made = await page.evaluate(async () => {
@@ -710,15 +723,22 @@ export function registerOverlayTemplateTests(): void {
         await engine.saveTemplate(saved);
         return { saved: saved.id, cloud: clone("cloud-e2e-1", "Cloud E2E") };
       });
-      await page.route("**/templates/scriptable", (route) =>
+      await page.route("**/templates/cloud-e2e-1", (route) =>
+        route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(made.cloud) }),
+      );
+      await page.route("**/templates", (route) =>
         route.fulfill({
           status: 200,
           contentType: "application/json",
           headers: { "access-control-allow-origin": "*" },
-          body: JSON.stringify({ templates: [{ ...made.cloud, socialCategory: "promo", placeholders: made.cloud.placeholders ?? [] }] }),
+          body: JSON.stringify({ templates: [made.cloud] }),
         }),
       );
-      await page.getByRole("button", { name: "Browse templates" }).click();
+      // The list with cloud templates in it is under AI Generate > settings > All AI tools > Project Templates.
+      await page.getByRole("navigation", { name: "Editor tools" }).getByRole("button", { name: "AI Generate" }).click();
+      await page.getByRole("button", { name: "Generation model and settings" }).click();
+      await page.getByRole("button", { name: "All AI tools" }).click();
+      await page.getByRole("button", { name: /^Project Templates/ }).click();
       for (const id of ["saved-e2e-1", "cloud-e2e-1"]) {
         const host = page.locator(`[data-template-thumb="${id}"]`);
         await host.scrollIntoViewIfNeeded({ timeout: 30_000 });
@@ -748,8 +768,17 @@ export function registerOverlayTemplateTests(): void {
       }
       await page.screenshot({ path: `${SHOTS}/${testInfo.project.name}-template-lazy.png` });
 
-      // Modal hero: still at rest, the template's own animation on hover, back to the still on leave, still on reduced motion.
-      await page.getByRole("button", { name: "Cloud E2E" }).first().click();
+      expect(made.saved).toBe("saved-e2e-1");
+    });
+
+    // The gallery's dialog with a moving picture ([data-template-hero]) went away with the welcome screen (commit 8259c115,
+    // "Home replaces the welcome screen"): nothing in src draws it. Kept for the day a template dialog plays again.
+    test.skip("The template dialog's picture plays on hover and focus", async ({ page }, testInfo) => {
+      await page.goto("/");
+      await openBlank(page);
+      await openTemplateGallery(page);
+      // Still at rest, the template's own animation on hover, back to the still on leave, still on reduced motion.
+      await page.getByRole("button", { name: "TikTok Promo" }).first().click();
       const hero = page.locator("[data-template-hero]");
       await expect(hero).toBeVisible({ timeout: 20_000 });
       await expect(hero).toHaveAttribute("data-hero-state", "still");

@@ -1,10 +1,13 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { openHookPage } from "./helpers";
+import { openHookPage, showExtras } from "./helpers";
 import { openWithClips } from "./lumetri-basic-lib";
 import { ensureTransitionFixtures } from "./custom-transitions-lib";
 import { applyLibraryPresetAndExport, reopenWithClips, runGpuTransitionParity, runNewTransitionParity, runPeelShadow, saveSplitToLibrary, storedLibraryPresets } from "./transitions-2-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Real-browser coverage of the second round of Premiere-style transitions: the Canvas2D TransitionEngine (the renderer
 // preview and export share) against the software reference at 0, 0.25, 0.5, 0.75 and 1 for every new type and each

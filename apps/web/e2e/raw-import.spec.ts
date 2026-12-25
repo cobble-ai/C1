@@ -3,7 +3,10 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { writeDng } from "../../../packages/core/src/raw/dng-writer";
 import { FIXTURE_DIR } from "./global-setup";
-import { importInput, openEditor, readState, seek, settle, snapStable, undo } from "./helpers";
+import { importInput, openEditor, readState, seek, settle, snapStable, undo, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Camera RAW end to end in real Chrome: import a synthetic DNG (known Bayer data), see the RAW badge, change RAW

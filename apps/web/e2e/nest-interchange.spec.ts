@@ -4,7 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { importTimeline, validateOtio, validateXmeml } from "@openreel/core/interchange/index";
-import { boxOf, chooseFileMenu, clipsOf, diffSnaps, openEditor, readState, seek, settle, setZoom, snap, snapStable, splitIntoThree, undo, redo } from "./helpers";
+import { boxOf, chooseFileMenu, clipsOf, diffSnaps, openEditor, readState, seek, settle, setZoom, snap, snapStable, splitIntoThree, undo, redo, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Nest completeness + interchange of a chosen sequence, in real Chrome with a
@@ -295,7 +298,11 @@ test.describe("Nest completeness and chosen-sequence interchange", () => {
     const dialog = page.getByTestId("interchange-export-report");
     await dialog.waitFor();
     await expect(page.getByTestId("interchange-report-notes")).toContainText("AAF is available");
-    await expect(page.getByTestId("interchange-report-group").filter({ hasText: "Text clip" })).toHaveCount(1);
+    // Titles are carried now (interchange/report.ts), so the report is about the effect and the keyframes only.
+    const lost = page.getByTestId("interchange-report-group");
+    await expect(lost.filter({ hasText: "Video effects" })).toHaveCount(1);
+    await expect(lost.filter({ hasText: "Keyframes" })).toHaveCount(1);
+    await expect(lost.filter({ hasText: "Text clip" })).toHaveCount(0);
     await page.getByRole("button", { name: "Done" }).click();
 
     const xml = await exportFromPicker(page, nest.name, "xmeml");
@@ -322,6 +329,7 @@ test.describe("Nest completeness and chosen-sequence interchange", () => {
         .flatMap((t) => t.clips.map((c) => [Math.round(c.startTime * 30), Math.round(c.duration * 30), Math.round(c.inPoint * 30)]))
         .sort((x, y) => x[0] - y[0]);
       expect(got, file.name).toEqual(expected);
+      expect(back.textClips?.map((c) => c.text), `${file.name} carries the title`).toEqual(["NEST ME"]);
       expect(back.markers.map((m) => Math.round(m.time * 30))).toEqual([30]); // the in-range marker travelled with the nest
     }
   });

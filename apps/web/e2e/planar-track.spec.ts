@@ -4,10 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { E2E_FFMPEG } from "./env";
-import { clickClip, clipsOf, importInput, readState, redo, seek, settle, undo } from "./helpers";
+import { clickClip, clipsOf, importInput, readState, redo, seek, settle, undo, showExtras } from "./helpers";
 import { openEditorWith, type Hook } from "./motion-track-lib";
 import { applyHomography, homographyBetweenQuads, invertHomography, seededRandom, type Quad } from "../../../packages/core/src/video/planar-homography";
 import { exportTo } from "./motion-track-flow";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Planar (corner-pin) tracking in a real browser. A textured surface is warped through a changing perspective

@@ -3,8 +3,11 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { clickClip, importInput, openEditor, readState, seek, settle, snapStable } from "./helpers";
+import { clickClip, importInput, openEditor, readState, seek, settle, snapStable, showExtras } from "./helpers";
 import { E2E_FFMPEG } from "./env";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Warp Stabilizer end to end in the real editor: a generated shaky clip is analysed in the background (the

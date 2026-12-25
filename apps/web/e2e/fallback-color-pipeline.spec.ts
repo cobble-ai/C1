@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { ensurePipelineFixtures, runEngineParity, runHueUiFlow } from "./color-pipeline-lib";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Runs under fallback-nowebgpu and fallback-software (playwright.config.ts): Chrome without WebGPU (and,
 // for the second project, without any GPU). The hue-curve flows must behave exactly as in

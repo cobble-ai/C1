@@ -4,7 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { coverage, frameAt, graphicState, hideMain, meanDiff, openTemplatesTab, setExposedColor, setExposedText } from "./essential-graphics-lib";
 import { afterEffectsMogrt, lowerThirdMogrt } from "../../../packages/core/src/graphic-templates/mogrt/__fixtures__/build-mogrt";
-import { openEditor, seek, settle, undo } from "./helpers";
+import { openEditor, seek, settle, undo, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Premiere Motion Graphics Template (.mogrt) import through the UI: the template is imported from the Templates

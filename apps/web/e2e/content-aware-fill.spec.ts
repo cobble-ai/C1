@@ -4,10 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { E2E_FFMPEG } from "./env";
-import { clickClip, clipsOf, readState, redo, seek, settle, undo } from "./helpers";
+import { clickClip, clipsOf, readState, redo, seek, settle, undo, showExtras } from "./helpers";
 import { openEditorWith } from "./motion-track-lib";
 import { checkedEncoderInput, exportWithFrameCapture } from "./avc-export-frames";
 import { passthroughFrames } from "./ffmpeg-passthrough";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Remove Object (Content-Aware Fill) in a real browser (gpu project). An orange, textured disc moves over a

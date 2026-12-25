@@ -313,6 +313,8 @@
 }
 .cb-composer[data-drop] { border-color: var(--cb-muted); background: var(--cb-hover); }
 .cb-composer:focus-within { border-color: var(--border-strong); }
+/* The text box fills the composer, so its focus ring goes round the composer. */
+.cb-composer:has(textarea:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .cb-composer textarea {
   display: block;
   width: 100%;
@@ -638,7 +640,7 @@
 .editor-shell[data-layout="cards"] .workspace-track-header { background: var(--cb-panel); border-bottom-color: var(--cb-line); padding: 0 8px 0 10px; }
 .editor-shell[data-layout="cards"] .workspace-track-header[data-active="true"] { background: var(--cb-hover); }
 .editor-shell[data-layout="cards"] .workspace-track-name { font: 600 13px system-ui, -apple-system, sans-serif; color: var(--cb-text); }
-.editor-shell[data-layout="cards"] .workspace-track-badge:not([data-track-targeted="true"]) { display: none; }
+.editor-shell[data-layout="cards"]:not([data-extras]) .workspace-track-badge:not([data-track-targeted="true"]) { display: none; }
 .editor-shell[data-layout="cards"] .workspace-track-header .cb-track-btn { color: var(--cb-muted); }
 .editor-shell[data-layout="cards"] .workspace-track-header .cb-track-btn[data-on="true"] { color: var(--cb-text); }
 .editor-shell[data-layout="cards"] .workspace-track-header svg { width: 14px; height: 14px; }
@@ -649,7 +651,8 @@
 }
 .cb-add-track:hover, .cb-add-track[aria-expanded="true"] { color: var(--cb-text); }
 .cb-add-track svg { width: 14px; height: 14px; }
-.editor-shell[data-layout="cards"] .workspace-track-header .cb-track-extra:not([data-on="true"]) { display: none; }
+/* Quiet track headers. With the OpenReel extras on, source patch, solo and sync lock are back: patching has no other way in. */
+.editor-shell[data-layout="cards"]:not([data-extras]) .workspace-track-header .cb-track-extra:not([data-on="true"]) { display: none; }
 
 /* Context ring: how full the agent's context is. */
 .cb-ring-box { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }

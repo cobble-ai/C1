@@ -17,7 +17,12 @@ import {
   snapStable,
   splitIntoThree,
   undo,
+  showExtras,
 } from "./helpers";
+import { openBlank } from "./home-doors";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Multi-sequence projects: nest two clips, open the nest in its own tab, trim
@@ -247,7 +252,8 @@ test.describe("Multi-sequence projects", () => {
     const before = await seqState(page);
     await page.evaluate(() => (window as unknown as { __openreelE2E: { project: { getState(): any } } }).__openreelE2E.project.getState().forceSave());
     await page.reload();
-    await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 }).catch(() => undefined);
+    await openBlank(page); // Home comes first after a reload
+    await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     const recovered = await page.evaluate(async (savedProjectId) => {
       const store = (window as unknown as { __openreelE2E: { project: { getState(): any; setState(v: unknown): void } } }).__openreelE2E.project;
       // A reload starts a fresh project; point recovery at the saved project's id.
@@ -309,7 +315,8 @@ test.describe("Multi-sequence projects", () => {
 
     await page.evaluate(() => (window as unknown as { __openreelE2E: { project: { getState(): any } } }).__openreelE2E.project.getState().forceSave());
     await page.reload();
-    await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 }).catch(() => undefined);
+    await openBlank(page); // Home comes first after a reload
+    await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     const recovered = await page.evaluate(async (savedProjectId) => {
       const store = (window as unknown as { __openreelE2E: { project: { getState(): any; setState(v: unknown): void } } }).__openreelE2E.project;
       store.setState({ project: { ...store.getState().project, id: savedProjectId } });

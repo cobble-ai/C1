@@ -774,11 +774,6 @@ export const AssetsPanel: React.FC = () => {
   const setSearchQuery = useProjectPanelStore((s) => s.setQuery);
   const findNonce = useProjectPanelStore((s) => s.findNonce);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (!findNonce) return;
-    searchInputRef.current?.focus();
-    searchInputRef.current?.select();
-  }, [findNonce]);
   const panelView = useProjectPanelStore((s) => s.view);
   const panelSort = useProjectPanelStore((s) => s.sort);
   const setPanelSort = useProjectPanelStore((s) => s.setSort);
@@ -790,6 +785,15 @@ export const AssetsPanel: React.FC = () => {
   const cards = !useCompactEditor();
   const [searchOpen, setSearchOpen] = useState(false);
   const searchShown = !cards || searchOpen || searchQuery !== "";
+  // Find (Cmd/Ctrl+F) opens the folded search field first: it takes the focus as it appears.
+  const foundNonce = useRef(findNonce);
+  useEffect(() => {
+    if (findNonce === foundNonce.current) return;
+    foundNonce.current = findNonce;
+    setSearchOpen(true);
+    searchInputRef.current?.focus();
+    searchInputRef.current?.select();
+  }, [findNonce]);
   const ttsHasUnsaved = useTtsAudioStore((s) => s.generatedAudio !== null && !s.isAudioSaved);
 
   const setActiveTab = useCallback((tab: AssetsTab) => {

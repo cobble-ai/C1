@@ -22,6 +22,7 @@ import {
   waitForPlayhead,
   type Hook,
 } from "./multicam-lib";
+import { openBlank } from "./home-doors";
 
 const hook = (page: Page) => E(page);
 const MP4_SMALL = { width: 640, height: 360, frameRate: 30, format: "mp4", codec: "h264", bitrate: 2000 };
@@ -351,7 +352,8 @@ export async function runMulticamPersistenceFlow(page: Page, testInfo: TestInfo)
   const projectId = await page.evaluate(() => (window as unknown as { __openreelE2E: Hook }).__openreelE2E.project.getState().project.id as string);
   await page.evaluate(() => (window as unknown as { __openreelE2E: Hook }).__openreelE2E.project.getState().forceSave());
   await page.reload();
-  await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 }).catch(() => undefined);
+  await openBlank(page); // Home comes first after a reload
+  await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   const recovered = await page.evaluate(async (savedProjectId) => {
     const store = (window as unknown as { __openreelE2E: { project: { getState(): any; setState(v: unknown): void } } }).__openreelE2E.project;
     store.setState({ project: { ...store.getState().project, id: savedProjectId } });

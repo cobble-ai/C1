@@ -4,8 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { E2E_FFMPEG } from "./env";
-import { clipsOf, readState, redo, seek, settle, undo, waitForPresentedPlayhead, clickClip } from "./helpers";
+import { clipsOf, readState, redo, seek, settle, undo, waitForPresentedPlayhead, clickClip, showExtras } from "./helpers";
 import { openEditorWith } from "./motion-track-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Auto Reframe 16:9 -> 9:16 on a clip whose only skin-toned subject moves left to right. Person segmentation

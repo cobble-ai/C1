@@ -3,7 +3,7 @@ import { AUDIO_FIXTURE_PATH } from "./global-setup";
 import {
   canvasInk,
   clipsOf,
-  openEditor,
+  openFiveTrackEditor as openEditor,
   press,
   readSource,
   readState,
@@ -15,7 +15,11 @@ import {
   undo,
   redo,
   importInput,
+  showExtras,
 } from "./helpers";
+
+// The track headers' and monitors' extra controls are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 const MEDIA = "Select media three-scenes.mp4";
 
@@ -169,7 +173,9 @@ test.describe("Source monitor", () => {
     // ...and across the Program/Source tabs.
     await page.getByTestId("source-monitor").getByTestId("monitor-tab-program").click();
     await expect(page.getByTestId("source-monitor")).toHaveCount(0);
-    await page.getByLabel("Preview canvas").getByTestId("monitor-tab-source").click();
+    // The way back is in the viewer's "…" menu: the desktop viewer has no tab strip.
+    await page.getByRole("button", { name: "Preview options" }).click();
+    await page.getByRole("menuitem", { name: "Source monitor", exact: true }).click();
     await expect.poll(async () => (await readSource(page)).marks).toEqual({ in: 1, out: 3 });
   });
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openEditor, settle } from "./helpers";
+import { openFiveTrackEditor as openEditor, settle } from "./helpers";
 import { AUDIO_FIXTURE_PATH } from "./global-setup";
 
 /**

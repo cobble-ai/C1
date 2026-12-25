@@ -4,7 +4,7 @@ import { deflateSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { coverage, frameAt, graphicSerial, graphicState, hideMain, insertFromBrowse, openTemplatesTab, runAuthoringFlow, runImportFlow } from "./essential-graphics-lib";
-import { clipsOf, openEditor, readState, seek, settle, splitIntoThree, undo } from "./helpers";
+import { clipsOf, openFiveTrackEditor as openEditor, readState, seek, settle, splitIntoThree, undo, showExtras } from "./helpers";
 
 /** A solid-colour PNG (w x h), built with zlib so no image library is needed. */
 function solidPng(width: number, height: number, [r, g, b]: [number, number, number]): Buffer {
@@ -37,6 +37,9 @@ function solidPng(width: number, height: number, [r, g, b]: [number, number, num
 }
 import { runNestParity, runParity } from "./essential-graphics-parity";
 
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
+
 /**
  * Essential Graphics in real Chrome (WebGPU enabled): insert a lower third, change its
  * exposed name text and color in the Inspector, stretch it and verify the intro/outro
@@ -50,6 +53,7 @@ test("lower third: exposed controls, protected intro/outro, template round trip,
   const file = join(dir, "e2e.openreel-template");
   const result = await runAuthoringFlow(page, file);
   const second = await (await browser.newContext({ baseURL: test.info().project.use.baseURL })).newPage();
+  await showExtras(second);
   try {
     await runImportFlow(second, result.templatePath, result);
   } finally {

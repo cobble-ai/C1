@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { press, readState, settle, snap, diffSnaps } from "./helpers";
+import { press, readState, settle, snap, diffSnaps, showExtras } from "./helpers";
 import {
   addSecondaryViaUi,
   chromaOfSnap,
@@ -10,6 +10,9 @@ import {
   snapOverlay,
   updateSecondary,
 } from "./color-secondary-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Real-browser coverage of the Lumetri-style HSL Secondary and the Program
 // monitor comparison view (GPU project; the software path runs the same flow in

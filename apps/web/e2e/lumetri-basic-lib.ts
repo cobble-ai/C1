@@ -240,22 +240,18 @@ export interface MatchResult {
  * The popover is portalled and anchored to the "Match Color…" button, which sits below the fold of a long, scrolling
  * Inspector. Anything that re-lays-out the Inspector after the popover opens (late thumbnails and scopes on a slow
  * runner) moves that button, and the popover with it, out of the viewport, where Playwright can neither scroll to it
- * (it is fixed-position) nor click it (a CI run waited out the whole 300 s on exactly this). So keep the anchor in
- * view until the Apply button is inside the viewport, then click with a bounded timeout.
+ * (it is fixed-position) nor click it (a CI run waited out the whole 300 s on exactly this). So bring the anchor back
+ * into view before every try, and give each click a short time: the cards above can still grow after the first one.
  */
 async function clickApplyMatch(page: Page, referenceId: string): Promise<void> {
   const trigger = page.getByRole("button", { name: "Match Color…", exact: true });
   await trigger.click();
   await page.getByRole("combobox", { name: "Reference clip" }).selectOption(referenceId);
   const apply = page.getByRole("button", { name: "Apply match" });
-  const inViewport = async (): Promise<boolean> => {
-    await trigger.scrollIntoViewIfNeeded().catch(() => undefined);
-    const box = await apply.boundingBox();
-    const view = page.viewportSize();
-    return !!box && !!view && box.y >= 0 && box.y + box.height <= view.height && box.x >= 0 && box.x + box.width <= view.width;
-  };
-  await expect.poll(inViewport, { message: "the Apply match button is inside the viewport", timeout: 20_000 }).toBe(true);
-  await apply.click({ timeout: 30_000 });
+  await expect(async () => {
+    await trigger.scrollIntoViewIfNeeded({ timeout: 2_000 });
+    await apply.click({ timeout: 2_000 });
+  }).toPass({ timeout: 50_000 });
 }
 
 /** Cool clip A matched to warm clip B through the Match Color popover. */

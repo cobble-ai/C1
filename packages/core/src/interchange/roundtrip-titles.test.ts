@@ -8,7 +8,7 @@ import type { Project } from "../types/project";
 import type { Subtitle, Track } from "../types/timeline";
 import { DEFAULT_TEXT_STYLE, DEFAULT_TEXT_TRANSFORM, type TextClip } from "../text/types";
 import { buildProject } from "./__fixtures__/project";
-import { exportTimeline, importTimeline, makeFrameRate, parseSrt, type InterchangeFormat, type TimelineImportResult } from "./index";
+import { exportTimeline, importTimeline, makeFrameRate, parseSrt, validateXmeml, type InterchangeFormat, type TimelineImportResult } from "./index";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const DTD = join(here, "__fixtures__", "fcpxml-1.10.dtd");
@@ -180,6 +180,8 @@ describe("xmeml captions", () => {
   it("writes titles as generator items with the Text effect", () => {
     expect(out.files[0].content).toContain("<generatoritem");
     expect(out.files[0].content).toMatch(/<name>Text<\/name>/);
+    expect(validateXmeml(out.files[0].content)).toEqual([]);
+    expect(validateXmeml(out.files[0].content.replaceAll("<effecttype>generator</effecttype>", ""))).not.toEqual([]);
   });
 });
 

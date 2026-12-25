@@ -3,7 +3,7 @@ import { AUDIO_FIXTURE_PATH } from "./global-setup";
 import {
   clickClip,
   clipsOf,
-  openEditor,
+  openFiveTrackEditor as openEditor,
   press,
   readSource,
   readState,
@@ -14,7 +14,11 @@ import {
   undo,
   redo,
   importInput,
+  showExtras,
 } from "./helpers";
+
+// The track headers' and monitors' extra controls are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 
 /**

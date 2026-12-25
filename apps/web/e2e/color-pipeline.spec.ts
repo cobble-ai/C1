@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { ensurePipelineFixtures, runEngineParity, runHueUiFlow } from "./color-pipeline-lib";
 import { ensureLumetriFixtures } from "./lumetri-basic-lib";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Hue curves and the Premiere-order float pipeline on the GPU project. The same flows run on the
 // Canvas2D / no-WebGPU / software projects in fallback-color-pipeline.spec.ts.

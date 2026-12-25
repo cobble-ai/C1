@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { frameAt, graphicState, hideMain, insertFromBrowse } from "./essential-graphics-lib";
-import { openEditor, seek, settle, undo } from "./helpers";
+import { openEditor, seek, settle, undo, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Linked compositions (Dynamic Link style) in real Chrome: a graphic becomes a live

@@ -1,8 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { clipsOf, importInput, openEditor, readState, seek, settle, shape, undo, redo } from "./helpers";
+import { clipsOf, importInput, openFiveTrackEditor as openEditor, readState, seek, settle, shape, undo, redo, showExtras } from "./helpers";
 import { openBlank } from "./home-doors";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Speaker diarization, reassign and per-speaker caption looks against the generated three-scenes.mp4 (6 s, picture

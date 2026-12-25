@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clipsOf, openEditor, readState, settle, track } from "./helpers";
+import { clipsOf, openEditor, readState, settle, track, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Per-track / master audio effect racks, checked in real Chrome:
@@ -91,15 +94,20 @@ test("export mixdown: gain, limiter and EQ change the rendered audio by their nu
   expect(bypassed.peak).toBeCloseTo(dry.peak, 6);
 
   // Limiter far below the fixture peak: output peak is bounded by the ceiling.
+  // The tone goes in 6 dB louder: its peak depends on the ffmpeg that made the fixture (0.0907 in the mix with ffmpeg 9.1, only
+  // 1.44 x the ceiling), and -24 dB is as low as the limiter goes. It has more to do this way, not less.
   const ceilingDb = -24;
   const ceiling = Math.pow(10, ceilingDb / 20);
-  expect(dry.peak).toBeGreaterThan(ceiling * 1.5);
+  const push = { id: "p", type: "gain", params: { gainDb: 6 }, bypassed: false };
+  expect(await setRack(page, main.id, { effects: [push] })).toBe(true);
+  const pushed = await renderMix(page);
+  expect(pushed.peak).toBeGreaterThan(ceiling * 1.5);
   expect(
-    await setRack(page, main.id, { effects: [{ id: "l", type: "limiter", params: { ceiling: ceilingDb }, bypassed: false }] }),
+    await setRack(page, main.id, { effects: [push, { id: "l", type: "limiter", params: { ceiling: ceilingDb }, bypassed: false }] }),
   ).toBe(true);
   const limited = await renderMix(page);
   expect(limited.peak).toBeLessThanOrEqual(ceiling * 1.01);
-  expect(limited.peak).toBeLessThan(dry.peak * 0.7);
+  expect(limited.peak).toBeLessThan(pushed.peak * 0.7);
 
   // Mid EQ cut centred on the 440 Hz fixture tone: its magnitude must fall.
   expect(

@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { join } from "node:path";
-import { openEditor, openHookPage, seek, settle } from "./helpers";
+import { openEditor, openHookPage, seek, settle, showExtras } from "./helpers";
 import { H as VH, W as VW, ensureVrFixture, exportMp4, exportedFrames, importVrClip, psnr, removeAllClips, renderRgba, setSequence, workDir, type Hook } from "./vr-video-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Independent verification of the VR image effects in a real browser: different sizes (odd, so eye rectangles round),

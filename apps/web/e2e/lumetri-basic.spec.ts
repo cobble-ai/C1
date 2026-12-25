@@ -3,6 +3,10 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { ensureLumetriFixtures, runAutoFlow, runMatchFlow, runShadowsFlow } from "./lumetri-basic-lib";
 import { runExportParityFlow } from "./lumetri-basic-export-lib";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Real-browser coverage of the Lumetri-style Basic Correction, Auto Tone and Match Color (GPU project;
 // the Canvas2D / software path runs the same flows in fallback-lumetri-basic.spec.ts).

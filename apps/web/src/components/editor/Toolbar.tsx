@@ -27,6 +27,7 @@ import {
   trackHasAudioItems,
   type VideoExportSettings,
 } from "@openreel/core";
+import { BackgroundTasksIndicator } from "./BackgroundTasksPanel";
 import { ExportQueueButton, ExportQueuePanel } from "./ExportQueuePanel";
 import { addDialogExportToQueue, isExportQueueBusy } from "../../stores/export-queue-store";
 import { getUseExportPreviews } from "../../services/export-queue/export-queue-activity";
@@ -320,6 +321,7 @@ export const Toolbar: React.FC = () => {
         <button type="button" className="cb-tb-icon" data-testid="open-style" aria-label={t("Style")} title={t("Style: how you cut")} onClick={() => window.dispatchEvent(new Event("cobble:style"))}><Palette aria-hidden /></button>
         <button type="button" className="cb-tb-icon" aria-label={t("Undo")} title={t("Undo")} onClick={() => void useProjectStore.getState().undo()}><Undo2 aria-hidden /></button>
         <button type="button" className="cb-tb-icon" aria-label={t("Redo")} title={t("Redo")} onClick={() => void useProjectStore.getState().redo()}><Redo2 aria-hidden /></button>
+        {extras && <BackgroundTasksIndicator className="h-7 text-[13px]" />}
         {extras && <ExportQueueButton className="workspace-queue h-7 w-7 text-fg-2" />}
         {extras && CLOUD_SERVICES && <CollaboratorAvatars compact />}
         {extras && CLOUD_SERVICES && <ShadcnButton variant="ghost" className="workspace-collab" data-testid="collab-button" data-connection={collabConnection} aria-label={t("Collaborate")} title={t("Edit this project with other people")} onClick={openCollabDialog}>

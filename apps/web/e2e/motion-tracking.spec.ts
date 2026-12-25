@@ -1,5 +1,9 @@
 import { test } from "@playwright/test";
 import { run1080pFlow, runOcclusionFlow, runOverlayFlow, runTrackingFlow } from "./motion-track-flow";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Real-browser motion tracking: a textured sprite moves along a known path (with a 24 px/frame burst,
 // then a full and a partial occlusion). The tracker is driven through the Inspector UI, the result is

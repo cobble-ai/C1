@@ -74,14 +74,16 @@ test("clips slide, new things fade in, and a cursor goes to them, only for real 
     const slides = await moved(page);
     expect(slides).toEqual([{ id: "cobble-agent-slide", ms: expect.any(Number), target: right.id }]);
     expect(slides[0].ms).toBeLessThanOrEqual(300);
-    // The cursor is on the clip that moved, and takes no clicks.
+    // Cobble stands on the timeline's bar above the clip that moved (prompt 28), covers no clip, and takes no clicks.
     const box = (await page.locator(`[data-timeline-item-id="${right.id}"]`).boundingBox())!;
-    const at = await cursor(page).evaluate((element) => { const { left: x, top: y } = element.getBoundingClientRect(); return { x, y, events: getComputedStyle(element).pointerEvents }; });
+    const at = await cursor(page).evaluate((element) => { const { left: x, top: y, bottom } = element.getBoundingClientRect(); return { x, y, bottom, events: getComputedStyle(element).pointerEvents }; });
     expect(at.events).toBe("none");
     expect(at.x).toBeGreaterThanOrEqual(box.x - 1);
     expect(at.x).toBeLessThanOrEqual(box.x + box.width + 1);
-    expect(at.y).toBeGreaterThanOrEqual(box.y - 1);
-    expect(at.y).toBeLessThanOrEqual(box.y + box.height + 1);
+    const bar = (await page.getByTestId("timeline-head").boundingBox())!;
+    expect(at.y).toBeGreaterThanOrEqual(bar.y - 1);
+    expect(at.y).toBeLessThanOrEqual(bar.y + bar.height + 1);
+    expect(at.bottom).toBeLessThanOrEqual(box.y + 1);
 
     const added = await mcp.call("edit_add_overlay", { kind: "text", trackId: await track(mcp), startTime: 0.5, duration: 2, text: "Hello" });
     expect(added).toMatch(/^Done/);

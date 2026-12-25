@@ -3,6 +3,10 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { ensureLumetriFixtures, runAutoFlow, runMatchFlow, runShadowsFlow } from "./lumetri-basic-lib";
 import { runExportParityFlow } from "./lumetri-basic-export-lib";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Runs under fallback-nowebgpu and fallback-software (playwright.config.ts): Chrome without WebGPU (and,
 // for the second project, without any GPU), so the Canvas2D / software path renders and exports. The

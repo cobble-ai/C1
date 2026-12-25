@@ -1,8 +1,11 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { test, type Page } from "@playwright/test";
-import { openEditor } from "./helpers";
+import { openEditor, showExtras } from "./helpers";
 import { awaitPaint, frameRun, installProbes, resetLong, withProfile, type FrameResult } from "./timeline-perf-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Big-project responsiveness: 12 tracks x 125 clips (1500 clips) with effects and keyframes, measured in a
@@ -86,6 +89,11 @@ test("large timeline: scroll, zoom, select, drag, trim, ripple delete 200 + undo
     await page.evaluate(() => (window as unknown as { __openreelE2E: Hook }).__openreelE2E.timeline.getState().setZoom(40));
     await page.waitForTimeout(300);
     frames.scrub.push(await frameRun(page, `(i) => window.__openreelE2E.timeline.getState().seekTo(i * 0.5)`, 240));
+    // The timeline follows the playhead: go back to the start, where the clips below are.
+    await page.evaluate(() => { (window as unknown as { __openreelE2E: Hook }).__openreelE2E.timeline.getState().seekTo(0); });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { const el = document.querySelector('[data-testid="timeline-tracks-scroll"]') as HTMLElement; el.scrollLeft = 0; });
+    await page.waitForTimeout(300);
 
     // Selection of one clip: click-to-paint through the store call the UI makes.
     await resetLong(page);

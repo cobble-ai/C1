@@ -4,6 +4,7 @@ import { clickClip, clipsOf, readState, redo, seek, settle, undo } from "./helpe
 import {
   FPS, FRAMES, FULL_OCCLUSION, PARTIAL_OCCLUSION, SPRITE, exportedCentroids, generateTrackClip, generateTrackClip1080, openEditorWith, readTrack, targetAt, type TrackData,
 } from "./motion-track-lib";
+import { openBlank } from "./home-doors";
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -220,7 +221,8 @@ export async function runTrackingFlow(page: Page, testInfo: TestInfo, label: str
   const savedKeys = (await readTrack(page, clip.id))!.data.keyframes;
   await page.evaluate(() => (window as unknown as { __openreelE2E: { project: { getState(): any } } }).__openreelE2E.project.getState().forceSave());
   await page.reload();
-  await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 }).catch(() => undefined);
+  await openBlank(page); // Home comes first after a reload
+  await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   const recovered = await page.evaluate(async (savedId) => {
     const store = (window as unknown as { __openreelE2E: { project: { getState(): any; setState(v: unknown): void } } }).__openreelE2E.project;
     store.setState({ project: { ...store.getState().project, id: savedId } });

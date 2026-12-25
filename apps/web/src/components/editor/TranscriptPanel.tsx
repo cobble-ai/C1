@@ -211,7 +211,7 @@ function SpeakerRow({
     if (!outcome.success) toast.error(translateNow("Speaker update failed"), outcome.message);
   };
   return (
-    <li className="flex items-center gap-1.5">
+    <li className="flex flex-wrap items-center gap-1.5">
       <input
         type="color"
         aria-label={t("Colour for {name}", { name: profile.name })}
@@ -220,7 +220,8 @@ function SpeakerRow({
         onChange={(e) => void updateSpeakerProfile(profile.name, { color: e.currentTarget.value }).then(report)}
         className="size-5 shrink-0 cursor-pointer rounded border border-border bg-transparent p-0"
       />
-      <span className="min-w-0 flex-1">
+      {/* In a narrow panel the two menus go under the name; they used to cover it. */}
+      <span className="min-w-24 flex-1">
         <SpeakerLabel name={profile.name} onRename={onRename} />
       </span>
       <select
@@ -785,7 +786,8 @@ export function TranscriptPanel() {
         )}
       </div>
 
-      <ScrollArea className="min-h-0 flex-1">
+      {/* The passages keep some room; what is under them (speakers, import, export) scrolls when the panel is short. */}
+      <ScrollArea className="min-h-32 flex-1">
         <div
           className="space-y-2.5 px-2.5 py-2.5 text-[13px] leading-[1.75] text-fg"
           onPointerDown={onWordPointerDown}
@@ -836,7 +838,7 @@ export function TranscriptPanel() {
         </div>
       </ScrollArea>
 
-      <div className="shrink-0 space-y-1.5 border-t border-border px-2.5 py-2">
+      <div className="min-h-0 space-y-1.5 overflow-y-auto border-t border-border px-2.5 py-2">
         {profiles.length > 0 && (
           <section aria-label={t("Speakers")}>
             <button

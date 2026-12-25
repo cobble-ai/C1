@@ -4,6 +4,7 @@ import { PairingGate } from "../../../packages/agent-bridge/src/pairing";
 import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
 import { startBridgeHttp, type BridgeHttp } from "../../../packages/agent-bridge/src/http";
 import { openEditor, readState } from "./helpers";
+import { expectPaired, readBridgeToken } from "./cobble-bridge";
 
 /**
  * The bugs from the first real cut, through the bridge in a browser.
@@ -55,16 +56,15 @@ test("switching version changes the timeline the bridge reads", async ({ page })
   test.setTimeout(180_000);
   const port = await freePort();
   await openEditor(page, undefined, `/?bridgePort=${port}`);
-  const chip = page.getByTestId("agent-bridge-chip");
-  await expect(chip).toBeVisible();
-  const token = (await chip.locator("code").first().textContent() ?? "").trim();
+  await expect(page.getByTestId("agent-bridge-chip")).toBeVisible();
+  const token = await readBridgeToken(page);
   const gate = new PairingGate();
   gate.arm(token);
   const relay = new EditorRelay(gate);
   let http: BridgeHttp | undefined;
   try {
     http = await startBridgeHttp({ port, gate, relay, editorOrigins: [new URL(page.url()).origin] });
-    await expect(chip).toContainText("Paired", { timeout: 15_000 });
+    await expectPaired(page);
     const mcp = new Mcp(`http://127.0.0.1:${port}/mcp`, token);
     const before = await mcp.call("read_timeline");
     const clip = clipLine(before);
@@ -90,9 +90,8 @@ test("an opening line is on screen in its own version only, and the clips do not
   test.setTimeout(180_000);
   const port = await freePort();
   await openEditor(page, undefined, `/?bridgePort=${port}`);
-  const chip = page.getByTestId("agent-bridge-chip");
-  await expect(chip).toBeVisible();
-  const token = (await chip.locator("code").innerText()).trim();
+  await expect(page.getByTestId("agent-bridge-chip")).toBeVisible();
+  const token = await readBridgeToken(page);
   const gate = new PairingGate();
   gate.arm(token);
   const relay = new EditorRelay(gate);
@@ -103,7 +102,7 @@ test("an opening line is on screen in its own version only, and the clips do not
   });
   try {
     http = await startBridgeHttp({ port, gate, relay, editorOrigins: [new URL(page.url()).origin] });
-    await expect(chip).toContainText("Paired", { timeout: 15_000 });
+    await expectPaired(page);
     const mcp = new Mcp(`http://127.0.0.1:${port}/mcp`, token);
     const clip = clipLine(await mcp.call("read_timeline"));
     expect(await mcp.call("create_version", { name: "Question hook" })).toMatch(/^Done/);
@@ -126,15 +125,14 @@ test("one agent request is one undo, and an overlay cannot see the page", async 
   test.setTimeout(180_000);
   const port = await freePort();
   await openEditor(page, undefined, `/?bridgePort=${port}`);
-  const chip = page.getByTestId("agent-bridge-chip");
-  const token = (await chip.locator("code").first().textContent() ?? "").trim();
+  const token = await readBridgeToken(page);
   const gate = new PairingGate();
   gate.arm(token);
   const relay = new EditorRelay(gate);
   let http: BridgeHttp | undefined;
   try {
     http = await startBridgeHttp({ port, gate, relay, editorOrigins: [new URL(page.url()).origin] });
-    await expect(chip).toContainText("Paired", { timeout: 15_000 });
+    await expectPaired(page);
     const mcp = new Mcp(`http://127.0.0.1:${port}/mcp`, token);
     const timeline = await mcp.call("read_timeline");
     const clip = clipLine(timeline);

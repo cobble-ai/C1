@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { clipsOf, openEditor, readSource, readState, seek, settle, shape, undo } from "./helpers";
+import { clipsOf, openEditor, readSource, readState, seek, settle, shape, undo, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Text-based editing on a SOURCE clip: the Transcript tab of the Source monitor. The speech model is too heavy for CI,

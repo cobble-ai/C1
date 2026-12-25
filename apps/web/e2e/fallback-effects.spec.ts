@@ -3,6 +3,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { launchGpuBrowserIfAvailable } from "./env";
 import { W7_LABELS, meanAbsDiff, prepareSweep, sweepOne, type SweepRow } from "./sweep-lib";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Runs under the fallback-nowebgpu and fallback-software projects (see
 // playwright.config.ts): Chrome launched without WebGPU (and, for the second
@@ -118,6 +122,7 @@ test(`fallback: every card visibly changes the program canvas, undo exact, and c
       await phase("WebGPU comparison sweep", 600_000, async () => {
         const ctx = await browser.newContext({ baseURL: baseURL ?? undefined, viewport: { width: 1600, height: 900 } });
         const gpuPage = await ctx.newPage();
+        await showExtras(gpuPage);
         gpuPage.setDefaultTimeout(60_000);
         gpuPage.setDefaultNavigationTimeout(60_000);
         await gpuPage.goto("/");
