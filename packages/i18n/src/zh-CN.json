@@ -9178,5 +9178,8 @@
   "A small file that lets this page talk to Claude on your computer.": "一个小文件，让这个页面能和你电脑上的 Claude 对话。",
   "An older bridge is still running, so I left it alone. Copy the command, run it in a new Terminal window, then press Connect.": "较早的桥接程序仍在运行，我没有动它。复制命令，在新的终端窗口中运行，然后按“连接”。",
   "Found a bridge that belongs to another tab": "发现属于其他标签页的桥接程序",
-  "Pressed Connect: no bridge answered": "已按“连接”：没有桥接程序响应"
+  "Pressed Connect: no bridge answered": "已按“连接”：没有桥接程序响应",
+  "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "这段素材太大，无法和其他素材一起显示，所以这里先隐藏。导出时仍会包含它。",
+  "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.": "这段素材太大，无法和其他素材一起显示。我正在制作较小的副本供剪辑使用。导出仍使用原文件。",
+  "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "这段素材太大，无法和其他素材一起显示，所以这里先隐藏。按 Shift+P 使用较小的副本。"
 }

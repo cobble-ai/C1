@@ -9178,5 +9178,8 @@
   "A small file that lets this page talk to Claude on your computer.": "Malý soubor, díky kterému tato stránka mluví s Claudem na vašem počítači.",
   "An older bridge is still running, so I left it alone. Copy the command, run it in a new Terminal window, then press Connect.": "Starší most stále běží, nechal jsem ho být. Zkopírujte příkaz, spusťte ho v novém okně Terminálu a stiskněte Připojit.",
   "Found a bridge that belongs to another tab": "Nalezen most, který patří jiné kartě",
-  "Pressed Connect: no bridge answered": "Stisknuto Připojit: žádný most neodpověděl"
+  "Pressed Connect: no bridge answered": "Stisknuto Připojit: žádný most neodpověděl",
+  "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "Tento klip je příliš náročný na zobrazení s ostatními, proto je tu skrytý. Ve vašem exportu zůstane.",
+  "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.": "Tento klip je příliš náročný na zobrazení s ostatními. Připravuji lehčí kopii pro střih. Export použije originál.",
+  "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "Tento klip je příliš náročný na zobrazení s ostatními, proto je tu skrytý. Stisknutím Shift+P použijete lehčí kopie."
 }

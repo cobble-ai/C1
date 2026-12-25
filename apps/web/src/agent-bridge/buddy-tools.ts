@@ -116,7 +116,7 @@ async function research(input: Record<string, unknown>): Promise<AgentResult> {
   };
 }
 
-const ideaLine = (idea: Idea): string => `${idea.id}: ${idea.idea} | why: ${idea.why} | from: ${idea.sources.map((source) => sourceText(source)).join("; ")}${idea.ask ? ` | tiny question: “${idea.ask.question}”${idea.ask.answered ? ` (they answered “${idea.ask.answered}”)` : ` (${idea.ask.answers.join(" / ")}, not answered)`}` : ""}`;
+const ideaLine = (idea: Idea): string => `${idea.id}: ${idea.idea} | from: ${idea.sources.map((source) => sourceText(source)).join("; ")}${idea.ask ? ` | tiny question: “${idea.ask.question}”${idea.ask.answered ? ` (they answered “${idea.ask.answered}”)` : ` (${idea.ask.answers.join(" / ")}, not answered)`}` : ""}`;
 
 async function ideas(input: Record<string, unknown>): Promise<AgentResult> {
   const action = str(input.action) ?? "list";

@@ -9178,5 +9178,8 @@
   "A small file that lets this page talk to Claude on your computer.": "Bu sayfanın bilgisayarınızdaki Claude ile konuşmasını sağlayan küçük bir dosya.",
   "An older bridge is still running, so I left it alone. Copy the command, run it in a new Terminal window, then press Connect.": "Eski bir köprü hâlâ çalışıyor, ona dokunmadım. Komutu kopyalayın, yeni bir Terminal penceresinde çalıştırın, sonra Bağla’ya basın.",
   "Found a bridge that belongs to another tab": "Başka sekmeye ait bir köprü bulundu",
-  "Pressed Connect: no bridge answered": "Bağla’ya basıldı: hiçbir köprü yanıt vermedi"
+  "Pressed Connect: no bridge answered": "Bağla’ya basıldı: hiçbir köprü yanıt vermedi",
+  "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "Bu klip diğerleriyle birlikte gösterilemeyecek kadar ağır, bu yüzden burada gizli. Dışa aktarımda yer alır.",
+  "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.": "Bu klip diğerleriyle birlikte gösterilemeyecek kadar ağır. Kurgu için daha hafif bir kopya hazırlıyorum. Dışa aktarım aslını kullanır.",
+  "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "Bu klip diğerleriyle birlikte gösterilemeyecek kadar ağır, bu yüzden burada gizli. Daha hafif kopyalar için Shift+P’ye basın."
 }

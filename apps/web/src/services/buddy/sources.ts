@@ -17,7 +17,7 @@ export function dayName(postedAt: number | null, now: number, locale?: string): 
 export const timesLabel = (times: number): string => (times >= 10 || Number.isInteger(times) ? String(Math.round(times)) : times.toFixed(1).replace(/\.0$/, ""));
 
 /** A saved line in the middle of a sentence. Only words that are never a name lose their capital. */
-const lower = (text: string) => (/^(You|Your|People|Everyone|Someone|Nobody|The|A|An|It|They|There|This|That|My|Never|Always)\b/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text);
+const lower = (text: string) => (/^(You|Your|People|Everyone|Someone|Nobody|The|A|An|It|They|There|This|That|My|Never|Always|One|Two|Three|Some|Most|Every|Last|When|After|Before)\b/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text);
 
 export function sourceText(source: IdeaSource, t: Translate = plain, now = Date.now(), locale?: string): string {
   switch (source.kind) {

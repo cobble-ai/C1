@@ -9178,5 +9178,8 @@
   "A small file that lets this page talk to Claude on your computer.": "Một tệp nhỏ giúp trang này nói chuyện với Claude trên máy tính của bạn.",
   "An older bridge is still running, so I left it alone. Copy the command, run it in a new Terminal window, then press Connect.": "Một cầu nối cũ vẫn đang chạy nên tôi để yên. Sao chép lệnh, chạy trong cửa sổ Terminal mới, rồi nhấn Kết nối.",
   "Found a bridge that belongs to another tab": "Tìm thấy cầu nối của thẻ khác",
-  "Pressed Connect: no bridge answered": "Đã nhấn Kết nối: không cầu nối nào trả lời"
+  "Pressed Connect: no bridge answered": "Đã nhấn Kết nối: không cầu nối nào trả lời",
+  "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "Clip này quá nặng để hiện cùng các clip khác nên được ẩn ở đây. Bản xuất vẫn có clip này.",
+  "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.": "Clip này quá nặng để hiện cùng các clip khác. Tôi đang tạo bản nhẹ hơn để dựng. Bản xuất dùng tệp gốc.",
+  "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "Clip này quá nặng để hiện cùng các clip khác nên được ẩn ở đây. Nhấn Shift+P để dùng bản nhẹ hơn."
 }

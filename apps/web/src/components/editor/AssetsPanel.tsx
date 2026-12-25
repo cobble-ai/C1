@@ -524,7 +524,8 @@ const MediaThumbnail: React.FC<{
         className={`workspace-media-thumbnail bg-bg-2 border relative group cursor-pointer transition-all overflow-hidden ${borderClass}`}
       >
         {/* Thumbnail or placeholder */}
-        {item.type === "video" && <PreviewProxyBadge mediaId={item.id} />}
+        {/* How the preview is made to keep up says nothing to somebody cutting a video. */}
+        {item.type === "video" && showOpenReelExtras() && <PreviewProxyBadge mediaId={item.id} />}
         {item.type === "video" && <ProxyStateBadge mediaId={item.id} />}
         {item.type === "audio" && audioPeaks.length > 0 && !item.isPlaceholder ? (
           <div className="workspace-media-audio-wave" data-testid="media-audio-wave" aria-hidden="true">

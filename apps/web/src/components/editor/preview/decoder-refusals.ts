@@ -1,3 +1,4 @@
+import { translateNow } from "@openreel/i18n/translate";
 /**
  * Remembers which media the memory governor refused a decoder for, so the render loop does not re-probe the
  * file (new Input, container parse, canDecode) on every frame. A refusal is retried only when the governor's
@@ -58,13 +59,13 @@ export function admitDecoder(
 }
 
 export const DECODER_LIMIT_MESSAGE =
-  "Decoder limit reached: a large source layer is hidden to stay within memory. Enable proxies or turn off another layer to show it.";
+  "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.";
 
 export const DECODER_PROXY_QUEUED_MESSAGE =
-  "Decoder limit reached: a large source layer is hidden to stay within memory. A proxy is being built so it can show; or turn off another layer.";
+  "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.";
 
 export const DECODER_PROXIES_OFF_MESSAGE =
-  "Decoder limit reached: a large source layer is hidden to stay within memory. Turn on proxies to show it, or turn off another layer.";
+  "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.";
 
 export type ProxyFallbackResult = "queued" | "proxies-off" | "unavailable" | "already-requested";
 
@@ -158,9 +159,9 @@ export function noticeAfterFailedProxy(current: ProxyFallbackResult | null): Pro
 }
 
 export function decoderLimitMessage(result: ProxyFallbackResult | null): string {
-  if (result === "queued" || result === "already-requested") return DECODER_PROXY_QUEUED_MESSAGE;
-  if (result === "proxies-off") return DECODER_PROXIES_OFF_MESSAGE;
-  return DECODER_LIMIT_MESSAGE;
+  if (result === "queued" || result === "already-requested") return translateNow(DECODER_PROXY_QUEUED_MESSAGE);
+  if (result === "proxies-off") return translateNow(DECODER_PROXIES_OFF_MESSAGE);
+  return translateNow(DECODER_LIMIT_MESSAGE);
 }
 
 /** Whether any refusal is still current: once a decoder is released or the limit moves, the notice clears. */

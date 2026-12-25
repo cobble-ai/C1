@@ -9178,5 +9178,8 @@
   "A small file that lets this page talk to Claude on your computer.": "Un petit fichier qui permet à cette page de parler à Claude sur votre ordinateur.",
   "An older bridge is still running, so I left it alone. Copy the command, run it in a new Terminal window, then press Connect.": "Un ancien pont tourne encore, je n’y ai pas touché. Copiez la commande, lancez-la dans une nouvelle fenêtre du Terminal, puis cliquez sur Connectez.",
   "Found a bridge that belongs to another tab": "Pont d’un autre onglet trouvé",
-  "Pressed Connect: no bridge answered": "Connectez cliqué : aucun pont n’a répondu"
+  "Pressed Connect: no bridge answered": "Connectez cliqué : aucun pont n’a répondu",
+  "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "Ce clip est trop lourd pour s’afficher avec les autres, il est donc masqué ici. Il reste dans votre export.",
+  "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.": "Ce clip est trop lourd pour s’afficher avec les autres. Je prépare une copie plus légère pour le montage. L’export utilise l’original.",
+  "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "Ce clip est trop lourd pour s’afficher avec les autres, il est donc masqué ici. Appuyez sur Maj+P pour utiliser des copies plus légères."
 }

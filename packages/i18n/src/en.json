@@ -9178,5 +9178,8 @@
   "A small file that lets this page talk to Claude on your computer.": "A small file that lets this page talk to Claude on your computer.",
   "An older bridge is still running, so I left it alone. Copy the command, run it in a new Terminal window, then press Connect.": "An older bridge is still running, so I left it alone. Copy the command, run it in a new Terminal window, then press Connect.",
   "Found a bridge that belongs to another tab": "Found a bridge that belongs to another tab",
-  "Pressed Connect: no bridge answered": "Pressed Connect: no bridge answered"
+  "Pressed Connect: no bridge answered": "Pressed Connect: no bridge answered",
+  "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.",
+  "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.": "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.",
+  "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies."
 }

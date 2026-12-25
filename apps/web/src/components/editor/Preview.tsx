@@ -8840,7 +8840,7 @@ export const Preview: React.FC = () => {
                 {t("OCIO · {display} / {view}", { display: settings.ocio.display, view: settings.ocio.view })}
               </span>
             )}
-            {memoryPolicy.pressure !== "normal" && (
+            {memoryPolicy.pressure !== "normal" && (!cards || showOpenReelExtras()) && (
               <span
                 data-testid="memory-pressure-badge"
                 role="status"

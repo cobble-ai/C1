@@ -20,7 +20,6 @@ export interface IdeaAsk { question: string; answers: string[]; answered?: strin
 export interface Idea {
   id: string;
   idea: string;
-  why: string;
   sources: IdeaSource[];
   ask?: IdeaAsk;
   at: number;
@@ -102,15 +101,13 @@ export interface Known {
   reels: readonly BuddyReel[];
   /** What is said in a studied reel, by code. */
   transcripts: Readonly<Record<string, string>>;
-  /** What Cobble measured in a studied reel, by code. */
-  measured?: Readonly<Record<string, { cutsPerMinute: number; wordsPerMinute: number | null }>>;
   /** Pages this run's search really returned. */
   web: readonly string[];
   /** The rest that is known about them: the profile, in words. */
   about: string;
 }
 
-interface RawIdea { idea?: unknown; why?: unknown; sources?: unknown; ask?: unknown }
+interface RawIdea { idea?: unknown; sources?: unknown; ask?: unknown }
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
 /** What "your …" may name without a source: the video itself and everyday things, never a fact about them. */
@@ -144,25 +141,34 @@ const GENDERED: ReadonlyArray<[RegExp, RegExp]> = [
 const WHEN_THEY_DO = /\b(?:(?:after|before|between|during) (?:work|hours|shifts?|class|school|dinner|breakfast|lunch)|(?:at|every|each|all|late) (?:night|day|morning|evening|week|weekend)|(?:on|over) (?:the )?weekends?|in the (?:mornings?|evenings?|afternoons?))\b/g;
 const WHAT_IT_DID = /\b(?:what|how)\b[^.?]{2,70}\b(?:did for|changed for|meant (?:to|for)|helped|saved)\b/;
 
-/** A reel's structure in the agent's words, against what was measured: “silent” where somebody talks, “uncut” where it cuts. */
-export function notInReel(take: string, transcript: string | undefined, measured: { cutsPerMinute: number; wordsPerMinute: number | null } | undefined): string | null {
-  const said = fold(take);
-  const quiet = /\b(?:silent|silence|wordless|(?:no|without|zero) (?:words?|talking|speech|speaking|voice|voiceover|narration))\b/.exec(said);
-  if (quiet && ((measured?.wordsPerMinute ?? 0) > 0 || allWords(transcript ?? "").length > 2)) return `“${quiet[0]}” is not true of that reel: somebody talks in it. Say what it really does.`;
-  const one = /\b(?:uncut|unbroken|(?:one|single|a single) (?:[\p{L}]+ ){0,2}(?:shot|scene)|no cuts|without (?:a )?cuts?|continuous)\b/u.exec(said);
-  if (one && (measured?.cutsPerMinute ?? 0) > 0) return `“${one[0]}” is not true of that reel: it cuts ${Math.round(measured!.cutsPerMinute)} times a minute. Say what it really does.`;
-  return null;
+/**
+ * What a reel lacks: no cuts, no captions, nobody talking. What Cobble measures and the few frames it sees miss a cut or
+ * a caption often enough that this was wrong in three reels of nine, so a structure says only what a reel does.
+ */
+const LACKS = /\b(?:no|not|without|zero|never|only|uncut|unbroken|continuous|silent|silence|wordless|(?:one|single) (?:[\p{L}]+ ){0,2}(?:shot|scene|take|cut))\b/u;
+export function saysWhatLacks(take: string): string | null {
+  const found = LACKS.exec(fold(take));
+  return found ? `“${found[0]}” says what that reel doesn't do, and Cobble can't be sure of that. In take, say only what you saw it do.` : null;
 }
 
 /** Verbs a question may use without taking anything for granted. */
 const ASKABLE = new Set("do think want like use say show start see feel mean remember notice work have need call tell get keep love miss learn plan know go call find look hear hope wish prefer enjoy choose pick spend decide record film post talk share".split(" ").map(stem));
-/** “Where do you make your candles?” takes it for granted that they make them, unless an answer can say no. */
+const WH = /\b(?:where|when|how|why|what|which|who)\b/;
+/**
+ * “Where do you make your candles?” takes it for granted that they make them, and “What does Alex bring you?” that Alex
+ * brings something. Fine when an answer can say no, or when it asks what they think, want or said.
+ */
 export function takesForGranted(question: string, answers: readonly string[], life: string): string | null {
-  const asked = /\b(?:where|when|how|why|what|which|who)\b[^?]*?\b(?:do|did) you (?:(?:two|both|usually|first|still|really) )*([\p{L}]+)/u.exec(fold(question));
-  if (!asked || ASKABLE.has(stem(asked[1])) || answers.some((answer) => /\b(?:no|not|none|never|don't|didn't|neither|nothing|nowhere)\b/.test(fold(answer)))) return null;
-  const words = new Set(allWords(fold(life)).map(stem));
-  return words.has(stem(asked[1])) ? null : `The question takes it for granted that they ${asked[1]}, and they never said so. Ask whether, or give an answer that says no (“I don't ${asked[1]} them”).`;
+  const asked = fold(question);
+  if (!WH.test(asked) || answers.some((answer) => /\b(?:no|not|none|never|don't|didn't|neither|nothing|nobody|nowhere)\b/.test(fold(answer)))) return null;
+  const verb = /\b(?:where|when|how|why|what|which|who)\b[^?]*?\b(?:do|did|would|will|can|could|should) you (?:(?:two|both|usually|first|still|really) )*([\p{L}]+)/u.exec(asked)?.[1];
+  if (verb && (ASKABLE.has(stem(verb)) || new Set(allWords(fold(life)).map(stem)).has(stem(verb)))) return null;
+  return "The question takes something for granted that they never said. Ask whether (“Did…?”, “Is there…?”), or give an answer that says no.";
 }
+/** “What changed in your desks” says something changed. The line says what is filmed; what happened is for them to say. */
+const HOOK_WORD = /\b(?:what|why|how)\b(?! (?:is|are|'s) (?:in|on|inside|under)\b)/;
+/** Nobody has counted the others. */
+const LIKE_NOBODY = /\b(?:nobody else|no one else|no-one else|everyone|everybody|most people|the only|unlike (?:any|other)[\p{L}]*)\b/u;
 
 /** What nobody told Cobble about people, times, results and old videos: found by an independent read of real ideas. */
 export function unsaid(shown: string, question: string, answers: readonly string[], life: string): string | null {
@@ -175,6 +181,8 @@ export function unsaid(shown: string, question: string, answers: readonly string
     if (found && !allowed.test(said)) return `“${found[0]}”: nobody told Cobble that about this person. Use their name, what they are, or “they”.`;
   }
   for (const match of fold(shown).matchAll(WHEN_THEY_DO)) if (!said.includes(match[0])) return `“${match[0]}” is not in the cited sources. Leave the time out, or ask it in ask.`;
+  const alone = LIKE_NOBODY.exec(fold(shown));
+  if (alone && !said.includes(alone[0])) return `“${alone[0]}” is about other people, and nobody measured them. Leave it out.`;
   const did = WHAT_IT_DID.exec(fold(shown));
   if (did && !said.includes(did[0])) return `“${did[0]}” says it had a result, and nobody said it did. Offer what they did say, and ask how it went.`;
   return null;
@@ -183,10 +191,8 @@ export function unsaid(shown: string, question: string, answers: readonly string
 /** One idea against what is known. The error is for the agent: what is wrong and what to do. */
 export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] = [], now = Date.now()): { idea: Idea } | { error: string } {
   const idea = text(raw.idea, 140);
-  const why = text(raw.why, 120);
   if (idea.length < 8) return { error: "Pass the idea in one line." };
   if (allWords(idea).length > MAX_IDEA_WORDS + 1) return { error: `The idea is too long. Say it in at most ${MAX_IDEA_WORDS} words.` };
-  if (!why) return { error: "Pass why it might suit them, in one line." };
   const listed = Array.isArray(raw.sources) ? raw.sources.filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null).slice(0, 4) : [];
   if (!listed.length) return { error: "No source, no idea: name where it came from by id, or leave it out." };
   const sources: IdeaSource[] = [];
@@ -216,7 +222,7 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
         const better = compareWithUsual(reel, known.reels);
         if (!take) return { error: "For a reel, say in take the structure to use, in a few words." };
         sources.push({ kind: "reel", id, handle: reel.handle, url: reel.url, postedAt: reel.postedAt, likes: reel.likes, known: knownReels(reel, known.reels), take, ...(better ? { times: Math.round(better.times * 10) / 10, metric: better.metric, count: better.count } : {}) });
-        const wrong = notInReel(take, known.transcripts[id], known.measured?.[id]);
+        const wrong = saysWhatLacks(take);
         if (wrong) return { error: wrong };
         if (numbersIn(take.replace(SHAPE, " ")).length) return { error: "take is the structure, in a few plain words, with no numbers besides how it is built (“a list, one item every 3 seconds”)." };
         says.push(...(better ? [`${Math.round(better.times)} ${better.times.toFixed(1)}`] : []), String(reel.likes ?? ""), String(reel.comments ?? ""));
@@ -253,7 +259,7 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
   }
   if (!life.length && !ask) return { error: "Nothing in it comes from their own life. Add ask with one tiny question about them, or a memory line or past video as a source." };
 
-  const shown = `${idea}. ${why}`;
+  const shown = idea;
   // Nothing about the person that the sources don't say.
   const theirs = new Set(contentWords([...says, ...life, known.about, ...known.memory.map((line) => `${line.text} ${line.said}`), ...known.videos.map((video) => `${video.name} ${video.text}`)].join(" ")));
   const lifeWords = new Set(contentWords(life.join(" ")).concat(allWords(life.join(" "))));
@@ -270,6 +276,7 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
     const [first, second] = [stem(match[1]), stem(match[2] ?? "")];
     if (!theirs.has(first) && !YOUR_ANY.has(first) && !(second && theirs.has(second))) return { error: `“your ${match[1]}” is not something they told Cobble. Leave it out, or ask.` };
   }
+  const own = life.join(" . ");
   const guessed = unsaid(shown, ask?.question ?? "", ask?.answers ?? [], life.join(" . "));
   if (guessed) return { error: guessed };
   const granted = ask && takesForGranted(ask.question, ask.answers, life.join(" . "));
@@ -277,22 +284,20 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
   // "Your last video" is the newest one, not whichever is cited (known.videos is newest first).
   const cited = sources.find((source) => source.kind === "video");
   if (/\b(?:last|latest|newest) (?:[\p{L}]+ )?(?:video|reel|one|build)\b/u.test(fold(shown)) && cited && cited.id !== known.videos[0]?.id) return { error: `“${known.videos[0]?.name}” is their last video, not “${"name" in cited ? cited.name : ""}”. Name the video, or leave “last” out.` };
-  // The card names the past video by itself. Anything else said about it is a guess: only its title is known.
-  const about = /\b(?:your|that|the)\s+(?:[\p{L}\p{N}'’“”"-]+\s+){0,7}?(?:videos?|reels?)\b/u.exec(fold(why));
-  if (about && sources.some((source) => source.kind === "video") && !sources.some((source) => source.kind === "questions")) return { error: `“${about[0]}”: the card already shows which past video it comes from, and you know only its title. In why, say what this new video shows, and don't describe or compare the old one.` };
   const allowed = new Set(says.flatMap((part) => numbersIn(part, true)));
   const bad = numbersIn(shown.replace(SHAPE, " ")).filter((n) => !allowed.has(n));
   if (bad.length) return { error: `The number ${bad[0]} is not in its sources. Leave it out.` };
   const backed = sources.some((source) => source.kind === "web" || (source.kind === "reel" && (source.times ?? 0) >= 1.2));
   const well = DOES_WELL.exec(fold(`${shown} ${sources.map((source) => ("take" in source ? source.take ?? "" : "")).join(" ")}`));
   if (well && !backed && !fold(life.join(" ")).includes(well[0])) return { error: `“${well[0]}” says it does well, and no source's numbers say that (too few to compare, or about their usual). Say what the structure would do for this idea instead.` };
+  const hook = HOOK_WORD.exec(fold(idea));
+  if (hook && !fold(own).includes(fold(idea).slice(hook.index, hook.index + 24))) return { error: `“${hook[0]}” promises an answer they never gave (“What changed in your desks” says something changed). Say what is filmed: who or what, where, in which shape.` };
   // A how, a why or a list of steps needs something only they know, and one line about them never holds it.
   if (TELLS_HOW.test(fold(idea)) && !ask) return { error: "This promises a how, a why or steps, and what they said doesn't hold those. Add ask with one tiny question for the missing part (“What was the hardest step?” with 2 or 3 short answers)." };
   // Structure from creators, never their words.
-  const own = life.join(" . ");
   for (const reel of known.reels) {
     const words = [reel.caption, known.transcripts[reel.code] ?? "", ...reel.questions.map((question) => question.text)].join(" . ");
-    for (const part of [idea, why, ask?.question ?? "", ...sources.flatMap((source) => (source.kind === "reel" ? [source.take ?? ""] : source.kind === "questions" ? [source.about] : []))]) {
+    for (const part of [idea, ask?.question ?? "", ...sources.flatMap((source) => (source.kind === "reel" ? [source.take ?? ""] : source.kind === "questions" ? [source.about] : []))]) {
       const run = sharedRun(part, words, 5);
       if (run && !sharedRun(run, own, 5)) return { error: `“${run}” is @${reel.handle}'s wording. Take the structure and say it in plain words of your own.` };
     }
@@ -300,7 +305,7 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
   const like = existing.find((other) => overlap(other.idea, idea) >= 0.6);
   if (like?.state === "dismissed") return { error: `They said “${like.idea}” isn't for them, and this is close to it. Offer something different, or nothing.` };
   if (like) return { error: `“${like.idea}” is nearly the same idea and was already offered. Leave this one out.` };
-  return { idea: { id: `idea-${now.toString(36)}-${Math.random().toString(36).slice(2, 6)}`, idea, why, sources, ...(ask ? { ask } : {}), at: now, state: "open" } };
+  return { idea: { id: `idea-${now.toString(36)}-${Math.random().toString(36).slice(2, 6)}`, idea, sources, ...(ask ? { ask } : {}), at: now, state: "open" } };
 }
 
 /** Check and keep up to 3 ideas; the newest 3 show, older open ones make room. */

@@ -73,12 +73,11 @@ export const buddyTools: BridgeTool[] = [
     inputSchema: z.object({
       action: z.enum(["list", "add", "dismiss"]).optional(),
       ideas: z.array(z.object({
-        idea: z.string().min(8).max(140).describe("One line, at most 12 words: the video, in plain words. No invented fact about them."),
-        why: z.string().min(4).max(120).describe("One line to them (“you”, not “they”): why it might suit them, from the sources only. Not about their past videos: the card shows those, and only the titles are known. No he or she unless they said it."),
+        idea: z.string().min(8).max(140).describe("One line, at most 12 words: what is filmed and in which shape, in plain words. No what, why or how (they promise an answer), no invented fact about them. The card shows the sources, so add no reason."),
         sources: z.array(z.object({
           kind: z.enum(["memory", "video", "reel", "questions", "web"]),
           id: z.string().min(1).max(300).describe("memory: the line's id. video: the past video's id or exact name. reel and questions: the reel's code. web: the page's address from your search."),
-          take: z.string().max(80).optional().describe("reel: the structure to take, in a few words (“a list, one item every 3 seconds”), only what you really saw in it, never its words, and no lengths, timestamps or likes. questions: what viewers asked about, in your words (“how he got his first users”). web: what the page says, in a few words."),
+          take: z.string().max(80).optional().describe("reel: the structure to take, in a few words (“a list, one item every 3 seconds”), only what you saw it do, never what it lacks (no “no cuts” or “one take”), never its words, and no lengths, timestamps or likes. questions: what viewers asked about, in your words (“how he got his first users”). web: what the page says, in a few words."),
           questionIds: z.array(z.string()).max(12).optional().describe("questions: the ids of the comments that ask it."),
         })).min(1).max(4),
         ask: z.object({ question: z.string().min(4).max(120), answers: z.array(z.string().min(1).max(40)).min(2).max(3) }).optional().describe("One tiny question about them, with 2 or 3 short answers to tap. Needed when no source is from their own life."),

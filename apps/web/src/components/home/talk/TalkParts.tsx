@@ -46,7 +46,6 @@ export function SourceChip({ idea }: { idea: Idea }) {
               return <li key={`${source.kind}:${source.id}`} data-testid="idea-source" data-kind={source.kind}>{url ? <a href={url} target="_blank" rel="noopener noreferrer">{text}</a> : text}</li>;
             })}
           </ul>
-          <p data-testid="idea-why">{idea.why}</p>
           <button type="button" className="cb-tap" data-quiet data-testid="idea-later" onClick={() => { setOpen(false); laterBeat(idea.id); }}>{t("Later")}</button>
         </div>
       )}
