@@ -334,7 +334,7 @@ export function soundFindings(report: SoundReport, target: SoundTarget = SOUND_T
   if (report.lead > target.silence) {
     out.push({
       id: "sound:lead", lens: "sound", kind: "lead", at: 0, end: report.lead,
-      text: `Nothing is said for the first ${report.lead} seconds.`,
+      text: `Nothing is said for the first ${report.lead} s.`,
       detail: `The first word starts at ${report.lead} s.`,
       number: { value: report.lead, unit: "s", target: 0.1 },
       params: { seconds: report.lead },

@@ -8499,7 +8499,7 @@
   "The sound at {at} was recorded too loud and crackles.": "Zvuk v {at} byl nahraný příliš hlasitě a praská.",
   "The music at {at} is as loud as your voice, or louder.": "Hudba v {at} je stejně hlasitá jako tvůj hlas, nebo hlasitější.",
   "The music at {at} is close to the volume of your voice ({under} dB under it).": "Hudba v {at} je skoro tak hlasitá jako tvůj hlas ({under} dB pod ním).",
-  "Nothing is said for the first {seconds} seconds.": "Prvních {seconds} sekund nikdo nemluví.",
+  "Nothing is said for the first {seconds} s.": "Prvních {seconds} s nikdo nemluví.",
   "There is a silence of {seconds} seconds at {at}.": "V {at} je {seconds} sekund ticha.",
   "There is a noticeable noise behind the voice ({under} dB under it).": "Za hlasem je znatelný šum ({under} dB pod ním).",
   "Your hook ends at {yours} s; theirs ends at about {theirs} s.": "Tvůj háček končí v {yours} s; jejich asi v {theirs} s.",

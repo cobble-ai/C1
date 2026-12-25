@@ -84,6 +84,15 @@ function shownAt(project: Project, at: number, canvas: LayoutSize, talking: (id:
   return out;
 }
 
+/** Each clip on screen at a moment, and the part of the frame it fills. */
+export function pictureBoxesAt(project: Project, at: number): Array<{ mediaId: string; box: Box }> {
+  const canvas = { width: Math.max(2, Math.round(project.settings.width || 1080)), height: Math.max(2, Math.round(project.settings.height || 1920)) };
+  return shownAt(project, at, canvas, () => false).flatMap(({ media, transform, source, above }) => {
+    const box = inFrame({ x: 0, y: 0, w: 1, h: 1 }, transform, source, canvas);
+    return box && !above.some((cover) => covered(box, cover) > 0.9) ? [{ mediaId: media.id, box }] : [];
+  });
+}
+
 /**
  * The faces on screen from `start` to `end`, moment by moment, in the frame's pixels. A clip of someone talking with no
  * face found in it at all is taken to have one where a talking head usually is, and the moment says it is a guess. A

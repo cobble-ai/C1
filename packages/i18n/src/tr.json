@@ -8499,7 +8499,7 @@
   "The sound at {at} was recorded too loud and crackles.": "{at} anındaki ses çok yüksek kaydedilmiş ve cızırdıyor.",
   "The music at {at} is as loud as your voice, or louder.": "{at} anındaki müzik sesin kadar yüksek ya da daha yüksek.",
   "The music at {at} is close to the volume of your voice ({under} dB under it).": "{at} anındaki müzik sesine yakın ({under} dB altında).",
-  "Nothing is said for the first {seconds} seconds.": "İlk {seconds} saniye hiçbir şey söylenmiyor.",
+  "Nothing is said for the first {seconds} s.": "İlk {seconds} saniye hiçbir şey söylenmiyor.",
   "There is a silence of {seconds} seconds at {at}.": "{at} anında {seconds} saniyelik sessizlik var.",
   "There is a noticeable noise behind the voice ({under} dB under it).": "Sesin arkasında fark edilir gürültü var ({under} dB altında).",
   "Your hook ends at {yours} s; theirs ends at about {theirs} s.": "Kancan {yours} sn'de bitiyor; onlarınki yaklaşık {theirs} sn'de.",

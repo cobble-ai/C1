@@ -9,6 +9,7 @@
  * A kind the person set (videoPlan.mediaKinds, chosenBy "person") always wins over this rule.
  */
 import { TALKING_SPEECH_SHARE } from "./plan-match-constants";
+import { saysASentence } from "./plan-clip-kind";
 import type { TimedWord } from "./plan-match-normalise";
 import type { ClipKind, MediaKindTag } from "./plan-types";
 
@@ -54,6 +55,7 @@ export function detectClipKind(input: ClipKindInput): MediaKindTag | null {
     return { kind: "screen", chosenBy: "cobble", reason: "file name says screen recording" };
   }
   if (!input.hasSound) return { kind: "broll", chosenBy: "cobble", reason: "no sound" };
+  if (words && saysASentence(words)) return { kind: "talking", chosenBy: "cobble", reason: "somebody says a whole sentence" };
   if (words) return { kind: "broll", chosenBy: "cobble", reason: `speech covers ${Math.round(share * 100)}%` };
   return null;
 }

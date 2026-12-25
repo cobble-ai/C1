@@ -8499,7 +8499,7 @@
   "The sound at {at} was recorded too loud and crackles.": "Le son à {at} a été enregistré trop fort et craque.",
   "The music at {at} is as loud as your voice, or louder.": "La musique à {at} est aussi forte que ta voix, ou plus.",
   "The music at {at} is close to the volume of your voice ({under} dB under it).": "La musique à {at} est proche du volume de ta voix ({under} dB en dessous).",
-  "Nothing is said for the first {seconds} seconds.": "Rien n'est dit pendant les {seconds} premières secondes.",
+  "Nothing is said for the first {seconds} s.": "Rien n'est dit au début ({seconds} s).",
   "There is a silence of {seconds} seconds at {at}.": "Il y a un silence de {seconds} secondes à {at}.",
   "There is a noticeable noise behind the voice ({under} dB under it).": "On entend un bruit derrière la voix ({under} dB en dessous).",
   "Your hook ends at {yours} s; theirs ends at about {theirs} s.": "Ton accroche finit à {yours} s ; la leur vers {theirs} s.",

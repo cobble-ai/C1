@@ -6,7 +6,8 @@
  *   2. made by Cobble's own screen recorder, or named "Screen Recording" /
  *      "ScreenRecording", or (no camera make or model in the file AND a frame
  *      that looks like a user interface: flat areas and hard edges)             → Screen;
- *   3. anything else                                                              → B-roll.
+ *   3. a clip somebody says a whole sentence in, however long the quiet round it   → Talking (prompt 29);
+ *   4. anything else                                                              → B-roll.
  *
  * Speech coverage is only known once the clip is transcribed. Until then a clip with sound that nothing above
  * claims has no answer yet (null): the screen shows "Checking…" and asks again when the words arrive.
@@ -66,6 +67,22 @@ export function clipSpeechShare(words: readonly ClipWord[], duration: number): n
   return duration > 0 ? Math.min(1, coveredSeconds(words) / duration) : 0;
 }
 
+/** This many words with no pause over a second is a sentence somebody said to be heard. Fewer is a word off camera, or what the listener makes of noise ("Thank you."). */
+const SENTENCE_WORDS = 5;
+const SENTENCE_PAUSE = 1;
+
+/** Whether a whole sentence is said anywhere in the clip. */
+export function saysASentence(words: readonly ClipWord[]): boolean {
+  let run = 0;
+  let end = -Infinity;
+  for (const word of [...words].sort((a, b) => a.start - b.start)) {
+    run = word.start - end <= SENTENCE_PAUSE ? run + 1 : 1;
+    end = Math.max(end, word.end);
+    if (run >= SENTENCE_WORDS) return true;
+  }
+  return false;
+}
+
 export const SCREEN_NAME_PATTERN = /screen\s*[-_ ]?\s*recording/i;
 /** "broll", "b-roll", "B_roll 2": the person named it B-roll, so the screen-like-frame guess does not apply. */
 export const BROLL_NAME_PATTERN = /(^|[^a-z])b[-_ ]?roll([^a-z]|$)/i;
@@ -89,6 +106,7 @@ export function classifyClip(input: ClassifyClipInput): MediaKindTag | null {
   }
   // A clip with sound that nothing above claimed may still turn out to be Talking once its words arrive.
   if (input.hasSound && !words) return null;
+  if (words && input.hasSound && saysASentence(words)) return { kind: "talking", chosenBy: "cobble", reason: "Somebody says a whole sentence in it." };
   const why = !input.hasSound ? "No sound." : `Speech covers ${percent(share)} of the clip.`;
   return { kind: "broll", chosenBy: "cobble", reason: `${why} Not a screen recording.` };
 }

@@ -8499,7 +8499,7 @@
   "The sound at {at} was recorded too loud and crackles.": "Âm thanh tại {at} được thu quá to và bị rè.",
   "The music at {at} is as loud as your voice, or louder.": "Nhạc tại {at} to bằng hoặc hơn giọng bạn.",
   "The music at {at} is close to the volume of your voice ({under} dB under it).": "Nhạc tại {at} gần bằng giọng bạn (thấp hơn {under} dB).",
-  "Nothing is said for the first {seconds} seconds.": "{seconds} giây đầu không ai nói gì.",
+  "Nothing is said for the first {seconds} s.": "{seconds} giây đầu không ai nói gì.",
   "There is a silence of {seconds} seconds at {at}.": "Có khoảng lặng {seconds} giây tại {at}.",
   "There is a noticeable noise behind the voice ({under} dB under it).": "Có tiếng ồn rõ sau giọng nói (thấp hơn {under} dB).",
   "Your hook ends at {yours} s; theirs ends at about {theirs} s.": "Câu mở đầu của bạn kết thúc ở {yours} giây; của họ khoảng {theirs} giây.",

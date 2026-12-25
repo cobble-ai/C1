@@ -8499,7 +8499,7 @@
   "The sound at {at} was recorded too loud and crackles.": "The sound at {at} was recorded too loud and crackles.",
   "The music at {at} is as loud as your voice, or louder.": "The music at {at} is as loud as your voice, or louder.",
   "The music at {at} is close to the volume of your voice ({under} dB under it).": "The music at {at} is close to the volume of your voice ({under} dB under it).",
-  "Nothing is said for the first {seconds} seconds.": "Nothing is said for the first {seconds} seconds.",
+  "Nothing is said for the first {seconds} s.": "Nothing is said for the first {seconds} s.",
   "There is a silence of {seconds} seconds at {at}.": "There is a silence of {seconds} seconds at {at}.",
   "There is a noticeable noise behind the voice ({under} dB under it).": "There is a noticeable noise behind the voice ({under} dB under it).",
   "Your hook ends at {yours} s; theirs ends at about {theirs} s.": "Your hook ends at {yours} s; theirs ends at about {theirs} s.",

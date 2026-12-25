@@ -8499,7 +8499,7 @@
   "The sound at {at} was recorded too loud and crackles.": "{at} 的声音录制时过大，有爆音。",
   "The music at {at} is as loud as your voice, or louder.": "{at} 的音乐和你的声音一样响，甚至更响。",
   "The music at {at} is close to the volume of your voice ({under} dB under it).": "{at} 的音乐接近你声音的音量（低 {under} dB）。",
-  "Nothing is said for the first {seconds} seconds.": "前 {seconds} 秒没有人说话。",
+  "Nothing is said for the first {seconds} s.": "前 {seconds} 秒没有人说话。",
   "There is a silence of {seconds} seconds at {at}.": "{at} 处有 {seconds} 秒静音。",
   "There is a noticeable noise behind the voice ({under} dB under it).": "人声背后有明显噪音（低 {under} dB）。",
   "Your hook ends at {yours} s; theirs ends at about {theirs} s.": "你的钩子在 {yours} 秒结束；对方约在 {theirs} 秒。",
