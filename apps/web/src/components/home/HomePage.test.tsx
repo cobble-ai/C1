@@ -98,7 +98,7 @@ describe("HomePage", () => {
     services.remove.mockResolvedValue(undefined);
     render(<HomePage saves={saves} onOpen={vi.fn()} onNew={vi.fn()} />);
     choose("Interview", "Delete");
-    expect(card("Interview")).toHaveTextContent("Delete it for good? Your clips stay.");
+    expect(card("Interview")).toHaveTextContent("Delete for good? Your clips stay.");
     expect(services.remove).not.toHaveBeenCalled();
     fireEvent.click(within(card("Interview")).getByRole("button", { name: "Keep it" }));
     expect(services.remove).not.toHaveBeenCalled();

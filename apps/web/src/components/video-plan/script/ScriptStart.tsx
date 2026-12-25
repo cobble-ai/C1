@@ -10,7 +10,7 @@ import { Clapperboard, Lightbulb, Sparkles } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { findInstagramLinks } from "@openreel/agent-bridge/ig-links";
 import { focusInspirationPaste } from "../../../video-plan/script-view-store";
-import { usePanel } from "../../../agent-bridge/agent-panel";
+import { pairingAgain, usePanel } from "../../../agent-bridge/agent-panel";
 import { getBridgeSnapshot, subscribeBridge } from "../../../agent-bridge/client";
 import { useProjectStore } from "../../../stores/project-store";
 import { goAddClips } from "../../../video-plan/journey-actions";
@@ -49,7 +49,7 @@ export function ScriptStart({ onWriteMyself, pill }: ScriptStartProps) {
         placeholder={hasIdea ? t("e.g. why I stopped letting AI edit my videos") : t("A bug, a win, a script, a reel link…")}
         pill={pill}
         onSend={async ({ text, attachments, context, plain }) => {
-          if (!ready) { setWaiting(true); return false; }
+          if (!ready && !pairingAgain() && !(bridge.status === "paired" && (!cli || cli.state === "checking"))) { setWaiting(true); return false; }
           setWaiting(false);
           // A link on its own is not the story: sent as text ("Just send the link"), or opened in the Inspiration tab.
           if (!hasIdea && !attachments.length && onlyLinks(text)) {

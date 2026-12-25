@@ -337,7 +337,7 @@ const FIRST_RUN = group({
 const FRESH = group({
   id: "fresh", name: "A new person, no bridge running",
   setUp: async (ctx) => { await seedStorage(ctx.page, { profile: false }); await home(ctx); },
-  rest: async (ctx) => { await home(ctx); const keep = id(ctx.page, "project-delete-confirm").getByRole("button", { name: "Keep it" }); if (await keep.count()) await keep.first().click(); await ctx.page.keyboard.press("Escape"); },
+  rest: async (ctx) => { await home(ctx); const keep = ctx.page.getByRole("button", { name: "Keep it", exact: true }); if (await keep.count()) await keep.first().click(); await ctx.page.keyboard.press("Escape"); },
 }, [
   { id: "home-fresh", name: "Home, nothing in it yet", open: async ({ page }) => { await expect(id(page, "home-agent")).toHaveAttribute("data-state", "not-connected", { timeout: 15_000 }); } },
   { id: "home-fresh-below", name: "Home, nothing in it yet, scrolled down", open: async ({ page }) => { await expect(id(page, "home-agent")).toHaveAttribute("data-state", "not-connected", { timeout: 15_000 }); await scrollEnd(page, "projects-page"); } },

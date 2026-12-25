@@ -139,6 +139,8 @@ button.cb-check-title:hover .cb-check-at { text-decoration: none; }
 .cb-watched dl { display: grid; gap: 2px; margin: 8px 0 0; font-size: 13px; line-height: 19px; }
 .cb-watched dt { margin-top: 6px; font-size: 13px; color: var(--fg-2); }
 .cb-watched dd { margin: 0; color: var(--fg); }
+.cb-watched summary { cursor: pointer; }
+.cb-watched summary:focus-visible { outline: 2px solid var(--emph); outline-offset: 2px; }
 
 .cb-check-matching > summary { gap: 8px; }
 .cb-check-matching > summary::before { content: ""; width: 6px; height: 6px; margin-left: 2px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); }

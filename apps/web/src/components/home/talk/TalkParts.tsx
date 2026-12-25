@@ -7,7 +7,7 @@ import { inspirationOf } from "../../../services/buddy/buddy-run";
 import type { Idea, IdeaSource } from "../../../services/buddy/ideas";
 import { readNudge, writeNudge } from "../../../services/buddy/nudge";
 import { betterText, nudgeText, sourceText } from "../../../services/buddy/sources";
-import { answerBeat, askIdea, askMeSomething, isYou, moreLike, notThat, planBeat, skipBeat, useTalk, type Beat } from "../../../services/buddy/talk";
+import { answerBeat, askIdea, askMeSomething, isYou, laterBeat, moreLike, notThat, planBeat, skipBeat, useTalk, type Beat } from "../../../services/buddy/talk";
 import { useAway } from "../../../hooks/use-away";
 import { RestartLine } from "../../editor/AgentPanel";
 import { IgImage } from "../../editor/IgImage";
@@ -47,6 +47,7 @@ export function SourceChip({ idea }: { idea: Idea }) {
             })}
           </ul>
           <p data-testid="idea-why">{idea.why}</p>
+          <button type="button" className="cb-tap" data-quiet data-testid="idea-later" onClick={() => { setOpen(false); laterBeat(idea.id); }}>{t("Later")}</button>
         </div>
       )}
     </div>

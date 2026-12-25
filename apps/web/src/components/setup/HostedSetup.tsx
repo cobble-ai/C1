@@ -200,10 +200,10 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   else if (step === "missing" || step === "signed-out") waiting = t("The bridge is running.");
   // Only once Connect was pressed and didn't pair: some Chrome profiles report "denied" for a site that still reaches
   // the bridge (prompt 22's stranger test paired by itself under that answer).
-  else if (permission === "denied" && tried) waiting = t("Chrome is blocking this site from reaching your computer. Click the icon at the left of the address bar, open Site settings, set Local network access (or Loopback network) to Allow, then reload this page.");
+  else if (permission === "denied" && tried) waiting = t("Chrome is blocking me. Click the icon left of the address bar, open Site settings, allow Local network access, then reload.");
   else if (bridge.status === "impostor") waiting = t("Something else answered on the bridge's port, or the bridge was started from another tab. Stop it (Ctrl+C in its window) and run the command above again.");
   else if (bridge.status === "refused") waiting = t("Cobble is open in another tab. Close that one.");
-  else if (tried && unreachable) waiting = t("The bridge isn't answering. Check its window says it is running, then press Connect again.");
+  else if (tried && unreachable) waiting = t("No answer yet. Is that window still open?");
   else if (stuck) waiting = t("No bridge yet. Copy the command above, paste it in Terminal, keep that window open, then press Connect.");
   else waiting = t("Waiting for the bridge…");
 
@@ -263,7 +263,7 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
               <>
                 <p>{os === "windows" ? t("Paste this in PowerShell. Keep that window open.") : t("Paste this in Terminal. Keep that window open.")}</p>
                 <CopyLine testId={`hosted-command-${os}`} text={commands[os]} shown={maskToken(commands[os], bridge.token)} label={t("Copy the command")} />
-                <p>{t("Chrome asks to reach your computer: click Allow.")}</p>
+                {!tried && <p>{t("Chrome asks to reach your computer: click Allow.")}</p>}
                 <div className="flex items-center gap-4">
                   <Button type="button" data-testid="hosted-connect" onClick={() => void connect()}>{t("Connect")}</Button>
                   <button type="button" data-testid="hosted-os" className="min-h-[44px] underline underline-offset-4 hover:text-fg" onClick={() => setOs(os === "unix" ? "windows" : "unix")}>{os === "unix" ? t("On Windows?") : t("On a Mac?")}</button>

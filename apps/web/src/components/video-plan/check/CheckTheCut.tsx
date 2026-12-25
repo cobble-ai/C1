@@ -153,8 +153,8 @@ const Watched: React.FC = () => {
         <dl>
           {seen.meant && <><dt>{t("You meant")}</dt><dd data-testid="review-meant">{seen.meant}</dd></>}
           <dt>{t("What they got")}</dt><dd data-testid="review-about">{seen.watch.about}</dd>
-          {seen.watch.opening.why && <><dt>{t("First 3 seconds")}</dt><dd>{seen.watch.opening.keep ? t("Kept watching.") : t("Would scroll on.")} {seen.watch.opening.why}</dd></>}
-          {seen.watch.payoff.why && <><dt>{t("The ending")}</dt><dd>{seen.watch.payoff.paid ? t("It pays off.") : t("It doesn't pay off.")} {seen.watch.payoff.why}</dd></>}
+          {seen.watch.opening.why && <><dt>{t("First 3 seconds")}</dt><dd><details><summary>{seen.watch.opening.keep ? t("Kept watching.") : t("Would scroll on.")}</summary>{seen.watch.opening.why}</details></dd></>}
+          {seen.watch.payoff.why && <><dt>{t("The ending")}</dt><dd><details><summary>{seen.watch.payoff.paid ? t("It pays off.") : t("It doesn't pay off.")}</summary>{seen.watch.payoff.why}</details></dd></>}
         </dl>
       )}
     </section>

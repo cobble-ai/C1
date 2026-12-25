@@ -539,7 +539,8 @@ function recapOf(cards: readonly RunCard[]): string {
 /** Opening another video pairs again, which takes a moment. */
 const PAIR_AGAIN_MS = 20_000;
 let lastPaired = 0;
-const pairingAgain = () => getBridgeSnapshot().status !== "paired" && Date.now() - lastPaired < PAIR_AGAIN_MS;
+/** The connection is on its way: a video just opened and pairs again. A message sent now waits and goes by itself. */
+export const pairingAgain = () => getBridgeSnapshot().status !== "paired" && Date.now() - lastPaired < PAIR_AGAIN_MS;
 
 /** Send a held message once a fresh bridge is paired. */
 function flushWaiting(): void {

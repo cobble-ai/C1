@@ -187,7 +187,7 @@ function TrialSetView({ trial }: { trial: TrialSet }) {
               </div>
               <div className="flex flex-1 flex-col gap-2 p-3 text-ui-xs">
                 <div className="text-ui-sm font-semibold">{cell.index}. {cell.name}</div>
-                <p data-testid="trial-difference" className="text-fg-2">{cell.spec}</p>
+                <p data-testid="trial-difference" className={trial.factors.length === 1 ? "sr-only" : "text-fg-2"}>{cell.spec}</p>
                 {trial.files?.[cell.index] && <p className="truncate text-fg-2" title={trial.files[cell.index]}>{trial.files[cell.index]}</p>}
                 <Results trial={trial} index={cell.index} />
               </div>

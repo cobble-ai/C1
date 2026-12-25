@@ -92,7 +92,7 @@ export const PlanTab: React.FC = () => {
       {message && <p className="cb-plan-note" role="status">{message}</p>}
       {check.summary && check.projectId === projectId && (
         <div className="cb-plan-foot">
-          <p className="cb-plan-note">{summaryText(t, check.summary)}</p>
+          <p className="cb-plan-note" title={summaryText(t, check.summary)}>{check.summary.open === 0 ? summaryText(t, check.summary) : t("{matching} of {lines} match", { matching: String(check.summary.matching), lines: String(check.summary.lines) })}</p>
           {check.summary.open > 0 && <button type="button" className="cb-btn" onClick={openPlanCheck}>{t("Review")}</button>}
         </div>
       )}

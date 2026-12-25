@@ -39,7 +39,7 @@ describe("project lock tracking", () => {
     trackProjectFile("/p/a.oreel");
     await flush();
     expect(useProjectLockStore.getState().readOnly).toBe(true);
-    expect(readOnlyReason()).toMatch(/read-only/);
+    expect(readOnlyReason()).toMatch(/Look only/);
     expect(describeHolder(holder)).toContain("sam");
   });
 
@@ -83,7 +83,7 @@ describe("project lock tracking", () => {
     install(vi.fn(async () => ({ status: "held", holder })));
     trackProjectFile("/p/a.oreel");
     await flush();
-    await expect(assertCanWriteProject("/p/a.oreel")).rejects.toThrow(/read-only/);
+    await expect(assertCanWriteProject("/p/a.oreel")).rejects.toThrow(/Look only/);
   });
 });
 

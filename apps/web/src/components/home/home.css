@@ -78,7 +78,7 @@
 @media (max-width: 900px) { .cb-two { grid-template-columns: 1fr; } .cb-hthread { position: static; height: 420px; } }
 
 /* Home 3: the next video is the first tile, with Cobble in it. */
-.cb-slot { position: relative; grid-column: span 3; grid-row: span 2; display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-3); min-height: 380px; padding: var(--space-4) var(--space-2) var(--space-2); border-radius: var(--radius-card); background: var(--surface-1); }
+.cb-slot { position: relative; grid-column: span 3; grid-row: span 2; display: flex; flex-direction: column; justify-content: space-between; gap: 84px; min-height: 380px; padding: var(--space-4) var(--space-2) var(--space-2); border-radius: var(--radius-card); background: var(--surface-1); }
 .cb-slot-talk { display: grid; justify-items: start; gap: var(--space-0); padding: 0 var(--space-1); }
 .cb-slot .cb-taps { margin-top: var(--space-1); }
 .cb-slot .cb-says-idea, .cb-slot .cb-says-line { font-size: 32px; line-height: 1.15; }

@@ -148,18 +148,21 @@ function Drawn() {
     };
   }, [versionId]);
 
-  // Version 2: Cobble itself stands on the timeline's top edge, above what it is changing; never on the picture.
-  const edge = walks && at ? document.querySelector('[data-testid="timeline-tracks-scroll"]')?.getBoundingClientRect() : undefined;
+  // Version 2: Cobble itself stands on the timeline's bar, above what it is changing; never on the picture.
+  // It keeps to the empty middle of the timeline's own bar, so it covers no control and no clip.
+  const rect = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+  const bar = walks && at ? rect('[data-testid="timeline-head"]') : undefined;
+  const edge = bar && { bottom: bar.bottom, left: (rect(".cb-tl-tools")?.right ?? bar.left) + 32, right: Math.max((rect(".cb-tl-zoom")?.left ?? bar.right) - 32, 0) };
   const walking = Boolean(request && at && edge);
   useEffect(() => { useAtWork.setState({ away: walking }); return () => useAtWork.setState({ away: false }); }, [walking]);
   if (!request || !at) return null;
   if (edge) {
-    const x = Math.min(Math.max(at.x, edge.left + 32), edge.right - 32);
+    const x = Math.min(Math.max(at.x, edge.left), edge.right);
     return (
       <div data-testid="agent-cursor" data-version-id={versionId} data-tool={request.tool} className="cb-walk"
-        style={{ transform: `translate(${x - 24}px, ${edge.top - 38}px)`, transition: `transform 320ms ${EASE}` }}>
+        style={{ transform: `translate(${x - 24}px, ${edge.bottom - 38}px)`, transition: `transform 320ms ${EASE}` }}>
         <Cobble size={48} place="timeline" />
-        <span style={x > window.innerWidth - 240 ? { order: -1 } : undefined}>{request.summary}</span>
+        <span style={x > edge.right - 200 ? { order: -1 } : undefined}>{request.summary}</span>
       </div>
     );
   }

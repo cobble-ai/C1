@@ -224,6 +224,14 @@ export async function notThat(id: string): Promise<void> {
   await turn({ kind: "not", idea }, "Okay, not that. One moment.");
 }
 
+/** "Later": it comes back tomorrow. */
+export function laterBeat(id: string): void {
+  if (!ideaById(id)) return;
+  heardThem("Later");
+  laterIdea(id);
+  reply(waitingIdeas().length ? "Tomorrow, then. This one?" : "Tomorrow, then.");
+}
+
 /** "Plan it": the idea's own tiny question first, when it has one; then the plan. */
 export async function planBeat(id: string): Promise<boolean> {
   const idea = ideaById(id);
@@ -299,6 +307,7 @@ export async function typedToCobble(text: string, beat: Beat): Promise<void> {
   if (!words) return;
   if (beat.kind === "ask") return answerBeat(beat, words);
   if (beat.kind === "is-you") return isYou(beat.handle, /^(y|yes|yeah|yep|it is|that's me|me)\b/i.test(words));
+  if (beat.kind === "idea" && /^(later|not now|tomorrow|maybe later)\W*$/i.test(words)) return laterBeat(beat.idea.id);
   heardThem(words);
   if (/^@[\w.]+$/.test(words) || /^(https?:\/\/)?(www\.)?instagram\.com\/[\w.]+\/?(\?\S*)?$/i.test(words)) {
     const problem = isSaved(words.replace(/^@/, "")) ? null : await saveCreator(words.startsWith("@") || /^https?:/i.test(words) ? words : `https://${words}`);

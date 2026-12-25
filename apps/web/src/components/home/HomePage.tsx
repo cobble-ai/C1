@@ -308,7 +308,7 @@ export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onPlanV
                 <BeatTaps beat={talk.beat} behind={talk.behind} onType={() => setTyping(true)} />
               </div>
               <StartBox starts={starts} rows={1} reply={typing ? { ask: t("Tell Cobble"), send: say, close: () => setTyping(false) } : undefined}>
-                <span className="cb-perch"><Cobble size={128} place="home" here={talk.here} /></span>
+                <span className="cb-perch"><Cobble size={104} place="home" here={talk.here} /></span>
               </StartBox>
             </li>
             {cards}

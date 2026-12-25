@@ -57,7 +57,7 @@ export function VideoCard({ project, stage, length, when, busy, locked, isOpen, 
         )}
         {deleting ? (
           <div className="cb-home-confirm" role="alertdialog" aria-label={t("Delete {name}?", { name: project.name })}>
-            <p>{t("Delete it for good? Your clips stay.")}</p>
+            <p>{t("Delete for good? Your clips stay.")}</p>
             <button type="button" data-testid="project-delete-confirm" className="cb-tap cb-home-danger" disabled={locked} onClick={() => void act.remove(project).then(() => setDeleting(false))}>{t("Delete")}</button>
             <button type="button" className="cb-tap" data-quiet autoFocus onClick={() => setDeleting(false)}>{t("Keep it")}</button>
           </div>

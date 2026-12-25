@@ -20,6 +20,9 @@ import { errorText, optionText } from "../cut/cut-words";
 import { itemHeading, itemPlanCut, lineTitle, shortLabel, summaryText } from "./check-words";
 import "./check.css";
 
+/** Up to this many things show at once; more wait behind "3 more". */
+const SHOWN = 2;
+
 type Run = (work: () => Promise<Done>) => void;
 
 /** Where on the timeline an item is, as 0:12.8: the exact moment the card points at. */
@@ -117,6 +120,7 @@ export const PlanLens: React.FC<{ onPicking: (open: boolean) => void }> = ({ onP
   const kept = items.filter((item) => item.state === "kept");
   // One at a time: the first open one, until another is chosen.
   const [openId, setOpenId] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
   const opened = items.some((item) => item.id === openId) ? openId : open[0]?.id ?? null;
   const matching = (mine?.lines ?? []).filter((line) => line.mark === "match");
   const lineText = useMemo(() => new Map((state?.plan.lines ?? []).map((line) => [line.id, line.text])), [state?.plan.lines]);
@@ -144,7 +148,8 @@ export const PlanLens: React.FC<{ onPicking: (open: boolean) => void }> = ({ onP
       <p className={state && mine?.summary && open.length > 0 ? "sr-only" : "cb-check-summary"} data-testid="plan-check-summary">{!state ? t("This video has no plan yet.") : mine?.summary ? summaryText(t, mine.summary) : t("Checking…")}</p>
         {busy && <p className="cb-check-note" role="status">{t("Working on it…")}</p>}
         {error && <p className="cb-check-error" role="alert">{error}</p>}
-        {[...open, ...info].map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} open={opened === item.id} onOpen={() => setOpenId(item.id)} />)}
+        {(all || open.length + info.length <= SHOWN ? [...open, ...info] : [...open, ...info].filter((item, i) => i === 0 || item.id === opened)).map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} open={opened === item.id} onOpen={() => setOpenId(item.id)} />)}
+        {!all && open.length + info.length > SHOWN && <button type="button" className="cb-btn" data-quiet data-testid="check-more" onClick={() => setAll(true)}>{t("{count} more", { count: open.length + info.length - (opened && opened !== open[0]?.id ? 2 : 1) })}</button>}
         {state && (matching.length > 0 || kept.length > 0) && (
           <details className="cb-check-matching" data-testid="plan-check-matching">
             <summary>{matching.length === 1 ? t("1 line matches the plan") : t("{count} lines match the plan", { count: String(matching.length) })}</summary>
