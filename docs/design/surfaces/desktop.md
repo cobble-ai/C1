@@ -25,6 +25,9 @@ Everything in `core/` applies. This file covers only what's different on Desktop
 - Home, empty recent videos, processing, check against plan (all matched / something missing), end screen, bridge out of date.
 - **DSK14** Home, top to bottom: the box where a video starts, then the person's own videos. At 1280×800 both are visible without scrolling. Ideas never push the videos down.
 - **DSK15 Always** exactly one mascot on a screen where Cobble is; none on dialogs that only hold the person's settings.
+- **DSK16** The path is one track of short pieces: done is muted, this step is bright, the rest is a surface step. Beside it, only this step and the next one are named ("Cut › Check the cut").
+- **DSK17** A video's date is when it was last changed, and the videos are in that order. Looking at one changes neither.
+- **DSK18** Two noes in a row and Cobble stops offering. The next idea is the person's to ask for.
 - **DSK10** Texture on Desktop: the Home "Plan a video" card (right half, never behind text), the processing bar, the end screen floor, the drag-over drop zone. Nowhere else.
 - **DSK11** Drop zone: on drag-over, dither rises from the bottom (`dur-base`), the mascot (`interested`) looks up; on drop or leave, it settles back.
 

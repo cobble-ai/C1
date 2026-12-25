@@ -103,9 +103,8 @@
 "first-run-style"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
-"see": "tiny-question-skip"
+"on": "cut-question",
+"see": "button:Skip"
 }
 },
 "button:Claude Code": {
@@ -388,8 +387,7 @@
 "plan-start-plus"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-start-plus",
 "see": "script-sidebar-open"
 }
 },
@@ -413,8 +411,7 @@
 "plan-start-plus"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-start-plus",
 "see": "script-ready-edit"
 }
 },
@@ -426,8 +423,7 @@
 "plan-start-plus"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-start-plus",
 "see": "path-film-open"
 }
 },
@@ -451,9 +447,8 @@
 "plan-start-plus"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
-"see": "plan-box-plus"
+"on": "home-ideas",
+"see": "buddy-creator-save"
 }
 },
 "style-pill": {
@@ -464,8 +459,7 @@
 "plan-start-plus"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-start-plus",
 "see": "style-pill"
 }
 },
@@ -489,8 +483,7 @@
 "plan-start-plus"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-start-plus",
 "see": "script-mic"
 }
 },
@@ -638,9 +631,8 @@
 "new-video"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
-"see": "agent-card-continue"
+"on": "tour-new-video",
+"see": "nv-continue"
 }
 },
 "toggle-projects-nav": {
@@ -971,9 +963,8 @@
 "editor-restart"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
-"see": "script-tab-video"
+"on": "editor-find",
+"see": "radio:Video"
 }
 },
 "button:Audio": {
@@ -1903,9 +1894,8 @@
 "home-menu"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
-"see": "tiny-question-type"
+"on": "home-menu",
+"see": "talk-type"
 }
 },
 "idea-plan": {
@@ -2066,8 +2056,7 @@
 "home-delete"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-view",
 "see": "canvas-duplicate"
 }
 },
@@ -2099,7 +2088,7 @@
 "knows-forget"
 ],
 "now": {
-"on": "home-menu",
+"on": "home-delete",
 "see": "button:Keep it"
 }
 },
@@ -2455,8 +2444,7 @@
 "plan-script"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-views",
 "see": "stage-angle"
 }
 },
@@ -2468,8 +2456,7 @@
 "plan-script"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-views",
 "see": "stage-format"
 }
 },
@@ -2481,8 +2468,7 @@
 "plan-script"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-views",
 "see": "stage-script"
 }
 },
@@ -2494,8 +2480,7 @@
 "plan-script"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-views",
 "see": "stage-shots"
 }
 },
@@ -2519,8 +2504,7 @@
 "plan-script"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-views",
 "see": "agent-work"
 }
 },
@@ -2577,8 +2561,7 @@
 "plan-script"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-views",
 "see": "script-tab-script"
 }
 },
@@ -2590,9 +2573,8 @@
 "plan-script"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
-"see": "script-tab-inspiration"
+"on": "check-cut-sound",
+"see": "lens-inspiration"
 }
 },
 "script-dock-close": {
@@ -2603,8 +2585,7 @@
 "plan-script"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-views",
 "see": "script-dock-close"
 }
 },
@@ -2642,8 +2623,7 @@
 "plan-script"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-views",
 "see": "stage-angle"
 }
 },
@@ -2760,8 +2740,7 @@
 "plan-inspiration-empty"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-views",
 "see": "script-view-chat"
 }
 },
@@ -2773,8 +2752,7 @@
 "plan-inspiration-empty"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-views",
 "see": "script-view-doc"
 }
 },
@@ -2810,8 +2788,7 @@
 "plan-inspiration-empty"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-views",
 "see": "see-it-as-a-video"
 }
 },
@@ -2823,8 +2800,7 @@
 "plan-inspiration-empty"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-views",
 "see": "script-tab-shots"
 }
 },
@@ -2836,8 +2812,7 @@
 "plan-inspiration-empty"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-views",
 "see": "script-dock-expand"
 }
 },
@@ -2948,8 +2923,7 @@
 "plan-preview-read-it-out"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-views",
 "see": "script-tab-canvas"
 }
 },
@@ -2959,9 +2933,8 @@
 "plan-view"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
-"see": "canvas-title"
+"on": "plan-views",
+"see": "plan-box-view"
 }
 },
 "canvas-undo": {
@@ -2970,8 +2943,7 @@
 "plan-view"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-view",
 "see": "canvas-undo"
 }
 },
@@ -2981,8 +2953,7 @@
 "plan-view"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-view",
 "see": "canvas-redo"
 }
 },
@@ -2992,8 +2963,7 @@
 "plan-view"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-view",
 "see": "canvas-print"
 }
 },
@@ -3003,8 +2973,7 @@
 "plan-view"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-view",
 "see": "canvas-png"
 }
 },
@@ -3014,8 +2983,7 @@
 "plan-view"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-view",
 "see": "canvas-save-template"
 }
 },
@@ -3025,8 +2993,7 @@
 "plan-view"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-view",
 "see": "canvas-duplicate"
 }
 },
@@ -3036,8 +3003,7 @@
 "plan-view"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-view",
 "see": "canvas-delete"
 }
 },
@@ -3049,9 +3015,8 @@
 "plan-preview-read"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
-"see": "script-tab-video"
+"on": "editor-find",
+"see": "radio:Video"
 }
 },
 "preview-play": {
@@ -3138,9 +3103,8 @@
 "plan-preview-read-it-out"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
-"see": "tiny-question-skip"
+"on": "cut-question",
+"see": "button:Skip"
 }
 },
 "preview-read-close": {
@@ -3450,8 +3414,7 @@
 "plan-ready-ask"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
+"on": "plan-question",
 "see": "tiny-question-option"
 }
 },
@@ -3463,9 +3426,8 @@
 "plan-ready-ask"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
-"see": "tiny-question-type"
+"on": "home-menu",
+"see": "talk-type"
 }
 },
 "tiny-question-skip": {
@@ -3476,9 +3438,8 @@
 "plan-ready-ask"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
-"see": "tiny-question-skip"
+"on": "cut-question",
+"see": "button:Skip"
 }
 },
 "agent-panel-stop": {
@@ -3520,9 +3481,8 @@
 "editor-chat-failed"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
-"see": "agent-card-continue"
+"on": "tour-new-video",
+"see": "nv-continue"
 }
 },
 "film-add-clips": {
@@ -3670,7 +3630,7 @@
 "new-video-none"
 ],
 "now": {
-"on": "new-video-none",
+"on": "new-video",
 "see": "button:Remove talking.mp4"
 }
 },
@@ -3681,7 +3641,7 @@
 "new-video-none"
 ],
 "now": {
-"on": "new-video-none",
+"on": "new-video",
 "see": "button:Remove screen.mp4"
 }
 },
@@ -3692,7 +3652,7 @@
 "new-video-none"
 ],
 "now": {
-"on": "new-video-none",
+"on": "new-video",
 "see": "button:Remove broll.mp4"
 }
 },
@@ -4164,7 +4124,7 @@
 "editor-versions-menu"
 ],
 "now": {
-"on": "editor-ratio",
+"on": "editor-overlay",
 "see": "button:Delete Counting number"
 }
 },
@@ -4254,8 +4214,8 @@
 "editor-versions-menu"
 ],
 "now": {
-"on": "editor-versions",
-"see": "button:See all side by side"
+"on": "editor-versions-menu",
+"see": "open-variations"
 }
 },
 "open-projects": {
@@ -4294,19 +4254,15 @@
 "editor-versions"
 ],
 "now": {
-"on": "editor-versions",
-"see": "button:See all side by side"
+"on": "editor-versions-menu",
+"see": "open-variations"
 }
 },
 "button:Main · main": {
 "name": "Main · main",
 "was": [
 "editor-versions"
-],
-"now": {
-"on": "editor-versions",
-"see": "button:Main · main"
-}
+]
 },
 "button:New from this": {
 "name": "New from this",
@@ -4343,21 +4299,13 @@
 "name": "Loop first 3s",
 "was": [
 "editor-versions"
-],
-"now": {
-"on": "editor-versions",
-"see": "button:Loop first 3s"
-}
+]
 },
 "button:Export these": {
 "name": "Export these",
 "was": [
 "editor-versions"
-],
-"now": {
-"on": "editor-versions",
-"see": "button:Export these"
-}
+]
 },
 "version-name-input": {
 "name": "Version name",
@@ -4557,9 +4505,8 @@
 "check-cut-inspiration"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
-"see": "script-tab-inspiration"
+"on": "check-cut-sound",
+"see": "lens-inspiration"
 }
 },
 "lens-viewer": {
@@ -4858,9 +4805,8 @@
 "editor-find"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
-"see": "script-tab-video"
+"on": "editor-find",
+"see": "radio:Video"
 }
 },
 "radio:Audio": {
@@ -6333,9 +6279,8 @@
 "setup-connected"
 ],
 "now": {
-"on": "plan-ready-ask",
-"tap": "script-tab-canvas|Storyboard",
-"see": "agent-card-continue"
+"on": "tour-new-video",
+"see": "nv-continue"
 }
 },
 "plan-seg-line-4c17f2fa1": {

@@ -2,8 +2,9 @@ import { crawl, stretch, type Found } from "./p28-crawl";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test, type Browser, type BrowserContext } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
 import { GPU_ARGS } from "./env";
+import { broken } from "./p28-limits";
 import { OWN, measure, type Measure } from "./p28-measure";
 import { GROUPS, OWN_TEXTS, SCREENS, freePort, shoot, type Ctx, type Group } from "./p28-screens";
 
@@ -12,6 +13,7 @@ import { GROUPS, OWN_TEXTS, SCREENS, freePort, shoot, type Ctx, type Group } fro
  * it (p28-measure.ts). It reports; it never fails on a count or on a screen it could not open.
  *
  *   P28_OUT=<folder>   where <size>/<id>.png and measure.json go (default: a new temporary folder)
+ *   P28_CHECK=1        a limit broken without a written reason (p28-limits.ts) fails
  *   P28_ONLY=a,b       only these groups or screens; the rest of an existing measure.json is kept
  *
  * measure.json: { "<size>": { "<id>": Measure } }. missed.json: { "<size>": { "<id>": why } }.
@@ -70,6 +72,9 @@ for (const size of SIZES) {
     for (const [id, m] of Object.entries(measured)) console.log(`${id} | ${m.words} | ${m.ownWords} | ${m.small.length} | ${m.contrast.length} | ${m.mains.length} | ${m.actions.length}`);
     console.log(`Asked for and not reached: ${[...outside].join(", ") || "nothing"}`);
     for (const [id, why] of Object.entries(missed)) console.log(`NOT OPENED ${id}: ${why}`);
+    const limits = Object.entries(measured).flatMap(([id, m]) => broken(id, m).map((what) => `${id}: ${what}`));
+    for (const one of limits) console.log(`LIMIT ${key} ${one}`);
+    if (process.env.P28_CHECK) { expect(missed).toEqual({}); expect(limits).toEqual([]); }
   });
 }
 

@@ -4,8 +4,8 @@
 .cb-pv-screen { position: relative; flex: none; width: min(240px, 100%); background: var(--footage-bg); color: var(--bone); border-radius: var(--radius-card); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; }
 .cb-pv-label { position: absolute; z-index: 1; top: 12px; left: 12px; font-size: 13px; color: color-mix(in srgb, var(--bone) 70%, transparent); }
 .cb-pv-frame svg { width: 96px; height: 68px; }
-.cb-pv-note { font-size: 13px; text-align: center; color: color-mix(in srgb, var(--bone) 80%, transparent); max-width: 90%; }
-.cb-pv-caption { position: absolute; left: 12px; right: 12px; bottom: 18%; text-align: center; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 17px; line-height: 1.2; color: var(--bone); text-shadow: 0 1px 3px var(--footage-bg), 0 0 1px var(--footage-bg); }
+.cb-pv-note { font-size: 13px; text-align: center; color: color-mix(in srgb, var(--bone) 80%, transparent); max-width: 90%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.cb-pv-caption { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; position: absolute; left: 12px; right: 12px; bottom: 18%; text-align: center; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 17px; line-height: 1.2; color: var(--bone); text-shadow: 0 1px 3px var(--footage-bg), 0 0 1px var(--footage-bg); }
 /* A made graphic keeps clear of the video's captions: the card's words go below it. */
 .cb-pv-made ~ .cb-pv-caption { bottom: 7%; }
 .cb-pv-side { display: flex; flex-direction: column; gap: 8px; min-width: 200px; flex: 1; }

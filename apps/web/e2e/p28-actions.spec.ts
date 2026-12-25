@@ -33,7 +33,7 @@ const MOVED: Moved[] = [
   { was: ["preview-voice", "preview-read-rest", "preview-export-draft", "preview-compare"], on: "plan-preview", taps: ["preview-more"], see: ["preview-voice", "preview-read-rest", "preview-export-draft", "preview-compare"] },
   { was: ["button:Open your whole style"], on: "plan-your-style", see: ["button:How you cut"] },
   { was: ["button:Build again"], on: "cut-again", see: ["button:Cut again"] },
-  { was: ["textbox:Search markers", "combobox:Filter by type", "combobox:Filter by colour", "markers-export-chapters", "markers-export-webvtt", "markers-copy-youtube", "markers-export-csv", "markers-export-edl"], on: "editor-markers", taps: ["button:Add"], see: ["textbox:Search markers", "combobox:Filter by type", "combobox:Filter by colour", "markers-export-chapters", "markers-export-webvtt", "markers-copy-youtube", "markers-export-csv", "markers-export-edl"], why: "there once there is a marker" },
+  { was: ["textbox:Search markers", "combobox:Filter by type", "combobox:Filter by colour", "markers-export-chapters", "markers-export-webvtt", "markers-copy-youtube", "markers-export-csv", "markers-export-edl"], on: "editor-markers", taps: ["button:Add marker at playhead"], see: ["textbox:Search markers", "combobox:Filter by type", "combobox:Filter by colour", "markers-export-chapters", "markers-export-webvtt", "markers-copy-youtube", "markers-export-csv", "markers-export-edl"], why: "there once there is a marker" },
   { was: ["textbox:Average watch (s)", "textbox:Shares", "textbox:Saves", "button:Paste from Instagram"], on: "trials", taps: ["trial-add-numbers"], see: ["textbox:Average watch (s)", "textbox:Shares", "textbox:Saves", "button:Paste from Instagram"] },
   { was: ["radio:Twitter", "radio:Facebook", "radio:LinkedIn"], on: "export", taps: ["export-more"], see: ["radio:Twitter", "radio:Facebook", "radio:LinkedIn"] },
   { was: ["radio:This cut", "radio:Your last video"], on: "beside-last", see: ["radio:This one", "radio:The last one"] },
@@ -42,8 +42,10 @@ const MOVED: Moved[] = [
   { was: ["button:Reset speed, volume and fades"], on: "editor-clip", see: ["button:Reset"] },
   { was: ["button:Pop words", "spinbutton:Caption text size"], on: "editor-caption", see: ["button:Pop words", "spinbutton:Caption text size"] },
   { was: ["spinbutton:Duration", "textbox:Prefix"], on: "editor-overlay", see: ["spinbutton:Duration", "textbox:Prefix"] },
-  { was: ["check-undo", "check-fine"], on: "check-cut-plan", see: ["check-undo", "check-fine"] },
-  { was: ["check-option-first"], on: "check-cut-plan", see: ["check-option-first"] },
+  { was: ["button:Loop first 3s", "button:Export these"], on: "editor-versions", taps: ["button:More for versions"], see: ["button:Loop first 3s", "button:Export these"] },
+  { was: ["button:Main · main"], on: "editor-versions", see: ["button:New from this", "version-picker"], why: "with one version there is nothing to switch to; the list is there from the second one" },
+  { was: ["check-undo", "check-fine"], on: "check-cut-plan", taps: ["check-more"], see: ["check-undo", "check-fine"] },
+  { was: ["check-option-first"], on: "check-cut-plan", taps: ["check-more"], see: ["check-option-first"] },
 ];
 /** Not on a screen any more, on purpose. */
 const GONE: Record<string, string> = {
@@ -66,22 +68,35 @@ async function offered(page: Page): Promise<Set<string>> {
 }
 const has = (set: Set<string>, see: string, name = "") => set.has(see) || Boolean(name && set.has(`~${name.toLowerCase()}`)) || [...set].some((one) => /^\w+:/.test(see) && one.startsWith(see));
 async function press(page: Page, what: string): Promise<void> {
-  const [testId, label] = what.includes("|") ? what.split("|") : /^\w+:/.test(what) ? ["", what.slice(what.indexOf(":") + 1)] : [what, ""];
-  const named = label ? page.getByLabel(label.split("\n")[0], { exact: false }).or(page.getByText(label.split("\n")[0], { exact: true })) : undefined;
-  const control = testId ? page.getByTestId(testId) : named!;
-  const both = testId && named ? control.and(page.getByLabel(label.split("\n")[0], { exact: false })) : control;
-  await ((await both.count()) ? both : control).filter({ visible: true }).first().click({ timeout: 5_000 });
-  await page.waitForTimeout(350);
+  const [testId, full] = what.includes("|") ? what.split("|") : /^\w+:/.test(what) ? ["", what.slice(what.indexOf(":") + 1)] : [what, ""];
+  const label = full.split("\n")[0];
+  const ways = [
+    ...(testId && label ? [page.getByTestId(testId).and(page.getByLabel(label, { exact: false }))] : []),
+    ...(testId ? [page.getByTestId(testId)] : [page.getByRole("button", { name: label, exact: true }), page.getByRole("tab", { name: label, exact: true }), page.getByRole("menuitem", { name: label, exact: true }), page.getByLabel(label, { exact: false }), page.getByText(label, { exact: true })]),
+  ];
+  for (const way of ways) {
+    const control = way.filter({ visible: true });
+    if (!(await control.count())) continue;
+    await control.first().click({ timeout: 5_000 });
+    return page.waitForTimeout(350);
+  }
+  throw new Error(`nothing to press: ${what}`);
 }
 
 for (const group of GROUPS) {
   const spots = group.screens.flatMap((screen) => {
+    const moved = MOVED.filter((one) => one.on === screen.id).map((one) => ({ screen, taps: one.taps ?? [], see: one.see.map((key) => ({ see: key, name: "" })), files: one.files, fill: one.fill }));
+    const plain = moved.filter((one) => !one.taps.length && !one.files && !one.fill);
     const here = Object.values(EARLIER).filter((one) => one.now?.on === screen.id);
     const byTap = new Map<string, Array<{ see: string; name: string }>>();
     for (const one of here) byTap.set(one.now!.tap ?? "", [...(byTap.get(one.now!.tap ?? "") ?? []), { see: one.now!.see, name: one.name }]);
+    // What needs no press first: one opening of the screen shows all of it.
+    const rest = [...(byTap.get("") ?? []), ...plain.flatMap((one) => one.see)];
+    byTap.delete("");
     return [
-      ...[...byTap].map(([tap, see]) => ({ screen, taps: tap ? [tap] : [], see, files: undefined, fill: undefined })),
-      ...MOVED.filter((one) => one.on === screen.id).map((one) => ({ screen, taps: one.taps ?? [], see: one.see.map((key) => ({ see: key, name: "" })), files: one.files, fill: one.fill })),
+      ...(rest.length ? [{ screen, taps: [], see: rest, files: undefined, fill: undefined }] : []),
+      ...[...byTap].map(([tap, see]) => ({ screen, taps: [tap], see, files: undefined, fill: undefined })),
+      ...moved.filter((one) => !plain.includes(one)),
     ];
   });
   if (!spots.length) continue;
@@ -89,7 +104,8 @@ for (const group of GROUPS) {
     test.setTimeout(20 * 60_000);
     let browser: Browser | undefined;
     let ctx: Ctx | undefined;
-    const close = async () => { if (ctx) await Promise.resolve(group.tearDown?.(ctx)).catch(() => undefined); await browser?.close().catch(() => undefined); ctx = undefined; };
+    let at = "";
+    const close = async () => { if (ctx) await Promise.resolve(group.tearDown?.(ctx)).catch(() => undefined); await browser?.close().catch(() => undefined); ctx = undefined; at = ""; };
     const lost: string[] = [];
     for (const spot of spots) {
       let missing: string[] = [];
@@ -97,16 +113,22 @@ for (const group of GROUPS) {
         try {
           if (!ctx) {
             browser = await playwright.chromium.launch(launchOptions);
-            const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL, permissions: ["clipboard-read", "clipboard-write"] });
+            const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL, storageState: { cookies: [], origins: [] }, permissions: ["clipboard-read", "clipboard-write"] });
             const page = await context.newPage();
             page.setDefaultTimeout(20_000);
             ctx = { page, base: baseURL!, port: await freePort(), shoot, ids: {} };
             await group.setUp(ctx);
           }
           const { page } = ctx;
-          await group.rest?.(ctx);
-          await spot.screen.open(ctx);
-          await page.waitForTimeout(500);
+          // A screen that was only looked at is still open.
+          if (at !== spot.screen.id) {
+            await group.rest?.(ctx);
+            // The tour goes one way: from a fresh start its earlier steps come first.
+            if (group.id === "sample" && !at) for (const before of group.screens.slice(0, group.screens.indexOf(spot.screen))) await before.open(ctx);
+            await spot.screen.open(ctx);
+            await page.waitForTimeout(500);
+          }
+          at = spot.taps.length || spot.fill || spot.files ? "?" : spot.screen.id;
           for (const tap of spot.taps) await press(page, tap);
           if (spot.fill) await page.getByTestId(spot.fill[0]).fill(spot.fill[1]);
           if (spot.files) await page.getByTestId(spot.files).setInputFiles({ name: "mine.mp4", mimeType: "video/mp4", buffer: Buffer.from("not really a video") });

@@ -8993,7 +8993,7 @@ export const Preview: React.FC = () => {
           containerRef.current?.focus({ preventScroll: true });
         }
       }}
-      className="w-full h-full min-h-0 min-w-0 bg-stage-bg flex flex-col relative group overflow-hidden outline-none"
+      className="w-full h-full min-h-0 min-w-0 bg-stage-bg flex flex-col relative group overflow-hidden outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emph"
     >
       {!phone && previewHeader}
       {ocioDialogOpen && (
