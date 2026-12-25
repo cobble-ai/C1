@@ -667,7 +667,7 @@ export const SpectralEditor: React.FC<SpectralEditorProps> = ({ clipId }) => {
 
   return (
     <div
-      className={cn("flex min-w-0 flex-col gap-2", expanded && "fixed inset-4 z-50 overflow-auto rounded-lg border border-border bg-bg-0 p-4 shadow-2xl")}
+      className={cn("flex min-w-0 flex-col gap-2", expanded && "fixed inset-4 z-[80] overflow-auto rounded-lg border border-border bg-bg-1 p-4")}
       data-testid="spectral-editor"
       data-expanded={expanded}
     >

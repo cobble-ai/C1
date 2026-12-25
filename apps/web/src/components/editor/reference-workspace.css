@@ -2248,8 +2248,8 @@ button.workspace-track-badge:hover {
   color: var(--fg-3);
   margin-top: 2px;
   letter-spacing: normal;
-  overflow: hidden;
-  white-space: nowrap;
+  /* Two whole timecodes do not fit a narrow inspector on one line: they wrap, nothing is cut. */
+  white-space: normal;
 }
 .workspace-clip-thumbnail {
   width: 52px;

@@ -1088,8 +1088,7 @@ const EffectCard: React.FC<{
         </span>
       </div>
       <div className="px-2 py-1.5 border-t border-border">
-        <span className="font-bold block overflow-hidden text-[13px] text-fg leading-tight" style={{ WebkitBoxOrient: "vertical", WebkitLineClamp: 1, display: "-webkit-box" }}
-        >
+        <span className="font-bold block truncate text-[13px] text-fg leading-tight" title={t(def.label)}>
           {t(def.label)}
         </span>
         <span className="font-normal block overflow-hidden workspace-catalog-description text-[13px] text-fg-muted leading-tight mt-0.5" style={{ WebkitBoxOrient: "vertical", WebkitLineClamp: 1, display: "-webkit-box" }}
@@ -1144,8 +1143,7 @@ const TransitionCard: React.FC<{
         {used && <span className="workspace-transition-used" aria-label={t("Used in timeline")} />}
       </div>
       <div className="px-2 py-1.5 border-t border-border">
-        <span className="font-bold block overflow-hidden text-[13px] text-fg leading-tight" style={{ WebkitBoxOrient: "vertical", WebkitLineClamp: 1, display: "-webkit-box" }}
-        >
+        <span className="font-bold block truncate text-[13px] text-fg leading-tight" title={t(def.label)}>
           {t(def.label)}
         </span>
         <span className="font-normal block overflow-hidden workspace-catalog-description text-[13px] text-fg-muted leading-tight mt-0.5" style={{ WebkitBoxOrient: "vertical", WebkitLineClamp: 1, display: "-webkit-box" }}

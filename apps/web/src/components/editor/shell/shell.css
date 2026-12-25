@@ -313,6 +313,8 @@
 }
 .cb-composer[data-drop] { border-color: var(--cb-muted); background: var(--cb-hover); }
 .cb-composer:focus-within { border-color: var(--border-strong); }
+/* The text box fills the composer, so its focus ring goes round the composer. */
+.cb-composer:has(textarea:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .cb-composer textarea {
   display: block;
   width: 100%;
