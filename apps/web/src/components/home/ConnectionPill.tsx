@@ -58,6 +58,7 @@ export function ConnectionPill() {
   return (
     <div className="cb-pill" data-testid="home-agent" data-state={state} data-bridge={bridge.status} data-connected={state === "connected"} role="status" aria-label={words} title={words}>
       <span className="cb-pill-dot" aria-hidden />
+      {/* i18n-ignore: a name, the same in every language */}
       {state === "connected" && <span>Claude</span>}
       {state === "connecting" && <span>{t("Connecting…")}</span>}
       {state === "not-connected" && <button type="button" data-testid="home-connect" onClick={openSetup}>{t("Connect Claude")}</button>}

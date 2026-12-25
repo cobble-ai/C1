@@ -77,7 +77,7 @@ const WORDS: Record<string, [doing: string, did: string, area: WorkArea]> = {
   read_timeline: ["Looking at the timeline", "Looked at the timeline", "timeline"],
   read_media: ["Looking through the footage", "Looked through the footage", "library"],
   read_transcript: ["Reading what was said", "Read what was said", "library"],
-  read_takes: ["Comparing the takes", "Compared the takes", "library"],
+  read_takes: ["Comparing the clips", "Compared the clips", "library"],
   read_frames: ["Looking at the picture", "Looked at the picture", "preview"],
   edit_keep: ["Keeping the best parts", "Kept the best parts", "timeline"],
   edit_cut: ["Cutting a part out", "Cut a part out", "timeline"],
