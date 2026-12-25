@@ -9182,19 +9182,9 @@
   "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "Clip này quá nặng để hiện cùng các clip khác nên được ẩn ở đây. Bản xuất vẫn có clip này.",
   "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "Clip này quá nặng để hiện cùng các clip khác nên được ẩn ở đây. Nhấn Shift+P để dùng bản nhẹ hơn.",
   "Needs Node.js 22 or newer.": "Cần Node.js 22 trở lên.",
-  "{who} {did}. To borrow: {take}": "{who} {did}. Có thể mượn: {take}",
-  "a list, one thing at a time": "một danh sách, từng thứ một",
-  "one thing from start to finish": "một việc từ đầu đến cuối",
-  "a day or a trip, told in order": "một ngày hoặc chuyến đi, kể theo thứ tự",
-  "a question first, then the answer": "câu hỏi trước, câu trả lời sau",
-  "a claim first, then the proof": "khẳng định trước, bằng chứng sau",
-  "before and after": "trước và sau",
-  "a story told to the camera": "câu chuyện kể trước máy quay",
-  "a voice over what we see": "giọng đọc trên hình ảnh",
-  "words on the picture": "chữ trên hình",
-  "hands at work, close up": "đôi tay làm việc, cận cảnh",
-  "a tour of one place": "tham quan một nơi",
-  "two people talking": "hai người trò chuyện",
   "Only the plan changed. The video is the same.": "Chỉ kế hoạch thay đổi. Video vẫn như cũ.",
-  "I'm making a lighter copy of this clip to play. Your export uses the original.": "Tôi đang tạo bản nhẹ hơn của clip này để phát. Bản xuất vẫn dùng bản gốc."
+  "I'm making a lighter copy of this clip to play. Your export uses the original.": "Tôi đang tạo bản nhẹ hơn của clip này để phát. Bản xuất vẫn dùng bản gốc.",
+  "{seconds} seconds, no cuts.": "{seconds} giây, không cắt.",
+  "{seconds} seconds, 1 cut.": "{seconds} giây, 1 lần cắt.",
+  "{seconds} seconds, {cuts} cuts.": "{seconds} giây, {cuts} lần cắt."
 }

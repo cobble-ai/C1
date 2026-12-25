@@ -33,7 +33,11 @@ export function sourceText(source: IdeaSource, t: Translate = plain, now = Date.
       const did = source.times === undefined
         ? t("too few numbers yet to say how it's doing")
         : source.times >= 1.2 ? t("did {times}× their usual", { times: timesLabel(source.times) }) : source.times <= 0.8 ? t("did less than their usual") : t("did about their usual");
-      return source.take ? t("{who} {did}. To borrow: {take}", { who, did: source.times === undefined ? `(${did})` : did, take: t(source.take) }) : `${who} ${did}`;
+      const how = source.seconds === undefined || source.cuts === undefined ? ""
+        : source.cuts === 0 ? t("{seconds} seconds, no cuts.", { seconds: source.seconds })
+        : source.cuts === 1 ? t("{seconds} seconds, 1 cut.", { seconds: source.seconds })
+        : t("{seconds} seconds, {cuts} cuts.", { seconds: source.seconds, cuts: source.cuts });
+      return how ? `${who} ${source.times === undefined ? `(${did})` : did}. ${how}` : `${who} ${did}`;
     }
   }
 }

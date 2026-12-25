@@ -85,7 +85,7 @@ test("1. a saved creator's 2 new reels become ideas with sources on Home, and Pl
     console.log(`P26 check to ideas ${Math.round((Date.now() - pressed) / 1000)} s`);
     await expect(page.getByTestId("idea-source")).toHaveCount(0);
     await page.getByTestId("idea-source-chip").click();
-    await expect(page.getByTestId("idea-source")).toHaveText(["You said Cheesy Carl keeps DMing you", /^@reefcity's reel from \w+ did 4× their usual\. To borrow: a list, one thing at a time$/]);
+    await expect(page.getByTestId("idea-source")).toHaveText(["You said Cheesy Carl keeps DMing you", /^@reefcity's reel from \w+ did 4× their usual/]);
     await page.keyboard.press("Escape");
     // The third one made a fact up, and was refused.
     expect(jsonLines(setup.results).filter((line) => line.tool === "ideas").at(-1)?.text).toMatch(/Not kept: “How you quit and got 900 users”/);

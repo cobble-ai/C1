@@ -134,7 +134,7 @@ export function compareWithUsual(reel: BuddyReel, all: readonly BuddyReel[]): Be
 export const knownReels = (reel: BuddyReel, all: readonly BuddyReel[]): number =>
   all.filter((other) => other.handle === reel.handle && other.code !== reel.code && other.opened && (other.views ?? other.likes) !== null).length;
 
-/** What an idea may borrow from a reel. A fixed list: in the agent's own words three descriptions in nine were untrue. */
+/** The shapes an idea may borrow from a reel. Never shown as a fact about that reel: picked from this list, two in eight still didn't fit it. */
 export const REEL_SHAPES = [
   "a list, one thing at a time", "one thing from start to finish", "a day or a trip, told in order", "a question first, then the answer", "a claim first, then the proof", "before and after",
   "a story told to the camera", "a voice over what we see", "words on the picture", "hands at work, close up", "a tour of one place", "two people talking",
