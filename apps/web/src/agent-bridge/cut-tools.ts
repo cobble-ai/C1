@@ -7,7 +7,7 @@ import { runAsOneUndoStep } from "@openreel/agent-bridge";
 import { arrangeSplit, frameInHalf, lineLabels, planLayoutForClip, type LayoutId, type PlanDecision, type ProjectVideoPlan } from "@openreel/core";
 import { useProjectStore } from "../stores/project-store";
 import { answerDecision, runCutBuild, undoAutoChange, type RunBuildOutcome } from "../video-plan/plan-build-apply";
-import { action, fail, isRecord, projectNow, secs, str, num, type AgentResult } from "./session";
+import { action, captionsMoved, fail, isRecord, projectNow, secs, str, num, type AgentResult } from "./session";
 import { afterTheCut } from "../video-plan/standing-asks";
 import { offScreen, rememberVersion, theCut } from "./version-timeline";
 
@@ -185,6 +185,7 @@ function replyFor(outcome: RunBuildOutcome, lineId: string | null): AgentResult 
       head,
       `Lines: ${lines.join("; ")}.`,
       check,
+      summary.captionsAt === undefined ? "" : captionsMoved(summary.captionsAt),
       open.length ? `Questions (the recommended answer is in use until the person answers; ask only these, then call build_cut_for_line with lineId, decisionId and answer): ${questionList(open)}` : "No questions.",
       `Changes Cobble made that nobody asked for, to report in one line: ${summary.autoChanges}${changes.length ? ` (each can be undone with build_cut_for_line and undoChangeId: ${changes.map((change) => `${change.id}`).join(", ")})` : ""}`,
       "One undo step. Look at a frame of each layout with read_frames before reporting.",

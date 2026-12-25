@@ -4,11 +4,13 @@
  * exports are the ones that were there. Shared by the agent's tools and the Edit panel.
  */
 import {
-  ASSUMED_FACE, drawnRect, figuresIn, madeTemplate, MADE_FONTS, MADE_LOOK, MADE_LOOK_FIELDS, PLAN_LINE_META_KEY, readLayoutFromTracks, STILL_TO_FILM,
+  figuresIn, madeTemplate, MADE_FONTS, MADE_LOOK, MADE_LOOK_FIELDS, PLAN_LINE_META_KEY, STILL_TO_FILM,
   type CodeOverlay, type MadeField, type MadeLook, type OverlayParam, type Project,
 } from "@openreel/core";
 import { knownLines } from "../services/buddy/knows";
 import { numbersIn } from "../services/buddy/words";
+import { worstCover, type Box } from "../services/faces/face-boxes";
+import { facesOver } from "../services/faces/faces-over";
 import { journeyOf } from "../services/journey";
 import { useProfileStore } from "../stores/profile-store";
 import { getSourceTranscriptStore } from "../stores/source-transcript-store";
@@ -209,36 +211,17 @@ export function placeOfLine(project: Project, lineId: string, label: string): { 
   return { start, duration: Math.max(...clips.map((clip) => clip.startTime + clip.duration)) - start };
 }
 
-/** Half the width and height of a talking head's face in its own footage: there is no face detector, so it is taken to be where the layouts take it to be. */
-const FACE_HALF = { x: 0.16, y: 0.1 };
+/** A clip that is the whole picture, or a box round part of it, is not "over the face". */
+export const takesOver = (overlay: CodeOverlay) => overlay.params?.background === "solid" || overlay.template === "highlight-box";
 
-/** How much of the speaker's face a box covers, 0 to 1; null when no speaker is on screen. */
-export function faceCovered(project: Project, at: number, box: { x: number; y: number; w: number; h: number }): number | null {
-  const canvas = frameOf(project);
-  const sizes = Object.fromEntries(project.mediaLibrary.items.map((item) => [item.id, { width: item.metadata.width ?? 0, height: item.metadata.height ?? 0 }]));
-  const files = getSourceTranscriptStore().getState().entries;
-  const chosen = project.videoPlan?.mediaKinds ?? {};
-  const kinds = Object.fromEntries(project.mediaLibrary.items.map((item) => [item.id, chosen[item.id]?.kind ?? ((files[item.id]?.transcript?.words?.length ?? 0) >= 2 ? "talking" as const : "broll" as const)]));
-  const read = readLayoutFromTracks({ tracks: project.timeline.tracks, start: at, end: at, canvas, sizes, kinds });
-  if (!read.speakerClipId || read.layout === "screen-only" || read.layout === "broll-over-voice") return null;
-  const clip = project.timeline.tracks.flatMap((track) => track.clips).find((item) => item.id === read.speakerClipId);
-  const size = clip && sizes[clip.mediaId];
-  if (!clip || !size?.width) return null;
-  const { rect, window } = drawnRect(clip.transform, size, canvas);
-  const region = clip.transform.crop ?? { x: 0, y: 0, width: 1, height: 1 };
-  void window;
-  const X = (x: number) => rect.x + ((x - region.x) / region.width) * rect.width;
-  const Y = (y: number) => rect.y + ((y - region.y) / region.height) * rect.height;
-  const face = { x0: X(ASSUMED_FACE.x - FACE_HALF.x), x1: X(ASSUMED_FACE.x + FACE_HALF.x), y0: Y(ASSUMED_FACE.y - FACE_HALF.y), y1: Y(ASSUMED_FACE.y + FACE_HALF.y) };
-  const w = Math.min(face.x1, box.x + box.w) - Math.max(face.x0, box.x);
-  const h = Math.min(face.y1, box.y + box.h) - Math.max(face.y0, box.y);
-  return w > 0 && h > 0 ? (w * h) / ((face.x1 - face.x0) * (face.y1 - face.y0)) : 0;
+/** How much of a face a box covers at the worst moment of a stretch of the cut: every face, all the way through. Null with no face there. */
+export async function faceCovered(project: Project, over: Pick<CodeOverlay, "start" | "duration">, box: Box): Promise<{ cover: number; at: number; guess: boolean } | null> {
+  const moments = await facesOver(project, over.start, over.start + over.duration);
+  const worst = worstCover(moments, box);
+  return worst && { ...worst, guess: moments.some((moment) => moment.guess) };
 }
 
-/** A clip that is the whole picture, or a box round part of it, is not "over the face". */
-const takesOver = (overlay: CodeOverlay) => overlay.params?.background === "solid" || overlay.template === "highlight-box";
-
-/** A moment in the middle of each shot a made clip runs over: what is clear in one shot can be on the face in the next. */
+/** A moment in the middle of each shot a made clip runs over, for a picture of each. */
 export function shotsUnder(project: Project, overlay: Pick<CodeOverlay, "start" | "duration">): number[] {
   const end = overlay.start + overlay.duration;
   const cuts = project.timeline.tracks.flatMap((track) => track.clips.flatMap((clip) => [clip.startTime, clip.startTime + clip.duration])).filter((time) => time > overlay.start && time < end);
@@ -246,7 +229,7 @@ export function shotsUnder(project: Project, overlay: Pick<CodeOverlay, "start" 
   return edges.slice(1).flatMap((edge, i) => (edge - edges[i] > 0.1 ? [(edge + edges[i]) / 2] : []));
 }
 
-const drawnBox = (read: MadeReading) => read.box && { x: read.box.x + 24, y: read.box.y + 24, w: Math.max(1, read.box.w - 48), h: Math.max(1, read.box.h - 48) };
+export const drawnBox = (read: MadeReading) => read.box && { x: read.box.x + 24, y: read.box.y + 24, w: Math.max(1, read.box.w - 48), h: Math.max(1, read.box.h - 48) };
 
 /** The other made clips this one sits on top of, or under, while both are on screen. */
 export async function overlapping(overlay: CodeOverlay, project: Project): Promise<CodeOverlay[]> {
@@ -268,11 +251,10 @@ export async function lookOne(overlay: CodeOverlay, project: Project, reading?: 
   const read = reading ?? (await readMade(overlay, project));
   // The box is the drawn part with room for its shadow; what counts is what is inside that.
   const box = drawnBox(read);
-  const faces = box && !takesOver(overlay) ? shotsUnder(project, overlay).flatMap((at) => { const face = faceCovered(project, at, box); return face === null ? [] : [{ at, face }]; }) : [];
-  const worst = faces.sort((a, b) => b.face - a.face)[0];
+  const worst = box && !takesOver(overlay) ? await faceCovered(project, overlay, box) : null;
   return {
     id: overlay.id, name: overlay.made?.name ?? "Made clip", start: overlay.start, seconds: overlay.duration, texts: read.texts, frame: frameOf(project),
-    face: worst?.face ?? null, ...(worst && worst.face > 0 ? { faceAt: worst.at } : {}),
+    face: worst?.cover ?? null, ...(worst && worst.cover > 0 ? { faceAt: worst.at } : {}), ...(worst?.guess ? { faceGuess: true } : {}),
     ...(read.error ? { error: read.error } : {}),
   };
 }
