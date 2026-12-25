@@ -175,7 +175,11 @@ export function takesForGranted(question: string, answers: readonly string[], li
   // “Have you started the hotel's tiles?” with “Not yet”: a hotel asked, and nobody said they took it on.
   const started = /\b(?:start(?:ed|ing)?|beg[au]n|beginning)\b/.exec(asked);
   if (started && !/\b(?:start|beg[aiu]n)/.test(fold(life)) && !answers.some((answer) => /\b(?:not doing|won t|will not|never|said no|turned|not going to)\b/.test(fold(answer).replace(/['’]/g, " ")))) return `“${started[0]}” takes it for granted that they said yes to it, and they never said so. Ask whether it's happening (“Are you printing the tiles?”, with “No”), or give an answer like “I'm not doing it”.`;
-  if (!WH.test(asked) || answers.some((answer) => SAYS_NO.test(fold(answer)))) return null;
+  if (answers.some((answer) => SAYS_NO.test(fold(answer)))) return null;
+  // “Do you sew the bags by hand?” with “By hand”, “On a machine”: they make bags, and nobody said they sew them.
+  const does = /^(?:do|did) you (?:(?:two|both|usually|first|still|really|ever|always) )*([\p{L}]+)/u.exec(asked)?.[1];
+  if (does && !ASKABLE.has(stem(does)) && !new Set(allWords(fold(life)).map(stem)).has(stem(does))) return `“${does}” takes it for granted that they do that, and they never said so. Ask with an answer that says no (“I don't ${does} them”), or use their own word.`;
+  if (!WH.test(asked)) return null;
   const verb = /\b(?:where|when|how|why|what|which|who)\b[^?]*?\b(?:do|did|would|will|can|could|should) you (?:(?:two|both|usually|first|still|really) )*([\p{L}]+)/u.exec(asked)?.[1];
   if (verb && (ASKABLE.has(stem(verb)) || new Set(allWords(fold(life)).map(stem)).has(stem(verb)))) return null;
   return "The question takes something for granted that they never said. Ask whether (“Did…?”, “Is there…?”), or give an answer that says no.";
@@ -188,6 +192,11 @@ const LIKE_NOBODY = /\b(?:nobody else|no one else|no-one else|everyone|everybody
 /** Something they'd have to have: “your question”, “your plugin question”. */
 const HAS_ONE = /\byour (?:[\p{L}'’-]+ ){0,3}?(question|answer|reply|reason|guess|test|list|problem|doubt|rule|trick|secret|mistake|goal)s?\b/u;
 
+/** Moving something somewhere is a thing they did, not a way to film. */
+const MOVED_IT = /\b(taking|bringing|moving|giving|getting|putting|sending|carrying)\b(?! (?:one|a|the|this|that)? ?(?:take|shot|photo|picture|look|question|turn|slow|close)\b)[^.]{1,60}\b(?:to|into|back|home|away|up|down)\b/;
+const NEVER = /(?!)/;
+const MOVED_AS: Record<string, RegExp> = { [stem("taking")]: /\btook\b/, [stem("bringing")]: /\bbrought\b/, [stem("giving")]: /\bgave\b/, [stem("getting")]: /\bgot\b/, [stem("sending")]: /\bsent\b/, [stem("carrying")]: /\bcarried\b/ };
+
 /** What nobody told Cobble about people, times, results and old videos: found by an independent read of real ideas. */
 export function unsaid(shown: string, question: string, answers: readonly string[], life: string): string | null {
   const said = fold(life);
@@ -196,6 +205,9 @@ export function unsaid(shown: string, question: string, answers: readonly string
   // “You ask your plugin question to camera”: they make a plugin, and never said they had a question (prompt 29).
   const has = HAS_ONE.exec(fold(`${shown} . ${question}`));
   if (has && !new RegExp(`\\b${has[1]}`).test(said)) return `“${has[0]}” says they have a ${has[1]}, and they never said so. Say “a ${has[1]} about…” instead.`;
+  // “Taking wool to the Bristol shop”: a shop sold out of it, and nobody said who took it there (prompt 29).
+  const trip = MOVED_IT.exec(fold(shown));
+  if (trip && !new Set(allWords(said).map(stem)).has(stem(trip[1])) && !(MOVED_AS[stem(trip[1])] ?? NEVER).test(said)) return `“${trip[0]}” says they did that, and they never said so. Say what is filmed (“The wool at the shop”), or ask it in ask.`;
   const everything = fold([shown, question, ...answers].join(" . "));
   for (const [word, allowed] of GENDERED) {
     const found = word.exec(everything);
@@ -276,7 +288,9 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
     const options = (Array.isArray(answers) ? answers : []).map((answer) => text(answer, 40)).filter(Boolean).slice(0, 3);
     if (!q || options.length < 2) return { error: "ask needs one short question and 2 or 3 short answers to tap." };
     if (allWords(q).length > 14) return { error: "The question is too long. Keep it to 12 words." };
-    ask = { question: q, answers: options };
+    // “Did you make the farmer's map?” with “Not yet” says they will. A plain no is true either way (prompt 29).
+    const denies = options.some((answer) => /\b(?:no|none|never|nothing|nobody|don't|didn't|isn't|not doing)\b/.test(fold(answer)));
+    ask = { question: q, answers: denies ? options : options.map((answer) => (/^not yet$/i.test(answer) ? "No" : answer)) };
   }
   if (!life.length && !ask) return { error: "Nothing in it comes from their own life. Add ask with one tiny question about them, or a memory line or past video as a source." };
 

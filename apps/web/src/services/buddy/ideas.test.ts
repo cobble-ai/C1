@@ -33,6 +33,7 @@ describe("an idea always has a source", () => {
   it("keeps one that joins their life with what is working, and says where it came from from the facts", () => {
     const out = checkIdea(good, known, [], NOW);
     if ("error" in out) throw new Error(out.error);
+    expect(sourceText({ kind: "memory", id: "m-1", text: "Her teacher wants it for the class", at: NOW }, undefined, NOW, "en")).toBe("You said her teacher wants it for the class");
     expect(out.idea.sources.map((source) => sourceText(source, undefined, NOW, "en"))).toEqual(["You said Cheesy Carl keeps DMing you", "@natgeo's reel from Tuesday did 4× their usual"]);
   });
   it("says of a reel only what was measured, never the shape somebody picked for it", () => {
@@ -217,6 +218,18 @@ describe("what nobody told Cobble stays out", () => {
     expect(error({ idea: "Text reminders nobody else has, for a groomer in Leeds", ask })).toMatch(/nobody measured/);
     expect(error({ idea: "The groomer in Leeds and the text reminders, told in three shots", ask })).toBe("");
   });
+  it("“Not yet” is a plain no: they never said they would", () => {
+    const answers = (given: string[]) => { const out = checkIdea({ ...good, ask: { question: "Did you read one out?", answers: given } }, known, [], NOW); return "error" in out ? out.error : out.idea.ask?.answers; };
+    expect(answers(["Yes", "Not yet", "Partly"])).toEqual(["Yes", "No", "Partly"]);
+    expect(answers(["Yes", "Not yet", "No"])).toEqual(["Yes", "Not yet", "No"]);
+  });
+  it("not a trip nobody said they made", () => {
+    expect(unsaid("Taking wool to the Bristol shop, told in order", "", [], "A shop in Bristol sold out of it")).toMatch(/taking/);
+    expect(unsaid("Carrying soil up the stairs, told in order", "", [], "You carried 40 bags of soil up the stairs")).toBeNull();
+    expect(unsaid("Taking the boat to the lake", "", [], "I took the boat to the lake")).toBeNull();
+    expect(unsaid("The wool in the Bristol shop, in one take", "", [], "A shop in Bristol sold out of it")).toBeNull();
+    expect(unsaid("One slow shot, going back to the start", "", [], "I dye wool")).toBeNull();
+  });
   it("not a question they are said to have", () => {
     expect(unsaid("You ask your plugin question to camera, in one take.", "", [], "I make a plugin for photographers")).toMatch(/a question about/);
     expect(unsaid("A question about your plugin, to camera", "", [], "I make a plugin for photographers")).toBeNull();
@@ -236,6 +249,9 @@ describe("what nobody told Cobble stays out", () => {
     expect(takesForGranted("What does Alex bring you?", ["Bike parts", "Customers' bikes", "Something else"], "A courier called Alex comes every Friday")).toMatch(/for granted/);
     expect(takesForGranted("What does Alex bring you?", ["Bike parts", "Nothing"], "A courier called Alex comes every Friday")).toBeNull();
     expect(takesForGranted("Does Alex bring you anything?", ["Yes", "Sometimes"], "A courier called Alex comes every Friday")).toBeNull();
+    expect(takesForGranted("Do you sew the bags by hand?", ["Yes, by hand", "On a machine", "Both"], "I make bags out of old sails")).toMatch(/“sew”/);
+    expect(takesForGranted("Do you sew the bags by hand?", ["By hand", "I don't sew them"], "I make bags out of old sails")).toBeNull();
+    expect(takesForGranted("Do you make the bags by hand?", ["By hand", "On a machine"], "I make bags out of old sails")).toBeNull();
     expect(takesForGranted("Where do you sell them?", ["The market", "Online"], life)).toBeNull();
     expect(takesForGranted("What do you want people to feel?", ["Calm", "Curious"], life)).toBeNull();
   });
