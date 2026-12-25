@@ -131,7 +131,7 @@ export async function seedStorage(page: Page, options: SeedOptions = {}): Promis
     id: "idea-p28-1", idea: "Read Carl's bug reports out loud, one card each", why: "He keeps writing to you, and a list is working right now.",
     sources: [
       { kind: "memory", id: "m-p28-3", text: "a user called Carl keeps writing to you about bugs", at: now - 8 * DAY },
-      { kind: "reel", id: "p28reelnew1", handle: "reefcity", url: "https://www.instagram.com/reel/p28reelnew1/", postedAt: now - DAY, likes: 4000, times: 4, metric: "likes", count: 4000, known: 8, take: "a list, one item every 3 seconds" },
+      { kind: "reel", id: "p28reelnew1", handle: "reefcity", url: "https://www.instagram.com/reel/p28reelnew1/", postedAt: now - DAY, likes: 4000, times: 4, metric: "likes", count: 4000, known: 8, take: "a list, one thing at a time" },
     ],
     ask: { question: "Which report made you laugh?", answers: ["The login one", "The logo one"] }, at: now - 2 * HOUR, state: "open",
   }];

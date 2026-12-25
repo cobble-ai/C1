@@ -9182,5 +9182,18 @@
   "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "Ce clip est trop lourd pour s’afficher avec les autres, il est donc masqué ici. Il reste dans votre export.",
   "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.": "Ce clip est trop lourd pour s’afficher avec les autres. Je prépare une copie plus légère pour le montage. L’export utilise l’original.",
   "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "Ce clip est trop lourd pour s’afficher avec les autres, il est donc masqué ici. Appuyez sur Maj+P pour utiliser des copies plus légères.",
-  "Needs Node.js 22 or newer.": "Il faut Node.js 22 ou plus récent."
+  "Needs Node.js 22 or newer.": "Il faut Node.js 22 ou plus récent.",
+  "{who} {did}. To borrow: {take}": "{who} {did}. À emprunter : {take}",
+  "a list, one thing at a time": "une liste, une chose à la fois",
+  "one thing from start to finish": "une chose, du début à la fin",
+  "a day or a trip, told in order": "une journée ou un trajet, dans l’ordre",
+  "a question first, then the answer": "une question d’abord, puis la réponse",
+  "a claim first, then the proof": "une affirmation d’abord, puis la preuve",
+  "before and after": "avant et après",
+  "a story told to the camera": "une histoire racontée face caméra",
+  "a voice over what we see": "une voix sur ce qu’on voit",
+  "words on the picture": "des mots sur l’image",
+  "hands at work, close up": "des mains au travail, en gros plan",
+  "a tour of one place": "la visite d’un lieu",
+  "two people talking": "deux personnes qui parlent"
 }

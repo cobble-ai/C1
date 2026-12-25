@@ -4,7 +4,7 @@
  * must be in them, its numbers must be theirs, and none of a creator's words may be in it. Kept in this browser only.
  */
 import { useSyncExternalStore } from "react";
-import { compareWithUsual, knownReels, type BuddyReel } from "@openreel/agent-bridge/buddy-types";
+import { REEL_SHAPES, compareWithUsual, knownReels, type BuddyReel } from "@openreel/agent-bridge/buddy-types";
 import { allWords, contentWords, fold, isNonAnswer, numbersIn, overlap, sharedRun, stem } from "./words";
 
 /** Where an idea came from, as facts; the words on the card are made from them (sources.ts), never by the agent. */
@@ -141,14 +141,21 @@ const GENDERED: ReadonlyArray<[RegExp, RegExp]> = [
 const WHEN_THEY_DO = /\b(?:(?:after|before|between|during) (?:work|hours|shifts?|class|school|dinner|breakfast|lunch)|(?:at|every|each|all|late) (?:night|day|morning|evening|week|weekend)|(?:on|over) (?:the )?weekends?|in the (?:mornings?|evenings?|afternoons?))\b/g;
 const WHAT_IT_DID = /\b(?:what|how)\b[^.?]{2,70}\b(?:did for|changed for|meant (?:to|for)|helped|saved)\b/;
 
-/**
- * What a reel lacks: no cuts, no captions, nobody talking. What Cobble measures and the few frames it sees miss a cut or
- * a caption often enough that this was wrong in three reels of nine, so a structure says only what a reel does.
- */
-const LACKS = /\b(?:no|not|without|zero|never|only|uncut|unbroken|continuous|silent|silence|wordless|(?:one|single) (?:[\p{L}]+ ){0,2}(?:shot|scene|take|cut))\b/u;
-export function saysWhatLacks(take: string): string | null {
-  const found = LACKS.exec(fold(take));
-  return found ? `“${found[0]}” says what that reel doesn't do, and Cobble can't be sure of that. In take, say only what you saw it do.` : null;
+/** How a video is filmed and told. An idea is these words around what the person said; any other word is a fact somebody has to have told Cobble. */
+const FILM_WORDS = new Set(("film shoot shot scene camera phone clip footage picture photo frame close wide hold show read answer reply follow tell told talk walk ask say speak spoken voice narrate narration narrator hear listen watch look see open draw count point write try use " +
+  "make go start finish end begin first last next one two three four five six seven eight nine ten step order turn time lapse minute second hour day morning evening week month today now story list question card label caption title word line sentence part bit piece " +
+  "small big short long quiet quick slow calm plain honest whole single same each every all both together alone side face hand eye loud aloud straight still thing way reason moment idea video reel people person someone viewer saved creator live tour guess test compare split " +
+  "half between beside inside front bad good only item take keep give get let put bring move stand sit hidden aside update left silent silence music sound them they their other others").split(" ").flatMap((word) => [word, stem(word), stem(`${word}s`), stem(`${word}ing`), stem(`${word}ed`)]));
+const ON_SCREEN = /\bon[- ]?screen\b|\bscreen[- ]record\p{L}*/gu;
+const SAYS_NO = /\b(?:no|not|none|never|don't|didn't|neither|nothing|nobody|nowhere)\b/;
+const ASKS_WHETHER = /^(?:is|are|was|were|do|does|did|has|have|had|can|could|will|would)\b/;
+
+/** The words of an idea that nobody told Cobble: “bench” and “buyer” in “one pedal from bench to buyer” (prompt 29). */
+export function wordsNobodySaid(idea: string, said: Iterable<string>, ask?: { question: string; answers: readonly string[] }): string[] {
+  const known = new Set(said);
+  // A thing the question asks about, and that an answer can turn down, isn't taken for granted.
+  if (ask && ASKS_WHETHER.test(fold(ask.question)) && ask.answers.some((answer) => SAYS_NO.test(fold(answer)))) for (const word of contentWords(ask.question)) known.add(word);
+  return [...new Set(allWords(fold(idea).replace(ON_SCREEN, " ")).filter((word) => contentWords(word).some((part) => !known.has(part) && !FILM_WORDS.has(part) && !FILM_WORDS.has(word) && !/^\d+$/.test(part))))];
 }
 
 /** Verbs a question may use without taking anything for granted. */
@@ -160,7 +167,7 @@ const WH = /\b(?:where|when|how|why|what|which|who)\b/;
  */
 export function takesForGranted(question: string, answers: readonly string[], life: string): string | null {
   const asked = fold(question);
-  if (!WH.test(asked) || answers.some((answer) => /\b(?:no|not|none|never|don't|didn't|neither|nothing|nobody|nowhere)\b/.test(fold(answer)))) return null;
+  if (!WH.test(asked) || answers.some((answer) => SAYS_NO.test(fold(answer)))) return null;
   const verb = /\b(?:where|when|how|why|what|which|who)\b[^?]*?\b(?:do|did|would|will|can|could|should) you (?:(?:two|both|usually|first|still|really) )*([\p{L}]+)/u.exec(asked)?.[1];
   if (verb && (ASKABLE.has(stem(verb)) || new Set(allWords(fold(life)).map(stem)).has(stem(verb)))) return null;
   return "The question takes something for granted that they never said. Ask whether (“Did…?”, “Is there…?”), or give an answer that says no.";
@@ -220,11 +227,8 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
       if (!reel) return { error: `No reel ${id || "with that code"} was found by Cobble's check. Use a code you were given.` };
       if (item.kind === "reel") {
         const better = compareWithUsual(reel, known.reels);
-        if (!take) return { error: "For a reel, say in take the structure to use, in a few words." };
-        sources.push({ kind: "reel", id, handle: reel.handle, url: reel.url, postedAt: reel.postedAt, likes: reel.likes, known: knownReels(reel, known.reels), take, ...(better ? { times: Math.round(better.times * 10) / 10, metric: better.metric, count: better.count } : {}) });
-        const wrong = saysWhatLacks(take);
-        if (wrong) return { error: wrong };
-        if (numbersIn(take.replace(SHAPE, " ")).length) return { error: "take is the structure, in a few plain words, with no numbers besides how it is built (“a list, one item every 3 seconds”)." };
+        if (!(REEL_SHAPES as readonly string[]).includes(fold(take))) return { error: `take is the shape to borrow, one of: ${REEL_SHAPES.map((shape) => `“${shape}”`).join(", ")}. Pick the one you saw, or leave the reel out.` };
+        sources.push({ kind: "reel", id, handle: reel.handle, url: reel.url, postedAt: reel.postedAt, likes: reel.likes, known: knownReels(reel, known.reels), take: fold(take), ...(better ? { times: Math.round(better.times * 10) / 10, metric: better.metric, count: better.count } : {}) });
         says.push(...(better ? [`${Math.round(better.times)} ${better.times.toFixed(1)}`] : []), String(reel.likes ?? ""), String(reel.comments ?? ""));
       } else {
         const ids = Array.isArray(item.questionIds) ? [...new Set(item.questionIds.filter((q): q is string => typeof q === "string"))] : [];
@@ -263,6 +267,7 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
   // Nothing about the person that the sources don't say.
   const theirs = new Set(contentWords([...says, ...life, known.about, ...known.memory.map((line) => `${line.text} ${line.said}`), ...known.videos.map((video) => `${video.name} ${video.text}`)].join(" ")));
   const lifeWords = new Set(contentWords(life.join(" ")).concat(allWords(life.join(" "))));
+  const strange = wordsNobodySaid(idea, [...theirs, ...sources.flatMap((source) => contentWords("take" in source ? source.take ?? "" : "about" in source ? source.about : ""))], ask);
   // True of every reel here: they saved its creator.
   if (sources.some((source) => source.kind === "reel" || source.kind === "questions")) lifeWords.add("saved");
   for (const verb of claimsAbout(shown)) {
@@ -297,7 +302,7 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
   // Structure from creators, never their words.
   for (const reel of known.reels) {
     const words = [reel.caption, known.transcripts[reel.code] ?? "", ...reel.questions.map((question) => question.text)].join(" . ");
-    for (const part of [idea, ask?.question ?? "", ...sources.flatMap((source) => (source.kind === "reel" ? [source.take ?? ""] : source.kind === "questions" ? [source.about] : []))]) {
+    for (const part of [idea, ask?.question ?? "", ...sources.flatMap((source) => (source.kind === "questions" ? [source.about] : []))]) {
       const run = sharedRun(part, words, 5);
       if (run && !sharedRun(run, own, 5)) return { error: `“${run}” is @${reel.handle}'s wording. Take the structure and say it in plain words of your own.` };
     }
@@ -305,6 +310,8 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
   const like = existing.find((other) => overlap(other.idea, idea) >= 0.6);
   if (like?.state === "dismissed") return { error: `They said “${like.idea}” isn't for them, and this is close to it. Offer something different, or nothing.` };
   if (like) return { error: `“${like.idea}” is nearly the same idea and was already offered. Leave this one out.` };
+  // Last: the messages above say more about what is wrong.
+  if (strange.length) return { error: `${strange.map((word) => `“${word}”`).join(", ")}: they never said that. Use their own words and how it is filmed, or ask whether it is so in ask (“Is there a …?”, with an answer that says no).` };
   return { idea: { id: `idea-${now.toString(36)}-${Math.random().toString(36).slice(2, 6)}`, idea, sources, ...(ask ? { ask } : {}), at: now, state: "open" } };
 }
 

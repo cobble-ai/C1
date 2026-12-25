@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
 import type { BuddyReel } from "@openreel/agent-bridge/buddy-types";
-import { addIdeas, allIdeas, checkIdea, saysWhatLacks, takesForGranted, dismissIdea, dropIdeasFrom, laterIdea, waitingIdeas, LATER_MS, type Known } from "./ideas";
+import { addIdeas, allIdeas, checkIdea, wordsNobodySaid, takesForGranted, dismissIdea, dropIdeasFrom, laterIdea, waitingIdeas, LATER_MS, type Known } from "./ideas";
 import { ideasDue, buddyPrompt } from "./buddy-run";
 import { nudgeFor, type NudgeState } from "./nudge";
 import { betterText, nudgeText, sourceText } from "./sources";
@@ -25,7 +25,7 @@ const known: Known = {
   web: ["https://example.com/dm-study"],
   about: "build-in-public",
 };
-const good = { idea: "Read Cheesy Carl's DMs out loud, one card each", sources: [{ kind: "memory", id: "m-1" }, { kind: "reel", id: "NEW1", take: "a list, one item every 3 seconds" }] };
+const good = { idea: "Read Cheesy Carl's DMs out loud, one card each", sources: [{ kind: "memory", id: "m-1" }, { kind: "reel", id: "NEW1", take: "a list, one thing at a time" }] };
 const errorOf = (raw: object, existing = [] as Parameters<typeof checkIdea>[2]) => { const out = checkIdea(raw, known, existing, NOW); return "error" in out ? out.error : ""; };
 beforeEach(() => localStorage.clear());
 
@@ -33,24 +33,24 @@ describe("an idea always has a source", () => {
   it("keeps one that joins their life with what is working, and says where it came from from the facts", () => {
     const out = checkIdea(good, known, [], NOW);
     if ("error" in out) throw new Error(out.error);
-    expect(out.idea.sources.map((source) => sourceText(source, undefined, NOW, "en"))).toEqual(["You said Cheesy Carl keeps DMing you", "@natgeo's reel from Tuesday did 4× their usual. The structure: a list, one item every 3 seconds"]);
+    expect(out.idea.sources.map((source) => sourceText(source, undefined, NOW, "en"))).toEqual(["You said Cheesy Carl keeps DMing you", "@natgeo's reel from Tuesday did 4× their usual. To borrow: a list, one thing at a time"]);
   });
   it("refuses none, a made-up id, and a page the search never returned", () => {
     expect(errorOf({ ...good, sources: [] })).toMatch(/No source, no idea/);
     expect(errorOf({ ...good, sources: [{ kind: "memory", id: "m-9" }] })).toMatch(/no memory line/);
-    expect(errorOf({ ...good, sources: [{ kind: "reel", id: "FAKE", take: "a list" }] })).toMatch(/No reel/);
+    expect(errorOf({ ...good, sources: [{ kind: "reel", id: "FAKE", take: "a list, one thing at a time" }] })).toMatch(/No reel/);
     expect(errorOf({ ...good, sources: [{ kind: "memory", id: "m-1" }, { kind: "web", id: "https://made.up/x", take: "lists" }] })).toMatch(/did not come from your search/);
     expect(errorOf({ ...good, sources: [{ kind: "memory", id: "m-1" }, { kind: "questions", id: "NEW1", take: "how they found it", questionIds: ["nope"] }] })).toMatch(/None of those/);
   });
   it("takes a past video by the id memory_read shows", () => {
-    expect(errorOf({ ...good, sources: [{ kind: "video", id: "video:v-1" }, { kind: "reel", id: "NEW1", take: "a list" }] })).toBe("");
+    expect(errorOf({ ...good, sources: [{ kind: "video", id: "video:v-1" }, { kind: "reel", id: "NEW1", take: "a list, one thing at a time" }] })).toBe("");
   });
   it("a stored card without a source is never shown", () => {
     localStorage.setItem("cobble-ideas", JSON.stringify([{ id: "x", idea: "Something", sources: [], at: NOW, state: "open" }]));
     expect(waitingIdeas()).toEqual([]);
   });
   it("with nothing from their life it needs a tiny question", () => {
-    const fromReel = { idea: "Three small things from the week, one shot each", sources: [{ kind: "reel", id: "NEW1", take: "a list" }] };
+    const fromReel = { idea: "Three small things from the week, one shot each", sources: [{ kind: "reel", id: "NEW1", take: "a list, one thing at a time" }] };
     expect(errorOf(fromReel)).toMatch(/Add ask/);
     expect(errorOf({ ...fromReel, sources: [{ kind: "memory", id: "m-2" }] })).toMatch(/Add ask/);
     expect(errorOf({ ...fromReel, ask: { question: "Anything surprise you this week?", answers: ["Yes, one thing", "Not really"] } })).toBe("");
@@ -73,7 +73,7 @@ describe("no made-up facts, no copied words", () => {
     expect(errorOf({ idea: "The one bug left from the 50 you fixed", sources: [{ kind: "video", id: "I fixed 50 bugs live" }] })).toBe("");
   });
   it("says something does well only when its numbers say so", () => {
-    const quiet = [{ kind: "memory", id: "m-1" }, { kind: "reel", id: usual[0].code, take: "a list" }];
+    const quiet = [{ kind: "memory", id: "m-1" }, { kind: "reel", id: usual[0].code, take: "a list, one thing at a time" }];
     expect(errorOf({ ...good, sources: quiet, idea: "Cheesy Carl's DMs as a list that is working" })).toMatch(/no source's numbers say that/);
     expect(errorOf({ ...good, sources: quiet })).toBe("");
     expect(errorOf(good)).toBe("");
@@ -94,15 +94,15 @@ describe("no made-up facts, no copied words", () => {
   });
   it("refuses five words in a row from a creator, in the idea or in take", () => {
     expect(errorOf({ ...good, idea: "The secret life of the snow leopard, but it's Cheesy Carl" })).toMatch(/wording/);
-    expect(errorOf({ ...good, sources: [{ kind: "memory", id: "m-1" }, { kind: "reel", id: "NEW1", take: "nobody had filmed this animal" }] })).toMatch(/wording/);
+    expect(errorOf({ ...good, sources: [{ kind: "memory", id: "m-1" }, { kind: "reel", id: "NEW1", take: "nobody had filmed this animal" }] })).toMatch(/one of/);
   });
 });
 
 describe("Home's cards", () => {
-  const many = ["Read Cheesy Carl's DMs out loud", "Answer Cheesy Carl on camera", "Film a bad pitch reply with props"].map((idea) => ({ idea, sources: [{ kind: "memory", id: "m-1" }] }));
+  const many = ["Read Cheesy Carl's DMs out loud", "Answer Cheesy Carl on camera", "Hold up a card for each of the three things"].map((idea) => ({ idea, sources: [{ kind: "memory", id: "m-1" }] }));
   it("at most 3, newest first", () => {
     addIdeas(many.slice(0, 2), known, NOW);
-    addIdeas([many[2], { ...many[0], idea: "A one-minute tour of the inbox" }], known, NOW + DAY);
+    addIdeas([many[2], { ...many[0], idea: "A one-minute tour of one day" }], known, NOW + DAY);
     const shown = waitingIdeas(allIdeas(), NOW + DAY);
     expect(shown).toHaveLength(3);
     expect(shown.map((idea) => idea.at)).toEqual([...shown.map((idea) => idea.at)].sort((a, b) => b - a));
@@ -195,11 +195,18 @@ describe("what nobody told Cobble stays out", () => {
     expect(error({ idea: "A quiet look at the tool you build after work", sources: [{ kind: "memory", id: "g-2" }], ask })).toMatch(/after work/);
     expect(error({ idea: "What the text reminders did for the Leeds groomer", ask })).toMatch(/result/);
   });
-  it("not what a reel lacks: a cut or a caption is missed too often to say there is none", () => {
-    for (const take of ["a question spoken early, one take, no cuts", "one cut in the whole reel, labels on screen", "claim in the first second, then fast cuts, no captions", "one uncut wide shot, music only", "a silent scene"]) {
-      expect(saysWhatLacks(take), take).toMatch(/can't be sure/);
-    }
-    for (const take of ["a list, one item every 3 seconds", "a claim in the first second, narration over footage", "a story told in order, captions at the bottom"]) expect(saysWhatLacks(take), take).toBeNull();
+  it("not a reel described in the agent's words: a shape from the list, or no reel", () => {
+    const from = (take: string) => error({ idea: "The groomer in Leeds and the text reminders", sources: [{ kind: "memory", id: "g-1" }, { kind: "reel", id: "NEW1", take }], ask });
+    for (const take of ["a question spoken early, one take, no cuts", "a short spoken line at each step", "captions one word at a time"]) expect(from(take), take).toMatch(/one of: “a list/);
+    expect(from("Before and after")).toBe("");
+  });
+  it("not a thing or a place they never named, unless the question asks whether it is there", () => {
+    const said = ["pedal", "guitar", "lunch", "box", "sold", "forty"];
+    expect(wordsNobodySaid("Follow one of the forty pedals from bench to buyer", said)).toEqual(["bench", "buyer"]);
+    expect(wordsNobodySaid("One pedal, start to finish, told in three shots on screen", said)).toEqual([]);
+    expect(wordsNobodySaid("One pedal on the bench, hands close up", said, { question: "Is there a bench we can film?", answers: ["Yes", "No"] })).toEqual([]);
+    expect(wordsNobodySaid("One pedal on the bench, hands close up", said, { question: "What is on the bench?", answers: ["A pedal", "Nothing"] })).toEqual(["bench"]);
+    expect(error({ idea: "You and the groomer in Leeds at the front desk", ask })).toMatch(/“desk”: they never said that/);
   });
   it("not an answer they never gave: the line says what is filmed", () => {
     for (const idea of ["What changed in the text reminders after the groomer in Leeds", "Why the groomer in Leeds needed text reminders", "How the text reminders got to Leeds"]) expect(error({ idea, ask }), idea).toMatch(/promises an answer|result/);
