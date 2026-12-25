@@ -18,6 +18,7 @@ The first pass, before the fixes: it ended mid-sentence, had a 1.1 s hole, used 
 - **Captions doubled in size while playing, over the face,** whenever memory ran short. In an export of another size than the video they were wrong too.
 - **The last clip was never waited for,** so the plan didn't draft itself.
 - A quiet voice from across the room stayed quiet. Now the first cut comes out at −14 LUFS without a button.
+- **B-roll over a 4K clip played the clip underneath,** with a box saying it was hidden. A 16 GB Mac has room for one 4K clip at a time, and the hidden one sometimes got it.
 - A tab closed halfway lost the pasted script and opened an empty plan.
 - Claude said a change was in the video when only the plan had changed.
 
@@ -40,21 +41,34 @@ MediaPipe's face detector (Apache-2.0) runs on your computer. It put the head in
 
 ## Made-up facts
 
-An independent reader checked every claim in five fresh sets of ideas, round after round. The cause of each was fixed in code before the next five.
+An independent reader checked every claim in five fresh sets of ideas by Sonnet 5.5, round after round. The cause of each was fixed before the next five, in the end by code that refuses the idea.
 
-@@FACTS@@
+| Round | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | **11** |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Claims checked | 132 | 88 | 116 | 86 | 84 | 83 | 94 | 93 | 82 | 82 | **93** |
+| Made up | 7 | 4 | 5 | 3 | 2 | 1 | 3 | 1 | 1 | 1 | **0** |
+
+A stricter reader could count one in the last round ("Your hot sauce going to the burger place", when the place only wants to try it). So expect one now and then.
 
 ## A stranger's first ten minutes
 
 A production build, a fresh browser, someone who works only by sight.
 
-@@STRANGER@@
+| Stranger | To the first cut | What hurt most |
+|---|---|---|
+| 1, before any fix | 13.5 min, not postable; 16 to a good one | The plan was wrong and couldn't be fixed there; ten minutes of listening that looked frozen |
+| 2 | 10 min | The port was taken, so Claude never connected; a line was lost and nothing said so |
+| 3 | 8 min 45 s | The chat said a change was done when it wasn't |
+| 4 | 8 min 18 s | The download looked frozen; captions over the face |
+| **5** | **7 min 30 s** | B-roll played the wrong picture; watching a change being rebuilt; the time left went up |
 
-The three worst each time are fixed, and each fix has a test. The guide went from 516 words to @@W@@.
+In the last three runs about a minute of that was the 1.6 GB download, on this connection. All five would use it again, though the second said "only just".
+
+All of these are fixed, with tests, except watching a change being rebuilt. The guide went from 516 words to 295.
 
 ## When something goes wrong
 
-26 cases tried: no bridge, an old bridge, signed out, the plan's limit, no internet, a full disk (simulated), broken files, a missing drive, Safari, Firefox, a phone, a crash. Before, 17 of them showed raw error text, waited for ever or said nothing. Now each says what happened and what to do. **Something wrong?** makes a report to copy, with no clips, script or names in it.
+26 cases tried: no bridge, an old bridge, signed out, the plan's limit, no internet, a full disk (simulated), broken files, a missing drive, Safari, Firefox, a phone, a crash. Before, most of them showed raw error text, waited for ever or said nothing. Now each says what happened and what to do. **Something wrong?** makes a report to copy, with no clips, script or names in it.
 
 ## Checks
 

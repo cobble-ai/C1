@@ -27,7 +27,7 @@
 **Facts**
 17. A feeling the person didn't say is a made-up fact too, also about the future ("I don't know if I'll hit it"). Answers offered to a question must be ones anybody could give, never a made-up name or event.
 
-18. **An idea says what is filmed and where it came from, and nothing else.** An independent reader found made-up facts in six rounds of real ideas (7, 4, 5, 3, 2, then 1), so instructions weren't enough. Now the app refuses, by code: a title with what, why or how in it (it promises an answer nobody gave), a question that takes something for granted, a thing or place the person never named, what an old video held, he or she, when they work, and "nobody else has this". The line that gave a reason is gone from the card. Two were about a reel's shape, picked from a fixed list, so the card no longer describes a reel. It gives the length only: the checker found that Cobble's own count of the cuts was wrong for two reels out of three.
+18. **An idea says what is filmed and where it came from, and nothing else.** An independent reader found made-up facts in ten rounds of real ideas (7, 4, 5, 3, 2, 1, 3, 1, 1, 1; the eleventh had 0), so instructions weren't enough. Now the app refuses, by code: a title with what, why or how in it (it promises an answer nobody gave), a question that takes something for granted, a thing or place the person never named, what an old video held, he or she, when they work, and "nobody else has this". The line that gave a reason is gone from the card. Two were about a reel's shape, picked from a fixed list, so the card no longer describes a reel. It gives the length only: the checker found that Cobble's own count of the cuts was wrong for two reels out of three.
 19. A box that dims goes under every other graphic and never darkens a face. With no room left in the cut, a new graphic goes after the last shot, as an end card.
 
 **The first ten minutes**
@@ -60,7 +60,7 @@
 38. **Captions doubled in size in the middle of playing, over the person's face.** When the computer is short of memory the preview gets smaller, and letters were still drawn at full size. Now captions, titles and shapes shrink with the picture. Captions had the same fault in an export of another size than the video: too big at 720p, too small in 4K. Fixed too.
 39. **The last clip is waited for.** For a moment it looked finished before it was heard, so New video went on without it and the plan never drafted itself.
 40. When the download is done, the screen says "Getting ready to listen. This can take 2 minutes." It stood still at "1611 of 1611 MB" before.
-41. Time left counts half a minute per short clip, because that's how the listener works. It said 8 minutes when 2 were left.
+41. Time left counts half a minute per short clip, because that's how the listener works. It said 8 minutes when 2 were left. Early on it now adds half again, because the fifth stranger saw it go from 2 minutes up to 3.
 
 **Documents**
 42. The old screenshots in `docs/early-access/` were out of date and nothing used them any more, so they're gone. The guide is words only, half as long.
@@ -69,3 +69,8 @@
 **Tests**
 44. **The older specs were brought up to date, not deleted.** Prompts 9 to 28 moved buttons and hid panels, so most failures were tests looking in the old place. Where a spec is about an OpenReel panel, it turns the extra panels on first. Real faults the specs found were fixed in the app.
 45. Two actions prompt 28 kept on the footage now live in the preview's menu, and the three "finding" buttons are looked for under the first-time viewer: the generated cut has no sound problem left to show.
+
+**Late, from the fifth stranger and the seventh round of ideas**
+46. **B-roll over a 4K clip played the clip underneath, with a box saying it was hidden.** A 16 GB Mac has room for one 4K clip at a time, and the one nobody sees sometimes got it. Now a clip hidden by a full-frame one gives up its place, and so does a clip that just ended. When two 4K clips really must show together (side by side), Cobble makes light copies of both.
+47. **More kinds of made-up fact are refused by code:** "your plugin question" when they never said they had one, "Have you started the tiles?" when all they said is that a hotel asked, "Do you sew the bags by hand?" when they only said they make them, and "Taking wool to the shop" when nobody said who took it. "Not yet" becomes a plain "No" when no other answer says no.
+48. The whole browser set ran once at the final code, split over three copies of the same commit to finish in time. What failed was run again alone, and both results are in the report.
