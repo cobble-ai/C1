@@ -42,6 +42,41 @@ function pauseNear(samples: Float32Array, near: number, reach: number): number {
   return best;
 }
 
+/** Quiet this long at a word's edge is a pause, not part of the word. */
+const EDGE_QUIET = 0.2;
+/** This far under the stretch's loud parts nobody is speaking, dB. */
+const QUIET_UNDER = 25;
+
+/**
+ * A word said after a pause is often given the pause too: "But" from 53.3 to 54.3 s, said at 54.2 (prompt 29). Trimming
+ * that pause then took the word out of the captions. Each word's edges move in to its own sound.
+ */
+export function tightenWords(chunks: readonly Chunk[], start: number, end: number, samples: Float32Array): Chunk[] {
+  const hop = Math.round(FRAME * SAMPLE_RATE);
+  const first = Math.floor(start / FRAME);
+  const levels: number[] = [];
+  for (let frame = first; frame * FRAME < end && (frame + 1) * hop <= samples.length; frame += 1) {
+    let sum = 0;
+    for (let i = frame * hop; i < (frame + 1) * hop; i += 1) sum += samples[i] * samples[i];
+    levels.push(10 * Math.log10(sum / hop + 1e-12));
+  }
+  if (!levels.length) return [...chunks];
+  const loud = [...levels].sort((a, b) => a - b)[Math.floor(levels.length * 0.9)];
+  const heard = (frame: number) => levels[frame - first] > loud - QUIET_UNDER;
+  return chunks.map((chunk) => {
+    const [from, to] = chunk.timestamp;
+    if (from === null || to === null || to - from < EDGE_QUIET * 2) return chunk;
+    let a = Math.floor(from / FRAME);
+    let b = Math.ceil(to / FRAME);
+    while (a < b && !heard(a)) a += 1;
+    while (b > a && !heard(b - 1)) b -= 1;
+    if (a >= b) return chunk;
+    // A little is kept, so a soft first or last sound is not clipped.
+    const tight = [a * FRAME - 0.04, b * FRAME + 0.04];
+    return { ...chunk, timestamp: [tight[0] - from >= EDGE_QUIET ? tight[0] : from, to - tight[1] >= EDGE_QUIET ? tight[1] : to] as [number, number] };
+  });
+}
+
 /** Words without times, laid over their stretch by their length, each sentence kept between the pauses around it. */
 export function spreadWords(chunks: readonly Chunk[], start: number, end: number, samples: Float32Array): Chunk[] {
   const size = (chunk: Chunk) => chunk.text.trim().length + 1;
@@ -98,7 +133,7 @@ export async function transcribeSpans(
       // A missing end runs to the end of the span only when nothing else says where the words stop.
       heard.push({ text: chunk.text, timestamp: [begins ?? start, last === null ? end : hold(last)] });
     }
-    chunks.push(...(timesLost(heard) ? spreadWords(heard, start, end, audio) : heard));
+    chunks.push(...(timesLost(heard) ? spreadWords(heard, start, end, audio) : tightenWords(heard, start, end, audio)));
     onProgress((i + 1) / spans.length);
   }
   return { text: texts.filter(Boolean).join(" "), chunks };
