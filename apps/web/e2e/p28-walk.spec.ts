@@ -112,7 +112,7 @@ async function walkGroup(launch: () => Promise<Browser>, base: string, group: Gr
       const broke = await within(stretch(page, OWN), 60_000, "stretching it");
       for (const [size, found] of Object.entries(broke)) for (const one of found) console.log(`STRETCH ${key} ${screen.id} ${size}: ${one.kind} “${one.text.slice(0, 60)}”${one.with ? ` with “${one.with.slice(0, 40)}”` : ""} ${one.selector}`);
     }
-    if (process.env.P28_ACTIONS) { reached[screen.id] = await within(crawl(page, tapped), 90_000, "pressing what opens").catch(() => []); writeFileSync(join(OUT, "reached.json"), JSON.stringify(reached)); }
+    if (process.env.P28_ACTIONS) { reached[screen.id] = await within(crawl(page, tapped, `${group.id}/${screen.id.split("-").slice(0, 2).join("-")}`), 100_000, "pressing what opens").catch(() => []); writeFileSync(join(OUT, "reached.json"), JSON.stringify(reached)); }
   };
   for (const screen of screens) {
     for (let attempt = 1; attempt <= 2; attempt++) {

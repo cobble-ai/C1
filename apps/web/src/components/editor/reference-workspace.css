@@ -2486,7 +2486,6 @@ button.workspace-track-badge:hover {
   border-radius: 14px;
   background: var(--bg-elev);
   color: var(--fg);
-  box-shadow: 0 24px 60px color-mix(in srgb, var(--footage-bg) 55%, transparent);
   font: 13px Inter, system-ui, sans-serif;
   letter-spacing: normal;
 }

@@ -36,6 +36,10 @@ describe("what Cobble says on Home: one thing", () => {
     expect(looksLikeThem(creator, "Al")).toBe(false);
     expect(looksLikeThem({ handle: "reefcity", name: "Reef City" }, "", "ReefCity")).toBe(true);
   });
+  it("two noes in a row and it stops offering, until it is asked", () => {
+    expect(beatFor(facts({ enough: true, known: 3, ideas: [idea("a")] }))).toEqual({ kind: "rest", known: true });
+    expect(beatFor(facts({ enough: true, known: 3, ideas: [idea("a")], askMe: true })).kind).toBe("idea");
+  });
   it("thinking and a failure come before the idea", () => {
     expect(beatFor(facts({ thinking: true, ideas: [idea("a")] })).kind).toBe("thinking");
     expect(beatFor(facts({ failed: true, ideas: [idea("a")] })).kind).toBe("again");

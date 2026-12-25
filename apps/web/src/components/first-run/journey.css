@@ -99,7 +99,7 @@
   background: var(--bg-1);
   list-style: none;
   margin: 0;
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--footage-bg) 35%, transparent);
+  
 }
 .cb-hm-list[data-from="left"] { left: 0; right: auto; }
 .cb-hm-list button { display: block; width: 100%; min-height: 44px; padding: 0 10px; border-radius: 6px; color: var(--fg); text-align: left; font-size: 13px; }
@@ -163,7 +163,7 @@ button.cb-path-step:focus-visible { outline: 2px solid var(--emph); outline-offs
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60;
   max-width: min(440px, calc(100vw - 32px)); padding: 14px 16px; border-radius: 12px;
   background: var(--bg, var(--bg)); color: var(--fg, var(--text)); border: 1px solid var(--border, color-mix(in srgb, var(--text) 16%, transparent));
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--footage-bg) 35%, transparent); font-size: 14px; line-height: 1.4;
+   font-size: 14px; line-height: 1.4;
 }
 .cb-tour p { margin: 0 0 10px; }
 .cb-tour-actions { display: flex; gap: 8px; justify-content: flex-end; }

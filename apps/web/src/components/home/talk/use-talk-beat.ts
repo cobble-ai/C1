@@ -9,7 +9,7 @@ import { useIdeas, waitingIdeas } from "../../../services/buddy/ideas";
 import { lastVideoMade, readKnown } from "../../../services/buddy/knows";
 import { subscribeMemory } from "../../../services/buddy/memory";
 import { nudgeFor, readNudge, writeNudge, type Nudge } from "../../../services/buddy/nudge";
-import { beatFor, useTalk, type Beat } from "../../../services/buddy/talk";
+import { beatFor, ENOUGH, useTalk, type Beat } from "../../../services/buddy/talk";
 import { allExports } from "../../../services/journey";
 import { useInstagramStore } from "../../../stores/instagram-store";
 import { useProfileStore } from "../../../stores/profile-store";
@@ -56,10 +56,11 @@ export function useTalkBeat(now: number): TalkBeat {
     const beat = beatFor({
       thinking: talk.thinking, creators: buddy.creators, name, myHandle, ideas: waitingIdeas(ideas, now), asking: talk.asking,
       // Not read yet: treated as known, so the first question never flashes past someone Cobble knows.
-      known: known ?? 1, opened: talk.opened, askMe: talk.askMe, nudge, agent, failed: Boolean(talk.failed),
+      known: known ?? 1, opened: talk.opened, askMe: talk.askMe, nudge, agent, failed: Boolean(talk.failed), enough: talk.noes >= ENOUGH,
     });
     return {
-      beat, reply: talk.reply, behind,
+      // "This one?" goes with the idea it was about (they may have made Cobble forget what it came from).
+      beat, reply: beat.kind !== "idea" && /(This one|How about this)\?$/.test(talk.reply) ? "" : talk.reply, behind,
       here: { asking: beat.kind === "ask" || beat.kind === "is-you", stuck: beat.kind === "again", ...(talk.thinking ? { thinking: true } : {}) },
     };
   }, [talk, buddy.creators, name, myHandle, ideas, now, known, nudge, agent, behind]);

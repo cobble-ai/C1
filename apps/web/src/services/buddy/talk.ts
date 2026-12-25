@@ -61,6 +61,8 @@ export interface TalkFacts {
   agent: "ready" | "busy" | "away";
   /** The last turn failed. */
   failed: boolean;
+  /** "Not that" twice running: Cobble offers nothing more until it is asked. */
+  enough?: boolean;
 }
 
 /** Their own account saved as a creator: the handle or its name holds their name. */
@@ -79,6 +81,7 @@ export function beatFor(facts: TalkFacts): Beat {
   if (you) return { kind: "is-you", handle: you.handle };
   const asking = facts.asking ? facts.ideas.find((idea) => idea.id === facts.asking) : undefined;
   if (asking?.ask && !asking.ask.answered && !asking.ask.skipped) return { kind: "ask", question: asking.ask.question, answers: asking.ask.answers, ideaId: asking.id };
+  if (facts.enough && !facts.askMe) return { kind: "rest", known: true };
   const [idea] = facts.ideas;
   if (idea) return { kind: "idea", idea };
   const opener = OPENERS.find((one) => !facts.opened.includes(one.id));
@@ -111,17 +114,19 @@ interface Talk {
   opened: string[];
   thinking: boolean;
   failed: (() => Promise<void>) | null;
+  /** How many ideas in a row they said no to. */
+  noes: number;
 }
-export const useTalk = create<Talk>(() => ({ turns: [], reply: "", asking: null, askMe: false, opened: [...kept().answered, ...kept().skipped], thinking: false, failed: null }));
+export const useTalk = create<Talk>(() => ({ turns: [], reply: "", asking: null, askMe: false, opened: [...kept().answered, ...kept().skipped], thinking: false, failed: null, noes: 0 }));
 
 const say = (who: Turn["who"], text: string) => { if (text) useTalk.setState((state) => ({ turns: [...state.turns, { who, text, at: Date.now() }].slice(-40) })); };
 const reply = (text: string) => { useTalk.setState({ reply: text }); say("cobble", text); };
 /** Something they said ends what stood there. */
-const heardThem = (text: string) => { useTalk.setState({ reply: "", failed: null }); say("you", text); };
+const heardThem = (text: string) => { useTalk.setState((state) => ({ reply: "", failed: null, noes: text === "Not that" ? state.noes + 1 : 0 })); say("you", text); };
 
 export function forgetTalk(): void {
   try { localStorage.removeItem(KEY); } catch { /* nothing kept */ }
-  useTalk.setState({ turns: [], reply: "", asking: null, askMe: false, opened: [], thinking: false, failed: null });
+  useTalk.setState({ turns: [], reply: "", asking: null, askMe: false, opened: [], thinking: false, failed: null, noes: 0 });
 }
 
 /** What Cobble writes back, when it is short and says nothing about them that they didn't say. Otherwise nothing. */
@@ -213,12 +218,16 @@ export async function moreLike(id: string): Promise<void> {
   await turn({ kind: "more", idea }, "More of that. One moment.");
 }
 
+/** Two noes in a row and Cobble stops offering: the next idea is theirs to ask for. */
+export const ENOUGH = 2;
+
 /** "Not that": gone for good, and the next one: a waiting one at once, else a new one. */
 export async function notThat(id: string): Promise<void> {
   const idea = ideaById(id);
   if (!idea) return;
   notForMe(id);
   heardThem("Not that");
+  if (useTalk.getState().noes >= ENOUGH) return reply("Okay, none of those. Say when you want one.");
   if (waitingIdeas().length) return reply("Okay, not that. This one?");
   if (canTalk() !== "ready") return reply("Okay, not that one.");
   await turn({ kind: "not", idea }, "Okay, not that. One moment.");
@@ -292,7 +301,10 @@ export async function isYou(handle: string, yes: boolean): Promise<void> {
 }
 
 export async function askIdea(reel?: BuddyReel): Promise<void> {
+  const stopped = useTalk.getState().noes >= ENOUGH;
   heardThem(reel ? "An idea from it" : "Give me an idea");
+  // It had more and was told to stop: that one comes back at once.
+  if (stopped && !reel && waitingIdeas().length) return reply("How about this?");
   await turn({ kind: "any", ...(reel ? { reel } : {}) }, "One moment.");
 }
 export function askMeSomething(): void {

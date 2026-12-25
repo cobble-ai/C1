@@ -200,9 +200,10 @@ export const MakingTheCut: React.FC = () => {
 
   return (
     <main className="cb-cut" data-testid="cut-screen">
-      <h1>{failed ? t("That cut didn't work") : done ? t("The cut is ready") : t("Making the cut")}</h1>
+      <h1 className={confirmAgain && !progress ? "sr-only" : undefined}>{failed ? t("That cut didn't work") : done ? t("The cut is ready") : t("Making the cut")}</h1>
       {confirmAgain && !progress ? (
         <section className="cb-cut-again" data-testid="cut-again">
+          <span className="cb-cut-sorry"><Cobble size={84} place="cut" here={{ awake: true, asking: true, working: false }} /></span>
           <h2>{t("Cut it again?")}</h2>
           <p className="cb-cut-note">{t("It replaces your cut. Undo brings it back.")}</p>
           <div className="cb-cut-options">

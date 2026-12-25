@@ -196,7 +196,7 @@ export function measure(page: Page, ownTexts: readonly string[] = []): Promise<M
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const el = node.parentElement;
       const text = clean(node.textContent ?? "");
-      if (!el || !text || el.closest("script, style, noscript, template, textarea, select, title, option")) continue;
+      if (!el || !text || el.closest("script, style, noscript, template, textarea, select, title, option") || (el.closest("details:not([open])") && !el.closest("summary"))) continue;
       range.selectNodeContents(node);
       const boxes = rgba(css(el).color)[3] > 0.02 ? visibleBoxes(el, range.getClientRects()) : [];
       if (boxes.length) seen.push({ el, text, boxes, own: isOwn(el), kind: "text" });

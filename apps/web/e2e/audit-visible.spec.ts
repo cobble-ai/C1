@@ -75,7 +75,9 @@ test.describe("the five riskiest gaps", () => {
       console.log(`[R1] files delivered by the tool: ${JSON.stringify(fromTool)}`);
 
       downloads.length = 0;
-      await (await versionsBar(page)).getByRole("button", { name: "Export these" }).click();
+      const bar = await versionsBar(page);
+      await bar.getByRole("button", { name: "More for versions" }).click();
+      await bar.getByRole("button", { name: "Export these" }).click();
       await page.waitForTimeout(3_000);
       const fromButton: Array<{ name: string; head: string; isMp4: boolean }> = [];
       for (const download of downloads) {

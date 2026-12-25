@@ -12,7 +12,7 @@ const OPENERS = '[aria-expanded="false"], [aria-haspopup]:not([aria-expanded="tr
 
 export const keyOf = (action: { role: string; name: string; testId?: string | null }) => action.testId || `${action.role}:${action.name}`;
 
-export async function crawl(page: Page, done: Set<string>, max = 24): Promise<Found[]> {
+export async function crawl(page: Page, done: Set<string>, group = "", budget = 60_000): Promise<Found[]> {
   const found: Found[] = (await measure(page)).actions.map((action) => ({ key: keyOf(action), name: action.name }));
   const names = await page.evaluate((selector) => [...document.querySelectorAll<HTMLElement>(selector)].flatMap((el, i) => {
     const r = el.getBoundingClientRect();
@@ -21,9 +21,12 @@ export async function crawl(page: Page, done: Set<string>, max = 24): Promise<Fo
     return [{ at: String(i), name: `${el.dataset.testid ?? ""}|${(el.getAttribute("aria-label") ?? el.innerText ?? "").trim().slice(0, 40)}` }];
   }), OPENERS);
   const at = page.url();
-  for (const { at: index, name } of names.slice(0, max * 2)) {
-    if (done.has(name) || LEAVE_ALONE.test(name.split("|")[1])) continue;
-    done.add(name);
+  const until = Date.now() + budget;
+  for (const { at: index, name } of names) {
+    // The same menu on the next screen of a group is not pressed again; "More" on another group's screen is another menu.
+    if (Date.now() > until) break;
+    if (done.has(`${group}|${name}`) || LEAVE_ALONE.test(name.split("|")[1])) continue;
+    done.add(`${group}|${name}`);
     const control = page.locator(`[data-crawl="${index}"]`).first();
     if (!(await control.count())) continue;
     await control.click({ timeout: 1500 }).catch(() => undefined);

@@ -84,9 +84,7 @@ export function whenLabel(project: SavedProject, opened: number | undefined, now
   return opened !== undefined && opened > project.editedAt ? openedLabel(opened, now, t) : editedLabel(project.editedAt, now, t);
 }
 
-const lastTouched = (project: SavedProject, opened: Record<string, number>) => Math.max(project.editedAt, opened[project.id] ?? 0);
-
-/** The day it was last touched, as short as it can be: "Today", "Tuesday" within the week, else "12 Dec". */
+/** The day it was last changed, as short as it can be: "Today", "Tuesday" within the week, else "12 Dec". */
 export function shortDay(at: number, now: number, locale?: string): string {
   if (!Number.isFinite(at)) return "";
   const midnight = (time: number) => new Date(time).setHours(0, 0, 0, 0);
@@ -98,9 +96,9 @@ export function shortDay(at: number, now: number, locale?: string): string {
   return new Intl.DateTimeFormat(locale, days < 7 ? { weekday: "long" } : { day: "numeric", month: "short" }).format(at);
 }
 
-/** Most recently opened or edited first. */
-export function sortProjects(projects: readonly SavedProject[], opened: Record<string, number>): SavedProject[] {
-  return [...projects].sort((a, b) => lastTouched(b, opened) - lastTouched(a, opened));
+/** Last worked on first. Looking at an old video moves nothing: it stays where its date says. */
+export function sortProjects(projects: readonly SavedProject[]): SavedProject[] {
+  return [...projects].sort((a, b) => b.editedAt - a.editedAt);
 }
 
 /** How Cobble and the start meet, in each of the three Homes. */
@@ -207,7 +205,7 @@ export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onPlanV
   };
 
   const text = query.trim().toLowerCase();
-  const shown = sortProjects(projects, opened).filter((project) => !text || project.name.toLowerCase().includes(text));
+  const shown = sortProjects(projects).filter((project) => !text || project.name.toLowerCase().includes(text));
   const stages = useMemo(() => new Map(projects.map((project) => [project.id, projectStage(savedFacts(project))])), [projects, journeys]); // eslint-disable-line react-hooks/exhaustive-deps
   const locked = busy !== "" || starting !== "";
   const starts: Starts = {
@@ -223,7 +221,7 @@ export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onPlanV
   const cards = shown.map((project) => (
     <VideoCard
       key={project.id} project={project} stage={stages.get(project.id) ?? "editing"} length={lengthLabel(project.duration)}
-      when={{ short: shortDay(lastTouched(project, opened), now, locale), long: whenLabel(project, opened[project.id], now, t) }}
+      when={{ short: shortDay(project.editedAt, now, locale), long: whenLabel(project, opened[project.id], now, t) }}
       busy={busy === project.id} locked={locked} isOpen={project.id === openId} act={act}
     />
   ));

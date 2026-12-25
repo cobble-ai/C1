@@ -4,6 +4,7 @@
  * A project screen first makes sure that project is the open one.
  */
 import React, { lazy, Suspense, useEffect, useState } from "react";
+import { Cobble } from "../brand/Cobble";
 import { useProjectStore } from "../../stores/project-store";
 import { useT } from "@openreel/i18n/react";
 import { listProjects } from "../../services/projects";
@@ -59,9 +60,10 @@ export const VideoPlanRoute: React.FC<{ route: VideoPlanScreen; projectId?: stri
     return (
       <Centered>
         {missing ? (
-          <span>
-            {t("That video is not saved in this browser.")}{" "}
-            <a className="inline-flex min-h-[44px] items-center underline" href="#/home">{t("Go to Home")}</a>
+          <span className="flex flex-col items-center gap-4 text-center">
+            <Cobble size={84} place="missing" here={{ awake: true, stuck: true, working: false }} />
+            <span>{t("That video is not saved in this browser.")}</span>
+            <a className="cb-btn cb-main" data-primary="" href="#/home">{t("Go to Home")}</a>
           </span>
         ) : (
           t("Opening video…")

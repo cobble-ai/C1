@@ -52,8 +52,9 @@ describe("HomePage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open Interview" }));
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith("save-b"));
     await waitFor(() => expect(openedTimes().b).toBeGreaterThan(0));
-    // Most recently opened comes first, and says so.
-    await waitFor(() => expect(within(screen.getAllByTestId("project-card")[0]).getByTitle("Opened just now")).toBeInTheDocument());
+    // It says when it was opened, and stays in its place: looking is not changing.
+    await waitFor(() => expect(within(card("Interview")).getByTitle("Opened just now")).toBeInTheDocument());
+    expect(screen.getAllByTestId("project-card")[1]).toBe(card("Interview"));
   });
 
   it("says so when a project could not be opened, and does not mark it opened", async () => {
@@ -133,10 +134,10 @@ describe("project times", () => {
     expect(openedLabel(NOW, NOW)).toBe("Opened just now");
   });
 
-  it("sorts by the newer of opened and edited", () => {
+  it("sorts by when it was last changed: opening an old one to look moves nothing", () => {
     const b: SavedProject = { id: "b", saveId: "t", name: "B", editedAt: NOW - 60_000 };
-    expect(sortProjects([b, project], {}).map((item) => item.id)).toEqual(["b", "a"]);
-    expect(sortProjects([b, project], { a: NOW }).map((item) => item.id)).toEqual(["a", "b"]);
+    expect(sortProjects([project, b]).map((item) => item.id)).toEqual(["b", "a"]);
+    expect(sortProjects([b, { ...project, editedAt: NOW }]).map((item) => item.id)).toEqual(["a", "b"]);
   });
 
   it("keeps opened times in this browser, ignoring anything broken", () => {

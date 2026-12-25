@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_VERSION_POLICY, versionLabel, type ProjectVersionMeta } from "@openreel/core";
 import { Button, Input } from "@openreel/ui";
-import { Copy, History, RotateCcw, Save, Trash2 } from "@/icons/lucide-compat";
+import { Copy, RotateCcw, Save, Trash2 } from "@/icons/lucide-compat";
 import { useProjectStore } from "../../stores/project-store";
 import { formatFrameTimecode } from "../../utils/frame-timecode";
 import { listVersions, onVersionsChanged } from "../../services/project-versions";
@@ -92,8 +92,7 @@ export function VersionsPanel() {
   return (
     <section className="flex min-h-0 flex-1 flex-col text-fg" aria-label={t("Versions")} data-testid="versions-panel">
       <header className="flex flex-col gap-2 border-b border-border px-3 py-3">
-        <h2 className="flex items-center gap-1.5 text-[13px] font-semibold">
-          <History size={14} aria-hidden />
+        <h2 className="sr-only">
           {t("Versions")}
           <span className="rounded-full bg-bg-2 px-1.5 text-[13px] font-normal text-fg-muted" data-testid="versions-count">
             {versions.length}

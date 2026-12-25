@@ -148,12 +148,11 @@ function FormatCardView({ offer, card, index, open, onPick }: { offer: BriefOffe
         <strong>{card.format}</strong>
         {card.usual && !card.reel?.mine && <span className="cb-s3-tag" data-testid="format-usual">{t("your usual")}</span>}
         {card.last && !card.usual && !card.reel?.mine && <span className={card.source === "past-video" ? "sr-only" : "cb-s3-tag"} data-testid="format-last">{t("your last one")}</span>}
-        <span className="cb-sp" />
         <span className="cb-s2-muted" data-testid="format-length">{card.length}</span>
       </div>
       <label className="cb-s3-hook">
         <span className="sr-only">{t("Hook")}</span>
-        <textarea ref={box} data-testid="format-hook" value={hook} rows={2} disabled={!open} placeholder={t("Write my own hook")}
+        <textarea ref={box} data-testid="format-hook" value={hook} rows={1} disabled={!open} placeholder={t("Write my own hook")}
           onChange={(event) => setHook(event.target.value)} onKeyDown={(event) => event.stopPropagation()} />
       </label>
       {card.why && <span className="sr-only">{card.why}</span>}

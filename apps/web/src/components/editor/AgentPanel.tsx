@@ -358,7 +358,7 @@ function Reply({ card, place, extras, cobble }: { card: RunCard; /** Cobble besi
   const timelineEdits = (card.edits ?? 0) > (card.scriptEdits ?? 0);
   const showChange = place !== "plan" && !live && !card.fromTerminal && timelineEdits && Boolean(card.changeWords) && card.changeWords !== "Nothing on the timeline changed.";
   // They asked for a change and none was made: said plainly, whatever the reply says. 
-  const nothingChanged = place !== "plan" && card.state === "done" && card.mode === "agent" && !card.fromTerminal && !card.edits && !card.undone && !card.plan && ASKS_CHANGE.test(card.prompt);
+  const nothingChanged = place !== "plan" && card.state === "done" && card.mode === "agent" && !card.fromTerminal && card.untouched && !card.edits && !card.undone && !card.plan && ASKS_CHANGE.test(card.prompt);
   const cutShort = card.state === "stopped" || (card.state === "failed" && !card.signedOut && !card.denied);
   return (
     <div className="cb-msg-agent" data-cobble={cobble || undefined}>

@@ -132,6 +132,8 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
   const progress = useMemo(() => transcribingProgress(clipStates(items, planState, entries)), [items, planState, entries]);
   const [waitingToGo, setWaitingToGo] = useState(false);
   const busy = adding.length > 0 || leaving !== "";
+  /** Every clip with sound has its words, and there is at least one. */
+  const heard = progress.total > 0 && progress.pending === 0 && items.every((item) => entries[item.id]?.status !== "error" && entries[item.id]?.status !== "offline");
   const pastedLines = parsed?.counts.lines ?? 0;
   const why = busy && adding.length > 0 ? t("Wait for your clips to finish adding.")
     : !items.length ? "add"
@@ -238,7 +240,8 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
         />
       </div>
       <footer className="cb-nv-foot">
-        {error ? <p className="cb-nv-error" role="alert" data-testid="nv-error">{error}</p> : <p className="cb-nv-why" data-testid="nv-why" role="status">{(why === "add" ? "" : why) || (waitingToGo && progress.pending > 0 ? t("I'll go on by myself when I've heard them all.") : "")}</p>}
+        {clipCount > 0 && <span className="cb-nv-cobble"><Cobble size={56} place="new-video" here={{ awake: true, working: progress.pending > 0 }} /></span>}
+        {error ? <p className="cb-nv-error" role="alert" data-testid="nv-error">{error}</p> : <p className="cb-nv-why" data-testid="nv-why" role="status">{(why === "add" ? "" : why) || (waitingToGo && progress.pending > 0 ? t("I'll go on by myself when I've heard them all.") : heard ? t("Heard every word. Ready when you are.") : "")}</p>}
         <button type="button" className="cb-nv-btn" data-testid="nv-skip" disabled={busy} onClick={() => void skip()}>{t("Skip to editor")}</button>
         {progress.pending > 0 && !why && (
           <button type="button" className="cb-nv-btn" data-quiet data-testid="nv-continue-anyway" disabled={busy} onClick={() => void goOn()}>{t("Continue anyway")}</button>

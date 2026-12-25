@@ -4,7 +4,8 @@
  * to the line they are about (a tiny question, a check note), and an Ask Cobble button at the bottom right.
  */
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Maximize2, Minimize2, PanelRightClose, Sparkles } from "lucide-react";
+import { Maximize2, Minimize2, PanelRightClose } from "lucide-react";
+import { Cobble } from "../../brand/Cobble";
 import { groupByShot, lengthWords, type PlanLine, type ProjectVideoPlan, type ScriptWarning, type SpeakingRate } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import { usePanel } from "../../../agent-bridge/agent-panel";
@@ -193,7 +194,7 @@ export function ScriptPage(props: PaneProps & { onAsk: () => void; agent: boolea
       {props.agent && (
         <div className="cb-s2-askdock">
           {lastCard && (live || lastCard.result) && <p className="cb-s2-reply" data-testid="script-doc-reply" role="status">{live ? (lastCard.said || t("Working…")) : lastCard.result}</p>}
-          <button type="button" className="cb-s2-ask" data-testid="script-ask-cobble" onClick={props.onAsk}><Sparkles aria-hidden /> {t("Ask Cobble")}</button>
+          <button type="button" className="cb-s2-ask" data-testid="script-ask-cobble" onClick={props.onAsk}><Cobble size={32} place="plan-doc" /> {t("Ask Cobble")}</button>
         </div>
       )}
     </div>

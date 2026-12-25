@@ -67,5 +67,6 @@
 .cb-nv-script li > span:first-child { color: var(--cb-muted); }
 
 .cb-nv-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 64px; padding: 8px 16px; border-top: 1px solid var(--cb-line); flex: none; }
+.cb-nv-cobble { flex: none; align-self: flex-end; margin: -24px 0 -8px; }
 .cb-nv-why { flex: 1; min-width: 200px; margin: 0; color: var(--cb-muted); font-size: 13px; }
 .cb-nv-error { margin: 0; color: var(--danger); font-size: 13px; }

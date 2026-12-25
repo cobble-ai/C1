@@ -368,7 +368,6 @@
   border: 1px solid var(--cb-line);
   border-radius: 9px;
   background: var(--cb-panel);
-  box-shadow: 0 8px 30px color-mix(in srgb, var(--footage-bg) 53%, transparent);
 }
 .cb-menu[data-below] { bottom: auto; top: 30px; left: auto; right: 0; }
 .cb-menu-item {
