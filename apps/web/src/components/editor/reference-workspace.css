@@ -1223,6 +1223,10 @@
 .workspace-timeline-toolbar > button[aria-label^="Delete"] {
   display: none;
 }
+/* With the OpenReel extras on, the desktop toolbar has these tools again: track select has no other button. */
+.editor-shell[data-extras] .workspace-timeline-toolbar > button:is([aria-label^="Track select"], [aria-label^="Hand"]) {
+  display: inline-flex;
+}
 .workspace-timeline-toolbar {
   display: flex;
   align-items: center;
