@@ -48,6 +48,11 @@ test("faces in real footage, every second", async ({ page }) => {
       const found = await facesAt({ id, type: "video", blob: file }, times) as Map<number, Array<{ x: number; y: number; w: number; h: number }> | null>;
       const wall = performance.now() - from, after = faceTimes();
       const looked = Math.max(1, after.samples - before.samples);
+      // As a talking clip would be read (faces-over.ts): what is believed, held over the moments between.
+      const { believed } = await import("/src/services/faces/face-boxes.ts" as string);
+      const kept = believed([...found]) as Array<readonly [number, Array<{ x: number; y: number; w: number; h: number }>]>;
+      if (kept.length) for (const [at] of found) found.set(at, [...kept].sort((a, b) => Math.abs(a[0] - at) - Math.abs(b[0] - at))[0][1]);
+      else for (const [at] of found) found.set(at, []);
       const samples = [...found].map(([at, faces]) => ({ at, read: faces !== null, faces: (faces ?? []).map((face) => ({ x: +(face.x + face.w / 2).toFixed(3), y: +(face.y + face.h / 2).toFixed(3), w: +face.w.toFixed(3), h: +face.h.toFixed(3) })) }));
       // The sheet: at most 60 pictures, evenly through the file.
       const some = [...found].filter((_, i) => i % Math.ceil(found.size / 60) === 0);

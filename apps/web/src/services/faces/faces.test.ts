@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_LAYOUT_TRANSFORM, FACE_CLOSE_ZOOM, fillRect, layoutFrame, splitRects, type Clip, type Project, type Subtitle, type Transform } from "@openreel/core";
-import { FACE_PAD, padFace, sameFaceOnce, worstCover, type Box, type FaceMoment } from "./face-boxes";
+import { believed, FACE_PAD, padFace, sameFaceOnce, worstCover, type Box, type FaceMoment } from "./face-boxes";
 import { captionBox, clearCaptionHeight, keepCaptionsOffFaces } from "./caption-clear";
 import type { FaceReply, FaceRequest, FoundFace } from "./face-protocol";
 import { facesAt, faceTimes, setFaceWorker } from "./face-reader";
@@ -156,6 +156,28 @@ describe("which faces are on screen", () => {
     await facesOver(project([[clip("a", "talk", 5, 2, { inPoint: 10, outPoint: 14, speed: 2 } as Partial<Clip>)]]), 5, 7);
     expect(Math.min(...asked.flatMap((item) => item.times))).toBeCloseTo(10.1, 1);
     expect(Math.max(...asked.flatMap((item) => item.times))).toBeCloseTo(13.9, 1);
+  });
+});
+
+describe("a face too dark to be sure of (a head against a window)", () => {
+  const dark = (x: number, y: number): FoundFace => ({ ...face(x, y), score: 0.3 });
+  it("counts in a talking clip when it keeps turning up in the same place", async () => {
+    standIn((_, time) => [time > 1.9 && time < 2.1 ? dark(0.7, 0.8) : dark(0.55 + time / 100, 0.2)]);
+    const moments = await facesOver(project([[clip("a", "talk", 0, 4)]]), 0, 4);
+    expect(moments.every((moment) => !moment.guess && moment.faces.length === 1 && moment.faces[0].y < 400 && moment.faces[0].x > 500)).toBe(true);
+  });
+  it("all over the place, it is the usual place and a guess", async () => {
+    let n = 0;
+    standIn(() => [dark(((n += 1) * 0.37) % 0.8, (n * 0.23) % 0.9)]);
+    expect((await facesOver(project([[clip("a", "talk", 0, 4)]]), 0, 4)).every((moment) => moment.guess)).toBe(true);
+  });
+  it("never counts in B-roll: it is mostly hands and writing", async () => {
+    standIn(() => [dark(0.4, 0.4)]);
+    expect((await facesOver(project([[clip("a", "desk", 0, 4)]]), 0, 4)).every((moment) => !moment.faces.length && !moment.guess)).toBe(true);
+  });
+  it("a sure one anywhere in the stretch wins over the likely ones", () => {
+    const sure = padFace(face(0.1, 0.1)), likely = { ...padFace(face(0.6, 0.6)), likely: true as const };
+    expect(believed([[0, [likely]], [1, [likely]], [2, [sure]]])).toEqual([[2, [sure]]]);
   });
 });
 

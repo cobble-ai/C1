@@ -75,7 +75,7 @@ function nextStep(brief: PlanBrief | undefined, lineCount: number, justWrite: bo
     case "script":
       return lineCount
         ? "Now at Script: the draft is written. Work on the lines they ask about; when the words are right, plan the shots (plan_set_layout for each line, then set_brief stage shots)."
-        : `Now at Script: angle, format and hook are chosen. Write the whole draft with plan_set: the chosen hook as the hook line, following the angle and the format, 5 to 7 lines, gaps for facts you do not have. Then plan the shots: plan_set_layout for every line with a shot note that fits the format (for a time-lapse: "screen time-lapse of the fix, 20 s → 4 s"), then set_brief stage shots, then script_check.`;
+        : `Now at Script: angle, format and hook are chosen. Write the whole draft with plan_set: the chosen hook word for word as the hook line, following the angle and the format, 5 to 7 lines, gaps for facts you do not have. Then plan the shots: plan_set_layout for every line with a shot note that fits the format (for a time-lapse: "screen time-lapse of the fix, 20 s → 4 s"), then set_brief stage shots, then script_check.`;
     case "shots":
       return "Now at Shots: every line has its shot; change one when they ask. Fill gaps with tiny questions.";
   }

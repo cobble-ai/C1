@@ -4,7 +4,7 @@
  * between them while the video plays. When it can't be done here the answer is null, and nobody waits long for it.
  */
 import type { MediaItem } from "@openreel/core";
-import { padFace, type Box } from "./face-boxes";
+import { padFace, SURE, type Head } from "./face-boxes";
 import type { FaceReply, FaceRequest, FoundFace } from "./face-protocol";
 
 type WorkerLike = Pick<Worker, "postMessage" | "terminate" | "addEventListener">;
@@ -105,7 +105,7 @@ async function look(media: Footage, times: number[], { key, at }: Kept): Promise
 }
 
 /** The heads in a file at these seconds, hair and chin included, each 0 to 1 of the footage. Null where it could not be told. */
-export async function facesAt(media: Footage, times: readonly number[]): Promise<Map<number, Box[] | null>> {
+export async function facesAt(media: Footage, times: readonly number[]): Promise<Map<number, Head[] | null>> {
   const wanted = [...new Set(times.map(faceTime))].map((time) => (media.type === "image" ? 0 : time)).sort((a, b) => a - b);
   if (!media.blob || media.type === "audio") return new Map(times.map((time) => [faceTime(time), null]));
   let kept = known.get(media.id);
@@ -117,5 +117,5 @@ export async function facesAt(media: Footage, times: readonly number[]): Promise
   });
   line = turn.catch(() => undefined);
   await turn.catch(() => undefined);
-  return new Map(times.map((time) => [faceTime(time), mine.at.get(media.type === "image" ? 0 : faceTime(time))?.map(padFace) ?? null]));
+  return new Map(times.map((time) => [faceTime(time), mine.at.get(media.type === "image" ? 0 : faceTime(time))?.map((face): Head => (face.score < SURE ? { ...padFace(face), likely: true } : padFace(face))) ?? null]));
 }

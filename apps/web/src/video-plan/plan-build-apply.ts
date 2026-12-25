@@ -12,6 +12,7 @@ import {
   placeholderTimeline,
   stillToFilmLengths,
   readLayoutFromTracks,
+  SOUND_TARGET,
   SUBTITLE_STYLE_PRESETS,
   summarizeAutoChanges,
   type Action,
@@ -202,6 +203,23 @@ export interface RunBuildOptions {
 
 export type RunBuildOutcome = { ok: true; result: BuildCutResult; summary: BuildSummary } | { ok: false; error: string };
 
+/**
+ * Every spoken clip at the level phones play at, so the first cut can be heard (prompt 29: real clips came out 9 dB
+ * too quiet, one line 10 dB under the next). Only what this build placed: a volume set by hand elsewhere stays.
+ * A cut that can't be measured keeps its own sound, and the sound check says so.
+ */
+async function levelVoices(project: Project, onlyLineId?: string): Promise<Action[]> {
+  try {
+    const { MAX_SOUND_SECONDS, contentSeconds, planSoundFix, soundClips } = await import("../cut-review/sound");
+    if (contentSeconds(project) > MAX_SOUND_SECONDS) return [];
+    const clipIds = soundClips(project).filter((clip) => clip.role === "voice" && (!onlyLineId || clip.key === onlyLineId)).map((clip) => clip.id);
+    return clipIds.length ? await planSoundFix(project, { kind: "even-out", clipIds, toLufs: SOUND_TARGET.lufs }) : [];
+  } catch (error) {
+    console.warn("[cobble] the voices were not levelled:", error);
+    return [];
+  }
+}
+
 let running: Promise<RunBuildOutcome> | null = null;
 
 /** Build the cut (or one line of it) in the open project. One call is one undo step. */
@@ -320,6 +338,7 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
         planAction("plan/setDecision", { decisions: result.decisions }),
         planAction("plan/setState", { patch: { autoChanges: result.autoChanges, built: options.lineId ? { at: result.built.at, lines: { ...(planNow.built?.lines ?? {}), ...pick(result.built.lines, options.lineId) } } : result.built } }),
       ]);
+      if (!error) await run(await levelVoices(store().project, options.lineId));
     }
   } finally {
     store().endHistoryGroup();

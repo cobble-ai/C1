@@ -4,7 +4,7 @@ import { useEngineStore } from "../../stores/engine-store";
 import { getSourceTranscriptStore } from "../../stores/source-transcript-store";
 import { useTimelineStore } from "../../stores/timeline-store";
 import { createTrackingTimeMapper } from "../motion-tracking-source";
-import { covered, type Box, type FaceMoment } from "./face-boxes";
+import { believed, covered, type Box, type FaceMoment, type Head } from "./face-boxes";
 import { facesAt, faceTime, setFaceHelp } from "./face-reader";
 import { inFrame } from "./in-frame";
 
@@ -100,13 +100,15 @@ export async function facesOver(project: Project, start: number, end: number): P
     if (!wanted.has(media.id)) wanted.set(media.id, { media, times: new Set() });
     wanted.get(media.id)!.times.add(time);
   }
-  const found = new Map<string, Map<number, Box[] | null>>();
+  const found = new Map<string, Map<number, Head[] | null>>();
   for (const [id, { media, times }] of wanted) found.set(id, await facesAt(media, [...times]));
+  // A likely face counts only where someone is talking: in B-roll it is mostly hands and writing.
+  const heads = new Map([...found].map(([id, samples]) => [id, talking(id) ? believed([...samples]) : [...samples].map(([at, all]) => [at, (all ?? []).filter((head) => !head.likely)] as const)]));
   return moments.map(({ at, shown }) => {
     const faces: Box[] = [];
     let guess = false;
     for (const { media, transform, source, time, above, talking: speaker } of shown) {
-      const seen = [...(found.get(media.id) ?? [])].flatMap(([when, boxes]) => (boxes?.length ? [{ when, boxes, away: Math.abs(when - time) }] : [])).sort((a, b) => a.away - b.away)[0];
+      const seen = [...(heads.get(media.id) ?? [])].flatMap(([when, boxes]) => (boxes.length ? [{ when, boxes, away: Math.abs(when - time) }] : [])).sort((a, b) => a.away - b.away)[0];
       const here = seen && (seen.away < 0.05 || speaker || seen.away <= LINGER) ? seen.boxes : !seen && speaker ? [ASSUMED] : [];
       for (const head of here) {
         const box = inFrame(head, transform, source, canvas);

@@ -6,6 +6,9 @@ export interface Box { readonly x: number; readonly y: number; readonly w: numbe
 /** The detector's box runs from the eyebrows to the chin. A head with its hair is this much larger, as shares of that box. */
 export const FACE_PAD = { up: 0.35, down: 0.2, side: 0.15 } as const;
 
+/** A face the detector is at least this sure of is a face. Below it, it may be: a head against a window, or a hand. */
+export const SURE = 0.5;
+
 /** The box round the whole head, hair and chin included, kept inside the footage. */
 export function padFace(face: Box): Box {
   const x0 = Math.max(0, face.x - face.w * FACE_PAD.side);
@@ -14,6 +17,9 @@ export function padFace(face: Box): Box {
   const y1 = Math.min(1, face.y + face.h * (1 + FACE_PAD.down));
   return { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
 }
+
+/** A head as facesAt gives it. `likely`: the detector was not sure. */
+export interface Head extends Box { readonly likely?: true }
 
 export function overlap(a: Box, b: Box): number {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
@@ -37,6 +43,23 @@ export function sameFaceOnce<T extends Box & { score: number }>(faces: readonly 
     if (!kept.some((other) => overlap(face, other) > 0.4 * Math.min(face.w * face.h, other.w * other.h))) kept.push(face);
   }
   return kept;
+}
+
+/** Two boxes in about the same place, of about the same size. */
+const agree = (a: Box, b: Box): boolean => {
+  const both = overlap(a, b);
+  return both / Math.max(1e-9, a.w * a.h + b.w * b.h - both) > 0.3;
+};
+
+/**
+ * The heads to believe in a clip of someone talking, sample by sample. Sure ones always. When there are none (a face
+ * against a window, prompt 29), the likely ones that keep turning up in the same place: in half the samples at least.
+ */
+export function believed(samples: ReadonlyArray<readonly [number, readonly Head[] | null]>): Array<readonly [number, readonly Head[]]> {
+  const seen = samples.flatMap(([at, heads]) => (heads?.length ? [[at, heads] as const] : []));
+  const sure = seen.filter(([, heads]) => !heads[0].likely);
+  if (sure.length) return sure;
+  return seen.filter(([, [head]]) => seen.filter(([, [other]]) => agree(head, other)).length >= Math.max(2, samples.length / 2));
 }
 
 /** The faces on screen at one moment of the cut, in the frame's pixels. `guess`: no face was found, so one is taken to be there. */
