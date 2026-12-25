@@ -60,6 +60,8 @@
   background: var(--cb-hover);
   color: var(--cb-text);
 }
+/* The video's own name: where you are. Its menu holds the rest. */
+.cb-tb-name > span { max-width: 168px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cb-tb-name.workspace-brand {
   font-size: 13px;
   font-weight: 600;
@@ -556,7 +558,7 @@
 .editor-shell[data-layout="cards"] .workspace-preview-controls [data-preview-tools] { justify-content: flex-end; }
 /* In and Out are marked with I and O, or from the Sequence menu; the transport keeps to playing. */
 .editor-shell[data-layout="cards"] .workspace-preview-controls [data-preview-playback] button[data-mark] { display: none; }
-@container preview-controls (max-width: 479px) {
+@container preview-controls (max-width: 599px) {
   .editor-shell[data-layout="cards"] .workspace-preview-controls [data-preview-timecode] > div > span { display: none; }
 }
 .editor-shell[data-layout="cards"] .workspace-preview-controls [data-preview-transport] > [data-preview-timecode] { grid-row: 1; grid-column: 1; }

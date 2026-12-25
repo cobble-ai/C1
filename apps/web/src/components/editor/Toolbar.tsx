@@ -305,7 +305,7 @@ export const Toolbar: React.FC = () => {
         aria-pressed={navOpen} onClick={() => window.dispatchEvent(new Event("cobble:toggle-nav"))}>
         <PanelLeft aria-hidden />
       </button>
-      <ProjectSwitcher trigger={<ShadcnButton variant="ghost" className="workspace-brand cb-tb-name p-0 h-auto" aria-label={t("Project menu")}>Cobble</ShadcnButton>} />
+      <ProjectSwitcher trigger={<ShadcnButton variant="ghost" className="workspace-brand cb-tb-name p-0 h-auto" aria-label={`${project.name}, ${t("Project menu")}`} title={project.name} data-own><span>{project.name}</span></ShadcnButton>} />
       <EditorMenuBar onExport={openExportDialog} onQuickExport={handleQuickExport} onCompress={() => setIsCompressOpen(true)} />
       {/* The empty middle of the title bar: on the desktop app it drags the window. */}
       <div className="workspace-project cb-tb-drag" aria-hidden />
