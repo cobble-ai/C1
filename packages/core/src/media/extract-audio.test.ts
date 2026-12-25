@@ -24,7 +24,7 @@ class FakeOffline {
 }
 
 beforeEach(() => { vi.clearAllMocks(); rendered.length = 0; vi.stubGlobal("OfflineAudioContext", FakeOffline); });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); });
 
 const file = new Blob(["video"]);
 
@@ -42,9 +42,16 @@ describe("the sound of a video as a WAV, in the browser", () => {
 
   it("brings another rate or channel count to 48 kHz and the asked channels", async () => {
     decode.mockResolvedValue({ status: "ok", buffer: buffer([Array(441).fill(0.25)], 44_100) });
-    const view = new DataView(await (await extractAudioWav(file)).arrayBuffer());
+    const view = new DataView(await (await extractAudioWav(file, 0, { channels: 2 })).arrayBuffer());
     expect(rendered).toEqual([{ channels: 2, length: 480, rate: 48_000 }]);
     expect(view.getUint32(40, true)).toBe(480 * 2 * 4);
+  });
+
+  it("keeps a mono source mono, so the mixer's pan sets its level", async () => {
+    decode.mockResolvedValue({ status: "ok", buffer: buffer([[0.5, -0.5]]) });
+    const view = new DataView(await (await extractAudioWav(file)).arrayBuffer());
+    expect([view.getUint16(22, true), view.getUint32(40, true)]).toEqual([1, 2 * 4]);
+    expect(rendered).toEqual([]);
   });
 
   it("is as long as asked, with silence after the last sample", async () => {

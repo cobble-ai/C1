@@ -3,7 +3,7 @@ import { decodeAudioBufferStreaming } from "./decode-audio-streaming";
 
 interface ExtractAudioProgressOptions {
   onProgress?: (progress: { phase?: string; progress: number }) => void;
-  /** Output channels (default 2). A 5.1 sequence asks for the source's own channels, up to 6. */
+  /** Output channels (default 2; the browser keeps a mono source mono). A 5.1 sequence asks for the source's own channels, up to 6. */
   channels?: number;
   /** Silence is added at the end up to this length: a file's sound can stop a little before its picture. Browser only. */
   minSeconds?: number;
@@ -40,13 +40,16 @@ function floatWavBlob(buffer: AudioBuffer, minSeconds = 0): Blob {
 }
 
 /** The track through the browser's own decoder, or null when it cannot decode it. */
-async function extractWithBrowser(file: File | Blob, audioTrackIndex: number, channels: number, minSeconds?: number): Promise<Blob | null> {
+async function extractWithBrowser(file: File | Blob, audioTrackIndex: number, asked?: number, minSeconds?: number): Promise<Blob | null> {
   if (typeof OfflineAudioContext === "undefined") return null;
   const decoded = await decodeAudioBufferStreaming(new OfflineAudioContext(1, 1, WAV_RATE), file, audioTrackIndex, 32);
   if (decoded.status !== "ok") return null;
   const { buffer } = decoded;
+  // Mono stays mono: the mixer's centred pan plays a mono source 3 dB down on each side. The same sound written to two
+  // channels would come out 3 dB louder than the browser's own decode of the file.
+  const channels = asked ?? Math.min(2, buffer.numberOfChannels);
   if (buffer.sampleRate === WAV_RATE && buffer.numberOfChannels === channels) return floatWavBlob(buffer, minSeconds);
-  // Another rate or channel count: the browser resamples and mixes (mono to both sides, 5.1 down to stereo).
+  // Another rate or channel count: the browser resamples and mixes (5.1 down to stereo).
   const context = new OfflineAudioContext(channels, Math.max(1, Math.ceil(buffer.duration * WAV_RATE)), WAV_RATE);
   const source = context.createBufferSource();
   source.buffer = buffer;
@@ -66,7 +69,7 @@ export async function extractAudioWav(
   if (nativeMediaAvailable()) {
     return extractAudioWavViaNative(file, audioTrackIndex, options?.channels);
   }
-  const viaBrowser = await extractWithBrowser(file, audioTrackIndex, options?.channels ?? 2, options?.minSeconds);
+  const viaBrowser = await extractWithBrowser(file, audioTrackIndex, options?.channels, options?.minSeconds);
   if (viaBrowser) return viaBrowser;
   const { getFFmpegFallback } = await import("./ffmpeg-fallback");
   return getFFmpegFallback().extractAudioAsWav(
