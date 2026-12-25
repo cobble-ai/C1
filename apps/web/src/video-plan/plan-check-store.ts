@@ -33,13 +33,13 @@ export const usePlanLineUi = create<{ hovered: string | null; selected: string |
   setSelected: (selected) => set({ selected }),
 }));
 
-/** Transcript words for every clip a line's speech uses, when they are loaded. */
+/** Transcript words for every clip in the cut, when they are loaded: a line can be said by a clip nobody tied to it. */
 function wordsFor(project: Project): Record<string, readonly TimedWord[]> {
   const entries = getSourceTranscriptStore().getState().entries;
   const words: Record<string, readonly TimedWord[]> = {};
   for (const track of project.timeline.tracks) {
     for (const clip of track.clips) {
-      if (!clip.metadata?.planLineId || words[clip.mediaId]) continue;
+      if (words[clip.mediaId]) continue;
       const entry = entries[clip.mediaId];
       if (entry?.status === "ready") words[clip.mediaId] = (entry.transcript?.words ?? []).map((word) => ({ text: word.text, start: word.start, end: word.end }));
     }

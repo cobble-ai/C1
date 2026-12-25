@@ -184,11 +184,11 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
 
   // Pressed while transcribing: go on by itself once every clip is transcribed.
   useEffect(() => {
-    if (waitingToGo && progress.pending === 0 && !why && !busy) {
+    if (waitingToGo && items.length > 0 && progress.pending === 0 && !why && !busy) {
       setWaitingToGo(false);
       void goOn();
     }
-  }, [waitingToGo, progress.pending, why, busy]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [waitingToGo, items.length, progress.pending, why, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const skip = async () => {
     setLeaving("skip");
@@ -207,6 +207,9 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
   };
 
   const clipCount = items.length;
+  /** Something is still being added or heard: the button waits for it, and says so. */
+  const byItself = waitingToGo ? ` ${t("Then I'll go on by myself.")}` : "";
+  const waits = progress.pending > 0 || adding.length > 0;
   return (
     <div className="editor-shell cb-nv" data-testid="new-video-screen" data-project-id={ownId}>
       <header className="cb-nv-bar">
@@ -266,7 +269,7 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
       </div>
       <footer className="cb-nv-foot">
         {clipCount > 0 && <span className="cb-nv-cobble"><Cobble size={56} place="new-video" here={{ awake: true, working: progress.pending > 0 }} /></span>}
-        {error ? <p className="cb-nv-error" role="alert" data-testid="nv-error">{error}</p> : <p className="cb-nv-why" data-testid="nv-why" role="status">{(why === "add" ? "" : why) || (progress.pending > 0 ? `${listening}${waitingToGo ? ` ${t("Then I'll go on by myself.")}` : ""}` : heard ? t("Heard every word. Ready when you are.") : "")}</p>}
+        {error ? <p className="cb-nv-error" role="alert" data-testid="nv-error">{error}</p> : <p className="cb-nv-why" data-testid="nv-why" role="status">{(why === "add" ? "" : why && adding.length > 0 ? `${why}${byItself}` : why) || (progress.pending > 0 ? `${listening}${byItself}` : heard ? t("Heard every word. Ready when you are.") : "")}</p>}
         <button type="button" className="cb-nv-btn" data-testid="nv-skip" disabled={busy} onClick={() => void skip()}>{t("Skip to editor")}</button>
         {progress.pending > 0 && !why && (
           <button type="button" className="cb-nv-btn" data-quiet data-testid="nv-continue-anyway" disabled={busy} onClick={() => void goOn()}>{t("Go on with what's heard")}</button>
@@ -276,12 +279,12 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
           className="cb-nv-btn cb-main"
           data-solid
           data-testid="nv-continue"
-          data-waiting={progress.pending > 0 || undefined}
-          aria-pressed={progress.pending > 0 ? waitingToGo : undefined}
-          disabled={busy || Boolean(why)}
-          onClick={() => (progress.pending > 0 ? setWaitingToGo(!waitingToGo) : void goOn())}
+          data-waiting={waits || undefined}
+          aria-pressed={waits ? waitingToGo : undefined}
+          disabled={leaving !== "" || (Boolean(why) && adding.length === 0)}
+          onClick={() => (waits ? setWaitingToGo(!waitingToGo) : void goOn())}
         >
-          {progress.pending > 0 ? t("Continue when heard") : t("Continue")}
+          {waits ? t("Continue when heard") : t("Continue")}
         </button>
       </footer>
     </div>

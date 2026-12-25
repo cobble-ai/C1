@@ -46,6 +46,12 @@ describe("what nobody said", () => {
 });
 
 describe("wordChunksToCues", () => {
+  it("joins a word the listener split at its hyphen", () => {
+    const [cue] = wordChunksToCues([chunk(" my", 0, 0.2), chunk(" co", 0.2, 0.4), chunk("-founder", 0.4, 0.9), chunk(" and", 0.9, 1)], 5, "t");
+    expect(cue.words!.map((word) => word.text)).toEqual(["my", "co-founder", "and"]);
+    expect(cue.words![1]).toMatchObject({ startTime: 0.2, endTime: 0.9 });
+  });
+
   it("keeps each word's own time and splits cues at sentences and silences", () => {
     const cues = wordChunksToCues(
       [chunk(" Hello", 0.5, 0.8), chunk(" there.", 0.8, 1.2), chunk(" Next", 1.3, 1.6), chunk(" bit", 3, 3.4)],

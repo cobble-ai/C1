@@ -67,7 +67,7 @@ import { handleInterchangeTool, INTERCHANGE_TOOLS } from "./interchange-tools";
 import { COLOR_AUDIO_EDITS, COLOR_AUDIO_TOOLS, exportWithSettings, handleColorAudioTool, hasExportParams, type ColorAudioHost } from "./color-audio-tools";
 import { applyCaptionLook, captionExtrasFrom, captionExtrasMissing, handlePictureTool, hasCaptionExtras, hideCaptionsUnderText, PICTURE_TOOLS, textSpans } from "./picture-tools";
 import { CANVAS_TOOLS, handleCanvasTool } from "./canvas-tools";
-import { handlePlanTool, PLAN_TOOLS } from "./plan-tools";
+import { handlePlanTool, PLAN_TOOLS, videoNote } from "./plan-tools";
 import { VIEW_TOOLS } from "./view-tool-names";
 import { REVIEW_TOOLS } from "./review-tool-names";
 import { BUDDY_TOOLS } from "./buddy-tool-names";
@@ -989,7 +989,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (INSPIRATION_TOOLS.has(tool)) return handleInspirationTool(tool, input);
   // Lazy: plan-refs reaches the bridge client through the study tools.
   if (tool === "read_reference") return (await import("../services/plan-refs/plan-refs")).readReference(input);
-  if (PLAN_MATCH_TOOLS.has(tool)) return handlePlanMatchTool(tool, input);
+  if (PLAN_MATCH_TOOLS.has(tool)) return videoNote(tool, await handlePlanMatchTool(tool, input));
   if (CUT_PLAN_TOOLS.has(tool)) return handleCutTool(tool, input);
   if (CHECK_TOOLS.has(tool)) return handleCheckTool(tool);
   // Lazy: the review reaches the bridge client and the panel, which reach back here.

@@ -9180,7 +9180,6 @@
   "Found a bridge that belongs to another tab": "Nalezen most, který patří jiné kartě",
   "Pressed Connect: no bridge answered": "Stisknuto Připojit: žádný most neodpověděl",
   "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "Tento klip je příliš náročný na zobrazení s ostatními, proto je tu skrytý. Ve vašem exportu zůstane.",
-  "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.": "Tento klip je příliš náročný na zobrazení s ostatními. Připravuji lehčí kopii pro střih. Export použije originál.",
   "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "Tento klip je příliš náročný na zobrazení s ostatními, proto je tu skrytý. Stisknutím Shift+P použijete lehčí kopie.",
   "Needs Node.js 22 or newer.": "Je potřeba Node.js 22 nebo novější.",
   "{who} {did}. To borrow: {take}": "{who} {did}. Co si půjčit: {take}",
@@ -9195,5 +9194,7 @@
   "words on the picture": "slova v obraze",
   "hands at work, close up": "ruce při práci, zblízka",
   "a tour of one place": "prohlídka jednoho místa",
-  "two people talking": "rozhovor dvou lidí"
+  "two people talking": "rozhovor dvou lidí",
+  "Only the plan changed. The video is the same.": "Změnil se jen plán. Video je stejné.",
+  "I'm making a lighter copy of this clip to play. Your export uses the original.": "Připravuji lehčí kopii tohoto klipu pro přehrávání. Export použije originál."
 }

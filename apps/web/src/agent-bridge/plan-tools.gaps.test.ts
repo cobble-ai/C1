@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useProjectStore } from "../stores/project-store";
 import { planState } from "../video-plan/plan-commands";
 import { useScriptUi } from "../video-plan/script-store";
-import { describePlan, handlePlanTool } from "./plan-tools";
+import { describePlan, handlePlanTool, videoNote } from "./plan-tools";
 
 /** Prompt 17: gaps in the line tools, and ask_tiny_question (one at a time, at most 3 before the first draft). */
 const call = (tool: string, args: Record<string, unknown> = {}) => handlePlanTool(tool, args);
@@ -72,5 +72,21 @@ describe("ask_tiny_question", () => {
     const result = await call("ask_tiny_question", { question: "How many?", options: ["A few", "Most"] });
     expect(result.isError).toBe(true);
     expect(result.text).toContain("Write the first draft now");
+  });
+});
+
+describe("a plan change after the cut is made", () => {
+  const cut = { plan: { lines: [] }, built: { builtAt: 1 } } as never;
+  it("says the video is still the same, and which tool puts the change in", () => {
+    const said = videoNote("plan_insert_line", { text: "Done." }, cut).text;
+    expect(said).toContain("Only the plan changed. The video is still the same");
+    expect(said).toContain("build_cut_for_line");
+    expect(videoNote("plan_remove_line", { text: "Done." }, cut).text).toContain("edit_delete");
+    expect(videoNote("plan_reorder", { text: "Done." }, cut).text).toContain("edit_reorder");
+  });
+  it("says nothing before a cut is made, after a refusal, or when the plan was only read", () => {
+    expect(videoNote("plan_edit_line", { text: "Done." }, { plan: { lines: [] } } as never).text).toBe("Done.");
+    expect(videoNote("plan_edit_line", { text: "Not done.", isError: true }, cut).text).toBe("Not done.");
+    expect(videoNote("plan_read", { text: "The plan" }, cut).text).toBe("The plan");
   });
 });

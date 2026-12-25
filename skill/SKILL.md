@@ -69,6 +69,7 @@ How:
 A project can carry a video plan: its lines in order, each with a shot (a layout). It is not Plan mode (propose_plan). When a plan exists, it is the order and the brief.
 
 - Cut with build_cut_from_plan. It builds the whole cut by code, in the plan's order: each line's clip trimmed to its words, long pauses cut, its layout, captions in the style. Do not rebuild it by hand, and never reorder the lines.
+- A plan change is not in the video. After the cut is made, put it in with build_cut_for_line, look at the timeline, and only then say it is in the video.
 - One line again (after the person changes it, or once a missing line has a clip): build_cut_for_line. A different layout for a line: apply_layout with its lineId.
 - Ask only the build's own questions, listed in its reply with the recommended option in use, one at a time. Do not make up others. Answer with build_cut_for_line (decisionId, answer); an unanswered one keeps the recommended option.
 - Report what Cobble changed that nobody asked for in one line, as the reply words it. Undo one (undoChangeId) only when asked.

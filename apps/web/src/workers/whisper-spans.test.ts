@@ -56,8 +56,10 @@ describe("transcribeSpans", () => {
     for (const [from, to] of times) expect(to - from).toBeGreaterThan(0.05);
     // The second sentence starts in the pause.
     const second = times[words.indexOf(" Tomorrow")][0];
-    expect(second).toBeGreaterThan(4);
-    expect(second).toBeLessThan(4.4);
+    expect(second).toBeGreaterThan(4.35);
+    expect(second).toBeLessThan(4.45);
+    // The pause is nobody's: the word before it ends where the sound does.
+    expect(times[words.indexOf(" Tomorrow") - 1][1]).toBeCloseTo(4, 1);
   });
 
   it("does not give a word the pause before or after it", async () => {

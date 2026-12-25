@@ -17,6 +17,7 @@ import {
 import { getPreviewCanvas } from "../scopes/preview-canvas-registry";
 import { applyFalseColor, FALSE_COLOR_BANDS } from "@openreel/core/video/scopes-extra";
 import { refreshProgramFrame } from "./program-frame-control";
+import { showOpenReelExtras } from "../../../cobble-extras";
 import { DroppedFrameIndicator } from "./DroppedFrameIndicator";
 import { WhiteBalanceEyedropperLayer } from "./WhiteBalanceEyedropperLayer";
 import { useT } from "@openreel/i18n/react";
@@ -478,7 +479,7 @@ export const ProgramMonitorOverlays: React.FC = () => {
       <FalseColorToggle />
       <EyedropperLayer />
       <WhiteBalanceEyedropperLayer />
-      <DroppedFrameIndicator />
+      {showOpenReelExtras() && <DroppedFrameIndicator />}
     </>
   );
 };

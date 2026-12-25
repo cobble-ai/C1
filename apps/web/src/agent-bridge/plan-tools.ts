@@ -694,7 +694,21 @@ async function offerFormats(input: Record<string, unknown>): Promise<AgentResult
   return { text: `Done. ${cards.length} format cards are in the chat; they can edit a hook, ask for 3 more hooks or write their own, then pick.${usualNote} Stop now and wait: their pick comes back as their next message. Write no script lines.` };
 }
 
+/**
+ * Changing the plan never changes a cut that is already made. Claude added a line to the plan and told a stranger it
+ * was in the video (prompt 29), so the answer says it each time.
+ */
+export function videoNote(tool: string, result: AgentResult, state = planState()): AgentResult {
+  if (result.isError || !state?.built || !["plan_set", "plan_edit_line", "plan_insert_line", "plan_remove_line", "plan_reorder", "plan_set_layout", "plan_choose_clip"].includes(tool)) return result;
+  const how = tool === "plan_remove_line" ? "take the line's clips out with edit_delete" : tool === "plan_reorder" ? "move the clips with edit_reorder" : "put it in with build_cut_for_line";
+  return { ...result, text: `${result.text}\nOnly the plan changed. The video is still the same: ${how}, then look with read_timeline. Never say it is in the video before that.` };
+}
+
 export async function handlePlanTool(tool: string, args: Record<string, unknown>): Promise<AgentResult> {
+  return videoNote(tool, await runPlanTool(tool, args));
+}
+
+async function runPlanTool(tool: string, args: Record<string, unknown>): Promise<AgentResult> {
   if (!useProjectStore.getState().hasOpenProject) return fail("Not done. Open a project in Cobble first.");
   if (tool === "plan_read") return { text: describePlan(planState()) };
   if (tool === "plan_set") {
