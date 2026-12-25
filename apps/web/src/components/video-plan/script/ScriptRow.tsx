@@ -284,7 +284,7 @@ export function ScriptRow({ line, label, warnings, suggestion, focus, dragging, 
           className="cb-script-note"
           data-testid="script-note"
           aria-label={t("Shot note for {label}", { label: labelText })}
-          placeholder={t("Shot note")}
+          placeholder={t(LAYOUT_NAMES[line.layout])}
           defaultValue={line.shotNote ?? ""}
           key={`${line.id}:${line.shotNote ?? ""}`}
           onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Enter") { event.preventDefault(); (event.target as HTMLTextAreaElement).blur(); } }}

@@ -155,7 +155,7 @@ button.cb-path-step:focus-visible { outline: 2px solid var(--emph); outline-offs
 .cb-done-row .cb-btn { min-height: 44px; }
 .cb-done-ask { margin: 20px 0; padding: 14px; border: 1px solid var(--border); border-radius: 10px; }
 .cb-done-ask h3 { margin: 0 0 10px; font-size: 13px; font-weight: 500; }
-.cb-done-next { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 20px; }
+.cb-done-next { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 20px 0 var(--space-2); }
 .cb-done-next .cb-btn { min-height: 48px; padding: 0 20px; font-size: 14px; }
 
 /* The sample shoot's coach mark: one short card, bottom centre, out of the way of the buttons it points at. */

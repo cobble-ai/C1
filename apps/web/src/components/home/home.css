@@ -61,6 +61,7 @@
 .cb-one-talk .cb-taps { margin-top: var(--space-1); }
 
 /* Home 2: the conversation beside the videos. */
+.cb-home[data-home="3"] .cb-home-inner { max-width: 1280px; }
 .cb-home[data-home="2"] .cb-home-inner { max-width: 1280px; padding-bottom: var(--space-3); }
 .cb-two { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-5); align-items: start; }
 .cb-two-main { padding-top: var(--space-1); }
@@ -77,9 +78,9 @@
 @media (max-width: 900px) { .cb-two { grid-template-columns: 1fr; } .cb-hthread { position: static; } }
 
 /* Home 3: the next video is the first tile, with Cobble in it, and the ones they made beside it. */
-.cb-three { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; padding-top: var(--space-1); }
-.cb-three .cb-home-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-.cb-slot { position: sticky; top: 64px; display: flex; flex-direction: column; justify-content: space-between; gap: 84px; min-height: 380px; padding: var(--space-4) var(--space-2) var(--space-2); border-radius: var(--radius-card); background: var(--surface-1); }
+.cb-three { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: var(--space-4); align-items: start; padding-top: var(--space-1); }
+.cb-three .cb-home-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.cb-slot { position: sticky; top: 64px; display: flex; flex-direction: column; justify-content: space-between; gap: 84px; min-height: min(520px, calc(100vh - 152px)); padding: var(--space-4) var(--space-2) var(--space-2); border-radius: var(--radius-card); background: var(--surface-1); }
 .cb-slot-talk { display: grid; justify-items: start; gap: var(--space-0); padding: 0 var(--space-1); }
 .cb-slot .cb-taps { margin-top: var(--space-1); }
 .cb-slot .cb-says-idea, .cb-slot .cb-says-line { font-size: 32px; line-height: 1.15; }

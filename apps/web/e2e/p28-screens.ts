@@ -394,7 +394,7 @@ const HOME = group({
   { id: "knows-forget", name: "What Cobble knows, Forget everything asked", open: async ({ page }) => { await knows(page); await id(page, "knows-forget").click(); await see(page, "knows-forget-ask"); await id(page, "knows-forget-ask").scrollIntoViewIfNeeded(); } },
   { id: "style", name: "Your style, one style", open: async ({ page }) => { await fire(page, "cobble:style"); await see(page, "style-view"); } },
   { id: "setup-local-connected", name: "Setup, on this computer, Claude connected", open: async ({ page }) => { await fire(page, "cobble:setup"); await see(page, "setup-screen"); } },
-  { id: "home-off", name: "Home with videos, the bridge off", open: async (ctx) => { const keep = ctx.page.getByRole("button", { name: "Keep it" }); if (await keep.count()) await keep.click(); await disconnect(ctx); await expect(id(ctx.page, "home-agent")).toHaveAttribute("data-state", "not-connected", { timeout: 45_000 }); }, timeout: 60_000 },
+  { id: "home-off", name: "Home with videos, the bridge off", open: async (ctx) => { const keep = ctx.page.getByRole("button", { name: "Keep it" }); if (await keep.count()) await keep.click(); await ctx.page.mouse.move(2, 400); await disconnect(ctx); await expect(id(ctx.page, "home-agent")).toHaveAttribute("data-state", "not-connected", { timeout: 45_000 }); }, timeout: 60_000 },
 ]);
 
 const OLD_BRIDGE = group({

@@ -1242,6 +1242,8 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
     >
       <DialogContent
         hideCloseButton
+        // The keys start on the thing to do, not on the cross.
+        onOpenAutoFocus={(event) => { const go = (event.currentTarget as HTMLElement).querySelector<HTMLButtonElement>(".cb-main:enabled"); if (go) { event.preventDefault(); go.focus({ preventScroll: true }); } }}
         className={cn(
           "flex max-w-[calc(100vw-32px)] flex-col gap-0 overflow-hidden rounded-xl border-border bg-bg p-0 text-fg",
           full ? "h-[min(820px,calc(100dvh-32px))] w-[1000px]" : "w-[460px]",

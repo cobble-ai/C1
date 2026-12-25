@@ -546,6 +546,9 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
   const filePicker = useRef<HTMLInputElement>(null);
   const running = panel.running();
   const [inThread] = useState(() => chatVersion() === "3");
+  // Version 2, before anything is said: it asks the question itself, so it stands by it.
+  const [walks] = useState(() => chatVersion() === "2");
+  const asking = walks && panel.cards.length === 0 && !panel.waiting && !emptyState;
   const [moreStarts, setMoreStarts] = useState(false);
 
   useEffect(() => installAgentPanel(), []);
@@ -617,7 +620,7 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
           <div data-testid="agent-panel-empty" className="cb-empty">{emptyState}</div>
         ) : panel.cards.length === 0 && !panel.waiting ? (
           <div data-testid="agent-panel-empty" className="cb-empty">
-            {inThread && <Cobble size={72} place="chat" />}
+            {(inThread || asking) && <Cobble size={72} place="chat" />}
             <p>{t("What shall we change?")}</p>
             {SUGGESTIONS.slice(0, moreStarts ? undefined : 3).map(({ text: words, Icon }) => (
               <button key={words} type="button" className="cb-suggest" data-testid="chat-suggestion" onClick={() => suggest(t(words))}>
@@ -635,7 +638,7 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
         {after}
       </div>
       {aboveComposer}
-      <Perch inThread={inThread}>{!composer && <AgentBridgeChip compact />}</Perch>
+      <Perch inThread={inThread || asking}>{!composer && <AgentBridgeChip compact />}</Perch>
       {composer ?? (<>
       <div
         className="cb-composer"

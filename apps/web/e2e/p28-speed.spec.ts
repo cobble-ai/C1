@@ -42,7 +42,8 @@ test("playback, at rest and while Cobble works, and an export", async ({ page, b
   await play();
   for (let i = 0; i < 4; i++) rest.push(await play());
   for (let i = 0; i < 4; i++) { await open("editor-chat-running"); working.push(await play()); }
-  await open("editor");
+  await group.rest?.(ctx);
+  await page.waitForTimeout(1000);
   for (let i = 0; i < 5; i++) {
     await page.evaluate(async () => (await import("/src/stores/ui-store.ts" as string)).useUIStore.getState().openModal("export"));
     const button = page.getByRole("dialog").first().getByRole("button", { name: "Export Video" });

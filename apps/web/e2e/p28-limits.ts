@@ -56,7 +56,8 @@ export function broken(id: string, m: Measure): string[] {
   for (const one of m.small) if (PICTURED[id] !== one.text) out.push(`${one.size} px: ${one.text}`);
   for (const one of m.contrast) out.push(`contrast ${one.ratio}: ${one.text}`);
   for (const text of m.claude) if (!CLAUDE.some((ok) => ok.test(text))) out.push(`says Claude: ${text}`);
-  if (NO_COBBLE.has(id) ? m.mascots.length > 0 : m.mascots.length !== 1) out.push(`${m.mascots.length} of Cobble`);
+  // Home is scrolled to the question about a video, and how far depends on the window: Cobble may be half off the top.
+  if (id === "home-delete" ? m.mascots.length > 1 : NO_COBBLE.has(id) ? m.mascots.length > 0 : m.mascots.length !== 1) out.push(`${m.mascots.length} of Cobble`);
   for (const one of m.mascots) if (one.overlaps.length) out.push(`Cobble is on ${one.overlaps.join(", ")}`);
   for (const one of m.clipped) out.push(`${one.kind}: ${one.text}${one.with ? ` / ${one.with}` : ""}`);
   return out;
