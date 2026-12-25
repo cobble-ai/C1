@@ -45,6 +45,8 @@ const TICK_MS = 2_000;
 /** Long enough, and enough of the sound, that the pace so far says something about the rest. */
 const ENOUGH_MS = 20_000;
 const ENOUGH_SHARE = 0.15;
+const EARLY_SHARE = 0.4;
+const EARLY_MARGIN = 1.5;
 
 /**
  * Minutes left, rounded up (0: under half a minute), or null while there is too little to go by. The pace is the whole
@@ -55,7 +57,10 @@ export function minutesLeft({ since, heard, total, ms }: { /** Seconds already h
   const done = heard - since;
   const all = total - since;
   if (all <= 0 || ms < ENOUGH_MS || done < all * ENOUGH_SHARE) return null;
-  const seconds = ((total - heard) * ms) / done / 1000;
+  // The first clips are heard while the rest are still being read, so an early pace runs hopeful: a stranger's wait went
+  // from 2 minutes to 3. Better to come in under than to go up.
+  const early = done < all * EARLY_SHARE ? EARLY_MARGIN : 1;
+  const seconds = (((total - heard) * ms) / done / 1000) * early;
   return seconds < 30 ? 0 : Math.ceil(seconds / 60);
 }
 

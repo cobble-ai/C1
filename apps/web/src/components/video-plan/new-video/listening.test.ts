@@ -25,6 +25,8 @@ describe("what New video says while it listens", () => {
     expect(minutesLeft({ since: 0, heard: 40, total: 200, ms: 12_000 })).toBeNull();
     expect(minutesLeft({ since: 0, heard: 20, total: 200, ms: 60_000 })).toBeNull();
     // Half of it in two minutes: two more. A long stretch that shows nothing yet moves it a little, never to 200.
+    // Early on the pace runs hopeful, so it says more rather than go up later.
+    expect(minutesLeft({ since: 0, heard: 40, total: 200, ms: 30_000 })).toBe(3);
     expect(minutesLeft({ since: 0, heard: 100, total: 200, ms: 120_000 })).toBe(2);
     expect(minutesLeft({ since: 0, heard: 100, total: 200, ms: 150_000 })).toBe(3);
     // Clips heard before the wait began don't count towards its pace.

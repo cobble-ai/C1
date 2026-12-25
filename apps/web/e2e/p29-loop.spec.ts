@@ -223,3 +223,76 @@ test("no script: the draft is put in order once, nothing nobody said stays, and 
     rmSync(shoot.dir, { recursive: true, force: true });
   }
 });
+
+/**
+ * A shot over a talking head, both too heavy to play together: the shot on top is what plays, at the cuts too, and no
+ * box says a clip is hidden. A stranger saw the clip underneath while it played and the right one when it stopped.
+ */
+test("B-roll over a clip plays when there is room for one heavy clip only", async ({ page }) => {
+  test.setTimeout(240_000);
+  const dir = mkdtempSync(join(tmpdir(), "p29-broll-"));
+  const files = (["red", "green", "blue"] as const).map((colour) => {
+    const path = join(dir, `${colour}.mp4`);
+    execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", `color=c=${colour === "green" ? "0x00ff00" : colour}:s=1080x1920:r=30:d=2`, "-pix_fmt", "yuv420p", path]);
+    return path;
+  });
+  try {
+    await openEditor(page, files[0]);
+    await importInput(page).setInputFiles(files.slice(1));
+    await expect.poll(() => page.evaluate(async () => {
+      const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+      return (useProjectStore.getState().project.mediaLibrary.items as Array<{ name: string; isPending?: boolean }>).filter((item) => !item.isPending).length;
+    }), { timeout: 60_000 }).toBe(3);
+    const failed = await page.evaluate(async () => {
+      const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+      const { useTimelineStore } = await import("/src/stores/timeline-store.ts" as string);
+      const { getMemoryGovernor } = await import("/@id/@openreel/core" as string);
+      const store = useProjectStore.getState();
+      const project = () => useProjectStore.getState().project;
+      await store.updateSettings({ width: 1080, height: 1920 });
+      for (const track of project().timeline.tracks) for (const clip of track.clips) await store.removeClip(clip.id);
+      const id = (name: string) => project().mediaLibrary.items.find((item: { name: string }) => item.name.startsWith(name)).id;
+      await store.addTrack("video", 0, { name: "B-roll" });
+      const [over, main] = project().timeline.tracks.filter((track: { type: string }) => track.type === "video");
+      const results = [await store.addClip(main.id, id("red"), 0), await store.addClip(main.id, id("green"), 2), await store.addClip(over.id, id("blue"), 1)];
+      const bad = results.find((result) => !result.success);
+      if (bad) return JSON.stringify(bad);
+      useTimelineStore.getState().setPlayheadPosition(0);
+      // Room for one 1080 decoder and a half.
+      const governor = getMemoryGovernor();
+      governor.setLimitBytes((governor.reading.decoderBaselineBytes + 1.5 * 1080 * 1920 * 120) / 0.9);
+      return "";
+    });
+    expect(failed).toBe("");
+    await expect(page.locator('canvas[aria-label^="Program frame"]')).toBeVisible();
+    await page.waitForTimeout(1500);
+    const seen = await page.evaluate(async () => {
+      const { useTimelineStore } = await import("/src/stores/timeline-store.ts" as string);
+      const canvas = document.querySelector<HTMLCanvasElement>('canvas[aria-label^="Program frame"]')!;
+      const copy = document.createElement("canvas");
+      copy.width = copy.height = 1;
+      const ctx = copy.getContext("2d", { willReadFrequently: true })!;
+      const out: Array<{ at: number; colour: string; box: boolean }> = [];
+      useTimelineStore.getState().play();
+      const until = performance.now() + 15_000;
+      while (performance.now() < until) {
+        await new Promise((done) => setTimeout(done, 50));
+        const at = useTimelineStore.getState().playheadPosition;
+        ctx.drawImage(canvas, canvas.width / 2, canvas.height / 2, 1, 1, 0, 0, 1, 1);
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+        out.push({ at, colour: r > 150 ? "red" : g > 150 ? "green" : b > 150 ? "blue" : "none", box: /too heavy|lighter copy/.test(document.body.innerText) });
+        if (at > 3.7) break;
+      }
+      useTimelineStore.getState().pause();
+      return out;
+    });
+    const between = (from: number, to: number) => new Set(seen.filter(({ at }) => at > from && at < to).map(({ colour }) => colour));
+    expect([...between(0.3, 0.95)], "before the shot").toEqual(["red"]);
+    // Half a second to open the next clip at a cut; the picture before it stays until then.
+    expect([...between(1.5, 2.95)], "the shot over both clips").toEqual(["blue"]);
+    expect([...between(3.5, 4)], "after the shot").toEqual(["green"]);
+    expect(seen.some(({ box }) => box), "a box over the video").toBe(false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
