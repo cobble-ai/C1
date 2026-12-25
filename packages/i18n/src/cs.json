@@ -9182,5 +9182,18 @@
   "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "Tento klip je příliš náročný na zobrazení s ostatními, proto je tu skrytý. Ve vašem exportu zůstane.",
   "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.": "Tento klip je příliš náročný na zobrazení s ostatními. Připravuji lehčí kopii pro střih. Export použije originál.",
   "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "Tento klip je příliš náročný na zobrazení s ostatními, proto je tu skrytý. Stisknutím Shift+P použijete lehčí kopie.",
-  "Needs Node.js 22 or newer.": "Je potřeba Node.js 22 nebo novější."
+  "Needs Node.js 22 or newer.": "Je potřeba Node.js 22 nebo novější.",
+  "{who} {did}. To borrow: {take}": "{who} {did}. Co si půjčit: {take}",
+  "a list, one thing at a time": "seznam, jedna věc po druhé",
+  "one thing from start to finish": "jedna věc od začátku do konce",
+  "a day or a trip, told in order": "den nebo cesta, popořadě",
+  "a question first, then the answer": "nejdřív otázka, pak odpověď",
+  "a claim first, then the proof": "nejdřív tvrzení, pak důkaz",
+  "before and after": "předtím a potom",
+  "a story told to the camera": "příběh vyprávěný do kamery",
+  "a voice over what we see": "hlas přes to, co vidíme",
+  "words on the picture": "slova v obraze",
+  "hands at work, close up": "ruce při práci, zblízka",
+  "a tour of one place": "prohlídka jednoho místa",
+  "two people talking": "rozhovor dvou lidí"
 }

@@ -22,9 +22,9 @@ const PLAYBOOK = [
     commands: [
       "call memory_read {}", 'call study_reel {"id":"$reelId0"}', `call study_reel {"id":"$reelId0","breakdown":${breakdown}}`,
       `call ideas ${JSON.stringify({ action: "add", ideas: [
-        { idea: "Read Cheesy Carl's DMs out loud, one card each", why: "They keep DMing you, and a list is working right now.", sources: [{ kind: "memory", id: "$memId" }, { kind: "reel", id: "$reel0", take: "a list, one item every 3 seconds" }] },
-        { idea: "One small thing from this week, told in three shots", why: "Viewers are asking for the how.", sources: [{ kind: "questions", id: "$reel0", take: "how it was made", questionIds: ["$question0", "$question1"] }], ask: { question: "Did anything surprise you this week?", answers: ["Someone paid", "A bug came back", "Not really"] } },
-        { idea: "How you quit and got 900 users", why: "People love it.", sources: [{ kind: "memory", id: "$memId" }] },
+        { idea: "Read Cheesy Carl's DMs out loud, one card each", sources: [{ kind: "memory", id: "$memId" }, { kind: "reel", id: "$reel0", take: "a list, one thing at a time" }] },
+        { idea: "One small thing from this week, told in three shots", sources: [{ kind: "questions", id: "$reel0", take: "how it was made", questionIds: ["$question0", "$question1"] }], ask: { question: "Did anything surprise you this week?", answers: ["Someone paid", "A bug came back", "Not really"] } },
+        { idea: "How you quit and got 900 users", sources: [{ kind: "memory", id: "$memId" }] },
       ] })}`,
       "say Two ideas are on Home.",
     ],
@@ -85,7 +85,7 @@ test("1. a saved creator's 2 new reels become ideas with sources on Home, and Pl
     console.log(`P26 check to ideas ${Math.round((Date.now() - pressed) / 1000)} s`);
     await expect(page.getByTestId("idea-source")).toHaveCount(0);
     await page.getByTestId("idea-source-chip").click();
-    await expect(page.getByTestId("idea-source")).toHaveText(["You said Cheesy Carl keeps DMing you", /^@reefcity's reel from \w+ did 4× their usual\. The structure: a list, one item every 3 seconds$/]);
+    await expect(page.getByTestId("idea-source")).toHaveText(["You said Cheesy Carl keeps DMing you", /^@reefcity's reel from \w+ did 4× their usual\. To borrow: a list, one thing at a time$/]);
     await page.keyboard.press("Escape");
     // The third one made a fact up, and was refused.
     expect(jsonLines(setup.results).filter((line) => line.tool === "ideas").at(-1)?.text).toMatch(/Not kept: “How you quit and got 900 users”/);

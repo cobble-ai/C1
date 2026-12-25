@@ -9182,5 +9182,18 @@
   "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.",
   "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.": "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.",
   "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.",
-  "Needs Node.js 22 or newer.": "Needs Node.js 22 or newer."
+  "Needs Node.js 22 or newer.": "Needs Node.js 22 or newer.",
+  "{who} {did}. To borrow: {take}": "{who} {did}. To borrow: {take}",
+  "a list, one thing at a time": "a list, one thing at a time",
+  "one thing from start to finish": "one thing from start to finish",
+  "a day or a trip, told in order": "a day or a trip, told in order",
+  "a question first, then the answer": "a question first, then the answer",
+  "a claim first, then the proof": "a claim first, then the proof",
+  "before and after": "before and after",
+  "a story told to the camera": "a story told to the camera",
+  "a voice over what we see": "a voice over what we see",
+  "words on the picture": "words on the picture",
+  "hands at work, close up": "hands at work, close up",
+  "a tour of one place": "a tour of one place",
+  "two people talking": "two people talking"
 }

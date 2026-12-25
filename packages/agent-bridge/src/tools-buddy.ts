@@ -1,4 +1,5 @@
 import * as z from "zod/v4";
+import { REEL_SHAPES } from "./buddy-types";
 import type { BridgeTool } from "./tools";
 
 /**
@@ -77,7 +78,8 @@ export const buddyTools: BridgeTool[] = [
         sources: z.array(z.object({
           kind: z.enum(["memory", "video", "reel", "questions", "web"]),
           id: z.string().min(1).max(300).describe("memory: the line's id. video: the past video's id or exact name. reel and questions: the reel's code. web: the page's address from your search."),
-          take: z.string().max(80).optional().describe("reel: the structure to take, in a few words (“a list, one item every 3 seconds”), only what you saw it do, never what it lacks (no “no cuts” or “one take”), never its words, and no lengths, timestamps or likes. questions: what viewers asked about, in your words (“how he got his first users”). web: what the page says, in a few words."),
+          take: z.string().max(80).optional().describe(`reel: the shape to borrow, exactly one of: ${REEL_SHAPES.join("; ")}. ` +
+            "questions: what viewers asked about, in your words (“how he got his first users”). web: what the page says, in a few words."),
           questionIds: z.array(z.string()).max(12).optional().describe("questions: the ids of the comments that ask it."),
         })).min(1).max(4),
         ask: z.object({ question: z.string().min(4).max(120), answers: z.array(z.string().min(1).max(40)).min(2).max(3) }).optional().describe("One tiny question about them, with 2 or 3 short answers to tap. Needed when no source is from their own life."),
