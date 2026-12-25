@@ -9000,5 +9000,8 @@
   "Your videos land here": "Video của bạn sẽ nằm ở đây",
   "For your next video:": "Cho video tiếp theo của bạn:",
   "Skip the plan": "Bỏ qua kế hoạch",
-  "No clip for {line}: “{words}”": "Không có clip cho {line}: “{words}”"
+  "No clip for {line}: “{words}”": "Không có clip cho {line}: “{words}”",
+  "No clip says all of this line. Keep the cut, or change the line.": "Không clip nào nói hết câu này. Giữ bản dựng, hoặc sửa câu.",
+  "Hear {name} at {time}": "Nghe {name} tại {time}",
+  "Its sound was out of step, so I lined it up. Check the lips.": "Âm thanh bị lệch nên tôi đã căn lại. Kiểm tra khẩu hình."
 }

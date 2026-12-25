@@ -9,6 +9,7 @@ import { saveMediaBlob, deleteMediaBlob } from "../../services/media-storage";
 import { toast } from "../notification-store";
 import { useSettingsStore } from "../settings-store";
 import { nativePathForFile } from "../../services/native-path";
+import { lineUpSound } from "../../services/late-sound";
 import { sourceTimecodeMetadata } from "../../services/source-timecode";
 
 /** Colour tags for the item's metadata: the desktop's ffmpeg tags win over the container's (they read the real stream). */
@@ -62,7 +63,8 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
   const replacementRequests = new Map<string, symbol>();
 
   const slice: MediaSlice = {
-    importMedia: async (file, onProgress, source, options) => {
+    importMedia: async (chosen, onProgress, source, options) => {
+      let file = chosen;
       const { project, actionExecutor } = get();
       const cancelled = () => options?.signal?.aborted || options?.isCurrent?.() === false;
       const cancelledResult = () => ({ success: false, error: { code: "INVALID_PARAMS" as const, message: "Media import was cancelled." } });
@@ -122,6 +124,11 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
           await initializeMediaBridge();
         }
         if (!ownsRequest()) return unavailableResult();
+
+        // A file whose own sound track is out of step with its picture comes in lined up (prompt 29, real clips).
+        const linedUp = await lineUpSound(file);
+        if (!ownsRequest()) return unavailableResult();
+        if (linedUp) file = linedUp;
 
         const isLargeFile = file.size > 50 * 1024 * 1024;
         const importResult = await mediaBridge.importFile(file, true, isLargeFile, onProgress, { untracked: true, signal: options?.signal });
@@ -231,6 +238,7 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
             audioTrackCount: processedMedia.metadata.audioTrackCount,
             ...(processedMedia.metadata.audioStreamChannels ? { audioStreamChannels: processedMedia.metadata.audioStreamChannels } : {}),
             fileSize: file.size,
+            ...(linedUp ? { soundLinedUp: true } : {}),
             hasVideo: processedMedia.metadata.hasVideo,
             hasAudio: processedMedia.metadata.hasAudio,
             ...detectedSourceColor(processedMedia.metadata.sourceColor, nativeSourceColor),
@@ -244,9 +252,9 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
             filmstripThumbnails.length > 0 ? filmstripThumbnails : undefined,
           ...(nativeSource ? { nativeSource } : {}),
           sourceFile: {
-            name: file.name,
-            size: file.size,
-            lastModified: file.lastModified,
+            name: chosen.name,
+            size: chosen.size,
+            lastModified: chosen.lastModified,
             ...(nativePathForFile(file) ? { path: nativePathForFile(file) } : {}),
           },
           importedAt: Date.now(),

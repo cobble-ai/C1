@@ -1,6 +1,7 @@
 import { Trash2 } from "lucide-react";
 import type { ClipKind, MediaItem, MediaKindTag } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
+import { useClipPicture } from "../../../services/clip-picture";
 import { hasSound } from "../../../services/auto-transcribe";
 import type { SourceTranscriptEntry } from "../../../stores/source-transcript-store";
 import type { BrokenClip } from "../../../video-plan/new-video-actions";
@@ -72,10 +73,11 @@ export function ClipRow({ item, entry, tag, onRetag, onRemove }: {
   const status = transcriptStatus(item, entry, t);
   const names: Record<ClipKind, string> = { talking: t("Talking"), broll: t("B-roll"), screen: t("Screen") };
   const length = clipLength(item.metadata.duration);
+  const picture = useClipPicture(item);
   return (
     <li className="cb-nv-clip" data-testid="nv-clip" data-media-id={item.id} data-kind={tag?.kind ?? "checking"} data-status={status.state}>
-      <div className="cb-nv-thumb">
-        {item.thumbnailUrl ? <img src={item.thumbnailUrl} alt="" /> : <span aria-hidden>{item.type === "audio" ? t("Audio") : t("No picture")}</span>}
+      <div className="cb-nv-thumb" data-upright={(item.metadata.height ?? 0) > (item.metadata.width ?? 0) || undefined}>
+        {picture ? <img src={picture} alt="" /> : <span aria-hidden>{item.type === "audio" ? t("Audio") : t("No picture")}</span>}
         {length && <span className="len" data-testid="nv-clip-length">{length}</span>}
         {status.state === "transcribing" && (
           <div className="progress" role="progressbar" aria-label={t("Transcription progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={status.progress == null ? undefined : Math.round(status.progress * 100)}>
@@ -86,6 +88,7 @@ export function ClipRow({ item, entry, tag, onRetag, onRemove }: {
       <div className="cb-nv-name">
         <strong title={item.name}>{item.name}</strong>
         <span data-testid="nv-clip-status" role={status.state === "error" ? "alert" : undefined}>{status.text}</span>
+        {item.metadata.soundLinedUp && <span data-testid="nv-clip-lined-up">{t("Its sound was out of step, so I lined it up. Check the lips.")}</span>}
       </div>
       <div className="cb-nv-side">
         <select

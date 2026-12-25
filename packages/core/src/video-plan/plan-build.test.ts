@@ -193,6 +193,20 @@ describe("buildCutFromPlan", () => {
     expect(result.lines.find((line) => line.lineId === "L5")).toMatchObject({ status: "missing", note: "Its clip is already used by another line." });
   });
 
+  it("a picture put on a line nobody says still goes in, for as long as its words take (prompt 29)", async () => {
+    const project = makeProject();
+    const shown = matches().map((m) => (m.lineId === "L4" ? { ...m, picture: { mediaId: "screen", sourceIn: 14, sourceOut: 18 }, pictureStatus: "matched" as const, pictureChosenBy: "person" as const } : m));
+    const result = buildCutFromPlan(project, plan(), shown, null, options());
+    await applyBuild(project, result);
+    const line = result.lines.find((l) => l.lineId === "L4")!;
+    expect(line).toMatchObject({ status: "placed", note: "No clip says this line, so it only shows its picture." });
+    expect(line.end - line.start).toBeCloseTo(1.2, 3);
+    const clip = placed(project).find((c) => c.metadata?.planLineId === "L4")!;
+    expect(clip).toMatchObject({ mediaId: "screen", inPoint: 14, volume: 0 });
+    // The next line starts right after it: no black hole.
+    expect(result.lines.find((l) => l.lineId === "L5")!.start).toBeCloseTo(line.end, 6);
+  });
+
   it("is one undo step, and undo leaves the timeline as it was", async () => {
     const project = makeProject();
     const before = structuredClone(project.timeline.tracks);
@@ -413,6 +427,10 @@ describe("caption spelling (prompt 21)", () => {
       "First skip: the server. Nothing to host, nothing to run.",
     );
     expect(captionTexts(["um", "so", "slack", "first"], "Slack first.")).toEqual(["um", "so", "Slack", "first."]);
+    // Prompt 29, a real clip: the last word mumbled. The caption says the word, not the recogniser's guess at it.
+    expect(captionTexts("But my last startup failed, it got 23 usups.".split(" "), "But my last startup failed, it got 23 users.").join(" ")).toBe("But my last startup failed, it got 23 users.");
+    // A different word in the middle stays what was said.
+    expect(captionTexts("Tomorrow, I found out".split(" "), "Tomorrow, I find out.").join(" ")).toBe("Tomorrow, I found out.");
     expect(captionTexts(["shipped", "it"], "Shipped it!")).toEqual(["Shipped", "it!"]);
     expect(captionTexts(["we", "shipped", "today"], "We shipped it.")).toEqual(["We", "shipped", "today."]);
   });

@@ -33,6 +33,14 @@ export const FUZZY_WORTH = 0.6;
 export const FUZZY_MIN_LENGTH = 4;
 
 /**
+ * A line's first or last word said unclearly, heard right beside the words that matched ("23 usups" for "23 users"):
+ * at least this alike, at most this far away, and at most this many words at either end (prompt 29, real clips).
+ */
+export const IN_PLACE_MIN_SIMILARITY = 0.5;
+export const IN_PLACE_MAX_GAP_SECONDS = 0.3;
+export const IN_PLACE_MAX_WORDS = 2;
+
+/**
  * An attempt is a candidate when it says at least this share of the line's words, in order, and at least
  * CANDIDATE_MIN_WORDS of them (lines shorter than that need all their words). Below it, it is noise: a common
  * phrase, or a start that stopped after two words.

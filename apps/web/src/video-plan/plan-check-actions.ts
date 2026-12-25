@@ -2,14 +2,17 @@
  * What the person (or the agent) does from the Plan tab, the plan row and the plan check. Reading never changes the
  * timeline; each change here is one undo step, and nothing is changed without being asked.
  */
-import type { CheckItem, ReviewLens } from "@openreel/core";
+import { lineCandidates, spansOverlap, type CheckItem, type ReviewLens } from "@openreel/core";
+import { translateNow } from "@openreel/i18n/translate";
 import { create } from "zustand";
 import { useProjectStore } from "../stores/project-store";
 import { useTimelineStore } from "../stores/timeline-store";
 import { getPlaybackBridge } from "../bridges/playback-bridge";
 import { useUIStore } from "../stores/ui-store";
 import { planAction, planState, runPlanActions } from "./plan-commands";
-import { rematchPlan } from "./plan-matching";
+import { clipStates, matchClips, rematchPlan } from "./plan-matching";
+import { chooseSpeech } from "./plan-choices";
+import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 import { runCutBuild, undoAutoChange, type RunBuildOutcome } from "./plan-build-apply";
 import { recheckPlan, usePlanLineUi } from "./plan-check-store";
 
@@ -77,13 +80,44 @@ export async function keepCut(item: CheckItem): Promise<Done> {
   return result.success ? { ok: true } : { ok: false, error: result.error?.message ?? "The plan did not change. Try again." };
 }
 
-/** Use the plan: re-cut this line only from its plan, one undo step. Every other line keeps its hand edits. */
-export async function useThePlan(lineId: string): Promise<Done> {
+const textMissing = (lineId: string) => recheckPlan().items.some((item) => item.lineId === lineId && item.kind === "text" && item.state === "open");
+
+/** Puts the best clip that says the whole line on it and re-cuts the line. Changes nothing when there is none. */
+async function useClipThatSaysIt(lineId: string): Promise<Done> {
+  const nothing: Done = { ok: false, error: translateNow("No clip says all of this line. Keep the cut, or change the line.") };
+  const state = planState();
+  const line = state?.plan.lines.find((item) => item.id === lineId);
+  const match = state?.matches.find((item) => item.lineId === lineId);
+  if (!state || !line || !match) return nothing;
+  const { project } = useProjectStore.getState();
+  const clips = matchClips(clipStates(project.mediaLibrary.items, state, getSourceTranscriptStore().getState().entries), state);
+  const taken = state.matches.filter((item) => item.lineId !== lineId && item.speech).map((item) => item.speech!);
+  const whole = lineCandidates(line.text, clips)
+    .filter((candidate) => candidate.complete && !(match.speech && spansOverlap(candidate, match.speech)) && !taken.some((span) => spansOverlap(candidate, span)))
+    .sort((a, b) => b.score - a.score)[0];
+  if (!whole) return nothing;
+  const chosen = await chooseSpeech(lineId, { mediaId: whole.mediaId, sourceIn: whole.sourceIn, sourceOut: whole.sourceOut, score: whole.score });
+  if (!chosen.success) return { ok: false, error: chosen.error?.message ?? nothing.error };
+  const outcome = await runCutBuild({ lineId, track: false, description: "Use the plan for a line" });
+  return outcome.ok && textMissing(lineId) ? nothing : fromOutcome(outcome);
+}
+
+/**
+ * Use the plan: re-cut this line only from its plan, one undo step. Every other line keeps its hand edits. `keepClip`:
+ * the person has just picked this clip for it, so another is never taken instead.
+ */
+export async function useThePlan(lineId: string, options: { keepClip?: boolean } = {}): Promise<Done> {
   const outcome = await runCutBuild({ lineId, track: false, description: "Use the plan for a line" });
   recheckPlan();
   // The line was re-cut but still could not follow the plan (no picture for it, say): say why instead of nothing.
   const built = outcome.ok ? outcome.result.lines.find((line) => line.lineId === lineId) : undefined;
   if (built?.note) return { ok: false, error: built.note };
+  // Re-cut, and the words still are not all there: this clip does not say them. Pressing again would change nothing
+  // (prompt 29: it did just that, and said nothing), so take another clip that says the whole line, or say so.
+  if (outcome.ok && !options.keepClip && textMissing(lineId)) {
+    const other = await useClipThatSaysIt(lineId);
+    if (!other.ok) return other;
+  }
   return fromOutcome(outcome);
 }
 

@@ -20,6 +20,8 @@ export interface PictureClip {
   readonly kind: ClipKind;
   readonly duration: number;
   readonly description?: string;
+  /** Where something happens in it (seconds). B-roll starts there, not on the empty room before it. */
+  readonly startsAt?: number;
 }
 
 export interface PictureRequest {
@@ -92,6 +94,13 @@ const shared = (a: Set<string>, b: Set<string>) => {
   return n;
 };
 
+/** Where a clip's first use as a picture starts: where something happens in it, when that is known and it fits. */
+export function pictureStart(clip: Pick<PictureClip, "startsAt" | "duration">, seconds: number): number {
+  const start = clip.startsAt ?? 0;
+  if (!(start > 0) || !(clip.duration > 0)) return 0;
+  return Math.max(0, Math.min(start, clip.duration - seconds));
+}
+
 /** The one clip that shares the most words with the query, if it is strictly ahead. */
 function uniqueBest(clips: readonly PictureClip[], query: Set<string>, wordsOf: (c: PictureClip) => Set<string>): PictureClip | undefined {
   if (query.size === 0) return undefined;
@@ -131,7 +140,7 @@ export function matchPictures(
     };
     const pool = clips.filter((c) => kinds.includes(c.kind) && fits(c));
     const take = (clip: PictureClip, status: PictureStatus): PictureResult => {
-      const from = cursor.get(clip.mediaId) ?? 0;
+      const from = cursor.get(clip.mediaId) ?? pictureStart(clip, seconds);
       const to = Math.min(clip.duration > 0 ? clip.duration : from + seconds, from + seconds);
       cursor.set(clip.mediaId, to);
       return { picture: { mediaId: clip.mediaId, sourceIn: from, sourceOut: to }, status, chosenBy: "cobble" };

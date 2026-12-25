@@ -4,7 +4,7 @@
  * it does not stop the build; the project card on Home shows its progress.
  */
 import React, { useEffect, useMemo, useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, Volume2 } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { lineLabels, type ClipSpan, type PlanDecision } from "@openreel/core";
 import { useProjectStore } from "../../../stores/project-store";
@@ -14,6 +14,7 @@ import { useVideoPlan } from "../../../video-plan/plan-commands";
 import { answerDecision, estimateSeconds, isBuilding, runCutBuild, useCutBuild, type BuildProgress } from "../../../video-plan/plan-build-apply";
 import { errorText, lineName, optionText, questionText, stageRows } from "./cut-words";
 import { doDueAsks } from "../../../video-plan/due-asks";
+import { ClipThumb, playSpan, seconds } from "../plan/ClipThumb";
 import "./cut.css";
 import { Cobble } from "../../brand/Cobble";
 
@@ -27,19 +28,20 @@ function useNow(active: boolean): number {
   return now;
 }
 
-/** A small picture of a span: the media's filmstrip frame nearest its middle, else the media's own thumbnail. */
+/**
+ * A picture of a part of a clip and where it is in the clip (two parts of one clip have the same name). Pressing it
+ * plays that part's sound, so two goes at one line can be told apart; hovering plays it too.
+ */
 const Thumb: React.FC<{ span: ClipSpan }> = ({ span }) => {
+  const t = useT();
   const media = useProjectStore((s) => s.project.mediaLibrary.items.find((item) => item.id === span.mediaId));
   if (!media) return null;
-  const middle = (span.sourceIn + span.sourceOut) / 2;
-  const strip = media.filmstripThumbnails ?? [];
-  const nearest = strip.length ? strip.reduce((best, frame) => (Math.abs(frame.timestamp - middle) < Math.abs(best.timestamp - middle) ? frame : best)) : undefined;
-  const url = nearest?.url ?? media.thumbnailUrl;
   return (
-    <figure className="cb-cut-thumb" data-testid="cut-thumb">
-      {url ? <img src={url} alt="" /> : <span aria-hidden="true" />}
-      <figcaption>{media.name}</figcaption>
-    </figure>
+    <button type="button" className="cb-cut-thumb" data-testid="cut-thumb" aria-label={t("Hear {name} at {time}", { name: media.name, time: seconds(span.sourceIn) })} onClick={() => playSpan(media, span)}>
+      <ClipThumb media={media} kind={null} span={span} large />
+      <span className="name">{media.name}</span>
+      <span className="at font-mono"><Volume2 size={14} aria-hidden /> {seconds(span.sourceIn)}</span>
+    </button>
   );
 };
 

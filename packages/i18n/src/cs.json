@@ -9000,5 +9000,8 @@
   "Your videos land here": "Tady budou vaše videa",
   "For your next video:": "Pro vaše další video:",
   "Skip the plan": "Přeskočit plán",
-  "No clip for {line}: “{words}”": "Bez klipu: {line}, „{words}“"
+  "No clip for {line}: “{words}”": "Bez klipu: {line}, „{words}“",
+  "No clip says all of this line. Keep the cut, or change the line.": "Žádný klip neříká celý řádek. Nechte střih, nebo řádek změňte.",
+  "Hear {name} at {time}": "Přehrát zvuk {name} v {time}",
+  "Its sound was out of step, so I lined it up. Check the lips.": "Zvuk byl posunutý, srovnal jsem ho. Zkontrolujte rty."
 }

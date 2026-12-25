@@ -141,7 +141,7 @@ export const PlanLens: React.FC<{ onPicking: (open: boolean) => void }> = ({ onP
     run(async () => {
       const chosen = await choose();
       if (!chosen.success) return { ok: false, error: chosen.error?.message ?? t("That clip could not be used. Pick another clip.") };
-      return useThePlan(lineId);
+      return useThePlan(lineId, { keepClip: true });
     });
   };
 

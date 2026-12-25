@@ -192,7 +192,7 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
                       }}
                       className="flex min-h-[44px] cursor-grab items-center gap-2 rounded-[8px] border border-border p-1"
                     >
-                      <ClipThumb media={clip.media} kind={clip.kind} span={{ sourceIn: 0, sourceOut: Math.min(4, clip.media.metadata.duration ?? 4) }} small />
+                      <ClipThumb media={clip.media} kind={clip.kind} span={{ sourceIn: 0, sourceOut: Math.min(4, clip.media.metadata.duration ?? 4) }} whole small />
                       <span className="min-w-0 flex-1">
                         <span data-own className="block truncate text-[13px]">{clip.media.name}</span>
                         <span className="block text-[13px] text-fg-2">{KIND_WORD(t, clip.kind)}</span>

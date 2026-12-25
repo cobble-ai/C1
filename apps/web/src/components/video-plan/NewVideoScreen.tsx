@@ -19,6 +19,8 @@ import { useProjectStore } from "../../stores/project-store";
 import { useSourceTranscripts } from "../../stores/source-transcript-store";
 import { useClipKinds } from "../../video-plan/new-video-kinds";
 import { createVideoProject, importClips, savePlanAndKinds, skipToEditor, videoNameFrom, type BrokenClip, type PlanChoice } from "../../video-plan/new-video-actions";
+import { DEFAULTS } from "../../video-plan/journey-actions";
+import { isDefaultName } from "../../video-plan/video-name";
 import { useVideoPlan } from "../../video-plan/plan-commands";
 import { askAgentToTidy } from "../../video-plan/script-context";
 import "../editor/shell/shell.css";
@@ -54,6 +56,8 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
 
   const openId = useProjectStore((s) => (s.hasOpenProject ? s.project.id : undefined));
   const mine = ownId !== undefined && openId === ownId;
+  // A video that was planned first already has its name; one that starts here is called by its first clip until it has a plan.
+  const name = useProjectStore((s) => s.project.name);
   const library = useProjectStore((s) => s.project.mediaLibrary.items);
   const items = useMemo(() => (mine ? library.filter((item) => !item.isPlaceholder) : []), [mine, library]);
   const planState = useVideoPlan();
@@ -186,7 +190,7 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
     <div className="editor-shell cb-nv" data-testid="new-video-screen" data-project-id={ownId}>
       <header className="cb-nv-bar">
         <a href="#/home">{t("Home")}</a>
-        <h1>{t("New video")}</h1>
+        <h1 data-testid="nv-title">{existing && !isDefaultName(name, DEFAULTS()) ? name : t("New video")}</h1>
       </header>
       {mine ? <PathBar current="clips" /> : <PathBar current="clips" facts={{ ...EMPTY_FACTS, start: "filmed" }} />}
       <TourMark mark="new-video" projectId={ownId} />

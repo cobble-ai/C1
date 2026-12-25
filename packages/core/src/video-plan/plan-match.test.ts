@@ -114,6 +114,28 @@ describe("alignment", () => {
     expect(a.complete).toBe(true);
   });
 
+  it("a last word said unclearly still ends the span: the cut never stops one word short (prompt 29, a real clip)", () => {
+    const planned = normaliseText("But my last startup failed, it got 23 users.");
+    const words = say("But my last startup failed, it got 23 usups. | so anyway");
+    const [a] = findAttempts(planned, normaliseWords(words));
+    expect(a.sourceOut).toBe(words[8].end);
+    expect(a.complete).toBe(true);
+    // The first word the same way.
+    const start = say("Bat my last startup failed, it got 23 users.");
+    expect(findAttempts(planned, normaliseWords(start))[0].sourceIn).toBe(start[0].start);
+  });
+
+  it("does not take in the next sentence's word, a word after a breath, or a different number", () => {
+    const planned = normaliseText("But my last startup failed, it got 23 users.");
+    const end = (text: string) => {
+      const words = say(text);
+      return words.findIndex((w) => w.end === findAttempts(planned, normaliseWords(words))[0].sourceOut);
+    };
+    expect(end("But my last startup failed, it got 23 anyway let us go")).toBe(7);
+    expect(end("But my last startup failed, it got 23 | usups")).toBe(7);
+    expect(end("But my last startup failed, it got 24 usups")).toBe(6);
+  });
+
   it("ignores noise: a two-word phrase is not an attempt at a long line", () => {
     expect(findAttempts(lineTokens, normaliseWords(say("about nine")))).toEqual([]);
   });
