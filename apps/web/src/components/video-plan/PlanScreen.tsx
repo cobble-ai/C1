@@ -19,6 +19,7 @@ import { ClipPicker, type PickerTarget } from "./plan/ClipPicker";
 import { ClipThumb } from "./plan/ClipThumb";
 import { CLIP_DRAG, PlanRow, type RowActions } from "./plan/PlanRow";
 import "./plan/plan.css";
+import { goAddClips } from "../../video-plan/journey-actions";
 import { PathBar } from "./PathBar";
 import { Cobble } from "../brand/Cobble";
 import { TourMark } from "./TourMark";
@@ -154,6 +155,7 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
           <button type="button" data-testid="plan-draft" disabled={!talkingReady} className="min-h-[44px] rounded-[8px] bg-brand-accent px-4 text-[14px] font-semibold text-brand-on-accent disabled:opacity-50" onClick={() => void draftFromClips().then(report)}>
             {t("Draft it")}
           </button>
+          <button type="button" data-testid="plan-paste" className="min-h-[44px] px-4 text-[14px] text-fg-2 underline" onClick={() => goAddClips(project.id)}>{t("I have a script")}</button>
         </main>
       ) : (
         <div className="flex min-h-0 flex-1">

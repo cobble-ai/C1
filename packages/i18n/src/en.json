@@ -9003,5 +9003,6 @@
   "No clip for {line}: “{words}”": "No clip for {line}: “{words}”",
   "No clip says all of this line. Keep the cut, or change the line.": "No clip says all of this line. Keep the cut, or change the line.",
   "Hear {name} at {time}": "Hear {name} at {time}",
-  "Its sound was out of step, so I lined it up. Check the lips.": "Its sound was out of step, so I lined it up. Check the lips."
+  "Its sound was out of step, so I lined it up. Check the lips.": "Its sound was out of step, so I lined it up. Check the lips.",
+  "I have a script": "I have a script"
 }

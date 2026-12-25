@@ -9003,5 +9003,6 @@
   "No clip for {line}: “{words}”": "{line} için klip yok: “{words}”",
   "No clip says all of this line. Keep the cut, or change the line.": "Hiçbir klip bu satırın tamamını söylemiyor. Kurguyu koruyun ya da satırı değiştirin.",
   "Hear {name} at {time}": "{name} klibini {time} konumunda dinle",
-  "Its sound was out of step, so I lined it up. Check the lips.": "Ses kaymıştı, hizaladım. Dudakları kontrol edin."
+  "Its sound was out of step, so I lined it up. Check the lips.": "Ses kaymıştı, hizaladım. Dudakları kontrol edin.",
+  "I have a script": "Bir senaryom var"
 }

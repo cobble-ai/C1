@@ -13,13 +13,13 @@ import { FolderOpen } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { startAgentBridge } from "../../agent-bridge/client";
 import { startAutoTranscribe } from "../../services/auto-transcribe";
-import { forgetPlanTextForNewVideo, peekPlanTextForNewVideo, takeClipsForNewVideo } from "../../services/new-video-handoff";
+import { finishedClips, forgetPlanTextForNewVideo, keepUnfinished, peekPlanTextForNewVideo, takeClipsForNewVideo, unfinishedVideo } from "../../services/new-video-handoff";
 import { useRouter } from "../../hooks/use-router";
 import { useProjectStore } from "../../stores/project-store";
 import { useSourceTranscripts } from "../../stores/source-transcript-store";
 import { useClipKinds } from "../../video-plan/new-video-kinds";
 import { createVideoProject, importClips, savePlanAndKinds, skipToEditor, videoNameFrom, type BrokenClip, type PlanChoice } from "../../video-plan/new-video-actions";
-import { DEFAULTS } from "../../video-plan/journey-actions";
+import { DEFAULTS, nameVideoFromPlan } from "../../video-plan/journey-actions";
 import { isDefaultName } from "../../video-plan/video-name";
 import { useVideoPlan } from "../../video-plan/plan-commands";
 import { askAgentToTidy } from "../../video-plan/script-context";
@@ -42,13 +42,14 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
   const ownRef = useRef<string | undefined>(projectId);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const taken = useRef(false);
+  const goneOn = useRef(false);
   const [over, setOver] = useState(false);
   const [adding, setAdding] = useState<string[]>([]);
   const [broken, setBroken] = useState<BrokenClip[]>([]);
   const [error, setError] = useState("");
   const [leaving, setLeaving] = useState<"" | "skip" | "continue">("");
   // The sample shoot leaves its plan here, already pasted.
-  const [pasted, setPasted] = useState(peekPlanTextForNewVideo);
+  const [pasted, setPasted] = useState(() => peekPlanTextForNewVideo() || unfinishedVideo(projectId)?.text || "");
   useEffect(() => forgetPlanTextForNewVideo(), []);
   const [tidied, setTidied] = useState(false);
   const [chosenTab, setChosenTab] = useState<PlanTab | null>(null);
@@ -70,6 +71,9 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
   const entries = useSourceTranscripts((s) => s.entries);
   const { kinds, retag } = useClipKinds(items, mine ? planState?.mediaKinds : undefined);
   const parsed = usePastedPlan(pasted);
+  // Kept until the person goes on, so closing the tab halfway loses nothing.
+  const hasPlan = Boolean(existing);
+  useEffect(() => { if (mine && ownId && !hasPlan && !goneOn.current) keepUnfinished(ownId, pasted); }, [mine, ownId, hasPlan, pasted]);
 
   const tab: PlanTab = chosenTab ?? (existing ? "script" : "paste");
   // A plan that appears (the agent tidied the paste) is what to look at.
@@ -161,6 +165,9 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
     setError("");
     try {
       await savePlanAndKinds(choice(), kinds);
+      await nameVideoFromPlan();
+      goneOn.current = true;
+      finishedClips(ownRef.current);
       navigate("plan", { projectId: ownRef.current });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("That did not work. Try again."));
@@ -183,6 +190,8 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
       await queue.current;
       if (!ownRef.current) await ensureProject(t("New video"));
       await skipToEditor();
+      goneOn.current = true;
+      if (ownRef.current) finishedClips(ownRef.current);
       navigate("editor");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("That did not work. Try again."));

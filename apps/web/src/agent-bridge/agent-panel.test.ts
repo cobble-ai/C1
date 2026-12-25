@@ -287,6 +287,7 @@ describe("personReason (prompt 21)", () => {
     expect(personReason("Not done. Their last video, “Kettle”, was a Skip list countdown. Make one of the cards that format.")).toBeUndefined();
     expect(personReason("Not done. Give sourceName for a past video.")).toBeUndefined();
     expect(personReason(undefined)).toBeUndefined();
+    expect(personReason("Not done. No new clip of media 8e432e4d-f737-4183-a6b9-… is on track cb130d2f-6fe8-4280-92c8-d2efb61701d6 at 0s.")).toBeUndefined();
   });
 
   describe("prompt 24", () => {
@@ -431,5 +432,15 @@ describe("personReason (prompt 21)", () => {
       expect(summaryOf([step("Read the script"), step("Read the script"), step("Wrote the script"), step("Made a view", "not-done")])).toBe("Read the script and wrote the script");
       expect(summaryOf([step("Read about you"), step("Looked at your past videos"), step("Found angles"), step("Wrote the script"), step("Made a view")])).toBe("Read about you, looked at your past videos and 3 more");
     });
+  });
+});
+
+describe("failedForThePerson (prompt 29)", () => {
+  it("leaves out a step the agent got right on a later go, and keeps one it never did", async () => {
+    const { failedForThePerson } = await import("./agent-panel");
+    const failed = { id: "1", words: "Adding a clip", state: "not-done" as const, reason: "Not done. That clip is gone." };
+    const right = { id: "2", words: "Adding a clip", state: "done" as const };
+    expect(failedForThePerson([failed, right])).toEqual([]);
+    expect(failedForThePerson([right, failed])).toEqual([failed]);
   });
 });

@@ -9003,5 +9003,6 @@
   "No clip for {line}: “{words}”": "{line} 没有素材：“{words}”",
   "No clip says all of this line. Keep the cut, or change the line.": "没有素材说完这一句。保留现在的剪辑，或改一改这句。",
   "Hear {name} at {time}": "听 {name} 的 {time} 处",
-  "Its sound was out of step, so I lined it up. Check the lips.": "声音和画面没对上，我对齐了。看看口型对不对。"
+  "Its sound was out of step, so I lined it up. Check the lips.": "声音和画面没对上，我对齐了。看看口型对不对。",
+  "I have a script": "我有脚本"
 }

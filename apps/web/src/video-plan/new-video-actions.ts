@@ -26,8 +26,14 @@ export function plainImportReason(file: File, message?: string): string {
   return `Cobble could not read this file.${detail} Check that it plays on your computer, or export it again, then add it.`;
 }
 
-/** The name a new video starts with: the first clip's name without its extension. */
-export const videoNameFrom = (files: readonly File[]): string => files[0]?.name.replace(/\.[^.]+$/, "") || "New video";
+/** What cameras, phones and screen recorders call their files: nothing to know a video by. */
+const CAMERA_NAME = /^(?=.*\d)(img|dsc[a-z]?|mvi|mov|vid|video|clip|gopr|g[hx]|dji|pxl|a\d{3}|c\d{3,}|screen ?recording|rpreplay|trim|capcut|movie|untitled)?[\s\d_.:()+-]*(final|at|am|pm|c\d+|[a-z])?[\s\d_.:()+-]*$/i;
+
+/** The name a new video starts with: the first clip's name without its extension, when a person gave it one. */
+export const videoNameFrom = (files: readonly File[]): string => {
+  const name = files[0]?.name.replace(/\.[^.]+$/, "") ?? "";
+  return name && !CAMERA_NAME.test(name) ? name : "New video";
+};
 
 /**
  * Makes the project a new video lives in and returns its id. Its canvas is the last exported video's, else a vertical
