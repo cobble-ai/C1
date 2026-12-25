@@ -27,7 +27,7 @@
 **Facts**
 17. A feeling the person didn't say is a made-up fact too, also about the future ("I don't know if I'll hit it"). Answers offered to a question must be ones anybody could give, never a made-up name or event.
 
-18. **An idea says what is filmed and where it came from, and nothing else.** An independent reader found made-up facts in three rounds of real ideas (7, 4, then 5), so instructions weren't enough. The line that gave a reason is gone from the card. The app refuses: a title with what, why or how in it (it promises an answer nobody gave), a question that takes something for granted, what an old video held, he or she, when they work, "nobody else has this", and what a reel *doesn't* do (Cobble misses cuts and captions too often to say there are none).
+18. **An idea says what is filmed and where it came from, and nothing else.** An independent reader found made-up facts in five rounds of real ideas (7, 4, 5, 3, then 2), so instructions weren't enough. Now the app refuses, by code: a title with what, why or how in it (it promises an answer nobody gave), a question that takes something for granted, a thing or place the person never named, what an old video held, he or she, when they work, and "nobody else has this". The line that gave a reason is gone from the card. The last two were both about a reel's shape, picked from a fixed list, so the card now gives only what was measured: how long the reel is and how many cuts.
 19. A box that dims goes under every other graphic and never darkens a face. With no room left in the cut, a new graphic goes after the last shot, as an end card.
 
 **The first ten minutes**
@@ -49,6 +49,12 @@
 31. **No guess at the time left until a sixth of the sound is heard and 20 s have passed.** It said 97 minutes, then 201. The real wait was 6.
 32. The notes about proxies and low memory only show with the extra panels on. Exports were never affected.
 
+**Found by the third stranger**
+33. **Changing the plan doesn't change the video, and Cobble says so.** Claude added a line to the plan and told the stranger it was in the video. Every plan tool now answers that the video is still the same and which tool puts it in, and the chat shows "Only the plan changed. The video is the same."
+34. A line you or Claude put in by hand counts when it's heard, so Check the cut no longer calls it missing.
+35. **Continue when heard** can be pressed while clips are still being added. It goes on by itself.
+36. The dropped-frame counter on the video only shows with the extra panels on.
+
 **Documents**
-33. The old screenshots in `docs/early-access/` were out of date and nothing used them any more, so they're gone. The guide is words only, half as long.
-34. `FOUNDER-SESSION.md` asks founders to open Cobble once the day before, so the model is already downloaded.
+37. The old screenshots in `docs/early-access/` were out of date and nothing used them any more, so they're gone. The guide is words only, half as long.
+38. `FOUNDER-SESSION.md` asks founders to open Cobble once the day before, so the model is already downloaded.
