@@ -57,6 +57,13 @@ export interface TinyQuestion {
   answerRun?: string;
 }
 
+/** The question to show now. One about a gap that is no longer in the script (the line was rewritten) is over. */
+export function openQuestion(question: TinyQuestion | null, projectId: string, lines: ReadonlyArray<{ id: string; gaps?: ReadonlyArray<{ id: string }> }> | undefined): TinyQuestion | null {
+  if (!question || question.projectId !== projectId || question.answered !== undefined) return null;
+  if (question.gapId && lines?.length && !lines.some((line) => line.gaps?.some((gap) => gap.id === question.gapId))) return null;
+  return question;
+}
+
 /** One angle card (prompt 18): a way into the story. */
 export interface AngleCard {
   title: string;

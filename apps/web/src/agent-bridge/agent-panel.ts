@@ -343,7 +343,7 @@ export function changeInWords(before: Work | undefined, after: Work | undefined,
   if (added) parts.push(`added ${plural(added, "title or graphic", "titles or graphics")}`);
   if (removed) parts.push(`removed ${plural(removed, "title or graphic", "titles or graphics")}`);
   if (before.captions !== after.captions) parts.push("changed the captions");
-  if (!parts.length) return edited ? "Changed settings, such as volume." : script ? "Changed the script." : "Nothing on the timeline changed.";
+  if (!parts.length) return edited ? "Changed a setting, such as colour or volume." : script ? "Changed the script." : "Nothing on the timeline changed.";
   const text = parts.join(", ");
   return `${text[0].toUpperCase()}${text.slice(1)}.`;
 }
@@ -371,12 +371,15 @@ export async function onPlanScreen(ms = 5_000): Promise<void> {
 /** Which tool each running step is, kept out of what is shown. */
 const stepTools = new Map<string, string>();
 
-/** The agent's words, without tool names or code blocks. */
+/** The agent's words, without tool names, code blocks or the marks of bold and lists (the chat shows plain text). */
 export function plainWords(text: string): string {
   return text
     .replace(/```[\s\S]*?```/g, "")
     .replace(/`?mcp__cobble__([a-z_]+)`?/g, (_, name: string) => wordsFor(name).doing.toLowerCase())
     .replace(/`([a-z]+_[a-z_]+)`/g, (whole, name: string) => (wordsFor(name).doing === "Working" ? whole : wordsFor(name).doing.toLowerCase()))
+    .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+    .replace(/^([ \t]*)[-*] (?=\S)/gm, "$1• ")
+    .replace(/^#{1,4} (?=\S)/gm, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }

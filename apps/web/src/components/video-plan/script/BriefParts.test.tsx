@@ -102,7 +102,7 @@ describe("the brief in the dock", () => {
   });
 
   it("changing the format under a draft asks first: Keep my lines saves it without a rewrite", async () => {
-    await brief.saveBrief({ angle: person("A"), format: person("Storytime"), hook: person("H") });
+    await brief.saveBrief({ angle: person("A"), format: person("Storytime"), hook: person(DRAFT.lines[0].text) });
     await handlePlanTool("plan_set", DRAFT);
     await brief.editBriefLine("format", "Time-lapse build-along");
     expect(useScriptUi.getState().rewriteAsk).toMatchObject({ field: "format", text: "Time-lapse build-along" });
@@ -117,7 +117,7 @@ describe("the brief in the dock", () => {
   });
 
   it("Rewrite asks the agent for a new draft", async () => {
-    await brief.saveBrief({ angle: person("A"), format: person("Storytime"), hook: person("H") });
+    await brief.saveBrief({ angle: person("A"), format: person("Storytime"), hook: person(DRAFT.lines[0].text) });
     await handlePlanTool("plan_set", DRAFT);
     await brief.editBriefLine("angle", "The funny side of the fix");
     await brief.answerRewrite(true);

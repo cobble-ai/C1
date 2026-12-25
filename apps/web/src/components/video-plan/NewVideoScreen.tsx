@@ -60,6 +60,11 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
   const name = useProjectStore((s) => s.project.name);
   const library = useProjectStore((s) => s.project.mediaLibrary.items);
   const items = useMemo(() => (mine ? library.filter((item) => !item.isPlaceholder) : []), [mine, library]);
+  // A file that is in already has its own row: it is not also shown as being added.
+  const waiting = useMemo(() => {
+    const here = items.map((item) => item.name);
+    return adding.filter((file) => { const at = here.indexOf(file); if (at >= 0) here.splice(at, 1); return at < 0; });
+  }, [adding, items]);
   const planState = useVideoPlan();
   const existing = mine && planState && planState.plan.lines.length > 0 ? planState : undefined;
   const entries = useSourceTranscripts((s) => s.entries);
@@ -226,7 +231,7 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
                   onRemove={() => void useProjectStore.getState().deleteMedia(item.id)}
                 />
               ))}
-              {adding.map((name, index) => <PendingRow key={`${name}-${index}`} name={name} />)}
+              {waiting.map((name, index) => <PendingRow key={`${name}-${index}`} name={name} />)}
               {broken.map((clip, index) => <BrokenRow key={`${clip.name}-${index}`} clip={clip} onDismiss={() => setBroken((known) => known.filter((_, at) => at !== index))} />)}
             </ul>
           )}

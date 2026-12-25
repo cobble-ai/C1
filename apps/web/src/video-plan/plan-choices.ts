@@ -65,7 +65,7 @@ export async function assignPicture(lineId: string, mediaId: string) {
   if (!media) return notDone("That clip is no longer in the project. Pick another clip.");
   // A screen recording is shown from its start; B-roll from where something happens in it, if that is found quickly.
   const kind = clipStates([media], project.videoPlan, getSourceTranscriptStore().getState().entries)[0]?.kind;
-  const start = kind === "broll" ? await Promise.race([findStart(media), new Promise<number>((resolve) => setTimeout(resolve, 2500, 0))]) : 0;
+  const start = kind === "broll" ? await Promise.race([findStart(media, true), new Promise<number>((resolve) => setTimeout(resolve, 4000, 0))]) : 0;
   const m = currentMatch(lineId);
   const seconds = m.speech ? m.speech.sourceOut - m.speech.sourceIn : DEFAULT_PICTURE_SECONDS;
   const duration = media.metadata.duration ?? seconds;

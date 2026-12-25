@@ -109,7 +109,7 @@ function previewTools(): BridgeTool[] {
     {
       name: "timeline_preview",
       title: "See the plan as a video",
-      description: "Open “See it as a video” beside the chat: the plan played as an animatic before filming, one card per line on the A-roll (the speaker) or B-roll (screen or picture over the voice), with captions, in the video's shape. Returns every card's start and length and whether the length is spoken (the radio edit) or estimated. Use the radio edit's real timings over estimates. After the shots are planned, offer this once: “Want to see it as a video before you film?”.",
+      description: "Open “See it as a video” beside the chat: the plan played as an animatic before filming, one card per line on the A-roll (the speaker) or B-roll (screen or picture over the voice), with captions, in the video's shape. Returns every card's start and length and whether the length is spoken (the radio edit) or estimated. Use the radio edit's real timings over estimates. After the shots are planned, offer this once: “Want to see it as a video first?”.",
       readOnly: false,
       destructive: false,
       inputSchema: z.object({ open: z.boolean().optional().describe("Default true: show it to the person. false only reads the timings.") }),

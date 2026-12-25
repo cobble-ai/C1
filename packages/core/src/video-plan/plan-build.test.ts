@@ -423,6 +423,7 @@ describe("caption spelling (prompt 21)", () => {
     expect(captionTexts("i built my habit tracker in 16 days by skipping the back end".split(" "), "I built my habit tracker in sixteen days by skipping the backend.")).toEqual(
       ["I", "built", "my", "habit", "tracker", "in", "16", "days", "by", "skipping", "the", "back", "end."],
     );
+    expect(captionTexts("i'm sixteen and tomorrow".split(" "), "I'm 16, and tomorrow.")).toEqual(["I'm", "16,", "and", "tomorrow."]);
     expect(captionTexts("first skip the server nothing to host nothing to run".split(" "), "First skip: the server. Nothing to host, nothing to run.").join(" ")).toBe(
       "First skip: the server. Nothing to host, nothing to run.",
     );

@@ -102,6 +102,8 @@ const SAMPLE_HEIGHT = 64;
 const MAX_SAMPLES = 60;
 /** The phone is put down at the start and picked up at the end: neither is what the shot is for. */
 const EDGE_SHARE = 0.15;
+/** By now whoever set the camera down is in the shot, however long it runs. */
+const SETTLED_SECONDS = 8;
 /** A knock of the camera must not win over a person doing something. */
 const MAX_CHANGE = 12;
 /** Shorter clips are used from their start: there is nothing to skip. */
@@ -109,7 +111,7 @@ export const LIVELY_MIN_SECONDS = 8;
 
 /**
  * The start of the stretch where the most happens. `times` are the sampled moments, `change` how much the picture
- * changed from each to the next (0..255). 0 when nothing stands out from the start.
+ * changed from each to the next (0..255). When nothing stands out: just after the camera is put down.
  */
 export function livelyStart(times: readonly number[], change: readonly number[], duration: number, seconds = 3): number {
   if (duration < LIVELY_MIN_SECONDS || change.length < 4) return 0;
@@ -128,8 +130,9 @@ export function livelyStart(times: readonly number[], change: readonly number[],
   }
   const middling = [...change].map((c) => Math.min(MAX_CHANGE, c)).sort((a, b) => a - b)[Math.floor(change.length / 2)] ?? 0;
   const samples = Math.max(1, times.filter((t) => t < seconds).length);
-  // It must stand out: twice the clip's usual change, and enough to see.
-  if (best.sum / samples < Math.max(2, middling * 2)) return 0;
+  // It must stand out: twice the clip's usual change, and enough to see. Otherwise it is all alike, and only the very
+  // start is left out: an empty room, or a hand coming off the camera.
+  if (best.sum / samples < Math.max(2, middling * 2)) return Math.round(Math.min(SETTLED_SECONDS, from) * 1000) / 1000;
   return Math.max(0, Math.round((best.at - 0.3) * 1000) / 1000);
 }
 
@@ -179,16 +182,17 @@ export function onStartsChanged(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Looks at a clip once and remembers where something happens in it. Never throws: 0 when it cannot be read. */
-export function findStart(media: MediaItem): Promise<number> {
+/** Looks at a clip once and remembers where something happens in it. Never throws: 0 when it cannot be read. `now`: the person is waiting for this one, so it does not queue behind the others. */
+export function findStart(media: MediaItem, now = false): Promise<number> {
   const known = starts.get(media.id);
   if (known !== undefined) return Promise.resolve(known);
   const running = measuring.get(media.id);
-  if (running) return running;
+  if (running && !now) return running;
   const duration = media.metadata?.duration ?? 0;
   const work = media.type !== "video" || duration < LIVELY_MIN_SECONDS
     ? Promise.resolve(0)
-    : next(async () => {
+    : (now ? (work: () => Promise<number>) => work() : next)(async () => {
+        if (starts.has(media.id)) return starts.get(media.id)!;
         const blob = await blobOf(media);
         return blob ? measure(blob, duration) : 0;
       }).catch(() => 0);

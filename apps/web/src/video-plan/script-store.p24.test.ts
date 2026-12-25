@@ -38,3 +38,16 @@ describe("answered choices", () => {
     expect(useScriptUi.getState().pastQuestions).toMatchObject([{ id: q.id, answered: "Too slow", runId: "run-1", answerRun: "run-2" }]);
   });
 });
+
+describe("the question on screen (prompt 29)", () => {
+  it("is over once its gap is no longer in the script", async () => {
+    const { openQuestion } = await import("./script-store");
+    const question = { id: "q", projectId: "p", question: "What's different this time?", options: [], lineId: "l1", gapId: "g1", at: 1 };
+    expect(openQuestion(question, "p", [{ id: "l1", gaps: [{ id: "g1" }] }])).toBe(question);
+    expect(openQuestion(question, "p", [{ id: "l1" }, { id: "l2" }])).toBeNull();
+    // Asked before there is a script, or about nothing in it: it stays.
+    expect(openQuestion(question, "p", [])).toBe(question);
+    expect(openQuestion({ ...question, gapId: undefined }, "p", [{ id: "l2" }])).toEqual({ ...question, gapId: undefined });
+    expect(openQuestion({ ...question, answered: "" }, "p", [{ id: "l1", gaps: [{ id: "g1" }] }])).toBeNull();
+  });
+});

@@ -202,7 +202,7 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
             );
             if (!ownsRequest()) return unavailableResult();
             if (thumbs.length > 0) {
-              thumbnailUrl = thumbs[0].dataUrl;
+              thumbnailUrl = thumbs[thumbs.length >> 1].dataUrl;
               filmstripThumbnails.push(
                 ...thumbs.map((thumb) => ({
                   timestamp: thumb.timestamp,
@@ -318,7 +318,7 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
                   const updatedItems = [...currentProject.mediaLibrary.items];
                   updatedItems[mediaIndex] = {
                     ...updatedItems[mediaIndex],
-                    thumbnailUrl: thumbs[0].dataUrl,
+                    thumbnailUrl: thumbs[thumbs.length >> 1].dataUrl,
                     filmstripThumbnails: thumbs.map((t) => ({
                       timestamp: t.timestamp,
                       url: t.dataUrl,
@@ -476,7 +476,7 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
             );
             if (!ownsReplacement()) return unavailableResult();
             if (thumbs.length > 0) {
-              thumbnailUrl = thumbs[0].dataUrl;
+              thumbnailUrl = thumbs[thumbs.length >> 1].dataUrl;
               filmstripThumbnails.push(
                 ...thumbs.map((thumb) => ({
                   timestamp: thumb.timestamp,
@@ -593,7 +593,7 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
                     item.id === mediaId
                       ? {
                           ...item,
-                          thumbnailUrl: thumbs[0].dataUrl,
+                          thumbnailUrl: thumbs[thumbs.length >> 1].dataUrl,
                           filmstripThumbnails: thumbs.map((thumb) => ({
                             timestamp: thumb.timestamp,
                             url: thumb.dataUrl,

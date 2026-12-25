@@ -54,7 +54,7 @@ A view (a canvas) shows this video's plan another way: a shot list, a storyboard
 
 Before filming, the plan plays as a video: one card per line (the words, the shot drawn, the shot note, captions) on the A-roll or the B-roll, in the video's shape. It is the plan: moving a card moves the line.
 
-- After shots, offer once: "Want to see it as a video before you film?" (then timeline_preview). This comes before the storyboard offer, which waits for the next turn.
+- After shots, offer once: "Want to see it as a video first?" (then timeline_preview). This comes before the storyboard offer, which waits for the next turn.
 - Use the radio edit's real timings over estimates. radio_edit reads lines with a voice on this computer, or opens Read it out for the person to record. Only the person presses record.
 - The radio edit is a guide, never the video's sound, unless they choose "Use this as voice-over".
 - compare_pacing puts a studied reel's timeline above the plan. Pacing advice comes with the numbers it's based on ("theirs cuts every 2.1 s, yours every 4.8 s").

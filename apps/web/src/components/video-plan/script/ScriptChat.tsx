@@ -5,7 +5,7 @@ import { usePanel, type RunCard } from "../../../agent-bridge/agent-panel";
 import { getBridgeSnapshot, subscribeBridge } from "../../../agent-bridge/client";
 import { useProjectStore } from "../../../stores/project-store";
 import { SCRIPT_OPENING_QUESTION } from "../../../video-plan/script-context";
-import { useScriptUi, type BriefOffer, type ScriptChoice, type TinyQuestion } from "../../../video-plan/script-store";
+import { openQuestion, useScriptUi, type BriefOffer, type ScriptChoice, type TinyQuestion } from "../../../video-plan/script-store";
 import { answerTinyQuestion, sendWhenFree } from "../../../video-plan/tiny-questions";
 import { Cobble } from "../../brand/Cobble";
 import { ChatIdeas } from "../../buddy/ChatIdeas";
@@ -165,7 +165,8 @@ export function ScriptChat() {
   const offers = useScriptUi((s) => s.offers);
   const past = useScriptUi((s) => s.pastQuestions);
   const cards = usePanel((s) => s.cards);
-  const brief = useVideoPlan()?.plan.brief;
+  const plan = useVideoPlan()?.plan;
+  const brief = plan?.brief;
   const question = useScriptUi((s) => s.question);
   // Everything the agent put in the chat, newest set only: a set replaced before it was answered is gone.
   const items: Item[] = [
@@ -177,7 +178,7 @@ export function ScriptChat() {
   const runOfItem = (item: Item) => (item.kind === "choice" ? item.choice.runId : item.kind === "offer" ? item.offer.runId : item.question.runId);
   // Ones from no run in this chat (a stage reopened by hand): after the chat, open ones only.
   const loose = items.filter((item) => !runOfItem(item) && !answeredOf(item));
-  const open = question && question.projectId === projectId && question.answered === undefined ? question : null;
+  const open = openQuestion(question, projectId, plan?.lines);
   const paired = bridge.status === "paired";
   const canvasAsk = useCanvasAsk((s) => s.fill);
 

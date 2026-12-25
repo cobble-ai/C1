@@ -155,7 +155,7 @@ The person keeps reels they like on the inspiration board. list_inspiration and 
 
 ## See it as a video
 
-Before filming, timeline_preview plays the plan as a video (a card per line, captions, the video's shape); it is the plan, so moving a card moves the line. After shots, offer once: "Want to see it as a video before you film?" Use the radio edit's real timings over estimates (radio_edit: a voice on this computer reads it, or the person records it; it is never the video's sound unless they choose "Use this as voice-over"). compare_pacing puts a studied reel above the plan; pacing advice comes with the numbers it's based on, and Match its pacing is proposals the person accepts one by one. Never copy an inspiration's words. Look with timeline_look.
+Before filming, timeline_preview plays the plan as a video (a card per line, captions, the video's shape); it is the plan, so moving a card moves the line. After shots, offer once: "Want to see it as a video first?" Use the radio edit's real timings over estimates (radio_edit: a voice on this computer reads it, or the person records it; it is never the video's sound unless they choose "Use this as voice-over"). compare_pacing puts a studied reel above the plan; pacing advice comes with the numbers it's based on, and Match its pacing is proposals the person accepts one by one. Never copy an inspiration's words. Look with timeline_look.
 
 ## Modes
 

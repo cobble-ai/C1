@@ -64,7 +64,7 @@ export async function refreshStaleThumbnails(handle: ProjectHandle, bridge: Thum
       const { thumbnailPixelAspect: _previous, ...rest } = current;
       const next: MediaItem = {
         ...rest,
-        thumbnailUrl: thumbs[0].dataUrl,
+        thumbnailUrl: thumbs[thumbs.length >> 1].dataUrl,
         filmstripThumbnails: thumbs.map((t) => ({ timestamp: t.timestamp, url: t.dataUrl })),
         // Square pixels carry no marker: identical to a legacy item.
         ...(Math.abs(pixelAspect - 1) > 1e-6 ? { thumbnailPixelAspect: pixelAspect } : {}),

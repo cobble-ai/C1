@@ -23,8 +23,9 @@ describe("where something happens in a clip", () => {
     expect(every(quiet)).toBeCloseTo(11.7, 3);
   });
   it("a clip that is the same all through, or short, starts at its start", () => {
-    expect(every(Array(30).fill(1))).toBe(0);
-    expect(every(Array(30).fill(9))).toBe(0);
+    // All alike: after the camera is put down.
+    expect(every(Array(30).fill(1))).toBeCloseTo(4.65);
+    expect(every(Array(200).fill(9))).toBe(8);
     expect(livelyStart([0, 1, 2, 3, 4], [0, 0, 12, 12, 0], 6)).toBe(0);
   });
 });

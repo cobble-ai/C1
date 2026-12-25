@@ -10,7 +10,7 @@ import { groupByShot, lengthWords, type PlanLine, type ProjectVideoPlan, type Sc
 import { useT } from "@openreel/i18n/react";
 import { usePanel } from "../../../agent-bridge/agent-panel";
 import { useProjectStore } from "../../../stores/project-store";
-import { useScriptUi } from "../../../video-plan/script-store";
+import { openQuestion, useScriptUi } from "../../../video-plan/script-store";
 import { useScriptView } from "../../../video-plan/script-view-store";
 import { ScriptDoc, type DocApi } from "./ScriptDoc";
 import { checkNote } from "./ScriptRow";
@@ -142,7 +142,7 @@ export function ScriptPage(props: PaneProps & { onAsk: () => void; agent: boolea
   const lastCard = usePanel((s) => s.cards.at(-1));
   const page = useRef<HTMLDivElement>(null);
   const shots = useMemo(() => groupByShot(props.lines).length, [props.lines]);
-  const open = question && question.projectId === projectId && question.answered === undefined ? question : null;
+  const open = openQuestion(question, projectId, props.lines);
   const cards: MarginCard[] = [];
   if (open) cards.push({ key: `q-${open.id}`, lineId: open.lineId, node: <TinyQuestionCard question={open} where="margin" /> });
   for (const line of props.lines) {

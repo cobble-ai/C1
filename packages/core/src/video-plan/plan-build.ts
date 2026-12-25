@@ -23,6 +23,7 @@ import type { Action } from "../types/actions";
 import type { Project } from "../types/project";
 import type { Clip, Track, Transform } from "../types/timeline";
 import { inPlaceSimilarity } from "./plan-match-align";
+import { normaliseText } from "./plan-match-normalise";
 import { FUZZY_MIN_LENGTH, IN_PLACE_MIN_SIMILARITY } from "./plan-match-constants";
 import { lineLabels, lineSignature } from "./plan-state";
 import { layoutFrame, type LayoutPoint, type LayoutSize } from "./plan-layouts";
@@ -188,8 +189,9 @@ const bare = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ""
  */
 export function captionTexts(heard: readonly string[], planText: string): string[] {
   const planned = planText.split(/\s+/).filter(Boolean);
-  const a = heard.map(bare);
   const b = planned.map(bare);
+  // "sixteen" heard where the plan writes 16 is that word, and the caption is the plan's: digits read faster.
+  const a = heard.map(bare).map((word) => { const [number, more] = normaliseText(word); return !more && number !== word && /^\d+$/.test(number ?? "") && b.includes(number) ? number : word; });
   // lcs[i][j]: the longest common run of a[i..] and b[j..].
   const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i -= 1) {

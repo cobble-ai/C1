@@ -74,7 +74,7 @@ describe("See it as a video (prompt 23)", () => {
   it("offers the video once after shots, and not when it was already seen", async () => {
     const id = useProjectStore.getState().project.id;
     expect(previewOfferContext(id, "script")).toBe("");
-    expect(previewOfferContext(id, "shots")).toContain("Want to see it as a video before you film?");
+    expect(previewOfferContext(id, "shots")).toContain("Want to see it as a video first?");
     expect(previewOfferContext(id, "shots")).toBe("");
     usePreviewOffers.setState({ offered: [] });
     await openPreview();
