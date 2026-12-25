@@ -31,10 +31,10 @@ function AgentCursorSection() {
   const setAnimate = useAgentActivity((state) => state.setAnimate);
   return (
     <section className="space-y-2" aria-labelledby="agent-cursor-heading">
-      <h3 id="agent-cursor-heading" className="text-sm font-medium">{t("Claude in the editor")}</h3>
+      <h3 id="agent-cursor-heading" className="text-sm font-medium">{t("Cobble in the editor")}</h3>
       <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-fg-2">
-        <Checkbox data-testid="agent-animations" checked={animate} aria-label={t("Show the agent's cursor")} onCheckedChange={(value) => setAnimate(value === true)} />
-        <span>{t("Show the agent's cursor and slide clips to where it puts them")}</span>
+        <Checkbox data-testid="agent-animations" checked={animate} aria-label={t("Show where Cobble is working")} onCheckedChange={(value) => setAnimate(value === true)} />
+        <span>{t("Show where Cobble is working")}</span>
       </label>
     </section>
   );

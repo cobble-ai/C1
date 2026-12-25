@@ -447,6 +447,9 @@ const SmartRenderToggle: React.FC<{ checked: boolean; onCheckedChange: (value: b
   </label>
 );
 
+/** "1" when the person last left the export dialog showing every setting. */
+export const EXPORT_FULL_KEY = "cobble-export-full";
+
 export const ExportDialog: React.FC<ExportDialogProps> = ({
   isOpen,
   onClose,
@@ -464,6 +467,9 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
   const t = useT();
   const phone = usePhoneEditor();
   const [advanced, setAdvanced] = useState(false);
+  // Every setting, or only what goes out and one button. The person's choice is kept on this computer.
+  const [full, setFullNow] = useState(() => { try { return localStorage.getItem(EXPORT_FULL_KEY) === "1"; } catch { return false; } });
+  const setFull = (next: boolean) => { setFullNow(next); try { localStorage.setItem(EXPORT_FULL_KEY, next ? "1" : "0"); } catch { /* Not kept. */ } };
   useEffect(() => {
     if (!isOpen) setAdvanced(false);
   }, [isOpen]);
@@ -1237,11 +1243,12 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
       <DialogContent
         hideCloseButton
         className={cn(
-          "flex h-[min(820px,calc(100dvh-32px))] w-[1000px] max-w-[calc(100vw-32px)] flex-col gap-0 overflow-hidden rounded-xl border-border bg-bg p-0 text-fg",
+          "flex max-w-[calc(100vw-32px)] flex-col gap-0 overflow-hidden rounded-xl border-border bg-bg p-0 text-fg",
+          full ? "h-[min(820px,calc(100dvh-32px))] w-[1000px]" : "w-[460px]",
           phone && "mobile-export-advanced",
         )}
       >
-        <DialogHeader className="shrink-0 border-b border-border px-5 py-4 text-left sm:text-left [@media(max-height:760px)]:py-2.5">
+        <DialogHeader className="shrink-0 px-5 py-4 text-left sm:text-left [@media(max-height:760px)]:py-2.5">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <Download
@@ -1253,10 +1260,10 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                 <DialogTitle className="text-[15px] font-semibold">
                   {t("Export Video")}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-fg-muted">
+                <DialogDescription className="sr-only">
                   {t("Choose a ready-made preset or fine-tune every setting.")}
                 </DialogDescription>
-                <ExportSequencePicker />
+                {full && <ExportSequencePicker />}
               </div>
             </div>
             <DialogClose asChild>
@@ -1277,7 +1284,8 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
         <Tabs
           value={activeTab}
           onValueChange={(value) => setActiveTab(value as typeof activeTab)}
-          className="export-dialog-content flex min-h-0 flex-1 flex-col overflow-hidden bg-bg"
+          // Simple until "More settings": the settings stay mounted, so what they work out is ready either way.
+          className={cn("export-dialog-content min-h-0 flex-1 flex-col overflow-hidden border-t border-border bg-bg", full ? "flex" : "hidden")}
         >
           {phone && (
             <Button
@@ -3110,7 +3118,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
         </Tabs>
         <DialogFooter className="export-dialog-footer flex-col items-stretch gap-2 border-t border-border px-5 py-3 sm:flex-col sm:items-stretch sm:space-x-0">
           <PlanCheckExportLine onReview={onClose} />
-          {!isDesktop && (
+          {!isDesktop && full && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <div className="flex items-center gap-2">
                 <Label
@@ -3228,6 +3236,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
             <div className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] text-fg-muted">
               {duration > 0 && (
                 <>
+                  {!full && <div className="flex items-center rounded-full bg-bg-2 px-2.5 py-1" data-testid="export-shape">{effectiveSettings.width}×{effectiveSettings.height}</div>}
                   <div className="flex items-center gap-1 rounded-full bg-bg-2 px-2.5 py-1">
                     <Clock size={12} />
                     {formatDuration(duration)}
@@ -3246,15 +3255,15 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                           duration,
                         )}
                   </div>
-                  <SmartRenderToggle checked={smartRenderOn} onCheckedChange={setSmartRenderOn} />
-                  <UsePreviewsToggle
+                  {full && <SmartRenderToggle checked={smartRenderOn} onCheckedChange={setSmartRenderOn} />}
+                  {full && <UsePreviewsToggle
                     checked={usePreviews}
                     onCheckedChange={setUsePreviews}
                     settings={effectiveSettings}
                     projectWidth={projectWidth}
                     projectHeight={projectHeight}
-                  />
-                  {timeEstimate &&
+                  />}
+                  {full && timeEstimate &&
                     deviceProfile?.encoding[
                       customSettings.codec as keyof typeof deviceProfile.encoding
                     ]?.hardware && (
@@ -3267,7 +3276,18 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
               )}
             </div>
             <div className="flex items-center gap-2">
-              <Button
+              {!phone && <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 text-xs text-fg-2"
+                onClick={() => { if (full) setActiveTab("presets"); setFull(!full); }}
+                type="button"
+                data-testid="export-more"
+                aria-expanded={full}
+              >
+                <span className="truncate">{full ? t("Fewer settings") : t("More settings")}</span>
+              </Button>}
+              {full && <Button
                 variant="ghost"
                 size="sm"
                 className="h-8 text-xs text-fg-2"
@@ -3276,8 +3296,8 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                 aria-label={t("Cancel")}
               >
                 <span className="truncate">{t("Cancel")}</span>
-              </Button>
-              {onAddToQueue && activeTab !== "stills" && (
+              </Button>}
+              {full && onAddToQueue && activeTab !== "stills" && (
                 <Button
                   variant="secondary"
                   size="sm"
@@ -3296,7 +3316,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
               {activeTab !== "stills" && <Button
                 variant="default"
                 size="sm"
-                className="h-8 text-xs"
+                className="cb-main h-10 text-sm"
                 onClick={handleExport}
                 type="button"
                 aria-label={
@@ -3317,7 +3337,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                 <span className="truncate">
                   {activeTab === "reduce"
                     ? t("Compress & Export")
-                    : t("Export Video")}
+                    : t("Export")}
                 </span>
               </Button>}
             </div>

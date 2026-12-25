@@ -102,6 +102,7 @@ function StyleView({ onClose }: { onClose: () => void }) {
   const [files, setFiles] = useState<File[]>([]);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [message, setMessage] = useState("");
+  const [edit, setEdit] = useState(false);
   const [notes, setNotes] = useState<string[]>([]);
   const [changes, setChanges] = useState<StyleChange[] | null>(null);
   const [nameDraft, setNameDraft] = useState(style?.name ?? "");
@@ -132,7 +133,7 @@ function StyleView({ onClose }: { onClose: () => void }) {
       const made = useStyleStore.getState().create(`My style`, analysis.values, analysis.basis, analysis.sources);
       setChosenId(made.id);
       setNotes(analysis.notes);
-      setMessage(`Found your style in ${analysis.sources.length} ${analysis.sources.length === 1 ? "video" : "videos"}. Check each value below and change what is not right.`);
+      setMessage(`Found your style in ${analysis.sources.length} ${analysis.sources.length === 1 ? "video" : "videos"}. Change what is not right.`);
       setFiles([]);
     } catch (error) {
       setMessage(error instanceof Error && error.name === "AbortError" ? "Stopped." : `That did not work: ${error instanceof Error ? error.message : "unknown error"}`);
@@ -155,8 +156,6 @@ function StyleView({ onClose }: { onClose: () => void }) {
     if ("error" in result) setMessage(result.error);
   }, [style, nameDraft]);
 
-  const projectName = useProjectStore((state) => state.project.name);
-
   return createPortal(
     <div className="fixed inset-0 z-[55] flex items-start justify-center overflow-y-auto bg-black/60 p-4 select-none" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div role="dialog" aria-label={t("Style")} data-testid="style-view" className="w-full max-w-[600px] rounded-[10px] border border-border bg-bg-1 p-4 text-fg shadow-xl">
@@ -165,16 +164,14 @@ function StyleView({ onClose }: { onClose: () => void }) {
           <h1 className="min-w-0 flex-1 text-[20px] font-semibold">{t("Style")}</h1>
           <button type="button" aria-label={t("Close")} className="grid h-8 w-8 place-items-center rounded-[6px] text-fg-2 hover:text-fg" onClick={onClose}><X size={16} /></button>
         </div>
-        <p className="mb-4 text-[13px] text-fg-2">{projectName
-            ? t("Add one to three videos you have already made. Cobble works out how you cut, then your agent uses it for the first cut of {project}. Nothing leaves this computer.", { project: projectName })
-            : t("Add one to three videos you have already made. Cobble works out how you cut, then your agent uses it for the first cut of this project. Nothing leaves this computer.")}</p>
+        {!style && <p className="mb-4 text-[14px] text-fg-2">{t("Show me up to three of your videos and I'll cut like you do.")}</p>}
 
         <section aria-label={t("Your videos")} className="mb-4 rounded-[10px] border border-border p-2">
           <input ref={picker} data-testid="style-files" type="file" accept="video/*" multiple className="sr-only" onChange={(event) => { setFiles(Array.from(event.target.files ?? []).slice(0, 3)); event.target.value = ""; }} />
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="ghost" disabled={!!progress} onClick={() => picker.current?.click()}>{t("Choose videos")}</Button>
-            <span className="min-w-0 flex-1 truncate text-[13px] text-fg-2">{files.length ? files.map((file) => file.name).join(", ") : t("Up to three, from your computer")}</span>
-            <Button type="button" data-testid="find-my-style" disabled={!files.length || !!progress} onClick={() => void find()}><Sparkles size={16} className="mr-1" aria-hidden />{t("Find my style")}</Button>
+            <span className="min-w-0 flex-1 truncate text-[13px] text-fg-2"><span data-own>{files.map((file) => file.name).join(", ")}</span></span>
+            {files.length > 0 && <Button type="button" data-testid="find-my-style" disabled={!!progress} onClick={() => void find()}><Sparkles size={16} className="mr-1" aria-hidden />{t("Find my style")}</Button>}
           </div>
           {progress && (
             <p role="status" data-testid="style-progress" className="pt-2 text-[13px] text-fg-2">
@@ -202,17 +199,19 @@ function StyleView({ onClose }: { onClose: () => void }) {
                 {t("Use for first cuts")}
               </label>
             </div>
-            <p className="mb-2 text-[13px] text-fg-2">{style.sources.length ? t("Worked out from {sources}.", { sources: style.sources.join(", ") }) : t("Made by hand.")}</p>
+            {style.sources.length > 0 && <p className="mb-2 text-[13px] text-fg-2" data-own>{t("Worked out from {sources}.", { sources: style.sources.join(", ") })}</p>}
             <ul data-testid="style-words" className="mb-2 list-disc space-y-1 pl-4 text-[13px]">
-              {describeStyle(style.values).map((line) => <li key={line}>{line}</li>)}
+              {describeStyle(style.values).filter((line) => !/not worked out|not detected/.test(line)).slice(0, edit ? undefined : 3).map((line) => <li key={line}>{line}</li>)}
             </ul>
+            <Button type="button" variant="ghost" data-testid="style-edit" aria-expanded={edit} onClick={() => setEdit((on) => !on)}>{edit ? t("Done") : t("Change it")}</Button>
+            {edit && <>
             <div className="rounded-[10px] border border-border p-2">
               {ROWS.map((name) => <ValueRow key={name} style={style} name={name} />)}
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Button type="button" data-testid="refine-style" variant="ghost" onClick={refine}><RefreshCw size={16} className="mr-1" aria-hidden />{t("Refine my style")}</Button>
-              <span className="text-[13px] text-fg-2">{t("Uses what you changed by hand since the first cut.")}</span>
+              <Button type="button" data-testid="refine-style" variant="ghost" title={t("Uses what you changed by hand since the first cut.")} onClick={refine}><RefreshCw size={16} className="mr-1" aria-hidden />{t("Refine my style")}</Button>
             </div>
+            </>}
             {changes && changes.length > 0 && (
               <ul data-testid="style-changes" className="mt-2 list-disc space-y-1 pl-4 text-[13px]">
                 {changes.map((change) => <li key={change.key}>{t("{setting}: {from} became {to}", { setting: KEY_LABEL[change.key], from: valueText(change.key, change.from as never), to: valueText(change.key, change.to) })}</li>)}

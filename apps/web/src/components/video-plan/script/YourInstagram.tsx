@@ -41,14 +41,13 @@ export function YourInstagram() {
   const study = (codes: string[]) => window.dispatchEvent(new CustomEvent("cobble:ig-study", { detail: { codes } }));
   return (
     <section data-testid="your-instagram">
-      <h3>{t("Your Instagram")}</h3>
       <div className="cb-s2-row">
-        <input className="cb-input" value={input} placeholder={t("instagram.com/yourname")} aria-label={t("Your Instagram profile")} data-testid="your-instagram-input"
+        <input className="cb-input" value={input} placeholder={t("Your Instagram link")} aria-label={t("Your Instagram profile")} data-testid="your-instagram-input"
           onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Enter") save(); }} />
         <button type="button" className="cb-btn" data-testid="your-instagram-save" onClick={save}>{myHandle ? t("Load my reels") : t("Save")}</button>
       </div>
       {error && <p role="alert" className="cb-s2-muted">{error}</p>}
-      {!igAvailable() && myHandle && <p className="cb-s2-muted">{t("Instagram opens through your Cobble bridge. Connect it first")}</p>}
+      {!igAvailable() && myHandle && <p className="cb-s2-muted">{t("Connect Claude to open Instagram here.")}</p>}
       {mine?.loading || mine?.loadingMore ? <p role="status" className="cb-s2-muted">{t("Loading your reels…")}</p> : null}
       {mine?.error && <p role="alert" className="cb-s2-muted">{mine.error.message}</p>}
       {mine?.profile && !mine.loading && (
@@ -62,7 +61,7 @@ export function YourInstagram() {
           </>
         ) : (
           <>
-            <p className="cb-s2-muted" data-testid="your-instagram-noviews">{t("Loaded your newest {count} posts. Views show when you're signed in, so Cobble can't pick your best ones yet.", { count: String(mine.items.length) })}</p>
+            <p className="cb-s2-muted" data-testid="your-instagram-noviews">{t("Loaded your newest {count}. Views need you signed in, so I can't pick your best yet.", { count: String(mine.items.length) })}</p>
             {reels.length > 0 && <button type="button" className="cb-btn" data-testid="your-instagram-study" onClick={() => study(reels.slice(0, 3).map((item) => item.code))}>{t("Study my 3 newest reels")}</button>}
           </>
         )

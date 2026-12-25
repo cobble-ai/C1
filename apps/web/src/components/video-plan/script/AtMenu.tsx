@@ -50,7 +50,7 @@ export function AtMenu({ rows, active, group, onPick, onBack, onHover }: {
   const label = group ? MENTION_GROUPS.find((g) => g.kind === group)?.label ?? "" : "";
   let pickable = -1;
   return (
-    <div className="cb-pb-menu cb-pb-atmenu" role="listbox" id="cb-pb-atmenu" aria-label={t("Point Claude at something")} data-testid="at-menu" onMouseDown={(event) => event.preventDefault()}>
+    <div className="cb-pb-menu cb-pb-atmenu" role="listbox" id="cb-pb-atmenu" aria-label={t("Point Cobble at something")} data-testid="at-menu" onMouseDown={(event) => event.preventDefault()}>
       {group && (
         <button type="button" className="cb-pb-atback" data-testid="at-menu-back" tabIndex={-1} onClick={onBack}><ChevronLeft aria-hidden /><span><b>{t(label)}</b></span></button>
       )}

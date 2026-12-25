@@ -128,7 +128,7 @@ function FixSteps() {
   return (
     <div data-testid="agent-panel-fix" className="cb-fix">
       <p className="mb-2 flex items-center gap-1 font-medium text-fg"><CircleAlert size={14} />
-        {cli.state === "missing" ? t("Your agent is not installed yet") : cli.name ? t("{name} is not signed in", { name: cli.name }) : t("Your agent is not signed in")}
+        {cli.state === "missing" ? t("Claude Code isn't installed yet") : cli.name ? t("{name} is not signed in", { name: cli.name }) : t("Claude Code isn't signed in")}
       </p>
       <ol className="list-decimal space-y-2 pl-4">
         {cli.state === "missing" && <>

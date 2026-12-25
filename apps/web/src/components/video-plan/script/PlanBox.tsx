@@ -335,12 +335,12 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, disab
                     </button>
                     {CANVAS_TEMPLATES.map((template) => (
                       <button key={template.id} type="button" role="menuitem" data-testid="plan-box-view" data-template={template.id} onClick={() => { setMenu(false); setViews(false); createCanvas({ template: template.id }); }}>
-                        <LayoutGrid aria-hidden /><span><b>{t(template.title)}</b><small>{t(template.description)}</small></span>
+                        <LayoutGrid aria-hidden /><span title={t(template.description)}><b>{t(template.title)}</b></span>
                       </button>
                     ))}
                     {myTemplates.map((template) => (
                       <button key={template.id} type="button" role="menuitem" data-testid="plan-box-view" data-template={template.id} onClick={() => { setMenu(false); setViews(false); createCanvas({ template: template.id }); }}>
-                        <LayoutGrid aria-hidden /><span><b>{template.title}</b><small>{t("Your template")}</small></span>
+                        <LayoutGrid aria-hidden /><span><b>{template.title}</b></span>
                       </button>
                     ))}
                     <button type="button" role="menuitem" data-testid="plan-box-view-describe" onClick={() => { setMenu(false); setViews(false); setText(t("Make me a view of this plan: ")); window.setTimeout(() => input.current?.focus(), 0); }}>

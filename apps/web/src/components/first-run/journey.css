@@ -51,6 +51,8 @@
 .cb-chip-pick[aria-pressed="true"], .cb-chip-pick[aria-checked="true"] { border-color: var(--fg); color: var(--fg); background: var(--bg-2); }
 .cb-chip-pick:focus-visible { outline: 2px solid var(--emph); outline-offset: 1px; }
 .cb-fr-note { margin-top: 16px !important; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
+.cb-fr-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 168px; margin-top: 20px; padding: 16px; border: 1px dashed var(--text-muted); border-radius: var(--radius-card); text-align: center; }
+.cb-fr-drop[data-over] { border-color: var(--text); background: var(--surface-1); }
 .cb-fr-setup { margin-top: 20px; font-size: 13px; }
 
 /* ---- Home --------------------------------------------------------------------------------------------------------- */

@@ -20,30 +20,23 @@ export const OWN: readonly string[] = [
   '[data-testid="plan-project-name"]', // Check the plan: the video's name
   '[data-testid="script-title"]', // Plan: the video's name in the top bar
   '[data-testid="script-page-title"]', // Doc view: the video's name on the page
-  '[data-testid="script-video"]', // Plan's sidebar: the other videos
+  '[data-testid="script-video"] .name', // Plan's sidebar: the other videos (their stage beside it is the app's)
   ".cb-done-bar h1", // Done: the video's name
   "[data-own-name]",
   '[aria-label="Project name"]', // editor's top bar: the video's name
-  '[data-testid="projects-nav"] [data-testid="nav-version"]', // editor's sidebar: a version's name
   '[data-testid="version-name"]', // Versions panel: a saved version's name
-  '[data-testid="nv-clip"] .truncate', // New video: a clip's file name
-  '[data-testid="plan-unused-clip"] .truncate', // Check the plan: a clip's file name
-  '[data-testid="media-row"] .truncate', // Media panel: a file name in the list
-  '[data-testid="variation-card"] h3', // Variations: the version's name
   '[data-testid="canvas-title"]', // a view's own title
   // Script, transcript and caption text
   '[data-testid="script-text"]', // Plan: a line of the script
   '[data-testid="script-gaptext"]', // Plan: a line with a gap in it
   '[data-testid="script-gap"]', // Plan: the gap in the line
-  '[data-testid^="brief-text-"]', // the brief: story, angle, format and hook in their words
+  '[data-testid^="brief-text-"]:not([data-empty])', // the brief: story, angle, format and hook in their words
   '[data-testid="preview-caption"]', // the placeholder timeline: the line being said
   '[data-testid="preview-prompter"]', // Read it out: the line to read
   '[data-testid="preview-shot-note"]', // the placeholder timeline: their shot note
   '[data-testid="plan-text"]', // Check the plan: a line's words
-  '[data-testid="picker-candidate"] .cb-own, [data-testid="picker-candidate"] q', // clip picker: what is said in a clip
-  '[data-testid="take-line"]', // Media panel, Lines: a line of the script
+  '[data-testid="take-line"] .cb-line-text', // Media panel, Lines: a line of the script
   '[data-testid="caption-timeline-item"]', // timeline: a caption
-  '[data-testid="plan-row-line"], [data-testid="review-row-line"]', // timeline: a line's words on the plan row
   '[data-testid="source-transcript-words"]', // a clip's transcript
   ".cb-cut-thumb figcaption", // Making the cut: the line under its picture
   // What they said, and what Cobble keeps of it
@@ -54,8 +47,12 @@ export const OWN: readonly string[] = [
   '[data-testid="style-note"] > span', // Your style: a note in their words
   // Creators and reels
   '[data-testid="buddy-creator"]', '[data-testid="buddy-reel"] a', // Home: a saved creator, a found reel's handle and day
-  '[data-testid="idea-source"]', // an idea's source: their own words, a creator's handle
   '[data-testid="studied-reel"] h3', '[data-testid="inspiration-card"] h3', // a studied reel's name
+];
+
+/** Inside the person's own content, but the app's words: "You said it in…", and the like. */
+export const NOT_OWN: readonly string[] = [
+  '[data-testid="knows-line"] small', // What Cobble knows: where and when it was said
 ];
 
 export interface Rect { x: number; y: number; w: number; h: number }
@@ -65,7 +62,7 @@ export interface Measure {
   words: number;
   /** Words of the person's own content. */
   ownWords: number;
-  /** Each counted string, in page order. */
+  /** Each counted string, in page order. "…" stands for a piece of it that is the person's own. */
   texts: string[];
   ownTexts: string[];
   small: Array<{ text: string; size: number; selector: string }>;
@@ -79,9 +76,21 @@ export interface Measure {
   frames: number;
 }
 
-export function measure(page: Page): Promise<Measure> {
-  return page.evaluate((ownList) => {
+/**
+ * `ownTexts`: what the made-up person wrote, said or named (p28-screens.ts). A string that holds one of them ("You said
+ * a user called Carl…") is split: that piece is theirs, the rest is the app's. With file names and @handles this finds
+ * own content wherever a redesign puts it, with no selector.
+ */
+export function measure(page: Page, ownTexts: readonly string[] = []): Promise<Measure> {
+  return page.evaluate(([ownList, notOwnList, theirs]) => {
     const OWN_SELECTOR = ownList.join(", ");
+    const NOT_OWN_SELECTOR = notOwnList.join(", ");
+    const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const PIECES = new RegExp([
+      ...[...theirs].sort((a, b) => b.length - a.length).map((text) => `(?<![\\p{L}\\p{N}])${escape(text)}(?:\\.(?:mp4|mov))?(?![\\p{L}\\p{N}])`),
+      "[^\\s/]+\\.(?:mp4|mov|m4v|webm|mkv|mp3|wav|m4a|png|jpe?g)(?![\\p{L}\\p{N}])", // a file name
+      "@(?!name\\b)[\\w.]*\\w(?![\\w/])", // a handle; not the "@name" of a hint, not an npm package
+    ].join("|"), "giu");
     const LETTER = /\p{L}/u;
     const words = (text: string) => text.split(/\s+/).filter((token) => LETTER.test(token)).length;
     const clean = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -180,7 +189,7 @@ export function measure(page: Page): Promise<Measure> {
       const clip = clipOf(el);
       return [...rects].map((r) => meet(r, clip)).filter(real).filter((b) => !covered(el, b));
     };
-    const isOwn = (el: Element) => el.closest(OWN_SELECTOR) !== null;
+    const isOwn = (el: Element) => el.closest(OWN_SELECTOR) !== null && el.closest(NOT_OWN_SELECTOR) === null;
 
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
@@ -189,13 +198,14 @@ export function measure(page: Page): Promise<Measure> {
       const text = clean(node.textContent ?? "");
       if (!el || !text || el.closest("script, style, noscript, template, textarea, select, title, option")) continue;
       range.selectNodeContents(node);
-      const boxes = visibleBoxes(el, range.getClientRects());
+      const boxes = rgba(css(el).color)[3] > 0.02 ? visibleBoxes(el, range.getClientRects()) : [];
       if (boxes.length) seen.push({ el, text, boxes, own: isOwn(el), kind: "text" });
     }
     for (const field of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input, textarea, select")) {
       if (["hidden", "file", "checkbox", "radio", "range", "color"].includes(field.type)) continue;
       const boxes = visibleBoxes(field, [field.getBoundingClientRect()]);
-      if (!boxes.length) continue;
+      // A field whose words are see-through has them drawn by something else (a script line with a gap in it).
+      if (!boxes.length || (field.value && rgba(css(field).color)[3] < 0.02)) continue;
       if (field instanceof HTMLSelectElement) {
         const text = clean(field.selectedOptions[0]?.textContent ?? "");
         if (text) seen.push({ el: field, text, boxes, own: isOwn(field), kind: "select" });
@@ -274,6 +284,9 @@ export function measure(page: Page): Promise<Measure> {
         const w = both.right - both.left;
         const h = both.bottom - both.top;
         if (w < 4 || h < 4) continue;
+        const [x0, y0] = [(both.left + both.right) / 2, (both.top + both.bottom) / 2];
+        // A menu over part of a line hides that part: nothing is drawn over anything.
+        if (coveredAt(a.item.el, x0, y0) || coveredAt(b.item.el, x0, y0)) continue;
         const area = (x: Box) => (x.right - x.left) * (x.bottom - x.top);
         if ((w * h) / Math.min(area(a.box), area(b.box)) < 0.25) continue;
         const key = `${a.item.text}|${b.item.text}`;
@@ -338,18 +351,23 @@ export function measure(page: Page): Promise<Measure> {
       return [{ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), overlaps }];
     });
 
-    const mine = seen.filter((item) => item.own);
-    // A single letter is an icon (the profile button's initial, a meter's L and R, a key).
-    const app = seen.filter((item) => !item.own && LETTER.test(item.text) && item.text.length > 1);
+    const texts: string[] = [];
+    const mine: string[] = [];
+    for (const item of seen) {
+      if (item.own) { mine.push(item.text); continue; }
+      const theirPieces = item.text.match(PIECES) ?? [];
+      mine.push(...theirPieces);
+      const rest = theirPieces.length ? clean(item.text.replace(PIECES, " … ")) : item.text;
+      // A single letter is an icon (the profile button's initial, a meter's L and R, a key).
+      if (LETTER.test(rest) && rest.length > 1) texts.push(rest);
+    }
+    const count = (list: string[]) => list.reduce((sum, text) => sum + words(text), 0);
     return {
-      words: app.reduce((sum, item) => sum + words(item.text), 0),
-      ownWords: mine.reduce((sum, item) => sum + words(item.text), 0),
-      texts: app.map((item) => item.text),
-      ownTexts: mine.map((item) => item.text),
+      words: count(texts), ownWords: count(mine), texts, ownTexts: mine,
       small, contrast,
       claude: seen.filter((item) => /claude/i.test(item.text)).map((item) => item.text),
       mains, mascots, clipped, actions,
       frames: [...document.querySelectorAll("iframe")].filter((el) => visibleBoxes(el, [el.getBoundingClientRect()]).length > 0).length,
     };
-  }, [...OWN]);
+  }, [[...OWN], [...NOT_OWN], [...ownTexts]] as const);
 }

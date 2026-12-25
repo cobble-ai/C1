@@ -39,6 +39,9 @@ export default defineConfig({
     trace: CI ? "retain-on-failure" : "off",
     headless: true,
     viewport: { width: 1600, height: 900 },
+    // The export specs drive every setting, as a person who last left "More settings" open (prompt 28). What a new
+    // person sees, one button, is p28.spec.ts.
+    storageState: { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "cobble-export-full", value: "1" }] }] },
   },
   projects: [
     {

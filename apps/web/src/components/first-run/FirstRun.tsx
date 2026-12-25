@@ -150,8 +150,7 @@ function Style({ onDone, laterNote }: { onDone: () => void; laterNote: boolean }
       <h1>{t("Show me how you cut")}</h1>
       <p>{t("Up to three videos you're proud of. They stay on this computer.")}</p>
       <div
-        className="cb-start-card"
-        style={{ marginTop: 20, minHeight: 120, alignItems: "center", justifyContent: "center", textAlign: "center" }}
+        className="cb-fr-drop"
         data-testid="first-run-style-drop"
         data-over={over || undefined}
         onDragOver={(event) => { event.preventDefault(); setOver(true); }}

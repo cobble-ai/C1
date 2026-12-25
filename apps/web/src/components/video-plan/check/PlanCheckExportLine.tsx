@@ -21,7 +21,7 @@ export const PlanCheckExportLine: React.FC<{ onReview: () => void }> = ({ onRevi
   if (!count) return null;
   return (
     <p className="cb-check-export" data-testid="export-plan-line">
-      <span>{count === 1 ? t("1 thing still open in Check the cut") : t("{count} things still open in Check the cut", { count: String(count) })}</span>
+      <span>{count === 1 ? t("1 thing left to check") : t("{count} things left to check", { count: String(count) })}</span>
       <span aria-hidden="true">·</span>
       <button type="button" data-testid="export-plan-review" onClick={() => { onReview(); openCheck(open[0].lens); }}>{t("Review")}</button>
     </p>

@@ -127,7 +127,7 @@ function Card({ item, onMessage }: { item: InspirationItem; onMessage: (text: st
   };
   const apply = async () => {
     const reply = await handleInspirationTool("apply_inspiration", { id: item.id });
-    onMessage(reply.isError ? reply.text.replace(/^Not done\. /, "") : t("Made a version that opens like {name}. Ask your agent to write its opening line.", { name: item.name }));
+    onMessage(reply.isError ? reply.text.replace(/^Not done\. /, "") : t("Made a version that opens like {name}. Ask me to write its opening line.", { name: item.name }));
   };
   const card = item.card;
   const text = (key: keyof InspirationCard, label: string) => (

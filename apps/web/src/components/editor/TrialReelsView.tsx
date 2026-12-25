@@ -49,7 +49,7 @@ export function TrialReelsView({ onClose }: { onClose: () => void }) {
         <header className="mb-6 flex flex-wrap items-center gap-3 border-b border-border pb-4">
           <div className="min-w-0 flex-1">
             <h1 className="text-ui-lg font-semibold leading-7">{t("Trial reels")}</h1>
-            <p className="text-ui-xs text-fg-2">{t("Post each one by hand, then type or paste its numbers here. Nothing is posted or fetched for you.")}</p>
+            {trial && !making && <p className="text-ui-xs text-fg-2">{t("Post each one yourself, then put its numbers here.")}</p>}
           </div>
           {sets.length > 0 && (
             <select aria-label={t("Trial set")} className="cb-input" style={{ width: "auto", maxWidth: 320 }} value={trial?.id ?? ""} onChange={(event) => { setSelected(event.target.value); setMaking(false); }}>
@@ -64,7 +64,7 @@ export function TrialReelsView({ onClose }: { onClose: () => void }) {
         ) : trial ? (
           <TrialSetView trial={trial} />
         ) : (
-          <PanelState kind="empty" icon={FlaskConical} title={t("No trial set yet")} text={t("Make one here, or ask your agent: “Test 3 hooks × 2 lengths.”")} />
+          <PanelState kind="empty" icon={FlaskConical} title={t("No trial set yet")} text={t("Make one here, or tell me: “Test 3 hooks × 2 lengths.”")} />
         )}
       </div>
     </div>,
@@ -107,7 +107,7 @@ function NewTest({ onMade, onCancel }: { onMade: (set: TrialSet) => void; onCanc
   return (
     <section data-testid="trial-new" className="max-w-[720px] space-y-4">
       <h2 className="text-ui-md font-semibold">{t("New test")}</h2>
-      <p className="text-ui-xs text-fg-2">{t("Pick what to compare, and list the options for each, separated by commas. Each version changes only these.")}</p>
+      <p className="text-ui-xs text-fg-2">{t("What shall we compare? Put commas between the options.")}</p>
       <label className="block text-ui-xs text-fg-2">
         {t("Name")}
         <input className="cb-input mt-1 w-full" value={name} placeholder={factors.length ? describeMatrix(factors) : ""} onChange={(event) => setName(event.target.value)} />
@@ -142,7 +142,6 @@ function NewTest({ onMade, onCancel }: { onMade: (set: TrialSet) => void; onCanc
         <button type="button" className="cb-btn" data-primary disabled={!!check} onClick={make}>{t("Make the versions")}</button>
         {onCancel && <button type="button" className="cb-btn" data-quiet onClick={onCancel}>{t("Cancel")}</button>}
       </div>
-      <p className="text-ui-xs text-fg-2">{t("Then ask your agent to make each version, for example: “Make the trial set.”")}</p>
     </section>
   );
 }

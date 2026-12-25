@@ -23,7 +23,7 @@ export function stepText(t: T, step: LensStep | undefined): string {
     case "peaks": return t("Looking for crackles");
     case "compare": return t("Measuring your cut against the reel");
     case "frames": return t("Taking frames from the cut");
-    case "watching": return t("Claude is watching it for the first time");
+    case "watching": return t("Watching it for the first time");
     case "comparing": return t("Comparing it with what you meant");
     default: return t("Checking…");
   }
@@ -98,7 +98,7 @@ export function fixLabel(t: T, finding: Finding): string {
     case "lower-music": return t("Lower the music under the voice");
     case "trim": return finding.kind === "repeated" ? t("Cut the second one") : t("Trim this silence");
     case "plan": return t("Use the plan");
-    default: return t("Fix it with Claude");
+    default: return t("Fix it for me");
   }
 }
 

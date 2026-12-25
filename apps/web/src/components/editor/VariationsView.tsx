@@ -88,7 +88,7 @@ export function VariationsView({ onClose }: { onClose: () => void }) {
           </button>
           <button type="button" className="cb-btn" onClick={onClose}><ArrowLeft aria-hidden />{t("Back to editor")}</button>
         </header>
-        {set.versions.length < 2 && <PanelState kind="empty" icon={Sparkles} title={t("There is only the main cut")} text={t("Ask your agent for variations: “Make four variations: a question hook, a bold-claim hook, faster pace, and bigger captions.”")} />}
+        {set.versions.length < 2 && <PanelState kind="empty" icon={Sparkles} title={t("There is only the main cut")} text={t("Tell me what to try: “Four versions with different hooks.”")} />}
         <ul className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))" }}>
           {set.versions.map((version) => {
             const isMain = version.id === set.mainId;

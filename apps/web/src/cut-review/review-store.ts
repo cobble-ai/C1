@@ -308,8 +308,8 @@ export async function fixFinding(id: string, asked?: (request: string) => void):
     if (fix.kind === "ask") {
       if (asked) asked(fix.request);
       else {
-        if (getBridgeSnapshot().status !== "paired") return refuse("This fix needs Claude. Connect Claude first, or change it by hand.");
-        if (usePanel.getState().running()) return refuse("Claude is busy with something else. Try again when it has finished.");
+        if (getBridgeSnapshot().status !== "paired") return refuse("I need Claude for that. Connect Claude first, or change it by hand.");
+        if (usePanel.getState().running()) return refuse("I'm busy with something else. Try again when I've finished.");
         if (!usePanel.getState().send(fix.request)) return refuse("The request could not be sent. Try again.");
       }
       return done({ kind: "asked" });

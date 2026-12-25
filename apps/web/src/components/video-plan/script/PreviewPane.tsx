@@ -107,7 +107,7 @@ function Strip({ timeline, time, onSeek, scale }: { timeline: PlaceholderTimelin
         onDragEnd={() => setDrag(null)}
       >
         <b>{card.label}</b>
-        <small>{made ? t("Made") : graphic ? t("Make it") : still ? t("Still to film") : card.timing === "spoken" ? t("{seconds} s read", { seconds: card.seconds.toFixed(1) }) : t("about {seconds} s", { seconds: card.seconds.toFixed(1) })}</small>
+        <small>{made ? t("Made") : graphic ? t("Make it") : still ? t("Still to film") : card.timing === "spoken" ? t("{seconds} s read", { seconds: card.seconds.toFixed(1) }) : t("{seconds} s", { seconds: card.seconds.toFixed(1) })}</small>
       </button>
     );
   };

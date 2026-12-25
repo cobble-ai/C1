@@ -101,7 +101,7 @@ export function AskBox({ selection, onClose }: { selection: AskSelection | null;
             {CHIPS.map((chip) => <button key={chip} type="button" className="cb-chip-s2" data-testid="ask-chip" onClick={() => send(t(CHIP_ASK[chip]))}>{t(chip)}</button>)}
           </div>
         )}
-        {!ready && <p className="cb-s2-muted">{t("Connect Claude Code to get help writing")}</p>}
+        {!ready && <p className="cb-s2-muted">{t("I'm asleep. Connect Claude first.")}</p>}
       </div>
     </div>,
     document.body,

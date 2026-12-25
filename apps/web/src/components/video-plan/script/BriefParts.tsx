@@ -75,7 +75,7 @@ function AngleOffer({ offer, reopened, onPick }: { offer: Extract<BriefOffer, { 
   const open = offer.picked === undefined || Boolean(reopened);
   return (
     <li className="cb-s3-offer" data-testid="angle-offer" data-offer-id={offer.id} data-open={open || undefined}>
-      <p className="cb-s3-offer-q">{t("Which way in?")}</p>
+      <p className="sr-only">{t("Which way in?")}</p>
       <div className="cb-s3-cards">
         {offer.cards.map((card, i) => (
           <button key={i} type="button" className="cb-s3-card" data-testid="angle-card" data-picked={offer.picked === i || undefined}
@@ -155,7 +155,7 @@ function FormatCardView({ offer, card, index, open, onPick }: { offer: BriefOffe
           onChange={(event) => setHook(event.target.value)} onKeyDown={(event) => event.stopPropagation()} />
       </label>
       {card.why && <span className="cb-s2-muted">{card.why}</span>}
-      <span className="cb-s3-source" data-testid="format-source" data-source={card.source}>{card.reel && <ReelThumb reel={card.reel} />}{sourceWords(card, t)}</span>
+      <span className={card.source === "common" ? "sr-only" : "cb-s3-source"} data-testid="format-source" data-source={card.source}>{card.reel && <ReelThumb reel={card.reel} />}{sourceWords(card, t)}</span>
       {open && (
         <div className="cb-s3-under">
           <button type="button" className="cb-chip-s2" data-testid="format-pick" disabled={running || !hook.trim()} onClick={() => pickVia(onPick, () => pickFormat(offer, index, hook))}>{t("Use this")}</button>
@@ -172,7 +172,7 @@ function FormatOffer({ offer, reopened, onPick }: { offer: Extract<BriefOffer, {
   const open = offer.picked === undefined || Boolean(reopened);
   return (
     <li className="cb-s3-offer" data-testid="format-offer" data-offer-id={offer.id} data-open={open || undefined}>
-      <p className="cb-s3-offer-q">{t("Which format, and which hook?")}</p>
+      <p className="sr-only">{t("Which format, and which hook?")}</p>
       <div className="cb-s3-cards">
         {offer.cards.map((card, i) => <FormatCardView key={`${offer.id}-${i}`} offer={offer} card={card} index={i} open={open} onPick={onPick} />)}
       </div>
@@ -226,7 +226,7 @@ function BriefRow({ field, brief }: { field: BriefField; brief: PlanBrief }) {
           }} />
       ) : (
         <button type="button" className="cb-s3-btext" data-testid={`brief-text-${field}`} data-empty={!line || undefined} onClick={() => setEditing(true)} aria-label={t("Edit the {field}", { field: t(FIELD_NAMES[field]).toLowerCase() })}>
-          {line ? line.text : <span className="cb-s2-muted">{t("Not chosen yet")}</span>}
+          {line ? line.text : <><span className="cb-s2-muted" aria-hidden>…</span><span className="sr-only">{t("Not chosen yet")}</span></>}
           {line?.by === "claude" && <span className="cb-s3-tag" data-testid="claudes-pick">{t("Cobble's pick")}</span>}
         </button>
       )}

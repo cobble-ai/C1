@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test, type Browser, type BrowserContext } from "@playwright/test";
 import { GPU_ARGS } from "./env";
 import { measure, type Measure } from "./p28-measure";
-import { GROUPS, SCREENS, freePort, shoot, type Ctx, type Group } from "./p28-screens";
+import { GROUPS, OWN_TEXTS, SCREENS, freePort, shoot, type Ctx, type Group } from "./p28-screens";
 
 /**
  * Prompt 28: walks every screen (p28-screens.ts) at 1280×800 and at 1440×900, takes its picture and counts what is on
@@ -42,14 +42,15 @@ const line = (error: unknown) => (error instanceof Error ? error.message : Strin
 
 for (const size of SIZES) {
   const key = `${size.width}x${size.height}`;
-  test(`every screen at ${key}`, async ({ browser, baseURL }) => {
+  test(`every screen at ${key}`, async ({ playwright, launchOptions, baseURL }) => {
     test.setTimeout(45 * 60_000);
     mkdirSync(join(OUT, key), { recursive: true });
     const missed: Record<string, string> = {};
     const measured: Record<string, Measure> = {};
     for (const group of GROUPS) {
       const screens = wanted(group);
-      if (screens.length) await walkGroup(browser, baseURL!, group, screens, size, key, measured, missed);
+      // A browser of its own for each group: the browser itself can crash, and that must not cost the groups after it.
+      if (screens.length) await walkGroup(() => playwright.chromium.launch(launchOptions), baseURL!, group, screens, size, key, measured, missed);
     }
 
     const all = read<Measure>("measure.json");
@@ -71,16 +72,19 @@ for (const size of SIZES) {
   });
 }
 
-async function walkGroup(browser: Browser, base: string, group: Group, screens: Group["screens"], size: { width: number; height: number }, key: string, measured: Record<string, Measure>, missed: Record<string, string>): Promise<void> {
+async function walkGroup(launch: () => Promise<Browser>, base: string, group: Group, screens: Group["screens"], size: { width: number; height: number }, key: string, measured: Record<string, Measure>, missed: Record<string, string>): Promise<void> {
+  let browser: Browser | undefined;
   let context: BrowserContext | undefined;
   let ctx: Ctx | undefined;
   const close = async () => {
     if (ctx) await Promise.resolve(group.tearDown?.(ctx)).catch(() => undefined);
-    await context?.close().catch(() => undefined);
+    await within(Promise.resolve(browser?.close()), 20_000, "closing the browser").catch(() => undefined);
     ctx = undefined;
     context = undefined;
+    browser = undefined;
   };
   const start = async () => {
+    browser = await launch();
     context = await browser.newContext({ viewport: size, baseURL: base, permissions: ["clipboard-read", "clipboard-write"] });
     context.on("request", (request) => { const { protocol, hostname } = new URL(request.url()); if (/^http|^ws/.test(protocol) && !/^(127\.0\.0\.1|(.*\.)?localhost)$/.test(hostname)) outside.add(hostname); });
     const page = await context.newPage();
@@ -88,25 +92,32 @@ async function walkGroup(browser: Browser, base: string, group: Group, screens: 
     ctx = { page, base, port: await freePort(), shoot, ids: {} };
     await within(group.setUp(ctx), 240_000, `setting up ${group.id}`);
   };
+  const walk = async (screen: Group["screens"][number]) => {
+    if (!ctx) await start();
+    const { page } = ctx!;
+    const limit = screen.timeout ?? OPEN_MS;
+    await within((async () => { await group.rest?.(ctx!); await screen.open(ctx!); })(), limit, "opening it");
+    // What slides or fades in has done so; the pointer is off everything.
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(700);
+    await within(page.screenshot({ path: join(OUT, key, `${screen.id}.png`) }), 30_000, "its picture");
+    measured[screen.id] = await within(measure(page, OWN_TEXTS), 60_000, "measuring it");
+    console.log(`P28 ${key} ${screen.id}: ${measured[screen.id].words} words`);
+  };
   for (const screen of screens) {
-    try {
-      if (!ctx) await start();
-      const { page } = ctx!;
-      const limit = screen.timeout ?? OPEN_MS;
-      await within((async () => { await group.rest?.(ctx!); await screen.open(ctx!); })(), limit, "opening it");
-      // What slides or fades in has done so; the pointer is off everything.
-      await page.mouse.move(0, 0);
-      await page.waitForTimeout(700);
-      const picture = page.screenshot({ path: join(OUT, key, `${screen.id}.png`) });
-      await within(picture, 30_000, "its picture");
-      measured[screen.id] = await within(measure(page), 60_000, "measuring it");
-      console.log(`P28 ${key} ${screen.id}: ${measured[screen.id].words} words`);
-    } catch (error) {
-      missed[screen.id] = line(error);
-      console.log(`P28 ${key} ${screen.id}: NOT OPENED: ${missed[screen.id]}`);
-      await ctx?.page.screenshot({ path: join(OUT, key, `_missed-${screen.id}.png`), timeout: 10_000 }).catch(() => undefined);
-      // The next screen starts from a new page, set up again.
-      await close();
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        await walk(screen);
+        break;
+      } catch (error) {
+        const crashed = browser !== undefined && !(browser as Browser).isConnected();
+        const why = `${crashed ? "the browser crashed; " : ""}${line(error)}`;
+        console.log(`P28 ${key} ${screen.id}: NOT OPENED (try ${attempt}): ${why}`);
+        if (attempt === 2) missed[screen.id] = why;
+        await ctx?.page.screenshot({ path: join(OUT, key, `_missed-${screen.id}.png`), timeout: 10_000 }).catch(() => undefined);
+        // The next try, or the next screen, starts from a new page, set up again.
+        await close();
+      }
     }
   }
   await close();

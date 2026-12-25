@@ -10,8 +10,8 @@ import { freePort, startCompanion, type Companion, type Mcp } from "./cobble-bri
 import { FIXTURE_PATH } from "./global-setup";
 import { creatorStandIn } from "./ig-standin";
 import { drawnShoot } from "./p27-shoot";
-import { buildCut, openShoot, setPlan, type Shoot } from "./plan-shoot";
-import { openBlank } from "./home-doors";
+import { LINES as SHOOT_LINES, buildCut, openShoot, setPlan, type Shoot } from "./plan-shoot";
+import { openBlank, videoMenu } from "./home-doors";
 
 /**
  * Prompt 28: every screen a person can reach, and how to open it. Opening is kept apart from measuring
@@ -221,6 +221,7 @@ const PLAYBOOK = [
   { match: "break something$", commands: ["call read_timeline {}", "fail The agent stopped before it was done."] },
   { match: "make the captions bold$", commands: ["call read_timeline {}", 'call edit_captions {"style":"bold","wordsPerCaption":2}', "say The captions are bold now, two words at a time."] },
   { match: "make a bar that says Fast$", commands: [`call make_clip ${JSON.stringify({ code: BAR, name: "Fast bar", fields: [{ key: "words", label: "Words", type: "text", value: "Fast" }], start: 1, duration: 3 })}`, "say Have a look."] },
+  { match: "a big number: 160 downloads$", commands: [`call make_clip ${JSON.stringify({ template: "big-number", start: 5.5, settings: { value: 160, label: "downloads" }, numbersFrom: "You said: 160 downloads" })}`, "say The number is in, over the third line."] },
   { match: "show me formats$", commands: [`call offer_formats ${JSON.stringify(FORMATS)}`, "say Two ways to tell it."] },
   { match: "ask me something$", commands: ['call ask_tiny_question {"question":"How long did it take?","options":["A day","A week","A month"]}', "say One thing I need to know."] },
   { match: "is the hook good\\?$", commands: ["call plan_read {}", "say It says what happened in five words, and it makes me want the reason. Keep it."] },
@@ -280,6 +281,8 @@ async function say(page: Page, words: string, until: "done" | "running" | "faile
   await expect(cards.last()).toHaveAttribute("data-state", until, { timeout: 60_000 });
   return cards.last();
 }
+/** An empty chat; the one before goes to the earlier chats. */
+const newChat = (page: Page) => act(page, ...PANEL, "newChat");
 const stopRun = (page: Page) => page.evaluate(async () => {
   const { usePanel } = await import("/src/agent-bridge/agent-panel.ts" as string);
   const run = usePanel.getState().running();
@@ -373,13 +376,15 @@ const HOME = group({
   },
   tearDown: disconnect,
 }, [
-  { id: "home", name: "Home with 3 videos, an idea and 2 creators", open: async ({ page }) => { await see(page, "idea-card"); } },
+  { id: "home", name: "Home with 3 videos, an idea and 2 creators", open: async ({ page }) => { await see(page, "cobble-says"); } },
   { id: "home-ideas", name: "Home, the idea and the found reels open", open: async ({ page }) => {
+    // Since prompt 28 the creators and what they posted are in What Cobble knows.
+    await knows(page);
+    await id(page, "knows-tab-creator").click();
     await expect(id(page, "buddy-found")).toBeVisible({ timeout: 15_000 });
-    await id(page, "buddy-found").evaluate((el) => { (el as HTMLDetailsElement).open = true; });
-    await id(page, "home-ideas").evaluate((el) => el.scrollIntoView({ block: "start" }));
   } },
   { id: "home-below", name: "Home, scrolled to the videos", open: async ({ page }) => { await scrollEnd(page, "projects-page"); } },
+  { id: "home-delete", name: "Home, deleting a video asked", open: async ({ page }) => { await videoMenu(page, (await id(page, "project-card").nth(1).locator(".cb-home-name").innerText()).trim(), "Delete"); await see(page, "project-delete-confirm"); } },
   { id: "home-menu", name: "Home, the profile menu open", open: async ({ page }) => { await profileMenu(page); } },
   { id: "settings", name: "Settings", open: async ({ page }) => { await settings(page); } },
   { id: "knows", name: "What Cobble knows, 6 lines", open: async ({ page }) => { await knows(page); await expect(id(page, "knows-line").first()).toBeVisible(); } },
@@ -445,9 +450,13 @@ const PLAN = group({
   id: "plan", name: "Plan, with Claude connected",
   setUp: async (ctx) => { await seedStorage(ctx.page, { memory: true, exports: true }); await home(ctx); await seedVideos(ctx.page); await connect(ctx); },
   rest: async ({ page }) => {
+    // Escape closes a menu only while the pointer or the keys are in it; a press beside it always does.
+    await page.evaluate(() => { for (const type of ["pointerdown", "mousedown", "mouseup", "click"]) document.body.dispatchEvent(new MouseEvent(type, { bubbles: true })); });
     await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
     await setStore(page, "/src/video-plan/preview-ui.ts", "usePreviewUi", { reading: false });
     await stopRun(page);
+    const box = id(page, "agent-panel-input").first();
+    if (await box.isVisible() && await box.isEnabled()) await box.fill("", { timeout: 2000 }).catch(() => undefined);
   },
   tearDown: disconnect,
 }, [
@@ -515,6 +524,8 @@ const PLAN = group({
     await see(ctx.page, "preview-proposals");
     await id(ctx.page, "preview-proposals").scrollIntoViewIfNeeded();
   } },
+  { id: "plan-views", name: "Plan, the list of views to make", open: async (ctx) => { await planned(ctx); await id(ctx.page, "plan-box-plus").first().click(); await id(ctx.page, "plan-box-make-view").click(); await see(ctx.page, "plan-box-view"); } },
+  { id: "plan-at", name: "Plan, the @ menu open", open: async (ctx) => { await planned(ctx); await id(ctx.page, "agent-panel-input").click(); await ctx.page.keyboard.type("@"); await see(ctx.page, "at-menu"); } },
   { id: "plan-doc", name: "Plan, the Doc view", open: async (ctx) => { await planned(ctx); await act(ctx.page, ...SCRIPT_VIEW, "set", { view: "doc", tab: "script" }); await see(ctx.page, "script-page"); } },
   { id: "plan-ask", name: "Plan, the Doc view, Ask Cobble open", open: async (ctx) => { await planned(ctx); await act(ctx.page, ...SCRIPT_VIEW, "set", { view: "doc", tab: "script" }); await see(ctx.page, "script-page"); await id(ctx.page, "script-text").first().click(); await ctx.page.keyboard.press("Meta+k"); await see(ctx.page, "ask-box"); } },
   { id: "plan-sidebar", name: "Plan, the videos sidebar open", open: async (ctx) => { await planned(ctx); await act(ctx.page, ...SCRIPT_VIEW, "setSidebar", true); await see(ctx.page, "script-sidebar"); } },
@@ -543,12 +554,16 @@ End: Follow along for part two. (face)`;
  */
 const heard = (page: Page, words: Shoot["words"]) => page.evaluate(async (list) => {
   const { getSourceTranscriptStore } = await import("/src/stores/source-transcript-store.ts" as string);
+  const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+  type Media = { id: string; name: string };
   const store = getSourceTranscriptStore();
-  store.setState({ transcribe: async (media: { id: string }) => {
-    const entry = { status: "ready", mediaHash: "test", transcript: { words: list } };
+  const listen = async (media: Media) => {
+    const entry = media.name === "talking.mp4" ? { status: "ready", mediaHash: "test", transcript: { words: list } } : { status: "none", mediaHash: "test" };
     store.setState((state: { entries: Record<string, unknown> }) => ({ entries: { ...state.entries, [media.id]: entry } }));
     return entry;
-  } });
+  };
+  store.setState({ transcribe: listen, refresh: listen, refreshAll: async (items: Media[]) => { for (const item of items) await listen(item); } });
+  for (const item of useProjectStore.getState().project.mediaLibrary.items) await listen(item);
 }, words);
 /** Where the cut has got to, as the builder reports it. */
 const cutting = (patch: Record<string, unknown>) => async (ctx: Ctx) => {
@@ -617,6 +632,7 @@ const cutForReal = async (ctx: Ctx) => {
 
 const openEditorWithCut = async (ctx: Ctx, connected: boolean) => {
   ctx.ids.project = await openShoot(ctx.page, ctx.shoot(), `${ctx.base}/?bridgePort=${ctx.port}`);
+  await heard(ctx.page, ctx.shoot().words);
   await buildCut(ctx.page);
   await ctx.page.evaluate(async () => { const { useProjectStore } = await import("/src/stores/project-store.ts" as string); await useProjectStore.getState().renameProject("Six hours of editing"); await useProjectStore.getState().forceSave(); });
   await seekTo(ctx.page, 1);
@@ -629,6 +645,7 @@ const editorRest = async (ctx: Ctx) => {
   for (let i = 0; i < 2; i += 1) await page.keyboard.press("Escape");
   await act(page, ...UI, "closeModal");
   await act(page, ...UI, "clearSelection");
+  await act(page, ...WORKSPACE, "setSection", "media");
   await page.evaluate(async () => {
     for (const [path, store] of [["/src/components/video-plan/check/BesideLast.tsx", "useBeside"], ["/src/services/project-lock.ts", "useProjectLockStore"]]) {
       try { const loaded = await import(path as string); if (store === "useProjectLockStore") loaded[store].setState({ path: null, readOnly: false, holder: null }); else loaded[store]?.getState().hide?.(); } catch { /* not in this build */ }
@@ -662,7 +679,7 @@ const reviewed = async (ctx: Ctx) => {
 const EDITOR = group({
   id: "editor", name: "The editor with a cut and Claude connected",
   setUp: async (ctx) => { await seedStorage(ctx.page, { memory: true }); await openEditorWithCut(ctx, true); await studied(ctx.page); },
-  rest: editorRest,
+  rest: async (ctx) => { await cliState(ctx.page, "ready"); await editorRest(ctx); },
   tearDown: disconnect,
 }, [
   { id: "editor", name: "Editor, a cut and an empty chat", open: async ({ page }) => { await see(page, "agent-panel-empty"); } },
@@ -674,25 +691,24 @@ const EDITOR = group({
     if (!ctx.ids.overlay) { await tool(ctx, "place_overlay_template", { template: "counting-number", start: 3, duration: 2, params: { to: 160 } }, /^Done/); ctx.ids.overlay = "1"; }
     await select(ctx.page, "overlay"); await see(ctx.page, "cobble-overlay-inspector");
   } },
-  { id: "editor-plan-tab", name: "Editor, the Plan tab", open: async ({ page }) => { await openPlanTab(page); } },
+  { id: "editor-plan-tab", name: "Editor, the Plan tab", open: async ({ page }) => { await id(page, "media-plan").click(); await see(page, "plan-tab"); } },
   { id: "editor-versions-menu", name: "Editor, the version menu open", open: async ({ page }) => { await id(page, "version-picker").first().click(); await expect(id(page, "version-picker-item").or(id(page, "open-variations")).first()).toBeVisible(); } },
   { id: "editor-nav", name: "Editor, the videos sidebar open", open: async ({ page }) => { if (!(await id(page, "projects-nav").isVisible())) await fire(page, "cobble:toggle-nav"); await see(page, "projects-nav"); } },
   { id: "editor-versions", name: "Editor, saved versions", open: async (ctx) => { if (await id(ctx.page, "projects-nav").isVisible()) await fire(ctx.page, "cobble:toggle-nav"); await section("versions", "versions-panel")(ctx); } },
   { id: "editor-markers", name: "Editor, markers", open: section("markers", "markers-panel") },
   { id: "editor-ratio", name: "Editor, the frame size menu open", open: async ({ page }) => { await id(page, "canvas-ratio-menu").first().click(); await see(page, "canvas-ratio-popover"); } },
-  { id: "editor-tasks", name: "Editor, background work", open: async ({ page }) => { await id(page, "background-tasks-button").first().click(); await see(page, "background-tasks-panel"); } },
   { id: "check-cut-plan", name: "Check the cut, Plan, before a check", open: lens("plan") },
   { id: "check-cut-plan-done", name: "Check the cut, Plan, checked", open: async (ctx) => { await reviewed(ctx); await lens("plan")(ctx); }, timeout: 240_000 },
   { id: "check-cut-inspiration", name: "Check the cut, Inspiration, checked", open: async (ctx) => { await reviewed(ctx); await lens("inspiration")(ctx); }, timeout: 240_000 },
   { id: "check-cut-viewer", name: "Check the cut, First-time viewer, checked", open: async (ctx) => { await reviewed(ctx); await lens("viewer")(ctx); }, timeout: 240_000 },
   { id: "check-cut-sound", name: "Check the cut, Sound, checked", open: async (ctx) => { await reviewed(ctx); await lens("sound")(ctx); }, timeout: 240_000 },
-  { id: "editor-chat-running", name: "Editor chat, a run working", open: async ({ page }) => { await say(page, "slow down the captions", "running"); await page.waitForTimeout(2500); } },
-  { id: "editor-chat-stopped", name: "Editor chat, a run stopped", open: async ({ page }) => { await say(page, "slow down the captions", "running"); await page.waitForTimeout(800); await id(page, "agent-panel").getByTestId("agent-panel-stop").click(); await expect(id(page, "agent-card").last()).toHaveAttribute("data-state", "stopped", { timeout: 20_000 }); } },
-  { id: "editor-chat-failed", name: "Editor chat, a run failed", open: async ({ page }) => { await say(page, "break something", "failed"); } },
-  { id: "editor-chat-done", name: "Editor chat, a run finished", open: async ({ page }) => { await say(page, "make the captions bold"); await page500(page); } },
-  { id: "editor-made-preview", name: "Editor chat, a made clip to look at", open: async ({ page }) => { await say(page, "make a bar that says Fast"); await see(page, "made-preview-card"); await id(page, "made-preview-card").last().scrollIntoViewIfNeeded(); await page.waitForTimeout(1500); } },
+  { id: "editor-chat-running", name: "Editor chat, a run working", open: async ({ page }) => { await newChat(page); await say(page, "slow down the captions", "running"); await page.waitForTimeout(2500); } },
+  { id: "editor-chat-stopped", name: "Editor chat, a run stopped", open: async ({ page }) => { await newChat(page); await say(page, "slow down the captions", "running"); await page.waitForTimeout(800); await id(page, "agent-panel").getByTestId("agent-panel-stop").click(); await expect(id(page, "agent-card").last()).toHaveAttribute("data-state", "stopped", { timeout: 20_000 }); } },
+  { id: "editor-chat-failed", name: "Editor chat, a run failed", open: async ({ page }) => { await newChat(page); await say(page, "break something", "failed"); } },
+  { id: "editor-chat-done", name: "Editor chat, a run finished", open: async ({ page }) => { await newChat(page); await say(page, "make the captions bold"); await page500(page); } },
+  { id: "editor-made-preview", name: "Editor chat, a made clip to look at", open: async ({ page }) => { await newChat(page); await say(page, "make a bar that says Fast"); await see(page, "made-preview-card"); await id(page, "made-preview-card").last().scrollIntoViewIfNeeded(); await page.waitForTimeout(1500); } },
   { id: "editor-made", name: "Editor, a made clip selected", open: async (ctx) => {
-    if (!ctx.ids.made) { await tool(ctx, "make_clip", { template: "big-number", start: 5.5, settings: { value: 160, label: "downloads" }, numbersFrom: "You said: 160 downloads" }, /^Done/); ctx.ids.made = "1"; }
+    if (!ctx.ids.made) { await newChat(ctx.page); await say(ctx.page, "a big number: 160 downloads"); ctx.ids.made = "1"; }
     await select(ctx.page, "overlay"); await see(ctx.page, "made-inspector"); await seekTo(ctx.page, 6.6); await page500(ctx.page);
   } },
   { id: "editor-chat-history", name: "Editor chat, earlier chats open", open: async ({ page }) => { await id(page, "chat-history").first().click(); await page500(page); } },
@@ -704,6 +720,12 @@ const EDITOR = group({
   { id: "editor-inspiration", name: "Inspiration, one studied reel", open: async ({ page }) => { await fire(page, "cobble:inspiration"); await see(page, "inspiration-view"); } },
   { id: "editor-style", name: "Your style, from the editor", open: async ({ page }) => { await fire(page, "cobble:style"); await see(page, "style-view"); } },
   { id: "trials-new", name: "Trials, a new set", open: async ({ page }) => { await fire(page, "cobble:trial-reels"); await see(page, "trial-reels-view"); } },
+  { id: "trials", name: "Trials, a set of three hooks", open: async (ctx) => {
+    if (!ctx.ids.trials) { await tool(ctx, "create_trial_set", { name: "Hook test", variables: [{ variable: "hook", options: [{ label: "Question" }, { label: "Bold claim" }, { label: "Story" }] }] }, /^(Done|Made|Created)/); ctx.ids.trials = "1"; }
+    await fire(ctx.page, "cobble:trial-reels"); await see(ctx.page, "trial-card"); await ctx.page.waitForTimeout(3000);
+  }, timeout: 90_000 },
+  { id: "editor-chat-signed-out", name: "Editor chat, Claude signed out", open: async ({ page }) => { await cliState(page, "signed-out"); await see(page, "agent-panel-fix"); } },
+  { id: "editor-chat-not-installed", name: "Editor chat, Claude not installed", open: async ({ page }) => { await cliState(page, "missing"); await see(page, "agent-panel-fix"); } },
   { id: "variations", name: "Variations, three cuts", open: async (ctx) => {
     if (!ctx.ids.variations) {
       await tool(ctx, "create_variations", { variations: [{ name: "Tighter", spec: "shorter pauses" }, { name: "Short opening", spec: "a shorter opening" }] }, /^Done/);
@@ -712,14 +734,6 @@ const EDITOR = group({
     await fire(ctx.page, "cobble:variations"); await see(ctx.page, "variations-view"); await ctx.page.waitForTimeout(4000);
   }, timeout: 90_000 },
 ]);
-const openPlanTab = async (page: Page) => {
-  if (!(await id(page, "plan-tab").isVisible())) {
-    const opener = page.locator('[role="tab"]').filter({ hasText: /^(Plan|Script)/ });
-    await opener.first().click();
-  }
-  await see(page, "plan-tab");
-};
-
 /* ------------------------------------------------------------------------------------------- export and done -- */
 
 /** An export finished: the file, and the video's journey, as the exporter leaves them. */
@@ -738,7 +752,12 @@ const exported = async (ctx: Ctx) => {
 const DONE = group({
   id: "done", name: "Export and Done",
   setUp: async (ctx) => { await seedStorage(ctx.page, {}); await openEditorWithCut(ctx, false); },
-  rest: async ({ page }) => { await page.keyboard.press("Escape"); await act(page, ...UI, "closeModal"); },
+  rest: async ({ page }) => {
+    await page.keyboard.press("Escape");
+    await act(page, ...UI, "closeModal");
+    // The export of "export-running" finishes and leaves for the Done screen by itself.
+    await expect.poll(() => page.evaluate(async () => (await import("/src/stores/ui-store.ts" as string)).useUIStore.getState().exportState.isExporting), { timeout: 60_000 }).toBe(false);
+  },
 }, [
   { id: "export", name: "Export, the dialog", open: async ({ page }) => { await go(page, "#/editor"); await program(page); await act(page, ...UI, "openModal", "export"); await expect(page.getByRole("dialog").first()).toBeVisible(); await page.waitForTimeout(1500); } },
   { id: "export-below", name: "Export, the dialog, scrolled down", open: async ({ page }) => { await go(page, "#/editor"); await program(page); await act(page, ...UI, "openModal", "export"); await expect(page.getByRole("dialog").first()).toBeVisible(); await page500(page); await page.getByRole("dialog").first().evaluate((el) => { for (const part of [el, ...el.querySelectorAll("*")]) if (part.scrollHeight > part.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(part).overflowY)) part.scrollTop = part.scrollHeight; }); } },
@@ -807,7 +826,25 @@ const HOSTED = group({
 ]);
 const cliState = (page: Page, state: string) => setStore(page, ...PANEL, { cli: { type: "agent-cli", state, kind: "claude", name: "Claude Code" } });
 
-export const GROUPS: readonly Group[] = [FIRST_RUN, FRESH, HOME, OLD_BRIDGE, PLAN, CHECK, EDITOR, DONE, HOSTED];
+const mark = async (page: Page, name: string, timeout = 60_000) => { await expect(page.locator(`[data-testid="tour-mark"][data-mark="${name}"]`)).toBeVisible({ timeout }); };
+const SAMPLE = group({
+  id: "sample", name: "The sample shoot and its tour",
+  setUp: async (ctx) => { await seedStorage(ctx.page, { profile: false }); await home(ctx); },
+}, [
+  { id: "tour-new-video", name: "Sample tour, New video", open: async ({ page }) => { await id(page, "home-sample").click(); await mark(page, "new-video"); await expect(id(page, "nv-continue")).toBeEnabled({ timeout: 60_000 }); }, timeout: 120_000 },
+  { id: "tour-plan", name: "Sample tour, Check the plan", open: async ({ page }) => { await id(page, "nv-continue").click(); await mark(page, "plan"); await expect(id(page, "plan-make-cut")).toBeEnabled({ timeout: 60_000 }); }, timeout: 120_000 },
+  { id: "tour-cut", name: "Sample tour, Making the cut", open: async ({ page }) => { await id(page, "plan-make-cut").click(); await mark(page, "cut"); await expect(id(page, "cut-question").or(id(page, "cut-done")).first()).toBeVisible({ timeout: 90_000 }); }, timeout: 120_000 },
+  { id: "tour-editor", name: "Sample tour, the editor", open: async ({ page }) => { await go(page, "#/editor"); await program(page); await mark(page, "editor"); }, timeout: 90_000 },
+]);
+
+export const GROUPS: readonly Group[] = [FIRST_RUN, FRESH, SAMPLE, HOME, OLD_BRIDGE, PLAN, CHECK, EDITOR, DONE, HOSTED];
+/** What the made-up person wrote, said or named: never the app's words, wherever they show (p28-measure.ts). */
+export const OWN_TEXTS: readonly string[] = [...new Set([
+  ...VIDEOS.map((video) => video.name), "Six hours of editing", "The feature I deleted", "One coral at a time",
+  STORY, "Start with the feature I loved and deleted",
+  ...LINES.flatMap((line) => [line.text, ...("shotNote" in line && line.shotNote ? [line.shotNote] : [])]), ...SHOOT_LINES.map((line) => line.text),
+  ...MEMORY.flatMap((line) => [line.text, line.said]),
+])];
 export const SCREENS: readonly Screen[] = GROUPS.flatMap((g) => g.screens);
 
 /** The drawn footage, made once and only when a group needs it. */

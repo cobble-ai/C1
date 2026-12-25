@@ -41,9 +41,9 @@ const FACE: Record<CobbleState, React.ReactNode> = {
   stuck: <><Eyes y={114} r={9} look={[-5, 5]} /><path d="M95 136 L112 136" {...line} /></>,
   listening: <><path d="M68 92 Q79 85 90 92" {...line} /><path d="M117 92 Q128 85 139 92" {...line} /><Eyes y={109} r={9} look={[0, 3]} /><path d="M95 129 Q104 136 113 129" {...line} /></>,
   asking: <>
-    <path d="M70 97 L88 99" {...line} /><circle cx="81" cy="111" r="6.5" fill="var(--ink)" />
+    <path d="M69 95 Q79 91 89 95" {...line} /><circle cx="81" cy="109" r="8" fill="var(--ink)" /><circle cx="83.5" cy="106" r="2.5" className="cb-cobble-glint" />
     <path d="M114 92 Q125 83 137 90" {...line} /><circle cx="125" cy="107" r="9" fill="var(--ink)" /><circle cx="128" cy="103.5" r="2.8" className="cb-cobble-glint" />
-    <path d="M97 130 Q104 126 111 130" {...line} />
+    <path d="M95 128 Q104 135 113 128" {...line} />
   </>,
   done: <><path d="M66 112 Q73 102 80 112" {...line} /><path d="M120 112 Q127 102 134 112" {...line} /><path d="M93 119 Q103 132 113 119 Z" fill="var(--ink)" stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round" /></>,
   asleep: <><path d="M66 110 Q73 117 80 110" {...line} /><path d="M120 110 Q127 117 134 110" {...line} /><circle cx="102" cy="128" r="3.5" fill="var(--ink)" /></>,
