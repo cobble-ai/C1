@@ -8809,7 +8809,6 @@
   "Choose clips": "Vybrat klipy",
   "Blank editor": "Prázdný editor",
   "What are we making?": "Co natočíme?",
-  "Or type an idea": "Nebo napište nápad",
   "Stop answering": "Přestat odpovídat",
   "More for {name}": "Další možnosti: {name}",
   "Delete {name}?": "Smazat {name}?",
@@ -8993,5 +8992,6 @@
   "Make a vertical short": "Udělat svislé krátké video",
   "Show me three hooks": "Ukaž mi tři háčky",
   "My style": "Můj styl",
-  "Finished": "Hotovo"
+  "Finished": "Hotovo",
+  "Type an idea": "Napište nápad"
 }

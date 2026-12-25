@@ -8809,7 +8809,6 @@
   "Choose clips": "Chọn clip",
   "Blank editor": "Trình chỉnh sửa trống",
   "What are we making?": "Mình làm gì đây?",
-  "Or type an idea": "Hoặc gõ một ý tưởng",
   "Stop answering": "Ngừng trả lời",
   "More for {name}": "Thêm cho {name}",
   "Delete {name}?": "Xóa {name}?",
@@ -8993,5 +8992,6 @@
   "Make a vertical short": "Làm video dọc ngắn",
   "Show me three hooks": "Cho tôi xem ba câu mở đầu",
   "My style": "Phong cách của tôi",
-  "Finished": "Xong"
+  "Finished": "Xong",
+  "Type an idea": "Gõ một ý tưởng"
 }

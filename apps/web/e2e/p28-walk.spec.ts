@@ -1,10 +1,10 @@
-import { crawl, type Found } from "./p28-crawl";
+import { crawl, stretch, type Found } from "./p28-crawl";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type Browser, type BrowserContext } from "@playwright/test";
 import { GPU_ARGS } from "./env";
-import { measure, type Measure } from "./p28-measure";
+import { OWN, measure, type Measure } from "./p28-measure";
 import { GROUPS, OWN_TEXTS, SCREENS, freePort, shoot, type Ctx, type Group } from "./p28-screens";
 
 /**
@@ -108,6 +108,10 @@ async function walkGroup(launch: () => Promise<Browser>, base: string, group: Gr
     await within(page.screenshot({ path: join(OUT, key, `${screen.id}.png`) }), 30_000, "its picture");
     measured[screen.id] = await within(measure(page, OWN_TEXTS), 60_000, "measuring it");
     console.log(`P28 ${key} ${screen.id}: ${measured[screen.id].words} words`);
+    if (process.env.P28_STRETCH) {
+      const broke = await within(stretch(page, OWN), 60_000, "stretching it");
+      for (const [size, found] of Object.entries(broke)) for (const one of found) console.log(`STRETCH ${key} ${screen.id} ${size}: ${one.kind} “${one.text.slice(0, 60)}”${one.with ? ` with “${one.with.slice(0, 40)}”` : ""} ${one.selector}`);
+    }
     if (process.env.P28_ACTIONS) { reached[screen.id] = await within(crawl(page, tapped), 90_000, "pressing what opens").catch(() => []); writeFileSync(join(OUT, "reached.json"), JSON.stringify(reached)); }
   };
   for (const screen of screens) {

@@ -8809,7 +8809,6 @@
   "Choose clips": "Choisir des clips",
   "Blank editor": "Éditeur vide",
   "What are we making?": "Qu'est-ce qu'on fait ?",
-  "Or type an idea": "Ou écrivez une idée",
   "Stop answering": "Arrêter de répondre",
   "More for {name}": "Plus pour {name}",
   "Delete {name}?": "Supprimer {name} ?",
@@ -8993,5 +8992,6 @@
   "Make a vertical short": "Faire un court vertical",
   "Show me three hooks": "Montre-moi trois accroches",
   "My style": "Mon style",
-  "Finished": "Terminé"
+  "Finished": "Terminé",
+  "Type an idea": "Écrivez une idée"
 }

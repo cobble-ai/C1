@@ -36,3 +36,32 @@ export async function crawl(page: Page, done: Set<string>, max = 24): Promise<Fo
   }
   return found;
 }
+
+const LONG = "The very long story of how one small export bug ate four whole days, my weekend and Donaudampfschifffahrtsgesellschaftskapitän as well";
+/** The person's own words on this screen, as long and as short as they get: does anything break? Everything is put back after. */
+export async function stretch(page: Page, own: readonly string[]): Promise<Record<"long" | "short", Array<{ kind: string; text: string; with?: string; selector: string }>>> {
+  const key = (one: { kind: string; selector: string }) => `${one.kind}|${one.selector}`;
+  const before = new Set((await measure(page)).clipped.map(key));
+  const out = { long: [], short: [] } as Awaited<ReturnType<typeof stretch>>;
+  for (const [size, words] of [["long", LONG], ["short", "Hi"]] as const) {
+    await page.evaluate(([selectors, text]) => {
+      const kept: Array<[Text, string]> = [];
+      for (const el of document.querySelectorAll(selectors.join(","))) {
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walk.nextNode() as Text | null; node; node = walk.nextNode() as Text | null) {
+          // Dates and lengths are the app's to write: they are never this long.
+          if (!node.data.trim() || node.parentElement?.closest("time, button.cb-round, [data-fixed]") || kept.some(([one]) => one === node)) continue;
+          kept.push([node, node.data]);
+          node.data = text;
+          break; // One long text in each place, not one in each word of it.
+        }
+      }
+      (window as unknown as { p28Kept: typeof kept }).p28Kept = kept;
+    }, [own, words] as const);
+    await page.waitForTimeout(150);
+    out[size] = (await measure(page)).clipped.filter((one) => !before.has(key(one)));
+    if (process.env.P28_STRETCH_SHOTS && out[size].length) await page.screenshot({ path: `${process.env.P28_STRETCH_SHOTS}/${Date.now()}-${size}.png` });
+    await page.evaluate(() => { for (const [node, data] of (window as unknown as { p28Kept: Array<[Text, string]> }).p28Kept) node.data = data; });
+  }
+  return out;
+}

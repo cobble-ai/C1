@@ -81,7 +81,7 @@ export function StartBox({ starts, reply, box, children, rows = 2, words = true,
         value={value}
         data-testid={reply ? "talk-input" : "home-words"}
         aria-label={reply ? reply.ask : t("What are we making?")}
-        placeholder={reply ? reply.ask : asked ? t("Or type an idea") : t("What are we making?")}
+        placeholder={reply ? reply.ask : asked ? t("Type an idea") : t("What are we making?")}
         onChange={(event) => set(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (value.trim()) send(); }

@@ -8809,7 +8809,6 @@
   "Choose clips": "Klip seç",
   "Blank editor": "Boş düzenleyici",
   "What are we making?": "Ne yapıyoruz?",
-  "Or type an idea": "Ya da bir fikir yaz",
   "Stop answering": "Cevaplamayı bırak",
   "More for {name}": "{name} için daha fazla",
   "Delete {name}?": "{name} silinsin mi?",
@@ -8993,5 +8992,6 @@
   "Make a vertical short": "Dikey bir kısa video yap",
   "Show me three hooks": "Bana üç açılış göster",
   "My style": "Stilim",
-  "Finished": "Bitti"
+  "Finished": "Bitti",
+  "Type an idea": "Bir fikir yaz"
 }

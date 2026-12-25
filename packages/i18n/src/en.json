@@ -8809,7 +8809,6 @@
   "Choose clips": "Choose clips",
   "Blank editor": "Blank editor",
   "What are we making?": "What are we making?",
-  "Or type an idea": "Or type an idea",
   "Stop answering": "Stop answering",
   "More for {name}": "More for {name}",
   "Delete {name}?": "Delete {name}?",
@@ -8993,5 +8992,6 @@
   "Make a vertical short": "Make a vertical short",
   "Show me three hooks": "Show me three hooks",
   "My style": "My style",
-  "Finished": "Finished"
+  "Finished": "Finished",
+  "Type an idea": "Type an idea"
 }

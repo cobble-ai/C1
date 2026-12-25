@@ -8809,7 +8809,6 @@
   "Choose clips": "选择素材",
   "Blank editor": "空白编辑器",
   "What are we making?": "我们要做什么？",
-  "Or type an idea": "或输入一个点子",
   "Stop answering": "停止回答",
   "More for {name}": "{name} 的更多选项",
   "Delete {name}?": "删除 {name}？",
@@ -8993,5 +8992,6 @@
   "Make a vertical short": "做一个竖版短片",
   "Show me three hooks": "给我看三个开场",
   "My style": "我的风格",
-  "Finished": "已完成"
+  "Finished": "已完成",
+  "Type an idea": "输入一个点子"
 }
