@@ -48,7 +48,7 @@ const FORMATS = {
 };
 const DRAFT = {
   lines: [
-    { role: "hook", text: "Carl says my app makes boring edits. Watch this.", layout: "face-close" },
+    { role: "hook", text: "Cheesy Carl just messaged me. Come build with me.", layout: "face-close" },
     { text: "Here's his DM, word for word", layout: "screen-only", shotNote: "screen: Carl's DM" },
     { text: "So I built [what did you build first?]", layout: "screen-only", shotNote: "screen time-lapse of the fix, 20 s → 4 s", gaps: [{ label: "what did you build first?", question: "What did you build first?", options: ["Auto captions", "Jump cuts"] }] },
     { text: "Then I showed it to Carl", layout: "face-top-screen-bottom", shotNote: "screen: the new edit playing" },
