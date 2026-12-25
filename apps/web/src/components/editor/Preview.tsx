@@ -182,6 +182,7 @@ import { MIN_LAYER_DECODE_ZOOM, canDecodeBelowMonitorSize, playbackSinkSize } fr
 import { IntervalGate, NativeFrameGate, VideoFrameTokens } from "./preview/native-frame-gate";
 import { isColorBypassed } from "./preview/program-frame-control";
 import { DecoderRefusals, admitDecoder, decoderLimitActive, decoderLimitMessage, noticeAfterFailedProxy, precheckDecoder, requestProxyFallback, syncProxyOutcomes, type ProxyFallbackResult, type ProxyRequestLedger } from "./preview/decoder-refusals";
+import { coveredLayers, fillsCanvas } from "./preview/covered-layers";
 import { proxiesOn, queueProxies } from "../../services/proxy-ingest";
 import { captureNativeVideoFrame, decodeFrameWithWebCodecs } from "./preview/video-frame";
 import { cacheProjectPreview } from "../../services/project-preview-cache";
@@ -5733,6 +5734,11 @@ export const Preview: React.FC = () => {
             // cheaper source, so the layer is left out of the frame and the monitor says why.
             failProxyPlayback(clip.mediaId, mediaItem.blob);
             setDecoderFallback(requestProxyFallback(proxyRequestedRef.current, clip.mediaId, { proxiesOn, queue: (ids) => queueProxies(ids) }));
+            // A light copy of this clip alone still doesn't fit beside another 4K original, so the clips it plays
+            // with get one too.
+            for (const other of playbackResourcesRef.current.values()) {
+              requestProxyFallback(proxyRequestedRef.current, other.mediaId, { proxiesOn, queue: (ids) => queueProxies(ids) });
+            }
             setDecoderLimitHit(true);
           }
           return null;
@@ -5821,6 +5827,50 @@ export const Preview: React.FC = () => {
         }
         playbackResourcesRef.current.set(clip.id, resources);
       });
+    };
+    type ActiveLayer = { clip: (typeof timelineTracksRef.current)[0]["clips"][0]; trackIndex: number };
+    /** Layers under a clip that fills the picture: they get a decoder only when there is room to spare. */
+    const hiddenLayers = (layers: readonly ActiveLayer[]) => {
+      const monitor = canvasRef.current;
+      if (!monitor || layers.length < 2) return new Set<string>();
+      return coveredLayers(layers, ({ clip }) => {
+        const scaled = clip.transform
+          ? { ...clip, transform: scaleTransformPositionForPreview(clip.transform as ClipTransform, previewRes.scale) }
+          : clip;
+        return fillsCanvas(scaled as Clip, getMediaItem(clip.mediaId), monitor.width, monitor.height, clipMasksById.has(clip.id));
+      });
+    };
+    const layerDecoderBytes = (clip: ActiveLayer["clip"]) => {
+      const meta = getMediaItem(clip.mediaId)?.metadata;
+      return estimateDecoderBytes(meta?.width ?? 0, meta?.height ?? 0);
+    };
+    /**
+     * Opens the layers on screen, the seen ones first. When the memory budget has no room for one of them, the
+     * decoders nobody sees (a clip that just ended, a layer under B-roll) are released first: at a cut between two
+     * 4K clips the ended one used to push the new one out.
+     */
+    const openLayers = async (layers: readonly ActiveLayer[], hidden: ReadonlySet<string>, keep: ReadonlySet<string> = new Set()) => {
+      const seen = layers.filter(({ clip }) => !hidden.has(clip.id));
+      const seenIds = new Set(seen.map(({ clip }) => clip.id));
+      const governor = getMemoryGovernor();
+      const needed = seen
+        .filter(({ clip }) => !playbackResourcesRef.current.has(clip.id) && !lookahead.has(clip.id))
+        .reduce((sum, { clip }) => sum + layerDecoderBytes(clip), 0);
+      if (needed > 0 && !governor.canOpenDecoder(needed)) {
+        for (const [clipId, resources] of playbackResourcesRef.current) {
+          if (seenIds.has(clipId) || keep.has(clipId)) continue;
+          resources.input[Symbol.dispose]?.();
+          playbackResourcesRef.current.delete(clipId);
+        }
+        for (const [clipId, entry] of lookahead) {
+          if (seenIds.has(clipId) || keep.has(clipId)) continue;
+          lookahead.delete(clipId);
+          disposeLookahead(entry);
+        }
+      }
+      await openClipResources(seen);
+      const spare = layers.filter(({ clip }) => hidden.has(clip.id) && !playbackResourcesRef.current.has(clip.id) && governor.canOpenDecoder(layerDecoderBytes(clip)));
+      await openClipResources(spare);
     };
     const warmLayerInFlight = new Set<string>();
     const keepLayersWarm = (
@@ -5994,7 +6044,7 @@ export const Preview: React.FC = () => {
         console.warn("[Preview] Image warmup failed:", error);
       });
 
-      await openClipResources(initialClips);
+      await openLayers(initialClips, hiddenLayers(initialClips));
 
       const hasTextOrShapeContent =
         activeTextClips.length > 0 ||
@@ -6289,7 +6339,18 @@ export const Preview: React.FC = () => {
 
           frameStage = "open-decoders";
           const openAt = performance.now();
-          await openClipResources(activeClips);
+          const transitionInfoMulti = getTransitionAtTime(
+            currentPlayhead,
+            timelineTracksRef.current,
+            mediaClipHasVisual,
+          );
+          // A transition shows both its clips, one of them outside its own time: nothing is hidden then.
+          const hidden = transitionInfoMulti ? new Set<string>() : hiddenLayers(activeClips);
+          await openLayers(
+            activeClips,
+            hidden,
+            new Set([transitionInfoMulti?.clipA.id, transitionInfoMulti?.clipB?.id].filter((id): id is string => Boolean(id))),
+          );
           tracePlaybackStage("frame:open-decoders", openAt, currentPlayhead);
           warmUpcomingClips(currentPlayhead);
           frameStage = "transition-or-decode";
@@ -6298,11 +6359,6 @@ export const Preview: React.FC = () => {
           // (one will be outside its visible window — its sink will clamp to
           // the nearest edge frame) and blend them. Overlays still render on
           // top below.
-          const transitionInfoMulti = getTransitionAtTime(
-            currentPlayhead,
-            timelineTracksRef.current,
-            mediaClipHasVisual,
-          );
 
           // Compute these here so they're visible in both the transition path
           // and the normal compositing path below.
@@ -6560,7 +6616,13 @@ export const Preview: React.FC = () => {
             }
           }
 
-          const sortedClips = [...activeClips].sort(
+          // A hidden layer isn't decoded for the frame, only kept in step so it's there when the clip over it ends. If
+          // the clip over it can't be opened at all, what is under it is still better than nothing.
+          const shown = hidden.size > 0 && activeClips.some(({ clip }) => !hidden.has(clip.id) && playbackResourcesRef.current.has(clip.id))
+            ? activeClips.filter(({ clip }) => !hidden.has(clip.id))
+            : activeClips;
+          if (shown !== activeClips) keepLayersWarm(activeClips, new Set(shown.map(({ clip }) => clip.id)), currentPlayhead);
+          const sortedClips = [...shown].sort(
             (a, b) => b.trackIndex - a.trackIndex,
           );
           const activeTextNeedsSubject = hasBehindSubjectText(activeTextClips);

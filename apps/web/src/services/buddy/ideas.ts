@@ -172,6 +172,9 @@ export function takesForGranted(question: string, answers: readonly string[], li
   // “Did you finish the studio's map?” says they took the job on, when all they said is that a studio asked.
   const begun = /\b(?:finish(?:ed|ing)?|complet(?:e|ed|ing)|stop(?:ped|ping)?|still|again|anymore|go(?:ne)? back|went back)\b/.exec(asked);
   if (begun && !fold(life).includes(begun[0]) && !answers.some((answer) => /\b(?:didn t|did not|haven t|have not|never|don t|do not|not started)\b/.test(fold(answer).replace(/['’]/g, " ")))) return `“${begun[0]}” takes it for granted that they began, and they never said so. Ask whether it happened at all (“Did you make the map?”), or give an answer like “I never started”.`;
+  // “Have you started the hotel's tiles?” with “Not yet”: a hotel asked, and nobody said they took it on.
+  const started = /\b(?:start(?:ed|ing)?|beg[au]n|beginning)\b/.exec(asked);
+  if (started && !/\b(?:start|beg[aiu]n)/.test(fold(life)) && !answers.some((answer) => /\b(?:not doing|won t|will not|never|said no|turned|not going to)\b/.test(fold(answer).replace(/['’]/g, " ")))) return `“${started[0]}” takes it for granted that they said yes to it, and they never said so. Ask whether it's happening (“Are you printing the tiles?”, with “No”), or give an answer like “I'm not doing it”.`;
   if (!WH.test(asked) || answers.some((answer) => SAYS_NO.test(fold(answer)))) return null;
   const verb = /\b(?:where|when|how|why|what|which|who)\b[^?]*?\b(?:do|did|would|will|can|could|should) you (?:(?:two|both|usually|first|still|really) )*([\p{L}]+)/u.exec(asked)?.[1];
   if (verb && (ASKABLE.has(stem(verb)) || new Set(allWords(fold(life)).map(stem)).has(stem(verb)))) return null;
@@ -182,11 +185,17 @@ const HOOK_WORD = /\b(?:what|why|how)\b(?! (?:is|are|'s) (?:in|on|inside|under)\
 /** Nobody has counted the others. */
 const LIKE_NOBODY = /\b(?:nobody else|no one else|no-one else|everyone|everybody|most people|the only|unlike (?:any|other)[\p{L}]*)\b/u;
 
+/** Something they'd have to have: “your question”, “your plugin question”. */
+const HAS_ONE = /\byour (?:[\p{L}'’-]+ ){0,3}?(question|answer|reply|reason|guess|test|list|problem|doubt|rule|trick|secret|mistake|goal)s?\b/u;
+
 /** What nobody told Cobble about people, times, results and old videos: found by an independent read of real ideas. */
 export function unsaid(shown: string, question: string, answers: readonly string[], life: string): string | null {
   const said = fold(life);
   const old = IN_THE_OLD_ONE.exec(fold(shown));
   if (old && !said.includes(old[0])) return `“${old[0]}” says what was in a past video, and you know only its title, format and hook. Say what this one shows instead.`;
+  // “You ask your plugin question to camera”: they make a plugin, and never said they had a question (prompt 29).
+  const has = HAS_ONE.exec(fold(`${shown} . ${question}`));
+  if (has && !new RegExp(`\\b${has[1]}`).test(said)) return `“${has[0]}” says they have a ${has[1]}, and they never said so. Say “a ${has[1]} about…” instead.`;
   const everything = fold([shown, question, ...answers].join(" . "));
   for (const [word, allowed] of GENDERED) {
     const found = word.exec(everything);

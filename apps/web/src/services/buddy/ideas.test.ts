@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
 import type { BuddyReel } from "@openreel/agent-bridge/buddy-types";
-import { addIdeas, allIdeas, checkIdea, wordsNobodySaid, takesForGranted, dismissIdea, dropIdeasFrom, laterIdea, waitingIdeas, LATER_MS, type Known } from "./ideas";
+import { addIdeas, allIdeas, checkIdea, wordsNobodySaid, takesForGranted, unsaid, dismissIdea, dropIdeasFrom, laterIdea, waitingIdeas, LATER_MS, type Known } from "./ideas";
 import { ideasDue, buddyPrompt } from "./buddy-run";
 import { nudgeFor, type NudgeState } from "./nudge";
 import { betterText, nudgeText, sourceText } from "./sources";
@@ -217,12 +217,20 @@ describe("what nobody told Cobble stays out", () => {
     expect(error({ idea: "Text reminders nobody else has, for a groomer in Leeds", ask })).toMatch(/nobody measured/);
     expect(error({ idea: "The groomer in Leeds and the text reminders, told in three shots", ask })).toBe("");
   });
+  it("not a question they are said to have", () => {
+    expect(unsaid("You ask your plugin question to camera, in one take.", "", [], "I make a plugin for photographers")).toMatch(/a question about/);
+    expect(unsaid("A question about your plugin, to camera", "", [], "I make a plugin for photographers")).toBeNull();
+    expect(unsaid("Your question, read out", "", [], "I got a question about refunds")).toBeNull();
+  });
   it("not a question that takes something for granted, unless an answer can say no", () => {
     const life = "I sell candles at a Saturday market";
     expect(takesForGranted("Where do you make your candles?", ["At home", "In a workshop", "Somewhere else"], life)).toMatch(/for granted/);
     expect(takesForGranted("Where do you make your candles?", ["At home", "I don't make them"], life)).toBeNull();
     expect(takesForGranted("Did you finish the studio's map?", ["Yes", "Still working", "Not yet"], "A game studio asked you for a map")).toMatch(/“finish”/);
     expect(takesForGranted("Did you finish the studio's map?", ["Yes", "I never started"], "A game studio asked you for a map")).toBeNull();
+    expect(takesForGranted("Have you started printing the hotel's 300 tiles?", ["Not yet", "Still printing", "All done"], "A hotel asked for 300 tiles")).toMatch(/“started”/);
+    expect(takesForGranted("Have you started on the tiles?", ["Not yet", "I'm not doing it"], "A hotel asked for 300 tiles")).toBeNull();
+    expect(takesForGranted("Are you printing the hotel's tiles?", ["Yes", "No"], "A hotel asked for 300 tiles")).toBeNull();
     expect(takesForGranted("Did you make the studio's map?", ["Yes", "No"], "A game studio asked you for a map")).toBeNull();
     expect(takesForGranted("Did you finish it?", ["Yes", "No"], "I'm trying to finish my grandad's boat")).toBeNull();
     expect(takesForGranted("What does Alex bring you?", ["Bike parts", "Customers' bikes", "Something else"], "A courier called Alex comes every Friday")).toMatch(/for granted/);
