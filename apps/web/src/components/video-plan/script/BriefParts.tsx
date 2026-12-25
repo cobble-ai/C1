@@ -4,7 +4,7 @@
  * "Rewrite the script for the new format?". None of these is orange: the one orange action stays where it was.
  */
 import { useEffect, useRef, useState } from "react";
-import { Check, Play } from "lucide-react";
+import { Check, ChevronDown, Pencil, Play, RefreshCw } from "lucide-react";
 import { BRIEF_FIELDS, stageDone, stageOfField, type BriefField, type BriefStage, type PlanBrief } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import { usePanel } from "../../../agent-bridge/agent-panel";
@@ -28,7 +28,7 @@ function SeeItAsVideo() {
   if (!shots) return null;
   return (
     <button type="button" className="cb-chip-s2 cb-pv-open" data-quiet={open || undefined} data-testid="see-it-as-a-video" aria-pressed={open} onClick={() => void openPreview()}>
-      <Play aria-hidden /> {t("See it as a video")}
+      <Play aria-hidden /> {t("Watch it")}
     </button>
   );
 }
@@ -42,17 +42,16 @@ export function StageStrip({ brief }: { brief: PlanBrief }) {
   return (
     <nav className="cb-s3-strip" aria-label={t("Stages")} data-testid="stage-strip" data-stage={brief.stage}>
       <ol>
-        {STAGES.map((stage, i) => {
+        {STAGES.map((stage) => {
           const current = brief.stage === stage;
           const done = !current && stageDone(brief, stage);
           return (
             <li key={stage}>
-              {i > 0 && <span className="cb-s3-arrow" aria-hidden>→</span>}
               <button type="button" data-testid={`stage-${stage}`} data-current={current || undefined} data-done={done || undefined}
                 aria-current={current ? "step" : undefined} disabled={!done || running}
-                title={done ? t("Go back to {stage}", { stage: t(STAGE_NAMES[stage]) }) : undefined}
+                title={done ? t("Go back to {stage}", { stage: t(STAGE_NAMES[stage]) }) : t(STAGE_NAMES[stage])}
                 onClick={() => void goToStage(stage)}>
-                {done && <Check aria-hidden />}{t(STAGE_NAMES[stage])}
+                {current ? t(STAGE_NAMES[stage]) : <>{done ? <Check aria-hidden /> : <span className="cb-path-dot" aria-hidden />}<span className="cb-path-name">{t(STAGE_NAMES[stage])}</span></>}
               </button>
             </li>
           );
@@ -94,7 +93,6 @@ function AngleOffer({ offer, reopened, onPick }: { offer: Extract<BriefOffer, { 
             useScriptUi.getState().pickOffer(offer.id, "else");
             document.querySelector<HTMLTextAreaElement>(".cb-s2-chat textarea")?.focus();
           }}>{t("Something else")}</button>
-          <span className="cb-s2-muted">{t("Or type, like “2 but funny”.")}</span>
         </div>
       )}
     </li>
@@ -161,8 +159,8 @@ function FormatCardView({ offer, card, index, open, onPick }: { offer: BriefOffe
       {open && (
         <div className="cb-s3-under">
           <button type="button" className="cb-chip-s2" data-testid="format-pick" disabled={running || !hook.trim()} onClick={() => pickVia(onPick, () => pickFormat(offer, index, hook))}>{t("Use this")}</button>
-          <button type="button" className="cb-chip-s2" data-quiet data-testid="format-own-hook" onClick={() => { setHook(""); setOwn(true); }}>{t("Write my own hook")}</button>
-          <button type="button" className="cb-chip-s2" data-quiet data-testid="format-more-hooks" disabled={running} onClick={() => moreHooks(card)}>{t("3 more hooks")}</button>
+          <button type="button" className="cb-chip-s2" data-quiet data-testid="format-own-hook" aria-label={t("Write my own hook")} title={t("Write my own hook")} onClick={() => { setHook(""); setOwn(true); }}><Pencil aria-hidden /></button>
+          <button type="button" className="cb-chip-s2" data-quiet data-testid="format-more-hooks" aria-label={t("3 more hooks")} title={t("3 more hooks")} disabled={running} onClick={() => moreHooks(card)}><RefreshCw aria-hidden /></button>
         </div>
       )}
     </div>
@@ -229,7 +227,7 @@ function BriefRow({ field, brief }: { field: BriefField; brief: PlanBrief }) {
       ) : (
         <button type="button" className="cb-s3-btext" data-testid={`brief-text-${field}`} data-empty={!line || undefined} onClick={() => setEditing(true)} aria-label={t("Edit the {field}", { field: t(FIELD_NAMES[field]).toLowerCase() })}>
           {line ? line.text : <span className="cb-s2-muted">{t("Not chosen yet")}</span>}
-          {line?.by === "claude" && <span className="cb-s3-tag" data-testid="claudes-pick">{t("Claude's pick")}</span>}
+          {line?.by === "claude" && <span className="cb-s3-tag" data-testid="claudes-pick">{t("Cobble's pick")}</span>}
         </button>
       )}
     </div>
@@ -239,10 +237,18 @@ function BriefRow({ field, brief }: { field: BriefField; brief: PlanBrief }) {
 /** The brief above the script: Story, Angle, Format, Hook, each editable and a way back to its stage. */
 export function BriefBlock({ brief }: { brief: PlanBrief }) {
   const t = useT();
+  // Once there is a script the brief is one line, its angle; the rest is a tap away.
+  const written = useProjectStore((s) => (s.project.videoPlan?.plan.lines ?? []).some((l) => l.text.trim()));
+  const [open, setOpen] = useState(false);
+  const folded = written && !open;
   return (
-    <section className="cb-s3-brief" data-testid="brief" aria-label={t("Brief")}>
-      <h3>{t("Brief")}</h3>
-      {BRIEF_FIELDS.map((field) => <BriefRow key={field} field={field} brief={brief} />)}
+    <section className="cb-s3-brief" data-testid="brief" data-folded={folded || undefined} aria-label={t("Brief")}>
+      {written && (
+        <button type="button" className="cb-s3-bfold" data-testid="brief-open" aria-expanded={open} onClick={() => setOpen((on) => !on)}>
+          <ChevronDown aria-hidden /><span className="sr-only">{t("Brief")}</span><span className="cb-s3-bone" data-own>{(brief.angle ?? brief.story ?? brief.hook)?.text}</span>
+        </button>
+      )}
+      {!folded && BRIEF_FIELDS.map((field) => <BriefRow key={field} field={field} brief={brief} />)}
       <RewriteAskCard />
     </section>
   );

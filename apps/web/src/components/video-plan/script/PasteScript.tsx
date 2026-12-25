@@ -28,11 +28,11 @@ export function PasteScript({ onClose }: { onClose: () => void }) {
           <h2>{t("Paste a script I wrote")}</h2>
           <button type="button" className="cb-s2-icon" aria-label={t("Close")} onClick={onClose}><X aria-hidden /></button>
         </div>
-        <textarea data-testid="script-paste-text" rows={10} value={text} autoFocus placeholder={t("Paste your script: one line per spoken line. Shot notes in brackets are fine.")}
+        <textarea data-testid="script-paste-text" rows={10} value={text} autoFocus placeholder={t("One line per spoken line. Shot notes in brackets.")}
           onChange={(event) => setText(event.target.value)} onKeyDown={(event) => event.stopPropagation()} />
         {parsed && <p className="cb-s2-muted" data-testid="script-paste-found">{t("Found {lines} lines, {shots} shots.", { lines: String(parsed.counts.lines), shots: String(parsed.counts.shots) })}</p>}
         <div className="cb-s2-pop-actions">
-          {agentReady() && <button type="button" className="cb-script-btn" disabled={!text.trim()} onClick={() => { if (askAgentToTidy(text)) onClose(); }}>{t("Tidy it with Claude")}</button>}
+          {agentReady() && <button type="button" className="cb-script-btn" disabled={!text.trim()} onClick={() => { if (askAgentToTidy(text)) onClose(); }}>{t("Tidy it up")}</button>}
           <button type="button" className="cb-script-btn" data-solid data-testid="script-paste-use" disabled={!parsed?.plan.lines.length} onClick={() => void use()}>{t("Use this script")}</button>
         </div>
       </div>

@@ -1,7 +1,7 @@
 /**
  * The start of a new video on the Script screen (prompt 20, part 1). Top to bottom, centred: "What happened this
- * week?", one line, the last video in one line (prompt 21, when there is one), the box (the same one the chat uses: +, the style pill, the mic, send), three chips (I already
- * have an idea · Study reels I like · I've filmed already) and "or write it yourself →" on its own line. The box
+ * week?", Cobble on the edge of the box, the box (the same one the chat uses: +, the style pill, the mic, send), three chips (I already
+ * have an idea · Study reels I like · I've filmed it), "Write it myself" and the last video (prompt 21), each on its own line. The box
  * takes a pasted script, a reel link or dropped files too. With no agent connected the box still takes a script;
  * talking it through waits for Claude Code (its status sits in the header).
  */
@@ -16,6 +16,7 @@ import { useProjectStore } from "../../../stores/project-store";
 import { goAddClips } from "../../../video-plan/journey-actions";
 import { openInstagramLink } from "../../../services/instagram/install";
 import { startWithIdea, tellStory } from "../../../video-plan/brief";
+import { Cobble } from "../../brand/Cobble";
 import { LastVideo } from "./LastVideo";
 import { PlanBox } from "./PlanBox";
 
@@ -40,13 +41,12 @@ export function ScriptStart({ onWriteMyself, pill }: ScriptStartProps) {
   return (
     <section className="cb-s2-start" data-testid="script-start" data-agent={ready || undefined}>
       <h1 className="cb-display">{hasIdea ? t("What's the idea?") : t("What happened this week?")}</h1>
-      <p className="cb-s2-start-sub" data-testid="script-start-sub">{hasIdea ? t("Say it in a line. Cobble goes straight to formats and hooks.") : t("A DM, a bug, a win, a number. Or paste a script you wrote.")}</p>
-      <LastVideo projectId={projectId} />
+      <span className="cb-s2-start-perch"><Cobble size={84} place="plan-start" here={{ asking: ready }} /></span>
       <PlanBox
         variant="start"
         testId="script-start-box"
         label={ask}
-        placeholder={hasIdea ? t("e.g. why I stopped letting AI edit my videos") : t("What happened? Or paste a script, a reel link, or drop files")}
+        placeholder={hasIdea ? t("e.g. why I stopped letting AI edit my videos") : t("A bug, a win, a script, a reel link…")}
         pill={pill}
         onSend={async ({ text, attachments, context, plain }) => {
           if (!ready) { setWaiting(true); return false; }
@@ -60,19 +60,20 @@ export function ScriptStart({ onWriteMyself, pill }: ScriptStartProps) {
           return hasIdea ? startWithIdea(text, { context, attachments }) : tellStory(text, { context, attachments });
         }}
       />
-      {waiting && !ready && <p className="cb-s2-start-wait" role="status" data-testid="script-start-wait">{t("Connect Claude Code (top right) to talk it through. A pasted script works without it.")}</p>}
+      {waiting && !ready && <p className="cb-s2-start-wait" role="status" data-testid="script-start-wait">{t("I'm asleep. Connect Claude, or paste a script you wrote.")}</p>}
       <div className="cb-s2-start-chips">
         <button type="button" className="cb-s2-startchip" data-testid="script-start-idea" aria-pressed={hasIdea} onClick={() => setHasIdea((on) => !on)}>
-          <Lightbulb aria-hidden />{hasIdea ? t("Something happened instead") : t("I already have an idea")}
+          <Lightbulb aria-hidden />{hasIdea ? t("Something happened instead") : t("I have an idea")}
         </button>
         <button type="button" className="cb-s2-startchip" data-testid="script-start-inspiration" onClick={() => focusInspirationPaste()}>
-          <Sparkles aria-hidden />{t("Study reels I like")}
+          <Sparkles aria-hidden />{t("Study a reel")}
         </button>
         <button type="button" className="cb-s2-startchip" data-testid="script-start-clips" onClick={() => goAddClips(projectId)}>
-          <Clapperboard aria-hidden />{t("I've filmed already")}
+          <Clapperboard aria-hidden />{t("I've filmed it")}
         </button>
       </div>
-      <button type="button" className="cb-link cb-s2-start-write" data-testid="script-write-myself" onClick={onWriteMyself}>{t("or write it yourself →")}</button>
+      <button type="button" className="cb-link cb-s2-start-write" data-testid="script-write-myself" onClick={onWriteMyself}>{t("Write it myself")}</button>
+      <LastVideo projectId={projectId} />
     </section>
   );
 }

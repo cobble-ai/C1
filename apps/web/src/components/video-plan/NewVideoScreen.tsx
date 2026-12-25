@@ -26,6 +26,7 @@ import "./new-video/new-video.css";
 import { BrokenRow, ClipRow, PendingRow } from "./new-video/ClipRow";
 import { PlanPanel, usePastedPlan, type PlanTab } from "./new-video/PlanPanel";
 import { PathBar } from "./PathBar";
+import { Cobble } from "../brand/Cobble";
 import { TourMark } from "./TourMark";
 import { noteNewVideo, noteStart } from "../../services/journey";
 import { EMPTY_FACTS } from "../../video-plan/project-stage";
@@ -123,7 +124,7 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
     }
     const sent = askAgentToTidy(text);
     setTidied(sent);
-    if (!sent) setError(t("Your agent is busy or not connected. Your pasted text is kept; try again in a moment."));
+    if (!sent) setError(t("Cobble is busy or asleep. Your text is kept; try again in a moment."));
     return sent;
   }, [ensureProject, t]);
 
@@ -133,7 +134,7 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
   const busy = adding.length > 0 || leaving !== "";
   const pastedLines = parsed?.counts.lines ?? 0;
   const why = busy && adding.length > 0 ? t("Wait for your clips to finish adding.")
-    : !items.length ? t("Add at least one clip to continue.")
+    : !items.length ? "add"
     : tab === "paste" && parsed && pastedLines === 0 ? t("Cobble found no lines in the pasted text. Change it, or choose No plan.")
     : "";
 
@@ -200,10 +201,11 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
             addFiles([...event.dataTransfer.files]);
           }}
         >
-          <h2 id="nv-clips-heading">{t("Your clips")} <small>{t("Required")}</small></h2>
-          <div className="cb-nv-drop" data-testid="nv-drop" data-over={over || undefined}>
+          <h2 id="nv-clips-heading" className="sr-only">{t("Your clips")}</h2>
+          <div className="cb-nv-drop" data-testid="nv-drop" data-over={over || undefined} data-some={clipCount > 0 || adding.length > 0 || undefined}>
+            {!clipCount && !adding.length && <Cobble size={120} place="new-video" />}
             <p>{t("Drop your clips here")}</p>
-            <button type="button" className="cb-nv-btn" data-testid="nv-choose" onClick={() => picker.current?.click()}><FolderOpen aria-hidden /> {t("Choose from your computer")}</button>
+            <button type="button" className="cb-nv-btn" data-testid="nv-choose" onClick={() => picker.current?.click()}><FolderOpen aria-hidden /> {t("Choose files")}</button>
             <input ref={picker} data-testid="nv-files" type="file" multiple accept="video/*,audio/*,image/*" hidden onChange={(event) => { addFiles([...(event.target.files ?? [])]); event.target.value = ""; }} />
           </div>
           {(clipCount > 0 || adding.length > 0 || broken.length > 0) && (
@@ -236,7 +238,7 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
         />
       </div>
       <footer className="cb-nv-foot">
-        {error ? <p className="cb-nv-error" role="alert" data-testid="nv-error">{error}</p> : <p className="cb-nv-why" data-testid="nv-why" role="status">{why || (waitingToGo && progress.pending > 0 ? t("Cobble goes on by itself when your clips are transcribed.") : "")}</p>}
+        {error ? <p className="cb-nv-error" role="alert" data-testid="nv-error">{error}</p> : <p className="cb-nv-why" data-testid="nv-why" role="status">{(why === "add" ? "" : why) || (waitingToGo && progress.pending > 0 ? t("I'll go on by myself when I've heard them all.") : "")}</p>}
         <button type="button" className="cb-nv-btn" data-testid="nv-skip" disabled={busy} onClick={() => void skip()}>{t("Skip to editor")}</button>
         {progress.pending > 0 && !why && (
           <button type="button" className="cb-nv-btn" data-quiet data-testid="nv-continue-anyway" disabled={busy} onClick={() => void goOn()}>{t("Continue anyway")}</button>
@@ -251,7 +253,7 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
           disabled={busy || Boolean(why)}
           onClick={() => (progress.pending > 0 ? setWaitingToGo(true) : void goOn())}
         >
-          {progress.pending > 0 ? t("Transcribing… {done} of {total}", { done: progress.done, total: progress.total }) : t("Continue")}
+          {progress.pending > 0 ? t("Listening… {done} of {total}", { done: progress.done, total: progress.total }) : t("Continue")}
         </button>
       </footer>
     </div>

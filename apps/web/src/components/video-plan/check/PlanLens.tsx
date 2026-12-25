@@ -25,7 +25,8 @@ type Run = (work: () => Promise<Done>) => void;
 /** Where on the timeline an item is, as 0:12.8: the exact moment the card points at. */
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`;
 
-const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (item: CheckItem) => void  }> = ({ item, busy, run, onAddClip }) => {
+/** One thing to look at. Closed it is its name; opened it says what the plan and the cut have, and what to do. */
+const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (item: CheckItem) => void; open: boolean; onOpen: () => void }> = ({ item, busy, run, onAddClip, open, onOpen }) => {
   const t = useT();
   const { plan, cut } = itemPlanCut(t, item);
   const canPreview = item.lineId && item.start !== undefined;
@@ -57,16 +58,17 @@ const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (ite
     }
   }
   return (
-    <article className="cb-check-card" data-testid="check-item" data-kind={item.kind} data-state={item.state} data-item-id={item.id} data-line-id={item.lineId}>
+    <article className="cb-check-card" data-testid="check-item" data-kind={item.kind} data-state={item.state} data-item-id={item.id} data-line-id={item.lineId} data-opened={open || undefined}>
       {canPreview ? (
-        <button type="button" className="cb-check-title" data-testid="check-item-preview" title={t("Play this line in the viewer")} onClick={() => previewLine(item.lineId!)}>
+        <button type="button" className="cb-check-title" data-testid="check-item-preview" title={t("Play this line in the viewer")} aria-expanded={open} onClick={() => { onOpen(); previewLine(item.lineId!); }}>
           <span>{itemHeading(t, item)}</span>
           {item.start !== undefined && <span className="cb-check-at" data-testid="check-item-at">{clock(item.start)}</span>}
           <ChevronRight aria-hidden />
         </button>
       ) : (
-        <h3 className="cb-check-title">{itemHeading(t, item)}</h3>
+        <button type="button" className="cb-check-title" data-testid="check-item-open" aria-expanded={open} onClick={onOpen}><span>{itemHeading(t, item)}</span><ChevronRight aria-hidden /></button>
       )}
+      {open && <>
       {item.state === "info" && <p className="cb-check-info">{item.kind === "auto-change" ? t("Look at this shot once; it is not counted.") : t("You chose this clip, so it is not counted.")}</p>}
       <p className="cb-check-line"><span>{t("Plan:")}</span> {plan}</p>
       <p className="cb-check-line"><span>{t("Cut:")}</span> {cut}</p>
@@ -79,6 +81,7 @@ const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (ite
           ))}
         </div>
       )}
+      </>}
     </article>
   );
 };
@@ -112,6 +115,9 @@ export const PlanLens: React.FC<{ onPicking: (open: boolean) => void }> = ({ onP
   const open = items.filter((item) => item.state === "open");
   const info = items.filter((item) => item.state === "info");
   const kept = items.filter((item) => item.state === "kept");
+  // One at a time: the first open one, until another is chosen.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const opened = items.some((item) => item.id === openId) ? openId : open[0]?.id ?? null;
   const matching = (mine?.lines ?? []).filter((line) => line.mark === "match");
   const lineText = useMemo(() => new Map((state?.plan.lines ?? []).map((line) => [line.id, line.text])), [state?.plan.lines]);
 
@@ -135,13 +141,10 @@ export const PlanLens: React.FC<{ onPicking: (open: boolean) => void }> = ({ onP
 
   return (
     <>
-      <div className="cb-check-mascot">
-        <p className="cb-check-summary" data-testid="plan-check-summary">{!state ? t("This video has no plan yet.") : mine?.summary ? summaryText(t, mine.summary) : t("Checking…")}</p>
-      </div>
+      <p className={state && mine?.summary && open.length > 0 ? "sr-only" : "cb-check-summary"} data-testid="plan-check-summary">{!state ? t("This video has no plan yet.") : mine?.summary ? summaryText(t, mine.summary) : t("Checking…")}</p>
         {busy && <p className="cb-check-note" role="status">{t("Working on it…")}</p>}
         {error && <p className="cb-check-error" role="alert">{error}</p>}
-        {open.map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} />)}
-        {info.map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} />)}
+        {[...open, ...info].map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} open={opened === item.id} onOpen={() => setOpenId(item.id)} />)}
         {state && (matching.length > 0 || kept.length > 0) && (
           <details className="cb-check-matching" data-testid="plan-check-matching">
             <summary>{matching.length === 1 ? t("1 line matches the plan") : t("{count} lines match the plan", { count: String(matching.length) })}</summary>
@@ -158,7 +161,7 @@ export const PlanLens: React.FC<{ onPicking: (open: boolean) => void }> = ({ onP
             {kept.length > 0 && (
               <>
                 <h3 className="cb-check-kept-head">{t("Kept as cut, or marked fine")}</h3>
-                {kept.map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} />)}
+                {kept.map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} open={openId === item.id} onOpen={() => setOpenId(item.id)} />)}
               </>
             )}
           </details>

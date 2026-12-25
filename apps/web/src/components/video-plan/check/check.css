@@ -104,8 +104,9 @@ button.cb-check-title:hover .cb-check-at { text-decoration: none; }
 .cb-lens-tab:hover { color: var(--fg); background: var(--bg-2); }
 .cb-lens-tab[aria-selected="true"] { border-bottom-color: var(--fg); color: var(--fg); font-weight: 600; }
 .cb-lens-tab:focus-visible { outline: 2px solid var(--emph); outline-offset: -2px; }
-.cb-check-foot { border-top: 1px solid var(--border); padding: 12px 20px; }
-.cb-check-foot .cb-btn { width: 100%; min-height: 44px; justify-content: center; }
+.cb-check-foot { display: flex; gap: 8px; border-top: 1px solid var(--border); padding: 12px 20px; }
+.cb-check-foot .cb-btn { flex: 1; min-height: 44px; justify-content: center; }
+.cb-check-foot .cb-icon-btn { flex: none; width: 44px; height: 44px; }
 .cb-check-foot .cb-check-main { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .cb-check-foot .cb-check-main:hover:not(:disabled) { border-color: var(--accent); background: var(--accent); filter: brightness(1.06); color: var(--on-accent); }
 .cb-check-foot .cb-check-main > svg { width: 16px; height: 16px; }

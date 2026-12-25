@@ -52,20 +52,21 @@ export const LayoutSelect: React.FC<{ value: LayoutId; onChange: (layout: Layout
   const t = useT();
   const labels = layoutLabels(t);
   return (
-    <label className="flex min-h-[44px] items-center gap-2">
-      <LayoutIcon layout={value} className="shrink-0 text-fg-2" />
+    // The drawing is the control; the names are in its menu and its tooltip.
+    <label className="relative grid h-[44px] w-[44px] place-items-center rounded-[8px] text-fg-2 focus-within:outline focus-within:outline-2 focus-within:outline-emph hover:bg-hover hover:text-fg" title={suggested ? `${labels[value]} · ${t("suggested")}` : labels[value]}>
+      <LayoutIcon layout={value} className="shrink-0" />
       <span className="sr-only">{label}</span>
       <select
         data-testid="plan-layout"
         value={value}
         onChange={(event) => onChange(event.target.value as LayoutId)}
-        className="min-h-[44px] min-w-0 flex-1 rounded-[6px] border border-border bg-bg-2 px-2 text-[13px] text-fg"
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
       >
         {LAYOUT_IDS.map((id) => (
           <option key={id} value={id}>{labels[id]}</option>
         ))}
       </select>
-      {suggested && <span className="text-[13px] text-fg-2">{t("suggested")}</span>}
+      {suggested && <span className="sr-only">{t("suggested")}</span>}
     </label>
   );
 };

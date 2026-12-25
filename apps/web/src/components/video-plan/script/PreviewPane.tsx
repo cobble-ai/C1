@@ -7,7 +7,7 @@
  * person presses record; "Have it read" uses one of the computer's voices. Either sets the card's length.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Mic, Pause, Play, Shapes, Square } from "lucide-react";
+import { Ellipsis, Mic, Pause, Play, Shapes, Square } from "lucide-react";
 import { captionAt, cardAt, isGraphicShot, lengthWords, prompterWords, radioIsVoiceOver, type PlaceholderTimeline, type PreviewCard } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import { ReelAbove } from "./ReelAbove";
@@ -385,6 +385,7 @@ export function PreviewPane({ onExportDraft, onCompare }: { onExportDraft?: () =
   const reels = useInspirationStore((s) => s.items);
   const compared = useMemo(() => (reelId ? comparisonFor(reelId) : null), [reelId, timeline, reels]);
   const scale = compared ? Math.max(timeline.seconds, compared.comparison.theirs.seconds) : undefined;
+  const [more, setMore] = useState(false);
   const [draft, setDraft] = useState<{ busy: boolean; name?: string }>({ busy: false });
   const voiceOver = Boolean(state?.voiceOver);
   const current = cardAt(timeline, player.time);
@@ -396,7 +397,7 @@ export function PreviewPane({ onExportDraft, onCompare }: { onExportDraft?: () =
         <Screen timeline={timeline} time={player.time} playing={player.playing} />
         <div className="cb-pv-side">
           <span className="cb-pv-time" data-testid="preview-time">{clock(player.time)} / {clock(timeline.seconds)}</span>
-          <span className="cb-s2-muted" data-testid="preview-length" data-seconds={timeline.seconds} data-spoken={timeline.spoken}>
+          <span className={timeline.spoken ? "cb-s2-muted" : "sr-only"} data-testid="preview-length" data-seconds={timeline.seconds} data-spoken={timeline.spoken}>
             {timeline.spoken
               ? t("about {length} · {done} of {count} lines read", { length: lengthWords(timeline.seconds), done: String(timeline.spoken), count: String(timeline.speakable) })
               : t("about {length}, estimated", { length: lengthWords(timeline.seconds) })}
@@ -408,6 +409,8 @@ export function PreviewPane({ onExportDraft, onCompare }: { onExportDraft?: () =
             <button type="button" className="cb-script-btn" data-testid="preview-read-it-out" onClick={() => setReading(true)}><Mic aria-hidden /> {t("Read it out")}</button>
           )}
           {current && <MakeIt key={current.lineId} card={current} />}
+          <button type="button" className="cb-script-btn" data-testid="preview-more" aria-expanded={more} aria-label={t("More")} title={t("More")} onClick={() => setMore((on) => !on)}><Ellipsis aria-hidden /></button>
+          {more && <>
           <HaveItRead timeline={timeline} />
           {usable && (
             <label className="cb-pv-check">
@@ -423,6 +426,7 @@ export function PreviewPane({ onExportDraft, onCompare }: { onExportDraft?: () =
           )}
           {draft.name && <span className="cb-s2-muted" data-testid="preview-draft-done" role="status">{t("Saved {name}", { name: draft.name })}</span>}
           {onCompare && !reelId && comparableReels(reels).length > 0 && <button type="button" className="cb-script-btn" data-testid="preview-compare" onClick={onCompare}>{t("Compare with a reel")}</button>}
+          </>}
           {reelId && <ReelPicker />}
         </div>
       </div>
@@ -430,7 +434,7 @@ export function PreviewPane({ onExportDraft, onCompare }: { onExportDraft?: () =
       {compared && <ReelAbove found={compared} scale={scale!} />}
       <Strip timeline={timeline} time={player.time} onSeek={player.seek} scale={scale} />
       {compared && <MatchPacing reelId={compared.comparison.reelId} />}
-      <p className="cb-s2-muted cb-pv-hint">{t("Drag a card, or press Alt and an arrow key, to move its line in the script.")}</p>
+      <p className="sr-only">{t("Drag a card, or press Alt and an arrow key, to move its line in the script.")}</p>
     </section>
   );
 }

@@ -49,7 +49,7 @@ function Tabs({ lines }: { lines: readonly PlanLine[] }) {
   return (
     <div className="cb-s2-tabs" role="tablist" aria-label={t("Script, shot list, inspiration or a view")}>
       <button type="button" role="tab" data-testid="script-tab-script" aria-selected={tab === "script" || (tab === "shots" && !shots)} onClick={() => set({ tab: "script" })}>{t("Script")}</button>
-      {shots && <button type="button" role="tab" data-testid="script-tab-shots" aria-selected={tab === "shots"} onClick={() => set({ tab: "shots" })}>{t("Shot list")}</button>}
+      {shots && <button type="button" role="tab" data-testid="script-tab-shots" aria-selected={tab === "shots"} onClick={() => set({ tab: "shots" })}>{t("Shots")}</button>}
       {(previewed || tab === "video") && <button type="button" role="tab" data-testid="script-tab-video" aria-selected={tab === "video"} onClick={() => void openPreview()}>{t("Video")}</button>}
       <button type="button" role="tab" data-testid="script-tab-inspiration" aria-selected={tab === "inspiration"} onClick={() => set({ tab: "inspiration" })}>{t("Inspiration")}</button>
       {canvases.map((canvas) => (
@@ -81,8 +81,8 @@ export function ScriptDock(props: PaneProps) {
   return (
     <aside className="cb-s2-dock" data-testid="script-dock" aria-label={t("Script")}>
       <header className="cb-s2-dock-head">
-        <h2>{t("Script")} <span className="cb-s2-muted">· {props.lines.length}</span></h2>
-        {props.lines.length > 0 && <span className="cb-s2-muted" data-testid="script-length">{t("about {length}", { length: lengthWords(props.seconds) })}</span>}
+        <h2 className="sr-only">{t("Script")}</h2>
+        {props.lines.length > 0 && <span className="cb-s2-muted" data-testid="script-length" title={t("about {length}", { length: lengthWords(props.seconds) })}>{lengthWords(props.seconds)}</span>}
         <span className="cb-sp" />
         <Tabs lines={props.lines} />
         {props.lines.length > 0 && <button type="button" className="cb-s2-icon" data-testid="script-dock-expand" aria-label={t("Open as a page")} title={t("Open as a page")} onClick={view.expand}><Maximize2 aria-hidden /></button>}
@@ -192,7 +192,7 @@ export function ScriptPage(props: PaneProps & { onAsk: () => void; agent: boolea
       </div>
       {props.agent && (
         <div className="cb-s2-askdock">
-          {lastCard && (live || lastCard.result) && <p className="cb-s2-reply" data-testid="script-doc-reply" role="status">{live ? (lastCard.said || t("Claude is working…")) : lastCard.result}</p>}
+          {lastCard && (live || lastCard.result) && <p className="cb-s2-reply" data-testid="script-doc-reply" role="status">{live ? (lastCard.said || t("Working…")) : lastCard.result}</p>}
           <button type="button" className="cb-s2-ask" data-testid="script-ask-cobble" onClick={props.onAsk}><Sparkles aria-hidden /> {t("Ask Cobble")}</button>
         </div>
       )}

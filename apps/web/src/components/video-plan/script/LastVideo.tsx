@@ -54,13 +54,10 @@ export function LastVideo({ projectId }: { projectId: string }) {
   };
 
   return (
-    <button type="button" className="cb-last-video" data-testid="last-video" onClick={open}>
+    <button type="button" className="cb-last-video" data-testid="last-video" onClick={open}
+      title={[seconds > 0 ? t("{seconds} s", { seconds }) : "", project.format ?? "", t("exported {when}", { when: agoLabel(record.at, Date.now(), locale) })].filter(Boolean).join(" · ")}>
       <span>{t("Last video:")}</span>{" "}
       <em>{project.name || t("Untitled video")}</em>
-      {seconds > 0 && <><span aria-hidden="true"> · </span><span className="cb-last-video-num">{t("{seconds} s", { seconds })}</span></>}
-      {project.format && <><span aria-hidden="true"> · </span><span>{project.format}</span></>}
-      <span aria-hidden="true"> · </span>
-      <span>{t("exported {when}", { when: agoLabel(record.at, Date.now(), locale) })}</span>
     </button>
   );
 }

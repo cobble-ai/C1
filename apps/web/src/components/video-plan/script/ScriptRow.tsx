@@ -266,7 +266,7 @@ export function ScriptRow({ line, label, warnings, suggestion, focus, dragging, 
         )}
       </div>
       <div className="cb-script-shot">
-        <label className="cb-script-layout">
+        <label className="cb-script-layout" title={t(LAYOUT_NAMES[line.layout])}>
           <LayoutIcon layout={line.layout} />
           <select
             data-testid="script-layout"
@@ -283,7 +283,7 @@ export function ScriptRow({ line, label, warnings, suggestion, focus, dragging, 
           className="cb-script-note"
           data-testid="script-note"
           aria-label={t("Shot note for {label}", { label: labelText })}
-          placeholder={t("Shot note (optional)")}
+          placeholder={t("Shot note")}
           defaultValue={line.shotNote ?? ""}
           key={`${line.id}:${line.shotNote ?? ""}`}
           onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Enter") (event.target as HTMLInputElement).blur(); }}

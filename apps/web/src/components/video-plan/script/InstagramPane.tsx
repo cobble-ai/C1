@@ -41,12 +41,12 @@ function PasteField() {
   const submit = (event: FormEvent) => { event.preventDefault(); open(text); };
   return (
     <form className="cb-ig-paste" onSubmit={submit}>
-      <label className="cb-ig-label" htmlFor="cb-ig-paste">{t("Paste an Instagram profile or reel link")}</label>
+      <label className="sr-only" htmlFor="cb-ig-paste">{t("Paste an Instagram profile or reel link")}</label>
       <div className="cb-ig-paste-row">
-        <input id="cb-ig-paste" className="cb-ig-input" data-testid="ig-paste" value={text} placeholder={t("instagram.com/name")} aria-invalid={error ? true : undefined}
+        <input id="cb-ig-paste" className="cb-ig-input" data-testid="ig-paste" value={text} placeholder={t("Paste a profile or reel link")} aria-invalid={error ? true : undefined}
           onChange={(event) => { setText(event.target.value); setError(""); }}
           onPaste={(event) => { const pasted = event.clipboardData.getData("text"); if (pasted) { event.preventDefault(); setText(pasted); open(pasted); } }} />
-        <button type="submit" className="cb-ig-btn" disabled={!text.trim()}>{t("Open")}</button>
+        {text.trim() && <button type="submit" className="cb-ig-btn">{t("Open")}</button>}
       </div>
       {error && <p className="cb-ig-error" role="alert" data-testid="ig-paste-error">{error}</p>}
     </form>
@@ -349,7 +349,7 @@ function DropFile() {
       onDragOver={(event) => { event.preventDefault(); setOver(true); }}
       onDragLeave={() => setOver(false)}
       onDrop={(event) => { event.preventDefault(); setOver(false); take(event.dataTransfer.files); }}>
-      <span>{t("Or drop a reel's video file here.")}</span>
+      <span>{t("Or drop a reel here")}</span>
       <label className="cb-ig-btn" data-quiet>
         {t("Choose a file")}
         <input type="file" accept="video/*" className="sr-only" data-testid="ig-file" disabled={busy} onChange={(event) => { take(event.target.files); event.target.value = ""; }} />
@@ -388,7 +388,7 @@ export function InstagramPane() {
     return (
       <div className="cb-ig" data-testid="ig-pane">
         <div className="cb-ig-nobridge" data-testid="ig-no-bridge">
-          <p>{t("Instagram opens through your Cobble bridge. Connect it first")}</p>
+          <p>{t("Connect Claude to open Instagram here.")}</p>
           <AgentBridgeChip />
         </div>
         <DropFile />
@@ -407,7 +407,6 @@ export function InstagramPane() {
       )}
       {view?.kind === "profile" && <ProfileView handle={view.handle} />}
       {view?.kind === "reel" && <ReelView code={view.code} />}
-      {!view && <p className="cb-ig-note cb-ig-empty">{t("A profile shows its newest reels here. A reel link opens the reel.")}</p>}
       <StudyBar solid={view?.kind !== "reel"} always={view?.kind === "profile"} />
       {view?.kind !== "reel" && <DropFile />}
       <Studied />

@@ -46,6 +46,7 @@ export function StudiedReelCard({ item }: { item: InspirationItem }) {
   const t = useT();
   const [busy, setBusy] = useState<"" | "video" | "all">("");
   const [error, setError] = useState("");
+  const [open, setOpen] = useState(false);
   const source = item.source;
   const code = source?.code;
   const progress = useInstagramStore((st) => (st.study?.active && st.study.codes[Math.min(st.study.done, st.study.codes.length - 1)] === code ? st.study.step : null));
@@ -90,16 +91,16 @@ export function StudiedReelCard({ item }: { item: InspirationItem }) {
         <div className="cb-ig-card-who">
           <p className="cb-ig-name">{source.platform === "file" ? source.name : source.handle ? `@${source.handle}` : t("Instagram")}</p>
           <p className="cb-ig-stats">
-            {source.views !== null && <span className="cb-ig-num"><Eye aria-hidden />{t("{count} views", { count: compact(source.views) })}</span>}
-            {source.likes !== null && <span className="cb-ig-num"><Heart aria-hidden />{t("{count} likes", { count: compact(source.likes) })}</span>}
-            {source.comments !== null && <span className="cb-ig-num"><MessageCircle aria-hidden />{t("{count} comments", { count: compact(source.comments) })}</span>}
+            {source.views !== null && <span className="cb-ig-num"><Eye aria-hidden /><span title={t("{count} views", { count: compact(source.views) })}>{compact(source.views)}</span></span>}
+            {source.likes !== null && <span className="cb-ig-num"><Heart aria-hidden /><span title={t("{count} likes", { count: compact(source.likes) })}>{compact(source.likes)}</span></span>}
+            {source.comments !== null && <span className="cb-ig-num"><MessageCircle aria-hidden /><span title={t("{count} comments", { count: compact(source.comments) })}>{compact(source.comments)}</span></span>}
           </p>
           {item.status === "reading" && <p className="cb-ig-status" role="status" data-testid="insp-progress"><Loader2 aria-hidden className="cb-spin" />{t("Studying…")}{progress && <> {stepWords(t, progress)}</>}</p>}
           {item.status === "failed" && item.notes.length > 0 && <p className="cb-ig-error" role="alert">{item.notes.map((note) => t(note)).join(" ")}</p>}
         </div>
       {breakdown ? (
         <dl className="cb-ig-breakdown" data-testid="insp-breakdown">
-          {CARD_KEYS.filter((key) => breakdown[key]?.trim()).map((key) => (
+          {CARD_KEYS.filter((key) => breakdown[key]?.trim()).slice(0, open ? undefined : 1).map((key) => (
             <div key={key}>
               <dt>{t(CARD_LABEL[key] ?? BREAKDOWN_LABEL[key])}</dt>
               <dd>{breakdown[key]}</dd>
@@ -107,21 +108,22 @@ export function StudiedReelCard({ item }: { item: InspirationItem }) {
           ))}
         </dl>
       ) : item.status !== "reading" ? (
-        <p className="cb-ig-note">{t("Connect Claude Code to get the full breakdown")}</p>
+        <p className="cb-ig-note">{t("Connect Claude for the full breakdown")}</p>
       ) : null}
       {error && <p className="cb-ig-error" role="alert">{t(error)}</p>}
       <div className="cb-ig-card-actions">
         {canCompare && (
           <button type="button" className="cb-ig-btn" data-testid="insp-compare" onClick={() => openCompare(item.id)}>{t("Compare with my plan")}</button>
         )}
-        {item.videoKept && (
+        <button type="button" className="cb-ig-btn" data-quiet data-testid="insp-more" aria-expanded={open} onClick={() => setOpen((on) => !on)}>{open ? t("Less") : t("More")}</button>
+        {open && item.videoKept && (
           <button type="button" className="cb-ig-btn" data-testid="insp-delete-video" disabled={busy !== ""} onClick={() => void deleteVideo()}>
             {busy === "video" && <Loader2 aria-hidden className="cb-spin" />}{t("Delete the video, keep the notes")}
           </button>
         )}
-        <button type="button" className="cb-ig-btn" data-danger data-testid="insp-delete-all" disabled={busy !== ""} onClick={() => void deleteAll()}>
+        {open && <button type="button" className="cb-ig-btn" data-danger data-testid="insp-delete-all" disabled={busy !== ""} onClick={() => void deleteAll()}>
           {busy === "all" && <Loader2 aria-hidden className="cb-spin" />}{t("Delete everything")}
-        </button>
+        </button>}
       </div>
       </div>
     </article>

@@ -49,6 +49,7 @@
 /* start (prompt 20, part 1): heading, one line, the box, three chips, "or write it yourself →" */
 .cb-s2-start { margin: auto; width: min(640px, calc(100% - 32px)); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; padding: 32px 0; }
 .cb-s2-start h1.cb-display { font-size: 32px; line-height: 1.05; margin: 0; }
+.cb-s2-start-perch { align-self: flex-end; margin: 8px 24px -19px 0; position: relative; z-index: 1; pointer-events: none; }
 .cb-s2-start-sub { margin: 0 0 8px; color: var(--text-muted); font-size: 15px; line-height: 1.5; max-width: 480px; text-wrap: balance; }
 .cb-s2-start .cb-pb { width: 100%; }
 .cb-s2-start-wait { margin: -4px 0 0; color: var(--text-muted); font-size: 13px; }
@@ -163,7 +164,13 @@
 .cb-s2 .cb-script-layout, .cb-s2 .cb-script-note { min-height: 30px; border-radius: 999px; font-size: 13px; }
 .cb-s2 .cb-script-layout select { min-height: 30px; font-size: 13px; }
 .cb-s2 .cb-script-note { width: auto; flex: 1; min-width: 140px; max-width: 320px; }
-.cb-s2 .cb-script-note:placeholder-shown:not(:focus) { border-style: dashed; }
+/* The shot is its picture; the name is in the menu under it and its tooltip. An empty note waits for the pointer or the cursor. */
+.cb-s2 .cb-script-layout { position: relative; justify-content: center; width: 44px; padding: 0; }
+.cb-s2 .cb-script-layout:hover { border-color: var(--text-muted); color: var(--text); }
+.cb-s2 .cb-script-layout select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.cb-s2 .cb-script-note { border-color: transparent; }
+.cb-s2 .cb-script-note:is(:hover, :focus) { border-color: var(--line); }
+@media (any-hover: hover) { .cb-s2 .cb-script-row:not(:hover, :focus-within) .cb-script-note:placeholder-shown { opacity: 0; } }
 .cb-s2 .cb-script-suggest { grid-column: 1; }
 .cb-s2 .cb-script-suggest del { color: var(--text-muted); }
 .cb-s2 .cb-script-suggest ins { text-decoration: none; background: color-mix(in srgb, var(--bone) 14%, transparent); border-radius: 4px; padding: 0 3px; }
@@ -267,7 +274,6 @@
 .cb-s3-strip { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); flex: none; flex-wrap: wrap; }
 .cb-s3-strip ol { display: flex; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; flex-wrap: wrap; }
 .cb-s3-strip li { display: inline-flex; align-items: center; gap: 2px; }
-.cb-s3-arrow { color: var(--text-muted); font-size: 13px; padding: 0 2px; }
 .cb-s3-strip li button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; border-radius: var(--radius-control); background: transparent; color: var(--text-muted); font-size: 13px; border-bottom: 2px solid transparent; }
 .cb-s3-strip li button:disabled { cursor: default; opacity: 1; }
 .cb-s3-strip li button[data-current] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); border-radius: 0; }
@@ -297,7 +303,13 @@ button.cb-s3-card:hover:not(:disabled) { border-color: var(--text-muted); }
 .cb-s3-under { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 .cb-s3-brief { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface-1); display: flex; flex-direction: column; gap: 2px; }
-.cb-s3-brief h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.cb-s3-brief[data-folded] { padding: 0; border-color: transparent; background: transparent; }
+.cb-s3-bfold { display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; color: var(--text-muted); text-align: left; }
+.cb-s3-bfold:hover { color: var(--text); }
+.cb-s3-bfold svg { width: 16px; height: 16px; flex: none; transition: transform var(--dur) var(--ease); }
+.cb-s3-bfold[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.cb-s3-bone { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-s3-brief:not([data-folded]) .cb-s3-bone { display: none; }
 .cb-s3-brow { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: start; gap: 8px; }
 .cb-s3-blabel { min-height: 44px; padding: 0; background: transparent; color: var(--text-muted); font-size: 13px; text-align: left; }
 .cb-s3-blabel:not(:disabled):hover { color: var(--text); text-decoration: underline; }

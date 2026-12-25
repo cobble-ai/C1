@@ -4,6 +4,7 @@ import { useT } from "@openreel/i18n/react";
 import { connectNow, getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../agent-bridge/client";
 import { installAgentPanel, usePanel } from "../../agent-bridge/agent-panel";
 import { SHOW_SETUP } from "../../services/first-run";
+import { Cobble } from "../brand/Cobble";
 import {
   BRIDGE_FILE,
   BRIDGE_SHA_URL,
@@ -80,7 +81,7 @@ function CopyLine({ text, shown = text, label, testId }: { text: string; shown?:
     <div className="flex items-start gap-2">
       <pre
         data-testid={testId}
-        className="min-w-0 flex-1 select-text overflow-x-auto whitespace-pre-wrap break-all rounded bg-bg px-2 py-1.5 font-mono text-[13px] text-fg"
+        className="min-w-0 flex-1 select-text overflow-hidden text-ellipsis whitespace-nowrap rounded bg-surface-2 px-3 py-2 font-mono text-[13px] text-fg"
         onCopy={(event) => {
           event.preventDefault();
           event.clipboardData.setData("text/plain", text);
@@ -93,7 +94,7 @@ function CopyLine({ text, shown = text, label, testId }: { text: string; shown?:
         type="button"
         aria-label={label}
         data-testid={`${testId}-copy`}
-        className="min-h-[44px] shrink-0 px-2 text-xs text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2"
+        className="cb-btn min-h-[44px] shrink-0"
         onClick={() => {
           void navigator.clipboard?.writeText(text).then(done, () => undefined);
         }}
@@ -199,7 +200,7 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   else if (stuck) waiting = t("No bridge yet. Copy the command above, paste it in Terminal, keep that window open, then press Connect.");
   else waiting = t("Waiting for the bridge…");
 
-  let agentLine = t("Install it from its official page and sign in there. Cobble never asks for your Claude login.");
+  let agentLine = t("Sign in there. Cobble never asks for your login.");
   let fixLine = "";
   if (step === "signed-out") {
     agentLine = t("Claude Code isn't signed in. Open Terminal, type claude, press Enter and sign in. Then press Check again.");
@@ -242,23 +243,21 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
                 >
                   {t("Download {file}", { file: BRIDGE_FILE })}
                 </a>
-                <p>{t("It needs Node.js 22 or newer.")} <a className="text-fg underline underline-offset-4" href={NODE_URL} target="_blank" rel="noreferrer">{t("Get Node.js")}</a></p>
-                {sha && <p className="break-all font-mono text-[13px]" data-testid="hosted-sha">SHA-256 {sha}</p>}
+                <p>{t("Needs Node.js 22.")} <a className="text-fg underline underline-offset-4" href={NODE_URL} target="_blank" rel="noreferrer">{t("Get Node.js")}</a></p>
+                {sha && <details><summary className="min-h-[32px] cursor-pointer">{t("Check the file")}</summary><p className="break-all font-mono text-[13px]" data-testid="hosted-sha">SHA-256 {sha}</p></details>}
               </>
             )}
           </Step>
           <Step id="run" n={++n} done={bridgeOk} title={t("Run one command")}>
             {!bridgeOk && (
               <>
-                <div role="group" aria-label={t("Your computer")} className="flex gap-3">
-                  <button type="button" aria-pressed={os === "unix"} className={`min-h-[44px] ${os === "unix" ? "text-fg underline underline-offset-4" : "hover:text-fg"}`} onClick={() => setOs("unix")}>{t("Mac or Linux (Terminal)")}</button>
-                  <button type="button" aria-pressed={os === "windows"} className={`min-h-[44px] ${os === "windows" ? "text-fg underline underline-offset-4" : "hover:text-fg"}`} onClick={() => setOs("windows")}>{t("Windows (PowerShell)")}</button>
-                </div>
-                <p>{os === "windows" ? t("Open PowerShell, paste this and press Enter. Keep the window open while you use Cobble.") : t("Open Terminal, paste this and press Enter. Keep the window open while you use Cobble.")}</p>
+                <p>{os === "windows" ? t("Paste this in PowerShell. Keep that window open.") : t("Paste this in Terminal. Keep that window open.")}</p>
                 <CopyLine testId={`hosted-command-${os}`} text={commands[os]} shown={maskToken(commands[os], bridge.token)} label={t("Copy the command")} />
-                <p>{t("If you saved the file somewhere other than Downloads, go to that folder first.")}</p>
-                <p>{t("Chrome will ask to let this site talk to the bridge on your computer. Click Allow.")}</p>
-                <Button type="button" data-testid="hosted-connect" onClick={() => void connect()}>{t("Connect")}</Button>
+                <p>{t("Chrome asks to reach your computer: click Allow.")}</p>
+                <div className="flex items-center gap-4">
+                  <Button type="button" data-testid="hosted-connect" onClick={() => void connect()}>{t("Connect")}</Button>
+                  <button type="button" data-testid="hosted-os" className="min-h-[44px] underline underline-offset-4 hover:text-fg" onClick={() => setOs(os === "unix" ? "windows" : "unix")}>{os === "unix" ? t("On Windows?") : t("On a Mac?")}</button>
+                </div>
               </>
             )}
             <p role="status" data-testid="hosted-status" data-state={bridge.status} data-step={step} data-stuck={stuck || undefined} data-permission={permission}>{waiting}</p>
@@ -269,8 +268,9 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   return (
     <div data-testid="hosted-setup" data-done={allDone} role="dialog" aria-label={t("Set up Cobble")} className="fixed inset-0 z-[55] overflow-y-auto bg-background text-fg">
       <div className="mx-auto w-full max-w-xl px-6 py-10">
-        <h1 className="text-2xl font-semibold">{t("Set up Cobble")}</h1>
-        <p className="mb-6 mt-1 text-sm text-fg-2">{closing ? t("Everything is set up.") : t("Cobble's agent runs on your computer, with your own Claude Code. Each step turns green by itself.")}</p>
+        <Cobble size={84} place="setup" />
+        <h1 className="cb-display mt-4 text-3xl">{closing ? t("All set") : t("Wake me up")}</h1>
+        <p className="mb-6 mt-2 text-sm text-fg-2">{closing ? "" : t("I think with your own Claude, on your own computer.")}</p>
         {steps}
         <Button
           type="button"

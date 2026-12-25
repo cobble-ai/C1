@@ -39,7 +39,7 @@ export const FindingCard: React.FC<{ finding: Finding; ignored?: boolean }> = ({
             : t("Done.")}
         </p>
       )}
-      {fixed?.kind === "asked" && <p className="cb-find-done" role="status" data-testid="finding-asked">{t("Claude has it in the chat. When the change is in, run it again.")}</p>}
+      {fixed?.kind === "asked" && <p className="cb-find-done" role="status" data-testid="finding-asked">{t("On it, in the chat. Run it again after.")}</p>}
       {busy && <p className="cb-check-note" role="status">{t("Working on it…")}</p>}
       {error && <p className="cb-check-error" role="alert">{errorText(t, error)}</p>}
       <div className="cb-check-actions">

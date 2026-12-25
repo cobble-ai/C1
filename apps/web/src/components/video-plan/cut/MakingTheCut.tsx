@@ -66,7 +66,7 @@ const Question: React.FC<{ decision: PlanDecision; index: number; count: number;
     const sent = usePanel.getState().send(
       `About ${line} of the plan (line id ${decision.lineId}): ${text}\nThe cut builder asked: "${decision.question}" (question ${decision.id}). Change only that line, with build_cut_for_line or apply_layout, and never reorder the lines.`,
     );
-    if (!sent) setError(t("Your agent is busy. Try again when it has finished."));
+    if (!sent) setError(t("I'm busy. Try again when I've finished."));
     else onDone(true);
   };
   return (
@@ -89,20 +89,20 @@ const Question: React.FC<{ decision: PlanDecision; index: number; count: number;
         {options.map((option) => (
           <button key={option.id} type="button" className="cb-btn" data-primary={option.recommended ? "" : undefined} data-testid={`cut-option-${option.id}`} disabled={busy} autoFocus={option.id === options[0]?.id} onClick={() => void answer(option.id)}>
             {optionText(t, option.label)}
-            {option.recommended && <span className="cb-cut-rec">{t("Recommended")}</span>}
+            {option.recommended && <span className="sr-only">{t("Recommended")}</span>}
           </button>
         ))}
       </div>
       {agentReady && (
         <form className="cb-cut-other" onSubmit={(event) => { event.preventDefault(); send(); }}>
-          <label htmlFor="cut-other">{t("Something else")}</label>
+          <label htmlFor="cut-other" className="sr-only">{t("Something else")}</label>
           <div>
-            <input id="cut-other" className="cb-input" value={other} onChange={(event) => setOther(event.target.value)} placeholder={t("Tell your agent what to do with this line")} disabled={busy} />
+            <input id="cut-other" className="cb-input" value={other} onChange={(event) => setOther(event.target.value)} placeholder={t("Tell me what to do")} disabled={busy} />
             <button type="submit" className="cb-btn" disabled={busy || !other.trim()}>{t("Send")}</button>
           </div>
         </form>
       )}
-      <button type="button" className="cb-btn cb-cut-skip" data-quiet="" disabled={busy} onClick={() => onDone()}>{t("Skip, keep the recommended one")}</button>
+      <button type="button" className="cb-btn cb-cut-skip" data-quiet="" disabled={busy} onClick={() => onDone()}>{t("Skip")}</button>
       {busy && <p className="cb-cut-note" role="status">{t("Re-cutting this line…")}</p>}
       {error && <p className="cb-cut-error" role="alert">{error}</p>}
     </section>
@@ -203,11 +203,11 @@ export const MakingTheCut: React.FC = () => {
       <h1>{t("Making the cut")}</h1>
       {confirmAgain && !progress ? (
         <section className="cb-cut-again" data-testid="cut-again">
-          <h2>{t("Build the cut again from the plan?")}</h2>
-          <p className="cb-cut-note">{t("It replaces what is on Main and B-roll. Undo brings your cut back.")}</p>
+          <h2>{t("Cut it again?")}</h2>
+          <p className="cb-cut-note">{t("It replaces your cut. Undo brings it back.")}</p>
           <div className="cb-cut-options">
             <button type="button" className="cb-btn cb-main" data-primary="" onClick={() => navigate("editor")}>{t("Open the cut")}</button>
-            <button type="button" className="cb-btn" onClick={start}>{t("Build again")}</button>
+            <button type="button" className="cb-btn" onClick={start}>{t("Cut again")}</button>
           </div>
         </section>
       ) : progress ? (
@@ -238,15 +238,15 @@ export const MakingTheCut: React.FC = () => {
           }}
         />
       )}
-      {sent && <p className="cb-cut-note" role="status">{t("Sent to your agent.")}</p>}
+      {sent && <p className="cb-cut-note" role="status">{t("On it.")}</p>}
 
       {done && !current && (
         <section className="cb-cut-done" data-testid="cut-done">
           {progress?.summary && (
             <p className="cb-cut-note">
-              {t("{placed} of {total} lines are in the cut.", { placed: String(progress.summary.placed), total: String(state.plan.lines.length) })}
-              {progress.summary.missing.length > 0 && ` ${t("Not in it, no clip matches: {lines}.", { lines: progress.summary.missing.map((label) => lineName(t, label)).join(", ") })}`}
-              {open.length > 0 && ` ${t("{count} questions use the recommended answer for now.", { count: String(open.length) })}`}
+              {t("{placed} of {total} lines are in.", { placed: String(progress.summary.placed), total: String(state.plan.lines.length) })}
+              {progress.summary.missing.length > 0 && ` ${t("No clip for {lines}.", { lines: progress.summary.missing.map((label) => lineName(t, label)).join(", ") })}`}
+              {open.length > 0 && ` ${t("{count} questions left for later.", { count: String(open.length) })}`}
             </p>
           )}
           <button type="button" className="cb-btn cb-cut-primary cb-main" data-primary="" data-testid="cut-open" onClick={() => navigate("editor")} autoFocus>
