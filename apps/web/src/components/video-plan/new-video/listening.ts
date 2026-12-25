@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import type { MediaItem } from "@openreel/core";
 import type { SourceTranscriptEntry } from "../../../stores/source-transcript-store";
 import { hasSound } from "../../../services/auto-transcribe";
-import { RateMeter } from "../../../services/source-transcripts/progress-words";
 
 type Entries = Readonly<Record<string, SourceTranscriptEntry | undefined>>;
 type Clip = Pick<MediaItem, "id" | "type" | "metadata" | "isPlaceholder">;
@@ -32,7 +31,7 @@ export function soundHeard(items: readonly Clip[], entries: Entries): { heard: n
 export function modelDownload(entries: Entries): { done: number; total: number } | null {
   for (const entry of Object.values(entries)) {
     if (entry?.status !== "transcribing") continue;
-    const found = /speech model[^:]*: (\d+) of (\d+) MB/.exec(entry.message ?? "");
+    const found = /^(?:Getting the speech model ready|Loading [^:]+): (\d+) of (\d+) MB/.exec(entry.message ?? "");
     if (found) return { done: Number(found[1]), total: Number(found[2]) };
   }
   return null;
@@ -40,9 +39,25 @@ export function modelDownload(entries: Entries): { done: number; total: number }
 
 const TICK_MS = 2_000;
 
-/** Minutes left, rounded up (0: under half a minute), or null until enough has been heard to go by. */
+/** Long enough, and enough of the sound, that the pace so far says something about the rest. */
+const ENOUGH_MS = 20_000;
+const ENOUGH_SHARE = 0.15;
+
+/**
+ * Minutes left, rounded up (0: under half a minute), or null while there is too little to go by. The pace is the whole
+ * wait's: sound is heard a stretch at a time, so the last few seconds say 200 minutes one moment and 2 the next (a
+ * stranger saw both).
+ */
+export function minutesLeft({ since, heard, total, ms }: { /** Seconds already heard when the wait began. */ since: number; heard: number; total: number; ms: number }): number | null {
+  const done = heard - since;
+  const all = total - since;
+  if (all <= 0 || ms < ENOUGH_MS || done < all * ENOUGH_SHARE) return null;
+  const seconds = ((total - heard) * ms) / done / 1000;
+  return seconds < 30 ? 0 : Math.ceil(seconds / 60);
+}
+
 export function useListeningLeft(items: readonly Clip[], entries: Entries, listening: boolean): number | null {
-  const meter = useRef(new RateMeter(90_000, 10_000));
+  const began = useRef<{ at: number; heard: number } | null>(null);
   const now = useRef({ items, entries });
   now.current = { items, entries };
   const [left, setLeft] = useState<number | null>(null);
@@ -50,15 +65,15 @@ export function useListeningLeft(items: readonly Clip[], entries: Entries, liste
     if (!listening) return;
     const look = () => {
       const { items, entries } = now.current;
-      if (modelDownload(entries)) return;
+      // The one-time download is its own wait, with its own line.
+      if (modelDownload(entries)) { began.current = null; return; }
       const { heard, total } = soundHeard(items, entries);
-      meter.current.add(heard, Date.now());
-      const seconds = meter.current.remaining(total);
-      setLeft(seconds === null ? null : seconds < 30 ? 0 : Math.ceil(seconds / 60));
+      began.current ??= { at: Date.now(), heard };
+      setLeft(minutesLeft({ since: began.current.heard, heard, total, ms: Date.now() - began.current.at }));
     };
     look();
     const timer = window.setInterval(look, TICK_MS);
-    return () => { window.clearInterval(timer); meter.current.reset(); setLeft(null); };
+    return () => { window.clearInterval(timer); began.current = null; setLeft(null); };
   }, [listening]);
   return left;
 }

@@ -68,6 +68,24 @@ export function wordChunksToCues(chunks: readonly WorkerChunk[], duration: numbe
   return cues;
 }
 
+/** All of it a sound in brackets ("*sigh*"), or a word the listener makes of a quiet room. */
+const SOUND = /^[*([♪][^*)\]]*[*)\]♪]?$/;
+const NOISE = /^(?:(?:thank|thanks|you|for|watching|okay|ok|um+|uh+|oh|yeah|bye|so|much|very|hmm+)\b[\s,.!?…]*)+$/i;
+/** Seconds the shortest word takes to say. */
+const WORD_SECONDS = 0.15;
+
+/**
+ * Takes out what nobody said. In a quiet clip the listener writes "Thank you." again and again (prompt 29: forty times
+ * in one clip of hands on a keyboard, which then counted as somebody talking). It goes when it is too short to have
+ * been said, or when the clip has two or more of them and not one real line.
+ */
+export function dropNoiseCues(cues: Subtitle[]): Subtitle[] {
+  const words = cues.filter((cue) => !SOUND.test(cue.text.trim()));
+  const noise = words.filter((cue) => NOISE.test(cue.text.trim()));
+  const nothingSaid = noise.length >= 2 && !words.some((cue) => !NOISE.test(cue.text.trim()) && cue.text.trim().split(/\s+/).length >= 3);
+  return words.filter((cue) => !NOISE.test(cue.text.trim()) || !(nothingSaid || cue.endTime - cue.startTime < WORD_SECONDS * cue.text.trim().split(/\s+/).length));
+}
+
 /** Whisper phrase chunks as cues in source seconds (word timings inside a phrase are estimated by the transcript model). */
 export function chunksToCues(chunks: readonly WorkerChunk[], duration: number, idPrefix: string): Subtitle[] {
   const cues: Subtitle[] = [];
@@ -146,8 +164,8 @@ export async function transcribeAudioBlob(
   const duration = media.metadata.duration > 0 ? media.metadata.duration : audio.duration;
   const idPrefix = `st-${media.id.slice(0, 8)}`;
   const spans = findSpeechSpans(audio.samples, WHISPER_SAMPLE_RATE);
-  const finish = (cues: Subtitle[], engine: string, engineLabel: string, note?: string): TranscribeOutcome => ({
-    cues,
+  const finish = (heard: Subtitle[], engine: string, engineLabel: string, note?: string): TranscribeOutcome => ({
+    cues: dropNoiseCues(heard),
     engine,
     engineLabel,
     ...(note ? { note } : {}),

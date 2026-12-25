@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { modelDownload, soundHeard } from "./listening";
+import { minutesLeft, modelDownload, soundHeard } from "./listening";
 
 const clip = (id: string, duration: number, channels = 1) => ({ id, type: "video", isPlaceholder: false, metadata: { duration, channels } }) as never;
 
@@ -15,6 +15,20 @@ describe("what New video says while it listens", () => {
 
   it("knows the one-time download from listening", () => {
     expect(modelDownload({ a: { status: "transcribing", message: "Getting the speech model ready: 210 of 547 MB, about 20 s" } })).toEqual({ done: 210, total: 547 });
+    // The browser's own listener says it another way (a stranger watched 1.6 GB arrive as "Listening").
+    expect(modelDownload({ a: { status: "transcribing", message: "Loading Large v3 Turbo: 300 of 1610 MB" } })).toEqual({ done: 300, total: 1610 });
     expect(modelDownload({ a: { status: "transcribing", message: "Transcribing a.mp4: 20%, about 25 s left" } })).toBeNull();
+  });
+
+  it("says how long is left only once it can, and from the whole wait's pace", () => {
+    // 12 s in, or a tenth of the sound heard: too early.
+    expect(minutesLeft({ since: 0, heard: 40, total: 200, ms: 12_000 })).toBeNull();
+    expect(minutesLeft({ since: 0, heard: 20, total: 200, ms: 60_000 })).toBeNull();
+    // Half of it in two minutes: two more. A long stretch that shows nothing yet moves it a little, never to 200.
+    expect(minutesLeft({ since: 0, heard: 100, total: 200, ms: 120_000 })).toBe(2);
+    expect(minutesLeft({ since: 0, heard: 100, total: 200, ms: 150_000 })).toBe(3);
+    // Clips heard before the wait began don't count towards its pace.
+    expect(minutesLeft({ since: 100, heard: 150, total: 200, ms: 60_000 })).toBe(1);
+    expect(minutesLeft({ since: 0, heard: 195, total: 200, ms: 100_000 })).toBe(0);
   });
 });

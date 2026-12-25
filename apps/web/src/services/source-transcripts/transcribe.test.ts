@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildTranscript, type MediaItem } from "@openreel/core";
-import { transcribeMediaItem, wordChunksToCues } from "./transcribe";
+import { dropNoiseCues, transcribeMediaItem, wordChunksToCues } from "./transcribe";
 import { closeWhisperWorker, IDLE_CLOSE_MS, setWhisperWorkerFactory, whisperWorkerOpen } from "./browser-whisper";
 import type { CompanionDeps, SpeechStatus } from "./speech-companion";
 import { NO_SOUND } from "./progress-words";
@@ -29,6 +29,20 @@ vi.mock("./speech-audio", async (importOriginal) => {
 const chunk = (text: string, start: number | null, end: number | null) => ({
   text,
   timestamp: [start, end] as [number | null, number | null],
+});
+
+describe("what nobody said", () => {
+  const cue = (text: string, startTime: number, endTime: number) => ({ id: text, text, startTime, endTime });
+  const left = (cues: ReturnType<typeof cue>[]) => dropNoiseCues(cues).map((item) => item.text);
+
+  it("takes the invented thank-yous out of a clip where nobody talks", () => {
+    expect(left([cue("Thank you.", 0.4, 1.5), cue("you", 5.2, 5.25), cue("*sigh *", 22, 22.9), cue("Okay.", 24, 24.6), cue("Thank you.", 30, 30.2)])).toEqual([]);
+  });
+
+  it("keeps a thank you that was said, and drops one too short to say", () => {
+    expect(left([cue("Thank you.", 0.8, 0.95), cue("I left school to build an app.", 2, 4), cue("Thank you.", 5, 5.6)])).toEqual(["I left school to build an app.", "Thank you."]);
+    expect(left([cue("Okay.", 3, 3.5)])).toEqual(["Okay."]);
+  });
 });
 
 describe("wordChunksToCues", () => {
