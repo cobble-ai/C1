@@ -157,7 +157,8 @@ test("4. the mascot follows what is really happening: a run, a finish, a failure
   const port = await freePort();
   await openEditor(page, undefined, `/?bridgePort=${port}`);
   // No bridge: it sleeps, and says nothing is wrong.
-  const cobble = page.getByTestId("agent-panel").getByTestId("mascot");
+  // Wherever it is: in the chat, or on the timeline's bar while it works there. There is only ever one.
+  const cobble = page.getByTestId("mascot");
   await expect(cobble).toHaveAttribute("data-state", "asleep");
   const setup = await connect(page, port, [], EDITOR, "agent-bridge-chip");
   try {
