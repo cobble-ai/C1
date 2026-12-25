@@ -27,7 +27,7 @@
 **Facts**
 17. A feeling the person didn't say is a made-up fact too, also about the future ("I don't know if I'll hit it"). Answers offered to a question must be ones anybody could give, never a made-up name or event.
 
-18. **An idea says what is filmed and where it came from, and nothing else.** An independent reader found made-up facts in five rounds of real ideas (7, 4, 5, 3, then 2), so instructions weren't enough. Now the app refuses, by code: a title with what, why or how in it (it promises an answer nobody gave), a question that takes something for granted, a thing or place the person never named, what an old video held, he or she, when they work, and "nobody else has this". The line that gave a reason is gone from the card. The last two were both about a reel's shape, picked from a fixed list, so the card now gives only what was measured: how long the reel is and how many cuts.
+18. **An idea says what is filmed and where it came from, and nothing else.** An independent reader found made-up facts in six rounds of real ideas (7, 4, 5, 3, 2, then 1), so instructions weren't enough. Now the app refuses, by code: a title with what, why or how in it (it promises an answer nobody gave), a question that takes something for granted, a thing or place the person never named, what an old video held, he or she, when they work, and "nobody else has this". The line that gave a reason is gone from the card. Two were about a reel's shape, picked from a fixed list, so the card no longer describes a reel. It gives the length only: the checker found that Cobble's own count of the cuts was wrong for two reels out of three.
 19. A box that dims goes under every other graphic and never darkens a face. With no room left in the cut, a new graphic goes after the last shot, as an end card.
 
 **The first ten minutes**
@@ -53,8 +53,19 @@
 33. **Changing the plan doesn't change the video, and Cobble says so.** Claude added a line to the plan and told the stranger it was in the video. Every plan tool now answers that the video is still the same and which tool puts it in, and the chat shows "Only the plan changed. The video is the same."
 34. A line you or Claude put in by hand counts when it's heard, so Check the cut no longer calls it missing.
 35. **Continue when heard** can be pressed while clips are still being added. It goes on by itself.
-36. The dropped-frame counter on the video only shows with the extra panels on.
+36. **Nothing sits on your footage unless you ask for it.** The dropped-frame counter and the false colour button ("FC") moved to the preview's menu.
+37. **Make the cut waits quietly while the lines are being put in order.** The button says "Make it now" and isn't orange until the plan is still.
+
+**Found by the fourth stranger**
+38. **Captions doubled in size in the middle of playing, over the person's face.** When the computer is short of memory the preview gets smaller, and letters were still drawn at full size. Now captions, titles and shapes shrink with the picture. Captions had the same fault in an export of another size than the video: too big at 720p, too small in 4K. Fixed too.
+39. **The last clip is waited for.** For a moment it looked finished before it was heard, so New video went on without it and the plan never drafted itself.
+40. When the download is done, the screen says "Getting ready to listen. This can take 2 minutes." It stood still at "1611 of 1611 MB" before.
+41. Time left counts half a minute per short clip, because that's how the listener works. It said 8 minutes when 2 were left.
 
 **Documents**
-37. The old screenshots in `docs/early-access/` were out of date and nothing used them any more, so they're gone. The guide is words only, half as long.
-38. `FOUNDER-SESSION.md` asks founders to open Cobble once the day before, so the model is already downloaded.
+42. The old screenshots in `docs/early-access/` were out of date and nothing used them any more, so they're gone. The guide is words only, half as long.
+43. `FOUNDER-SESSION.md` asks founders to open Cobble once the day before, so the model is already downloaded.
+
+**Tests**
+44. **The older specs were brought up to date, not deleted.** Prompts 9 to 28 moved buttons and hid panels, so most failures were tests looking in the old place. Where a spec is about an OpenReel panel, it turns the extra panels on first. Real faults the specs found were fixed in the app.
+45. Two actions prompt 28 kept on the footage now live in the preview's menu, and the three "finding" buttons are looked for under the first-time viewer: the generated cut has no sound problem left to show.
