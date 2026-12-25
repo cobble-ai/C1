@@ -184,11 +184,11 @@ test.describe("Script, by hand, no agent", () => {
     await page.getByTestId("profile-menu").click();
     await page.getByTestId("menu-style").click();
     const style = page.getByTestId("your-style");
-    await expect(style.getByTestId("your-style-rate")).toContainText("2.7 words a second, the usual rate");
-    await style.getByRole("checkbox", { name: /does not start with/ }).uncheck();
+    await expect(style.getByTestId("your-style-rate")).toContainText("2.7 words a second, until I've heard you more.");
+    await style.getByRole("checkbox", { name: /No line starts with/ }).uncheck();
     await expect(page.getByTestId("script-margin-note").filter({ hasText: "and then" })).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem("cobble-script-rules"))).toContain('"connector":{"on":false');
-    await style.getByRole("checkbox", { name: /does not start with/ }).check();
+    await style.getByRole("checkbox", { name: /No line starts with/ }).check();
     await expect(page.getByTestId("script-margin-note").filter({ hasText: "and then" })).toHaveCount(1);
     await expect(style.getByTestId("your-style-kept")).toContainText("Kept on this device.");
     await page.keyboard.press("Escape");

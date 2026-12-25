@@ -11,6 +11,7 @@ import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
 import { freePort } from "./cobble-bridge";
 import { checkHosts, recordHosts } from "./host-audit";
 import { adoptManifestWords, checkLayout, frameShares, HEARD_KEYS, placedLines, planShoot, REPO, transcriptStates, type PlanShoot } from "./plan-flow-lib";
+import { openFinding, showAllFindings } from "./check-kit";
 import { openBlank } from "./home-doors";
 
 /**
@@ -244,6 +245,7 @@ async function fromContinue(page: Page, shoot: PlanShoot, info: TestInfo, label:
   await page.getByTestId("plan-check-button").click();
   const panel = page.getByTestId("plan-check-panel");
   await expect(panel).toBeVisible();
+  await showAllFindings(page);
   const items = () => panel.getByTestId("check-item").evaluateAll((els) => els.map((el) => ({ id: el.getAttribute("data-item-id"), kind: el.getAttribute("data-kind"), state: el.getAttribute("data-state") })));
   const lineKinds = ["missing", "layout", "text", "clip", "order"];
   const first = await items();
@@ -274,6 +276,7 @@ async function fromContinue(page: Page, shoot: PlanShoot, info: TestInfo, label:
   expect(error).toBeNull();
   const card = panel.locator(`[data-item-id="layout:${pictureLine}"]`);
   await expect(card).toBeVisible({ timeout: 10_000 });
+  await openFinding(card);
   await card.getByTestId("check-plan").click();
   await expect(card).toHaveCount(0, { timeout: 60_000 });
   expect((await lineClips(pictureLine)).some((c) => c.part === "picture")).toBe(true);
@@ -503,6 +506,9 @@ test("as Sid will: setup screen, the bridge from the site, pair, the plan flow, 
     if (shots) await page.screenshot({ path: join(shots, "setup.png") });
 
     // ---- 2. Download the bridge from the site, into an empty folder, and check its SHA-256 ---------------------------
+    // One step is open at a time (prompt 28): "I have it" passes Claude Code, and the file's hash is one tap in.
+    await page.getByTestId("hosted-have-it").click();
+    await page.getByText("Check the file", { exact: true }).click();
     await expect(page.getByTestId("hosted-sha")).toHaveText(/^SHA-256 [0-9a-f]{64}$/);
     const shown = (await page.getByTestId("hosted-sha").textContent())!.replace("SHA-256 ", "");
     const downloading = page.waitForEvent("download");
@@ -517,8 +523,11 @@ test("as Sid will: setup screen, the bridge from the site, pair, the plan flow, 
     step("download the bridge");
 
     // ---- 3. The one command, as shown (its `cd ~/Downloads` is this folder here), with Node 22 -------------------------
-    await page.getByRole("button", { name: "Mac or Linux (Terminal)" }).click();
-    const command = (await page.getByTestId("hosted-command-unix").textContent())!;
+    // Downloading opens the command, for this computer. The page masks the token (prompt 22); Copy has the real one.
+    await expect(page.getByTestId("hosted-step-run")).toHaveAttribute("data-open", "true");
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(page.url()).origin });
+    await page.getByTestId("hosted-command-unix-copy").click();
+    const command = await page.evaluate(() => navigator.clipboard.readText());
     expect(command).toMatch(new RegExp(`^cd ~/Downloads && COBBLE_BRIDGE_TOKEN=[0-9a-f]{48} node cobble-bridge.mjs --editor-origin ${new URL(page.url()).origin.replace(/[.]/g, "\\.")} --port ${port}$`));
     if (shots) {
       // The picture never shows a real token.

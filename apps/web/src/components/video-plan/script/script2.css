@@ -167,7 +167,8 @@
 /* The shot is its picture; the name is in the menu under it and its tooltip. An empty note waits for the pointer or the cursor. */
 .cb-s2 .cb-script-layout { position: relative; justify-content: center; width: 44px; padding: 0; }
 .cb-s2 .cb-script-layout:hover { border-color: var(--text-muted); color: var(--text); }
-.cb-s2 .cb-script-layout select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+/* It covers the drawing's border too, so all 44 px of it answer. */
+.cb-s2 .cb-script-layout select { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); opacity: 0; cursor: pointer; }
 .cb-s2 .cb-script-note { border-color: transparent; border-radius: 12px; field-sizing: content; resize: none; padding-block: 11px; line-height: 20px; }
 .cb-s2 .cb-script-note:is(:hover, :focus) { border-color: var(--line); }
 @media (any-hover: hover) { .cb-s2 .cb-script-row:not(:hover, :focus-within) .cb-script-note:placeholder-shown { opacity: 0; } }

@@ -56,7 +56,7 @@ test("1. a saved creator's 2 new reels become ideas with sources on Home, and Pl
   // Something they said before, and a video a while ago.
   await page.evaluate((at) => localStorage.setItem("cobble-memory", JSON.stringify({ lines: [{ id: "m-abc123-zz99", kind: "life", text: "Cheesy Carl keeps DMing you", said: "Cheesy Carl keeps DMing me", from: { where: "chat", project: "Fifty bugs" }, at }], gone: [], videos: {} })), NOW - 9 * DAY);
   await page.reload();
-  await expect(page.getByTestId("home-ideas")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("cobble-says")).toBeVisible({ timeout: 60_000 });
   // The first look and the days after it, before today: the creator's usual builds up, 5 reels a day.
   const setup = await connect(page, port, [...older]);
   try {

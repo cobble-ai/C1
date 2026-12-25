@@ -121,7 +121,7 @@
 }
 .cb-path ol, .cb-s3-strip ol { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; }
 .cb-path li { display: flex; align-items: center; }
-.cb-path-step { display: inline-flex; align-items: center; min-height: 36px; padding: 0 2px; }
+.cb-path-step { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
 /* One track: done is filled, this one is bright, the rest is still to come. */
 .cb-path-piece { width: 24px; height: 4px; flex: none; border-radius: 2px; background: var(--surface-3); transition: background-color var(--dur) var(--ease); }
 [data-state="done"] > .cb-path-piece, [data-done] > .cb-path-piece { background: var(--text-muted); }

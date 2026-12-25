@@ -326,7 +326,7 @@ className={cn("flex h-8 w-full min-w-0 rounded-[7px] border border-border bg-bg-
               </span>
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {allStickers.map((sticker) => (
                 <StickerCard
                   key={sticker.id}

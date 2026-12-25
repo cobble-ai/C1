@@ -99,6 +99,13 @@ export const shape = (clips: ClipState[]) =>
  */
 export const importInput = (page: Page): Locator => page.locator('[data-tour="assets"] input[type="file"]');
 
+/**
+ * The panels that came with the editor (comments, markers, text, graphics, the export queue, workspaces…) are hidden
+ * in Cobble unless this is on (src/cobble-extras.ts). Specs about them turn it on before the page opens.
+ */
+export const showExtras = (page: Page): Promise<unknown> =>
+  page.addInitScript(() => localStorage.setItem("cobble-show-openreel-extras", "1"));
+
 export async function openEditor(page: Page, fixturePath = FIXTURE_PATH, entry = "/"): Promise<void> {
   await page.addInitScript(() => {
     try {

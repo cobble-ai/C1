@@ -105,6 +105,7 @@ test("the second video: streak, I posted it, faster than the last, and the last 
   await page.evaluate(() => localStorage.removeItem("cobble-journey"));
   await page.reload();
   await expect(page.getByTestId("project-card")).toHaveCount(3, { timeout: 30_000 });
+  await expect(page.getByTestId("streak-open")).toHaveCount(0);
   await expect(page.getByTestId("streak-grid")).toHaveCount(0);
 
   // ---- Home: the grid and the streak in weeks ----------------------------------------------------------------------
@@ -118,6 +119,9 @@ test("the second video: streak, I posted it, faster than the last, and the last 
     }]))));
   }, { ids, videos: VIDEOS as unknown as { ago: number[]; seconds: number }[] });
   await page.reload();
+  // Twelve weeks as dots, whose name is the streak; the sixteen weeks of days are one tap in.
+  await expect(page.getByTestId("streak-open")).toHaveAccessibleName("3 weeks in a row", { timeout: 30_000 });
+  await page.getByTestId("streak-open").click();
   const grid = page.getByTestId("streak-grid");
   await expect(grid).toBeVisible({ timeout: 30_000 });
   // Exports this week, last week and the week before: three weeks in a row.
@@ -130,7 +134,7 @@ test("the second video: streak, I posted it, faster than the last, and the last 
   await expect(today).toHaveAttribute("data-level", "made");
   expect(await today.getAttribute("title")).toMatch(/^1 video · /);
 
-  // ---- The end screen of a later video: I posted it, and "Was this one faster than the last?" ---------------------
+  // ---- The end screen of a later video: I posted it, and "Faster than the last one?" ---------------------
   await go(page, `#/project/${latest}/done`);
   await expect(page.getByTestId("done-screen")).toBeVisible({ timeout: 30_000 });
   const posted = page.getByTestId("done-posted");
@@ -147,7 +151,7 @@ test("the second video: streak, I posted it, faster than the last, and the last 
   expect(marks).toEqual([expect.objectContaining({ projectId: latest, day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) })]);
 
   const vsLast = page.getByTestId("done-vs-last");
-  await expect(vsLast).toContainText("Was this one faster than the last?");
+  await expect(vsLast).toContainText("Faster than the last one?");
   await expect(page.getByTestId("done-ask")).toHaveCount(0);
   await expect(page.getByTestId("done-vs-last-about-the-same")).toHaveText("About the same");
   await expect(page.getByTestId("done-vs-last-slower")).toHaveText("Slower");
@@ -159,6 +163,7 @@ test("the second video: streak, I posted it, faster than the last, and the last 
   // Settings > Export my numbers carries it.
   await page.getByTestId("done-home").click();
   await expect(page.getByTestId("projects-page")).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("streak-open").click();
   await expect(page.getByTestId("streak-grid").locator('[data-today="true"]')).toHaveAttribute("data-level", "posted");
   await page.getByTestId("profile-menu").click();
   await page.getByTestId("menu-settings").click();
@@ -171,7 +176,7 @@ test("the second video: streak, I posted it, faster than the last, and the last 
   // ---- The first video keeps the old question ---------------------------------------------------------------------
   await go(page, `#/project/${first}/done`);
   await expect(page.getByTestId("done-screen")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("done-ask")).toContainText("Compared with how you usually make a video, this was…");
+  await expect(page.getByTestId("done-ask")).toContainText("Faster than usual?");
   await expect(page.getByTestId("done-vs-last")).toHaveCount(0);
 
   // ---- Plan a new video: "Last video" on the start screen, and it opens that video --------------------------------
@@ -181,9 +186,8 @@ test("the second video: streak, I posted it, faster than the last, and the last 
   await expect(last).toBeVisible({ timeout: 15_000 });
   await expect(last).toContainText("Last video:");
   await expect(last).toContainText("Why I built my own editor");
-  await expect(last).toContainText("48 s");
-  await expect(last).toContainText("Storytime");
-  await expect(last).toContainText(/exported 1 hour ago/);
+  // The length, the format and when it was exported are in its title.
+  await expect(last).toHaveAttribute("title", "48 s · Storytime · exported 1 hour ago");
   await expect(last.locator("em")).toHaveText("Why I built my own editor");
   await last.click();
   await expect.poll(() => page.evaluate(() => (window as unknown as Hook).__openreelE2E.project.getState().project.id), { timeout: 30_000 }).toBe(latest);

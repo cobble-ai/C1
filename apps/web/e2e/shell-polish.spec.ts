@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openEditor, readState, clipsOf, settle } from "./helpers";
+import { openEditor, readState, clipsOf, settle, showExtras } from "./helpers";
+
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Shell polish, checked in real Chrome at 1440x900: nothing is clipped at the edges of the left rail,

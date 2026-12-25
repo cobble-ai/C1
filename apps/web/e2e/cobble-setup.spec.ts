@@ -64,14 +64,16 @@ test("the projects page opens on launch, and a project can be opened, renamed, d
   await first.getByRole("menuitem", { name: "Delete" }).click();
   await expect(cards).toHaveCount(2);
   await first.getByRole("button", { name: "Keep it" }).click();
-  await first.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByTestId("project-delete-confirm")).toHaveCount(0);
+  await first.getByTestId("project-more").click();
+  await first.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByTestId("project-delete-confirm").click();
   await expect(cards).toHaveCount(1);
   await page.getByRole("button", { name: "Close videos" }).click();
 
   // The copy does not need the deleted original's media.
   await comeBack(page);
-  await cards.first().getByRole("button", { name: "Open", exact: true }).click();
+  await cards.first().getByRole("button", { name: /^Open / }).click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   expect((await project(page)).media.every((item) => item.ready)).toBe(true);
 });
@@ -96,7 +98,7 @@ test("versions are still there the next day, and a new project does not get them
   expect((await clips(page))[0].duration).toBeCloseTo(1, 1);
 
   await comeBack(page);
-  await page.getByTestId("project-card").first().getByRole("button", { name: "Open", exact: true }).click();
+  await page.getByTestId("project-card").first().getByRole("button", { name: /^Open / }).click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await expect.poll(names).toEqual(["Main", "Shorter"]);
   expect((await clips(page))[0].duration).toBeCloseTo(1, 1);

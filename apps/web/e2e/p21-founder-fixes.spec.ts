@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { showAllFindings } from "./check-kit";
 import { importInput, openEditor } from "./helpers";
 import { buildCut, LINES, makeShoot, setPlan } from "./plan-shoot";
 
@@ -61,6 +62,7 @@ test("captions in the plan's writing, check items at a moment, the app stays put
   // Check the cut: an item about a moment in the cut says when (a line never filmed has no moment).
   await page.getByTestId("plan-check-button").click();
   await expect(page.getByTestId("check-item").first()).toBeVisible();
+  await showAllFindings(page);
   const at = page.getByTestId("check-item-at");
   await expect(at.first()).toBeVisible();
   for (const text of await at.allTextContents()) expect(text).toMatch(/^\d+:\d{2}\.\d$/);

@@ -1,6 +1,7 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { openFinding, showAllFindings } from "./check-kit";
 import { freePort } from "./cobble-bridge";
 import { openSample } from "./home-doors";
 
@@ -83,8 +84,11 @@ test("first run, Home empty, the script with its chat, settings", async ({ page 
   await expect(page.getByTestId("first-run")).toHaveAttribute("data-step", "welcome", { timeout: 30_000 });
   await shot(page, "01-first-run-welcome");
   await page.getByTestId("first-run-start").click();
+  // One question at a time (prompt 28).
   await page.getByTestId("first-run-name").fill("Sam");
+  await page.getByTestId("first-run-next").click();
   await page.getByTestId("first-run-make-talking").click();
+  await page.getByTestId("first-run-next").click();
   await page.getByTestId("first-run-cadence-weekly").click();
   await shot(page, "02-first-run-about");
   await page.getByTestId("first-run-next").click();
@@ -138,6 +142,12 @@ test("the sample: clips, plan, making the cut, the editor, the check (all matche
   // Accept every item ("Keep the cut", "Fine") until the cut matches the plan.
   const panel = page.getByTestId("plan-check-panel");
   for (let guard = 0; guard < 10; guard += 1) {
+    // The first thing left is open; what is only worth knowing has to be opened (prompt 28).
+    await showAllFindings(page);
+    if (!(await panel.getByRole("button", { name: /^(Keep the cut|Fine)$/ }).first().isVisible())) {
+      const closed = panel.locator('[data-testid="check-item"][data-state="open"]:not([data-opened])').first();
+      if (await closed.isVisible()) await openFinding(closed);
+    }
     const accept = panel.getByRole("button", { name: /^(Keep the cut|Fine)$/ }).first();
     if (!(await accept.isVisible().catch(() => false))) break;
     await accept.click();

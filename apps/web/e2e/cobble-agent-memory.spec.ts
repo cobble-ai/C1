@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { AgentRuns } from "../../../packages/agent-bridge/src/agent-runs";
 import { writeSession } from "../../../packages/agent-bridge/src/session-file";
 import { openEditor } from "./helpers";
+import { openVideo } from "./home-doors";
 import { expectPaired, freePort, startCompanion } from "./cobble-bridge";
 
 /**
@@ -85,8 +86,7 @@ test("a long brief and three follow-ups are one conversation, through a reload; 
     await page.waitForTimeout(1500);
     await page.reload();
     // The app comes back to the projects; the person opens the same one again.
-    const tile = page.locator("article, li, div").filter({ hasText: projectName }).filter({ has: page.getByRole("button", { name: "Open", exact: true }) }).last();
-    await tile.getByRole("button", { name: "Open", exact: true }).click({ timeout: 30_000 });
+    await openVideo(page, projectName);
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     // A reloaded page shows a new pairing token; pnpm cobble's companion picks it up from the session file.
     await companion.close();
