@@ -204,7 +204,8 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   else if (bridge.status === "impostor") waiting = t("Something else answered on the bridge's port, or the bridge was started from another tab. Stop it (Ctrl+C in its window) and run the command above again.");
   else if (bridge.status === "refused") waiting = t("Cobble is open in another tab. Close that one.");
   else if (tried && unreachable) waiting = t("No answer yet. Is that window still open?");
-  else if (stuck) waiting = t("No bridge yet. Copy the command above, paste it in Terminal, keep that window open, then press Connect.");
+  // "The command above" is there only while its step is open; before that, waiting is all there is to do.
+  else if (stuck && current === "run") waiting = t("No bridge yet. Copy the command above, paste it in Terminal, keep that window open, then press Connect.");
   else waiting = t("Waiting for the bridge…");
 
   let agentLine = t("Sign in there. Cobble never asks for your login.");
@@ -274,7 +275,7 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
         </ol>
         {/* The plain wait is only said beside its command; anything else always shows. */}
         <p role="status" data-testid="hosted-status" data-state={bridge.status} data-step={step} data-stuck={stuck || undefined} data-permission={permission}
-          className={step === "waiting" && !stuck && !tried && current !== "run" && bridge.status !== "impostor" && bridge.status !== "refused" ? "sr-only" : "mt-4 text-[13px] text-fg-2"}>{waiting}</p>
+          className={step === "waiting" && !tried && current !== "run" && bridge.status !== "impostor" && bridge.status !== "refused" ? "sr-only" : "mt-4 text-[13px] text-fg-2"}>{waiting}</p>
     </>
   );
   if (embedded) return <div data-testid="hosted-setup" data-done={allDone} className="text-fg">{steps}</div>;
