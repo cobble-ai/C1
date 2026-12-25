@@ -57,3 +57,5 @@
 .cb-knows-foot label input { width: 18px; height: 18px; accent-color: var(--text); }
 .cb-knows-muted { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.45; }
 .cb-idea :focus-visible, .cb-saved :focus-visible { outline: 2px solid var(--emph); outline-offset: 1px; }
+
+.cb-knows-gone { display: flex; align-items: center; gap: var(--space-1); margin: 0; font-size: 13px; color: var(--text-muted); }

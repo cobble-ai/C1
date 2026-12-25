@@ -31,7 +31,7 @@ export async function home(page: Page): Promise<number> {
   return port;
 }
 
-export async function connect(page: Page, port: number, reels: StandInReel[], playbookLines: readonly { match: string; commands: string[] }[]): Promise<Setup> {
+export async function connect(page: Page, port: number, reels: StandInReel[], playbookLines: readonly { match: string; commands: string[] }[], chip = "home-agent"): Promise<Setup> {
   const work = mkdtempSync(join(tmpdir(), "cobble-p26-"));
   const playbook = join(work, "playbook.json");
   writeFileSync(playbook, JSON.stringify(playbookLines));
@@ -45,7 +45,7 @@ export async function connect(page: Page, port: number, reels: StandInReel[], pl
   const log = join(work, "agent.log");
   const results = join(work, "results.log");
   runs = new AgentRuns({ relay: companion.relay, sessionFile, connector: CONNECTOR, workDir: join(work, "work"), env: { ...process.env, COBBLE_AGENT_CLI: FAKE, FAKE_AGENT_PLAYBOOK: playbook, FAKE_AGENT_LOG: log, FAKE_AGENT_RESULTS_LOG: results, FAKE_AGENT_RESULT_LAST_SAY: "1" } });
-  await expect(page.getByTestId("home-agent")).toHaveAttribute("data-bridge", "paired", { timeout: 15_000 });
+  await expect(page.getByTestId(chip).first()).toHaveAttribute("data-bridge", "paired", { timeout: 15_000 });
   await runs.check();
   return { companion, buddy, runs, standIn: standIn as Setup["standIn"], clock, log, results };
 }

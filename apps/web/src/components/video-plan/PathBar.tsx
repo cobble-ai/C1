@@ -1,7 +1,7 @@
 /**
  * The path bar: one slim row under the top bar of every screen a video goes through,
- * Plan → Film → Clips → Check the plan → Cut → Check the cut → Export. A dot a step (prompt 28): only the current one is
- * named, the others when pointed at or focused. Finished steps are filled dots and go back to their screen (the screens keep their state, so nothing is lost). A video that started with
+ * Plan → Film → Clips → Check the plan → Cut → Check the cut → Export. A dot a step (prompt 28): only this one and the
+ * next are named, the others when pointed at or focused. Finished steps are filled dots and go back to their screen (the screens keep their state, so nothing is lost). A video that started with
  * "I've filmed it" shows Plan and Film as optional; a blank editor shows no path bar until it has a plan.
  * It replaces prompt 11's step pills, so there is one way to show progress.
  */
@@ -36,6 +36,8 @@ export const PathBarView: React.FC<{ facts: StageFacts; current: StepId; project
   const t = useT();
   if (!showsPath(facts)) return null;
   const steps = pathSteps(facts, current);
+  // The one after this is named too, so the dots say where the video goes next.
+  const next = steps[steps.findIndex((step) => step.state === "current") + 1]?.id;
   return (
     <nav className="cb-path" aria-label={t("Where this video is")} data-testid="path-bar" data-current={current}>
       <ol>
@@ -48,7 +50,7 @@ export const PathBarView: React.FC<{ facts: StageFacts; current: StepId; project
             </>
           );
           return (
-            <li key={step.id} data-testid={`path-${step.id}`} data-state={step.state}>
+            <li key={step.id} data-testid={`path-${step.id}`} data-state={step.state} data-next={step.id === next || undefined}>
               {step.state === "done" && projectId ? (
                 <button type="button" className="cb-path-step" data-state="done" title={label} aria-label={t("{step}: done. Go back to it", { step: label })} onClick={() => goToStep(step.id, projectId)}>{inner}</button>
               ) : step.id === "film" && current === "plan" && step.state === "todo" && projectId ? (

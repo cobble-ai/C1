@@ -336,6 +336,9 @@ function UserMessage({ card, attachmentView }: { card: RunCard; attachmentView?:
   );
 }
 
+/** They asked for a change (in English; elsewhere the reply speaks for itself). */
+const ASKS_CHANGE = /^(?!.*\?\s*$).*\b(add|put|make|cut|remove|delete|trim|change|move|slow|speed|captions?|title|text|shorten|split|turn|set|fix|replace|undo)\b/is;
+
 /** A step that failed in a way the person must know about stays outside the collapsed part. */
 const mattersOutside = (step: PanelStep) => step.state === "not-done" && Boolean(step.reason);
 
@@ -353,6 +356,8 @@ function Reply({ card, place, extras, cobble }: { card: RunCard; /** Cobble besi
   // "What changed" only when the timeline changed, and never on Plan (the script beside the chat shows its own).
   const timelineEdits = (card.edits ?? 0) > (card.scriptEdits ?? 0);
   const showChange = place !== "plan" && !live && !card.fromTerminal && timelineEdits && Boolean(card.changeWords) && card.changeWords !== "Nothing on the timeline changed.";
+  // They asked for a change and none was made: said plainly, whatever the reply says. 
+  const nothingChanged = place !== "plan" && card.state === "done" && card.mode === "agent" && !card.fromTerminal && !card.edits && !card.undone && !card.plan && ASKS_CHANGE.test(card.prompt);
   const cutShort = card.state === "stopped" || (card.state === "failed" && !card.signedOut && !card.denied);
   return (
     <div className="cb-msg-agent" data-cobble={cobble || undefined}>
@@ -377,13 +382,15 @@ function Reply({ card, place, extras, cobble }: { card: RunCard; /** Cobble besi
         </div>
       )}
 
+      {/* What really happened comes before what it says about it. */}
+      {failedSteps.map((step) => <p key={step.id} className="cb-said" data-testid="agent-card-failed-step"><X size={12} aria-hidden /> {step.words}: {step.reason}</p>)}
       {!live && !card.fromTerminal && result && <p data-testid="agent-card-result" className="cb-result">{result}</p>}
       {!live && result && !card.fromTerminal && (
         <div className="cb-reply-acts"><CopyButton text={result} label={t("Copy")} testId="agent-card-copy" /></div>
       )}
-      {failedSteps.map((step) => <p key={step.id} className="cb-said" data-testid="agent-card-failed-step"><X size={12} aria-hidden /> {step.words}: {step.reason}</p>)}
       {!live && card.signedOut && <p className="cb-said">{t("{name} is not signed in. See the steps above.", { name: card.agent })}</p>}
 
+      {nothingChanged && <p className="cb-said" data-testid="agent-card-nothing">{t("Nothing on the timeline changed.")}</p>}
       {showChange && (
         // Its own words come first; what changed on the timeline is with the steps, one tap away.
         <div className={open || !result || card.undone || card.plan ? "cb-differs" : "sr-only"}>

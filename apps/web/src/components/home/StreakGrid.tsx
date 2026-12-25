@@ -94,6 +94,7 @@ export function StreakDots({ now = Date.now() }: { now?: number }) {
     <div className="cb-hm" ref={box}>
       <button type="button" className="cb-streak-dots" data-testid="streak-open" data-weeks={streak} aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen((on) => !on)}>
         {weeks.map((week) => <span key={week[0].day} aria-hidden data-level={week.some((day) => day.posted) ? "posted" : week.some((day) => day.videos > 0) ? "made" : "none"} />)}
+        {streak > 0 && <small>{label}</small>}
       </button>
       {open && <div className="cb-streak-pop"><StreakGrid now={now} /></div>}
     </div>

@@ -61,7 +61,7 @@ let cache: { raw: string | null; value: Stored } | null = null;
 
 /**
  * "Is there someone you could make something for? Not right now" was once kept as a fact (Peter, 25 Dec). A line whose
- * answer says nothing is left out wherever it came from, and is gone for good with the next write.
+ * answer says nothing is left out wherever it came from, and is gone for good the next time it is read.
  */
 const saysSomething = (line: MemoryLine): boolean => typeof line?.text === "string" && (line.from?.where !== "answer" || !isNonAnswer(line.said || line.text.replace(/^.*\?\s*/, "")));
 
@@ -73,6 +73,8 @@ function read(): Stored {
   try {
     const stored = JSON.parse(raw ?? "null") as Partial<Stored> | null;
     if (stored) value = { lines: Array.isArray(stored.lines) ? stored.lines.filter(saysSomething) : [], gone: Array.isArray(stored.gone) ? stored.gone : [], videos: stored.videos && typeof stored.videos === "object" ? stored.videos : {} };
+    // Cleaned for good now, not with some later write.
+    if (stored && value.lines.length < (stored.lines?.length ?? 0)) { raw = JSON.stringify(value); localStorage.setItem(KEY, raw); }
   } catch { /* unreadable: nothing is known */ }
   cache = { raw, value };
   return value;
@@ -141,6 +143,13 @@ export function deleteLine(id: string): boolean {
   if (!line) return false;
   write({ ...stored, lines: stored.lines.filter((item) => item.id !== id), gone: [...stored.gone, ...goneOf(line)].slice(-1000) });
   return true;
+}
+
+/** Undo a delete, while the list is still open: the line is back and may be learned again. */
+export function restoreLine(line: MemoryLine): void {
+  const stored = read();
+  const back = goneOf(line).map((words) => words.join());
+  if (!stored.lines.some((item) => item.id === line.id)) write({ ...stored, lines: [...stored.lines, line], gone: stored.gone.filter((words) => !back.includes(words.join())) });
 }
 
 /** A video's line: edit its words, or leave it out. The project itself is not touched. */

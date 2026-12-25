@@ -35,6 +35,7 @@
 .cb-streak-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--surface-3); }
 .cb-streak-dots span[data-level="made"] { background: var(--text-muted); }
 .cb-streak-dots span[data-level="posted"] { background: var(--text); }
+.cb-streak-dots small { margin-left: var(--space-1); font-size: 13px; color: var(--text-muted); }
 .cb-streak-pop { position: absolute; left: 0; top: 44px; z-index: 5; padding: var(--space-3, 16px); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface-1); width: max-content; max-width: 90vw; }
 .cb-streak-pop .cb-streak-day { background: var(--surface-3); }
 .cb-streak-pop .cb-streak-day[data-level="made"] { background: var(--text-muted); }

@@ -15,7 +15,7 @@ import { useInspirationStore } from "../../stores/inspiration-store";
 import { useTrialStore, verdictsOf } from "../../stores/trial-store";
 import { creatorReels, creatorsNow, forgetBuddy, othersNow, removeCreator, useBuddy } from "./buddy-api";
 import { dropIdeasFrom, forgetIdeas, type Known } from "./ideas";
-import { deleteLine, editLine, forgetMemory, memoryLines, noteVideo, videoNotes } from "./memory";
+import { deleteLine, editLine, forgetMemory, memoryLine, memoryLines, noteVideo, restoreLine, videoNotes } from "./memory";
 import { forgetTheirWords } from "./their-words";
 
 export type KnownKind = "life" | "preference" | "video" | "creator";
@@ -115,6 +115,13 @@ export function editKnown(id: string, text: string): boolean {
   if (id.startsWith("video:")) { noteVideo(id.slice(6), { text: words.slice(0, 300) }); return true; }
   if (id.startsWith("creator:")) return false;
   return editLine(id, words);
+}
+
+/** What it takes to undo deleting a line. Style notes and creators have no undo: they are saved again where they came from. */
+export function undoOf(id: string): (() => void) | null {
+  if (id.startsWith("video:")) return () => noteVideo(id.slice(6), { hidden: false });
+  const line = memoryLine(id);
+  return line ? () => restoreLine(line) : null;
 }
 
 /** Delete one line, for good, with the ideas that stood on it. */

@@ -14,8 +14,13 @@ export function nameFromPlan(plan: VideoPlan | undefined): string {
   const angleText = typeof angle === "string" ? angle : angle?.text ?? "";
   const hook = plan.lines.find((line) => line.role === "hook") ?? plan.lines[0];
   const source = (angleText.trim() || hook?.text.trim() || "").replace(/\s+/g, " ");
+  return shortName(source);
+}
+
+/** The first sentence, shortened at a word, without the closing full stop. */
+export function shortName(words: string): string {
+  const source = words.trim().replace(/\s+/g, " ");
   if (!source) return "";
-  // The first sentence, shortened at a word, without the closing full stop.
   const sentence = source.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? source;
   const short = sentence.length <= MAX ? sentence : `${sentence.slice(0, MAX).replace(/\s+\S*$/, "")}…`;
   return short.replace(/[.,;:]+$/, "").trim();

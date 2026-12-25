@@ -6,8 +6,9 @@
  */
 import type { MessageAttachment } from "../stores/plan-refs-store";
 import { BRIEF_STAGES, nextBrief, stageOfField, type BriefField, type BriefLine, type BriefPatch, type BriefStage, type PlanBrief } from "@openreel/core";
-import { usePanel } from "../agent-bridge/agent-panel";
+import { pairingAgain, usePanel } from "../agent-bridge/agent-panel";
 import { useProjectStore } from "../stores/project-store";
+import { nameVideoFromStory } from "./journey-actions";
 import { planAction, planState, runPlanActions } from "./plan-commands";
 import { noteTheirWords } from "../services/buddy/their-words";
 import { agentReady, isJustWriteText } from "./script-context";
@@ -48,12 +49,13 @@ export interface SendExtras {
 export async function tellStory(words: string, extras: SendExtras = {}): Promise<boolean> {
   const text = words.trim();
   if (!text) return false;
-  if (!agentReady() || usePanel.getState().running()) return false;
+  if (!(agentReady() || pairingAgain()) || usePanel.getState().running()) return false;
   // "Just write it: <what happened>" skips the choices; the rest is still the story.
   const skip = isJustWriteIt(text);
   const story = skip ? text.replace(/^\s*(ok(ay)?[,.]?\s+)?(just|please just)\s+write\s+(it|the script)\b[\s:,.!-]*/i, "").trim() : text;
   // Saved first, so the agent's context already has the story and the stage.
   await saveBrief(story ? { story: person(story), stage: "angle" } : { stage: "angle" }, "Tell the story");
+  if (story) await nameVideoFromStory(story);
   if (skip) useScriptUi.getState().setJustWrite(projectId(), true);
   return usePanel.getState().send(text, extras);
 }
@@ -62,8 +64,9 @@ export async function tellStory(words: string, extras: SendExtras = {}): Promise
 export async function startWithIdea(words: string, extras: SendExtras = {}): Promise<boolean> {
   const text = words.trim();
   if (!text) return false;
-  if (!agentReady() || usePanel.getState().running()) return false;
+  if (!(agentReady() || pairingAgain()) || usePanel.getState().running()) return false;
   await saveBrief({ angle: person(text) }, "Start with an idea");
+  await nameVideoFromStory(text);
   const message = `I already have an idea: ${text}`;
   noteTheirWords(message);
   return usePanel.getState().send(message, extras);

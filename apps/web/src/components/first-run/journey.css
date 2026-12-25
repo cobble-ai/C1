@@ -130,6 +130,8 @@
 .cb-path-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .cb-path-step:is(:hover, :focus-visible) { padding: 0 var(--space-1); color: var(--text); }
 .cb-path-step:is(:hover, :focus-visible) > .cb-path-name { position: static; width: auto; height: auto; clip-path: none; }
+.cb-path li[data-next] .cb-path-step { padding: 0 var(--space-1); color: var(--text-muted); }
+.cb-path li[data-next] .cb-path-name { position: static; width: auto; height: auto; clip-path: none; }
 button.cb-path-step:hover { background: var(--surface-2); }
 button.cb-path-step:focus-visible { outline: 2px solid var(--emph); outline-offset: 1px; }
 

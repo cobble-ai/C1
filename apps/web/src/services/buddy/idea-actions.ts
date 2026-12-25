@@ -2,7 +2,7 @@
 import { onPlanScreen, usePanel } from "../../agent-bridge/agent-panel";
 import { useProjectStore } from "../../stores/project-store";
 import { saveBrief, tellStory } from "../../video-plan/brief";
-import { startPlanVideo } from "../../video-plan/journey-actions";
+import { nameVideoFromStory, startPlanVideo } from "../../video-plan/journey-actions";
 import { agentReady } from "../../video-plan/script-context";
 import { answerIdea, dismissIdea, ideaById, plannedIdea, type Idea } from "./ideas";
 import { saveLine } from "./memory";
@@ -73,6 +73,7 @@ export async function planIdea(id: string, options: { here?: boolean } = {}): Pr
   const empty = !open.videoPlan?.plan.lines.length && !open.videoPlan?.plan.brief;
   const projectId = options.here && empty ? open.id : await startPlanVideo();
   await saveBrief({ story: { text: idea.idea, by: "claude" }, stage: "angle" }, "Start from an idea");
+  await nameVideoFromStory(idea.idea);
   plannedIdea(id, projectId);
   if (!ready) return true;
   // The Plan screen adds its own rules to each message, so it has to be there first. Opening it pairs with the bridge
@@ -93,5 +94,6 @@ export async function planFromWords(words: string): Promise<string | null> {
   const told = ready && (await onPlanScreen(), await agentBack()) && useProjectStore.getState().project.id === projectId && await tellStory(text);
   // Nobody there to answer: the words are kept as the story, so nothing typed is lost.
   if (!told && useProjectStore.getState().project.id === projectId) await saveBrief({ story: { text, by: "person" }, stage: "angle" }, "Tell the story");
+  if (useProjectStore.getState().project.id === projectId) await nameVideoFromStory(text);
   return projectId;
 }

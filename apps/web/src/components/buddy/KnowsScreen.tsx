@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Pencil, Trash2, X } from "lucide-react";
 import { useLanguage, useT } from "@openreel/i18n/react";
-import { deleteKnown, editKnown, forgetEverything, readKnown, type KnownKind, type KnownLine } from "../../services/buddy/knows";
+import { deleteKnown, editKnown, forgetEverything, readKnown, undoOf, type KnownKind, type KnownLine } from "../../services/buddy/knows";
 import { ideasByItself, setIdeasByItself } from "../../services/buddy/buddy-run";
 import { subscribeMemory } from "../../services/buddy/memory";
 import { forgetTalk } from "../../services/buddy/talk";
@@ -28,6 +28,7 @@ export function KnowsScreen({ onClose }: { onClose: () => void }) {
   const [auto, setAuto] = useState(ideasByItself);
   const [picked, setPicked] = useState<KnownKind | null>(null);
   const [open, setOpen] = useState("");
+  const [undo, setUndo] = useState<{ back: () => void } | null>(null);
   const read = useCallback(() => { void readKnown().then(setLines, () => setLines([])); }, []);
   useEffect(() => { read(); return subscribeMemory(read); }, [read]);
   useEffect(() => {
@@ -48,7 +49,7 @@ export function KnowsScreen({ onClose }: { onClose: () => void }) {
       default: return date;
     }
   };
-  const drop = async (id: string) => { await deleteKnown(id); read(); };
+  const drop = async (id: string) => { const back = undoOf(id); await deleteKnown(id); setUndo(back && { back }); read(); };
   const count = (kind: KnownKind) => lines?.filter((line) => line.kind === kind).length ?? 0;
   const tab = picked ?? GROUPS.find(([kind]) => count(kind))?.[0] ?? "life";
   const mine = lines?.filter((line) => line.kind === tab) ?? [];
@@ -62,7 +63,7 @@ export function KnowsScreen({ onClose }: { onClose: () => void }) {
         </div>
         <div className="cb-knows-tabs" role="tablist" aria-label={t("What Cobble knows about you")}>
           {GROUPS.map(([kind, title]) => (
-            <button key={kind} type="button" role="tab" className="cb-tap" aria-selected={tab === kind} data-quiet={tab !== kind || undefined} data-testid={`knows-tab-${kind}`} onClick={() => { setPicked(kind); setEditing(null); setOpen(""); }}>{t(title)}{count(kind) > 0 && <small>{count(kind)}</small>}</button>
+            <button key={kind} type="button" role="tab" className="cb-tap" aria-selected={tab === kind} data-quiet={tab !== kind || undefined} data-testid={`knows-tab-${kind}`} onClick={() => { setPicked(kind); setUndo(null); setEditing(null); setOpen(""); }}>{t(title)}{count(kind) > 0 && <small>{count(kind)}</small>}</button>
           ))}
         </div>
         <div className="cb-knows-body" role="tabpanel">
@@ -93,6 +94,7 @@ export function KnowsScreen({ onClose }: { onClose: () => void }) {
             </ul>
           )}
         </div>
+        {undo && <p className="cb-knows-gone" role="status" data-testid="knows-gone">{t("Forgotten.")} <button type="button" className="cb-tap" data-quiet data-testid="knows-undo" onClick={() => { undo.back(); setUndo(null); read(); }}>{t("Undo")}</button></p>}
         {asking ? (
           <div className="cb-knows-foot" data-testid="knows-forget-ask">
             <p>{t("Forget all of it, your creators and ideas too? Your videos stay.")}</p>
