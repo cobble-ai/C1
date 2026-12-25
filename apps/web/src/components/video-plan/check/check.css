@@ -110,6 +110,7 @@ button.cb-check-title:hover .cb-check-at { text-decoration: none; }
 .cb-check-foot .cb-check-main { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .cb-check-foot .cb-check-main:hover:not(:disabled) { border-color: var(--accent); background: var(--accent); filter: brightness(1.06); color: var(--on-accent); }
 .cb-check-foot .cb-check-main > svg { width: 16px; height: 16px; }
+.cb-check-more { min-height: 44px; }
 .cb-lens-again { min-height: 44px; align-self: flex-start; }
 .cb-lens-line { margin: 0; font-size: 14px; font-weight: 600; color: var(--fg); }
 .cb-lens-clear { margin: 0; border-radius: 10px; background: var(--bg-elev); padding: 14px; font-size: 14px; font-weight: 600; color: var(--fg); }

@@ -1,6 +1,14 @@
-import { expect, test, type Page } from "@playwright/test";
-import { openEditor } from "./helpers";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { expectPaired, freePort, readBridgeToken, startCompanion } from "./cobble-bridge";
+import { openEditor } from "./helpers";
+
+/** Some sections start as only their heading (prompt 28): opens one from it, as a person does. */
+async function unfold(inspector: Locator, title: string): Promise<void> {
+  const heading = inspector.getByRole("button", { name: title, exact: true });
+  await expect(heading).toHaveAttribute("aria-expanded", "false");
+  await heading.click();
+  await expect(heading).toHaveAttribute("aria-expanded", "true");
+}
 
 /**
  * The inspector and the agent tools reach the same edits. Each control is driven in the real editor, and the
@@ -39,6 +47,7 @@ test("every inspector control and its agent tool change the same thing", async (
     const inspector = page.getByTestId("cobble-clip-inspector");
     await expect(inspector).toBeVisible();
     for (const name of ["Trim", "Speed", "Volume and fades"]) await expect(inspector.getByRole("region", { name })).toBeVisible();
+    await unfold(inspector, "Volume and fades");
     await expect(inspector.getByRole("group", { name: "Fades" })).toBeVisible();
     await expect(inspector).not.toContainText(clip.id);
     // The fades can be scrolled into view, and then nothing below the inspector (the agent panel or strip) covers them.
@@ -86,13 +95,12 @@ test("every inspector control and its agent tool change the same thing", async (
     await expect.poll(() => agent.call("list_code_overlays"), { timeout: 10_000 }).toMatch(/"to":40/);
     await expect(page.getByTestId("lane-motion")).toBeVisible();
 
-    // Nothing selected: the project and its captions, and what to do.
+    // Nothing selected: the project and its captions, each one tap in.
     await page.evaluate(() => (window as unknown as Hook).__openreelE2E.ui.getState().clearSelection());
     const project = page.getByTestId("cobble-project-inspector");
     await expect(project).toBeVisible();
-    await expect(project.getByRole("button", { name: "Project" })).toHaveAttribute("aria-expanded", "true");
-    await expect(project.getByRole("button", { name: "Captions" })).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByTestId("panel-empty")).toContainText("Click a clip");
+    await unfold(project, "Project");
+    await unfold(project, "Captions");
   } finally {
     await companion.close();
   }

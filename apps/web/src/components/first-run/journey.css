@@ -121,7 +121,7 @@
 }
 .cb-path ol { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; }
 .cb-path li { display: flex; align-items: center; white-space: nowrap; }
-.cb-path-step { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; min-height: 36px; border-radius: var(--radius-control); }
+.cb-path-step { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; border-radius: var(--radius-control); }
 .cb-path-step[data-state="current"] { padding: 0 var(--space-1); color: var(--text); font-weight: 600; }
 .cb-path-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; border: 1px solid var(--text-muted); }
 [data-state="done"] > .cb-path-dot { background: var(--text-muted); }

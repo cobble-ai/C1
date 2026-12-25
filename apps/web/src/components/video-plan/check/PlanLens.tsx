@@ -149,7 +149,7 @@ export const PlanLens: React.FC<{ onPicking: (open: boolean) => void }> = ({ onP
         {busy && <p className="cb-check-note" role="status">{t("Working on it…")}</p>}
         {error && <p className="cb-check-error" role="alert">{error}</p>}
         {(all || open.length + info.length <= SHOWN ? [...open, ...info] : [...open, ...info].filter((item, i) => i === 0 || item.id === opened)).map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} open={opened === item.id} onOpen={() => setOpenId(item.id)} />)}
-        {!all && open.length + info.length > SHOWN && <button type="button" className="cb-btn" data-quiet data-testid="check-more" onClick={() => setAll(true)}>{t("{count} more", { count: open.length + info.length - (opened && opened !== open[0]?.id ? 2 : 1) })}</button>}
+        {!all && open.length + info.length > SHOWN && <button type="button" className="cb-btn cb-check-more" data-quiet data-testid="check-more" onClick={() => setAll(true)}>{t("{count} more", { count: open.length + info.length - (opened && opened !== open[0]?.id ? 2 : 1) })}</button>}
         {state && (matching.length > 0 || kept.length > 0) && (
           <details className="cb-check-matching" data-testid="plan-check-matching">
             <summary>{matching.length === 1 ? t("1 line matches the plan") : t("{count} lines match the plan", { count: String(matching.length) })}</summary>

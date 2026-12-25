@@ -69,7 +69,11 @@ async function addToLane(page: Page, mediaName: string, lane: string, start: num
     async ([media, laneName, at]) => {
       const st = E().project.getState();
       const item = st.project.mediaLibrary.items.find((m: any) => m.name === media);
-      const target = st.project.timeline.tracks.find((t: any) => t.name === laneName);
+      // A new project has only Main; the other lanes are made when something needs them.
+      if (!st.project.timeline.tracks.some((t: any) => t.name === laneName)) {
+        await st.addTrack("audio", undefined, { mode: "standard", name: laneName, role: laneName.toLowerCase() });
+      }
+      const target = E().project.getState().project.timeline.tracks.find((t: any) => t.name === laneName);
       const added = await st.addClip(target.id, item.id, at);
       const clips = E().project.getState().project.timeline.tracks.find((t: any) => t.name === laneName).clips;
       return { success: added.success, id: clips.find((c: any) => c.mediaId === item.id && Math.abs(c.startTime - at) < 0.01)?.id as string | undefined };

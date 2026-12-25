@@ -5,7 +5,7 @@ import { openBlank } from "./home-doors";
 test.beforeEach(({ page }) => showExtras(page));
 
 /**
- * Dock workspaces, checked in real Chrome through the Window menu:
+ * Dock workspaces, checked in real Chrome through the View menu:
  *  - the built-in Color and Audio workspaces re-size the dock and switch the asset browser;
  *  - a layout the user saves comes back from the menu with the same sizes;
  *  - saved workspaces survive a reload (persisted to the profile) and can be deleted.
@@ -15,7 +15,7 @@ const shell = (page: Page) => page.locator(".editor-shell");
 const cssVar = (page: Page, name: string) => shell(page).evaluate((el, n) => (el as HTMLElement).style.getPropertyValue(n), name);
 
 async function chooseWorkspace(page: Page, name: string): Promise<void> {
-  await page.getByRole("menuitem", { name: "Window", exact: true }).click();
+  await page.getByRole("menuitem", { name: "View", exact: true }).click();
   await page.getByRole("menuitem", { name: "Workspaces" }).click();
   await page.getByRole("menuitem", { name: new RegExp(`^(✓ )?${name}( \\(modified\\))?$`) }).click();
   await settle(page, 300);
@@ -49,7 +49,7 @@ test("built-in, saved and persisted workspaces", async ({ page }) => {
   const widened = parseFloat(await cssVar(page, "--inspector-w"));
   expect(widened).toBeGreaterThan(400);
 
-  await page.getByRole("menuitem", { name: "Window", exact: true }).click();
+  await page.getByRole("menuitem", { name: "View", exact: true }).click();
   await page.getByRole("menuitem", { name: "Save as new workspace…" }).click();
   await page.getByLabel("Workspace name").fill("My cut");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -71,10 +71,10 @@ test("built-in, saved and persisted workspaces", async ({ page }) => {
   expect(parseFloat(await cssVar(page, "--inspector-w"))).toBeCloseTo(widened, 0);
 
   // Delete it again.
-  await page.getByRole("menuitem", { name: "Window", exact: true }).click();
+  await page.getByRole("menuitem", { name: "View", exact: true }).click();
   await page.getByRole("menuitem", { name: "Delete workspace" }).click();
   await page.getByRole("menuitem", { name: "My cut" }).click();
-  await page.getByRole("menuitem", { name: "Window", exact: true }).click();
+  await page.getByRole("menuitem", { name: "View", exact: true }).click();
   await page.getByRole("menuitem", { name: "Workspaces" }).click();
   await expect(page.getByRole("menuitem", { name: "My cut" })).toHaveCount(0);
 });

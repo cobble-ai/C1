@@ -283,14 +283,7 @@ test("the queue survives a reload: a running job comes back interrupted and retr
   await settle(page, 600);
 
   await page.reload();
-  // The autosave projects page may mount at any moment (openEditor navigates again, and the
-  // prompt appears after an async IndexedDB check). The queue must not depend on it: dismiss it whenever it blocks.
-  await page.addLocatorHandler(
-    page.getByTestId("projects-page"),
-    async (recovery) => {
-      await recovery.getByRole("button", { name: "New project" }).click();
-    },
-  );
+  // Home comes first after a reload; the queue must not depend on which project is opened from it.
   await openEditor(page);
   const panel = await openPanel(page);
   await expect.poll(async () => (await jobs(page)).length, { timeout: 15_000 }).toBe(2);
