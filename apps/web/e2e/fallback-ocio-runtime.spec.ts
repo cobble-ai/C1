@@ -1,5 +1,9 @@
 import { test } from "@playwright/test";
 import { assertOcioProductResult, ensureLumetriFixtures, runOcioProductFlow } from "./ocio-runtime-lib";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Runs under fallback-nowebgpu and fallback-software (playwright.config.ts): without WebGPU, and without any GPU, the OCIO
 // pipeline renders through the same engine (WebGL2 half float where present, the Float32 CPU reference otherwise) and must

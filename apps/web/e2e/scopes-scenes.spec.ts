@@ -11,7 +11,11 @@ import {
   shape,
   undo,
   clipLocator,
+  showExtras,
 } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 test.describe("Premiere-parity: scopes and scene detection", () => {
   test("Shift+S opens video scopes and all four tabs draw a non-blank scope", async ({ page }) => {

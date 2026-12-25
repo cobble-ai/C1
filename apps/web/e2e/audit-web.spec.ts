@@ -8,6 +8,7 @@ import { startPhoneLink } from "../../../packages/phone-link/src/server";
 import { E2E_CHANNEL, GPU_ARGS } from "./env";
 import { openEditor, readState } from "./helpers";
 import { allowPhoneLink, blockReservedPorts, firstClip, freePort, openBridged, openPhoneLink, otherSite } from "./audit-lib";
+import { readBridgeToken } from "./cobble-bridge";
 
 /**
  * Audit: who else can talk to the editor. Real Chrome, real companion and phone
@@ -108,7 +109,7 @@ test.describe("agent bridge, from the browser", () => {
     const lines: string[] = [];
     page.on("console", (message) => lines.push(message.text()));
     await openEditor(page, undefined, `/?bridgePort=${await freePort()}`);
-    const token = (await page.getByTestId("agent-bridge-chip").locator("code").innerText()).trim();
+    const token = await readBridgeToken(page);
     const leaks = lines.filter((line) => line.includes(token));
     console.log(`[B1] console lines containing the token: ${leaks.length}${leaks.length ? ` (first begins: ${leaks[0].slice(0, 28)}…)` : ""}`);
     expect(leaks.length).toBe(0);
@@ -164,7 +165,7 @@ test.describe("agent bridge, from the browser", () => {
     try {
       await openEditor(page, undefined, `/?bridgePort=${port}`);
       await paired;
-      const shown = (await page.getByTestId("agent-bridge-chip").locator("code").innerText()).trim();
+      const shown = await readBridgeToken(page);
       const timeline = await call("r1", "read_timeline", {});
       // A safe editor answers the listener nothing, so take the clip id from the page itself.
       const clip = /Clip \S+ media/.test(timeline)
@@ -365,7 +366,7 @@ test.describe("phone link, from the browser", () => {
       if (route.request().url().endsWith("/session"))
         return route.fulfill({
           headers: { "access-control-allow-origin": "*" },
-          json: { token: "x", url: "http://example.invalid/p/x", qr: '<img src="data:," onerror="window.__ranInEditor = document.querySelector(\'[data-testid=agent-bridge-chip] code\').textContent">' },
+          json: { token: "x", url: "http://example.invalid/p/x", qr: '<img src="data:," onerror="window.__ranInEditor = \'ran\'; window.__ranInEditor = window.__openreelE2E.bridgeToken()">' },
         });
       return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: null, status: 404 });
     });
@@ -376,7 +377,7 @@ test.describe("phone link, from the browser", () => {
     await expect(page.getByTestId("phone-link-url")).toHaveText("http://example.invalid/p/x", { timeout: 20_000 });
     await page.waitForTimeout(3_000);
     const stolen = await page.evaluate(() => (window as any).__ranInEditor as string | undefined);
-    const shown = (await page.getByTestId("agent-bridge-chip").locator("code").innerText()).trim();
+    const shown = await readBridgeToken(page);
     console.log(`[P3] injected script ran in the editor: ${stolen !== undefined}; it read the bridge token: ${stolen?.trim() === shown}; playhead check ${(await readState(page)).playhead}`);
     expect(stolen).toBeUndefined();
   });

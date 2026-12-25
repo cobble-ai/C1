@@ -12,7 +12,11 @@ import {
   snapStable,
   waitForPresentedPlayhead,
   undo,
+  showExtras,
 } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Stabilize opens the inspector's analysis flow instead of adding a pixel effect.
 const NON_PIXEL = new Set(["Stabilize"]);

@@ -3,8 +3,11 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { importInput, openEditor, settle } from "./helpers";
+import { importInput, openFiveTrackEditor as openEditor, settle, showExtras } from "./helpers";
 import { E2E_FFPROBE } from "./env";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Pro audio, checked in real Chrome:

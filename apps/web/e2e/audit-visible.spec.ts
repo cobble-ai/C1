@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Download, type Page } from "@playwright/test";
 import { diffSnaps, openEditor, press, readState, seek, snapStable } from "./helpers";
 import { firstClip, freePort, blockReservedPorts, openBridged, Mcp } from "./audit-lib";
+import { expectPaired, readBridgeToken } from "./cobble-bridge";
 
 /**
  * Audit: each test checks what the person sees or gets, or what the tool told
@@ -202,7 +203,7 @@ test.describe("further visible-result checks", () => {
     const port = await freePort();
     await openEditor(page, undefined, `/?bridgePort=${port}`);
     const chip = page.getByTestId("agent-bridge-chip");
-    const token = (await chip.locator("code").innerText()).trim();
+    const token = await readBridgeToken(page);
     // The shipped entry point, run the way an agent runs it: closing stdin is the agent quitting.
     const root = fileURLToPath(new URL("../../../packages/agent-bridge/", import.meta.url));
     const companion = spawn(process.execPath, [`${root}node_modules/tsx/dist/cli.mjs`, "src/main.ts", "--port", String(port)], {
@@ -212,14 +213,14 @@ test.describe("further visible-result checks", () => {
       stdio: ["pipe", "ignore", "pipe"],
     });
     try {
-      await expect(chip).toContainText("Paired", { timeout: 20_000 });
+      await expectPaired(page);
       const mcp = new Mcp(`http://127.0.0.1:${port}/mcp`, token);
       const clip = firstClip((await mcp.call("read_timeline")).text);
       expect((await mcp.call("edit_volume", { clipId: clip.id, volume: 0.2 })).text).toMatch(/^Done/);
       const gone = once(companion, "exit");
       companion.stdin!.end();
       await gone;
-      await expect(chip).not.toContainText("Paired", { timeout: 10_000 });
+      await expect(chip).not.toHaveAttribute("data-bridge", "paired", { timeout: 10_000 });
       await page.waitForTimeout(2_000);
       const addMarker = (label: string) =>
         page.evaluate((name) => (window as unknown as Hook).__openreelE2E.project.getState().addMarker(1, name), label);

@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { GPU_ARGS } from "./env";
-import { openEditor, readState, settle } from "./helpers";
+import { openEditor, readState, settle, showExtras } from "./helpers";
 import { installFakeMicFallback } from "./voiceover-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Voice-over recording against Chrome's fake microphone (--use-fake-device-for-media-stream feeds a beep

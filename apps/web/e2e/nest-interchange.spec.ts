@@ -4,7 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { importTimeline, validateOtio, validateXmeml } from "@openreel/core/interchange/index";
-import { boxOf, chooseFileMenu, clipsOf, diffSnaps, openEditor, readState, seek, settle, setZoom, snap, snapStable, splitIntoThree, undo, redo } from "./helpers";
+import { boxOf, chooseFileMenu, clipsOf, diffSnaps, openEditor, readState, seek, settle, setZoom, snap, snapStable, splitIntoThree, undo, redo, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Nest completeness + interchange of a chosen sequence, in real Chrome with a

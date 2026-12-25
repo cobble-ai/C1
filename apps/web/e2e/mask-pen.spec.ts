@@ -9,7 +9,11 @@ import {
   snap,
   undo,
   redo,
+  showExtras,
 } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Mask pen tool on the Program monitor, in a real browser:

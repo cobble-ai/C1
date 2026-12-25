@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { SOFTWARE_GPU } from "./env";
 import { expectIsotropicBlur, expectRotatedSquare, PAR_CASES, runBlurredDot, runBlurredVideo, runRotatedSquare } from "./sequence-par-geometry-lib";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * WebGPU project: the GPU compositor lays a rotated layer out in display space (no shear in a non-square-PAR

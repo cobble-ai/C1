@@ -8,9 +8,13 @@ import {
   readState,
   seek,
   settle,
+  showExtras,
 } from "./helpers";
 import { launchGpuBrowserIfAvailable } from "./env";
 import { meanAbsDiff } from "./sweep-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Export without WebGPU: the four effects that used to be missing from the
 // fallback look (Glow, Vignette, Sharpen, Film grain) plus Drop Shadow must be
@@ -49,6 +53,7 @@ async function exportWith(
 }
 
 async function exportInPage(page: Page, effect: string | null, outPath: string): Promise<void> {
+  await showExtras(page); // each export has its own context
   await openEditor(page);
   // Export at the fixture's own 640x360 rather than the 1080p project default: the frame under test is
   // scaled to 320x180 anyway, and a CPU-only runner rasterises and encodes 9x fewer pixels (12 exports

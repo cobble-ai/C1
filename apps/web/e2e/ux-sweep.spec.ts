@@ -1,8 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { clickClip, clipsOf, focusEditor, openEditor, readState, settle } from "./helpers";
+import { clickClip, clipsOf, focusEditor, openEditor, readState, settle, showExtras } from "./helpers";
 import { auditLayout, type AuditFinding } from "./ux-sweep-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Pro-workflow UX sweep in real Chrome at the viewports people actually edit on. For every workflow screen it takes

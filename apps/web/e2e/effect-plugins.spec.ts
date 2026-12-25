@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { clickClip, openHookPage, readState, seek, settle, snapStable, clipsOf } from "./helpers";
+import { clickClip, openHookPage, readState, seek, settle, snapStable, clipsOf, showExtras } from "./helpers";
 import { bandMeans, ensureLumetriFixtures, openWithClips } from "./lumetri-basic-lib";
 import {
   EXAMPLES,
@@ -16,6 +16,9 @@ import {
   runWgslPluginFlow,
   uploadPlugin,
 } from "./effect-plugins-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Effect plugin SDK, end to end in a real browser:

@@ -1,5 +1,9 @@
 import { test } from "@playwright/test";
 import { registerEffectPreviewTests } from "./effect-previews-lib";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // fallback-nowebgpu and fallback-software projects: the Effects previews must render real footage through
 // the Canvas2D fallback renderer path too (same VideoEffectsEngine canvas passes, no WebGPU involved).

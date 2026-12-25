@@ -2,6 +2,10 @@ import { expect, test } from "@playwright/test";
 import { launchGpuBrowserIfAvailable } from "./env";
 import { meanAbsDiff } from "./sweep-lib";
 import { runPickFlow } from "./color-secondary-lib";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Runs under fallback-nowebgpu and fallback-software (playwright.config.ts):
 // Chrome without WebGPU (and, for the second project, without any GPU), so the
@@ -64,6 +68,7 @@ test("fallback: HSL secondary keys, corrects only inside the matte, undoes exact
   try {
     const ctx = await browser.newContext({ baseURL: baseURL ?? undefined, viewport: { width: 1600, height: 900 } });
     const gpuPage = await ctx.newPage();
+    await showExtras(gpuPage);
     const gpu = await runPickFlow(gpuPage);
     const mad = meanAbsDiff(fallback.small, gpu.small);
     console.log(

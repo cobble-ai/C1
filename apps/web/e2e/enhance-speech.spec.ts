@@ -4,8 +4,11 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { clickClip, importInput, openEditor, settle } from "./helpers";
+import { clickClip, importInput, openFiveTrackEditor as openEditor, settle, showExtras } from "./helpers";
 import { E2E_FFMPEG } from "./env";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Enhance Speech, checked in real Chrome with real audio (10 s of public-domain read speech mixed with pink noise at 5 dB SNR):

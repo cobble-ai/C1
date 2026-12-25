@@ -5,7 +5,7 @@ import {
   clickClip,
   clipLocator,
   drag,
-  openEditor,
+  openFiveTrackEditor as openEditor,
   press,
   readState,
   redo,

@@ -3,10 +3,13 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { importInput, openEditor, settle } from "./helpers";
+import { importInput, openFiveTrackEditor as openEditor, settle, showExtras } from "./helpers";
 import { graphicState, hideMain, insertFromBrowse } from "./essential-graphics-lib";
 import { CAMERAS, cameraPath, generateCameras, openMulticamEditor, frameColor, nearestCamera } from "./multicam-lib";
 import { E2E_FFMPEG } from "./env";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Wave 8 composition, in real Chrome:

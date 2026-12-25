@@ -3,8 +3,11 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openEditor, settle } from "./helpers";
+import { openEditor, settle, showExtras } from "./helpers";
 import { E2E_FFMPEG, E2E_FFPROBE } from "./env";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * CEA-608 captions inside the H.264 stream, in real Chrome: File > Embed CEA-608 captions...

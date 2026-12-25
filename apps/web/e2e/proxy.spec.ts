@@ -3,8 +3,11 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { clickClip, clipsOf, importInput, openEditor, press, readState, seek, settle } from "./helpers";
+import { clickClip, clipsOf, importInput, openEditor, press, readState, seek, settle, showExtras } from "./helpers";
 import { E2E_FFMPEG, E2E_FFPROBE } from "./env";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Proxy + ingest workflow, checked in real Chrome with a real 4K H.264 clip.

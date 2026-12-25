@@ -5,9 +5,12 @@ import { mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FIXTURE_PATH } from "./global-setup";
-import { clickClip, clipsOf, openEditor, openHookPage, press, programMean, readState, seek, settle, splitIntoThree, undo } from "./helpers";
+import { clickClip, clipsOf, openEditor, openHookPage, press, programMean, readState, seek, settle, setZoom, splitIntoThree, undo, showExtras } from "./helpers";
 import { E2E_FFMPEG, E2E_FFPROBE, SOFTWARE_GPU } from "./env";
 import { openBlank } from "./home-doors";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Smart render + export isolation, checked in real Chrome.
@@ -296,6 +299,8 @@ test("on a long timeline with one 2 s effect, smart render is much faster than a
     const st = h.project.getState().project.settings;
     if (st.width !== 640 || st.height !== 360) await h.project.getState().updateSettings({ width: 640, height: 360 });
   });
+  // A clip is selected by clicking its middle: zoom out until 90 s is all in view.
+  await setZoom(page, SOFTWARE_GPU ? 20 : 10);
   await splitIntoThree(page); // cuts at 2 s and 4 s
   const [, middle] = clipsOf(await readState(page), "Main");
   await clickClip(page, middle.id);
@@ -416,7 +421,8 @@ test("smart render copies a source whose start_time is nonzero and off the frame
     "-c:v", "libx264", "-g", "30", "-keyint_min", "30", "-sc_threshold", "0", "-bf", "2", "-pix_fmt", "yuv420p",
     // tagged BT.709 limited range, so the copied stream and the re-rendered frames agree on colour
     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:a", "aac",
-    "-output_ts_offset", String(START), "-shortest", startFile,
+    // ffmpeg 9 picks a finer movie timescale by default, which would store 43 frames exactly
+    "-movie_timescale", "1000", "-output_ts_offset", String(START), "-shortest", startFile,
   ]);
   const fixtureProbe = probe(startFile);
   expect(Number(stream(fixtureProbe, "video").start_time)).toBeCloseTo(START, 2);

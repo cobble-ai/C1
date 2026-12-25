@@ -1,8 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { FIXTURE_PATH } from "./global-setup";
-import { clipsOf, importInput, readState, seek, settle } from "./helpers";
+import { clipsOf, importInput, readState, seek, settle, showExtras } from "./helpers";
 import { graphicState, hideMain, insertFromBrowse } from "./essential-graphics-lib";
 import { openBlank } from "./home-doors";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Resolution independence in real Chrome. A Hero Title is inserted while the sequence is

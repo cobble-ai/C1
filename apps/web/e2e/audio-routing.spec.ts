@@ -2,9 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { clipLocator, clipsOf, openEditor, readState, settle, setZoom, splitIntoThree, clickClip } from "./helpers";
+import { clipLocator, clipsOf, openFiveTrackEditor as openEditor, readState, settle, setZoom, splitIntoThree, clickClip, showExtras } from "./helpers";
 import { AUDIO_FIXTURE_PATH } from "./global-setup";
 import { E2E_FFPROBE } from "./env";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Audio buses, sends and submix routing (Audio Track Mixer), real Chrome:

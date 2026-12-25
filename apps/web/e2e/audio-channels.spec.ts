@@ -3,7 +3,10 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { clickClip, importInput, openEditor, settle, undo } from "./helpers";
+import { clickClip, importInput, openFiveTrackEditor as openEditor, settle, undo, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Modify > Audio Channels, checked in real Chrome with a stereo file whose left channel is 440 Hz and right 1000 Hz:

@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openBlank } from "./home-doors";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 async function chooseTheme(page: Page, mode: "Light" | "Dark" | "System") {
   await page.getByRole("button", { name: "Project settings", exact: true }).click();

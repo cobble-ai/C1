@@ -106,7 +106,30 @@ export const importInput = (page: Page): Locator => page.locator('[data-tour="as
 export const showExtras = (page: Page): Promise<unknown> =>
   page.addInitScript(() => localStorage.setItem("cobble-show-openreel-extras", "1"));
 
-export async function openEditor(page: Page, fixturePath = FIXTURE_PATH, entry = "/"): Promise<void> {
+/**
+ * A new project has only Main; Titles, B-roll, Dialogue and Music are made when something first goes on them
+ * (src/stores/project/ensure-track.ts). Projects saved before that have all five, and the multi-track specs are about
+ * such a timeline: this gives the open project the missing ones, in their old order, without an undo step.
+ */
+export async function addEditingTracks(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const store = (window as unknown as { __openreelE2E: { project: { getState(): any; setState(state: unknown): void } } }).__openreelE2E.project;
+    const { project } = store.getState();
+    const tracks = [
+      ["text", "Titles", "general"], ["video", "B-roll", "general"], ["video", "Main", "general"],
+      ["audio", "Dialogue", "dialogue"], ["audio", "Music", "music"],
+    ].map(([type, name, role]) => project.timeline.tracks.find((t: any) => t.name === name) ?? {
+      id: crypto.randomUUID(), name, type, role, mode: "standard", clips: [], transitions: [],
+      locked: false, hidden: false, muted: false, solo: false,
+    });
+    store.setState({ project: { ...project, timeline: { ...project.timeline, tracks } } });
+  });
+}
+
+/** `openEditor` on a project that has the five editing tracks. */
+export const openFiveTrackEditor = (page: Page, fixturePath = FIXTURE_PATH, entry = "/"): Promise<void> => openEditor(page, fixturePath, entry, true);
+
+export async function openEditor(page: Page, fixturePath = FIXTURE_PATH, entry = "/", fiveTracks = false): Promise<void> {
   await page.addInitScript(() => {
     try {
       localStorage.setItem("openreel-onboarding-complete", "true");
@@ -129,7 +152,7 @@ export async function openEditor(page: Page, fixturePath = FIXTURE_PATH, entry =
       await page.goto(entry);
       await openBlank(page);
       entered = true;
-      await openEditorBody(page, fixturePath);
+      await openEditorBody(page, fixturePath, fiveTracks);
       return;
     } catch (error) {
       if (attempt >= 1 || loadsAfterEntry === 0) throw error;
@@ -140,8 +163,9 @@ export async function openEditor(page: Page, fixturePath = FIXTURE_PATH, entry =
   }
 }
 
-async function openEditorBody(page: Page, fixturePath: string): Promise<void> {
+async function openEditorBody(page: Page, fixturePath: string, fiveTracks: boolean): Promise<void> {
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
+  if (fiveTracks) await addEditingTracks(page);
   const fileName = basename(fixturePath);
   await importInput(page).setInputFiles(fixturePath);
   const card = page.getByLabel(`Select media ${fileName}`);

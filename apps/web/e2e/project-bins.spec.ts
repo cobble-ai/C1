@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { AUDIO_FIXTURE_PATH } from "./global-setup";
-import { clipsOf, openEditor, press, readSource, readState, seek, settle, undo, importInput } from "./helpers";
+import { clipsOf, openEditor, press, readSource, readState, seek, settle, undo, importInput, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Premiere-style Project panel: bins, labels, list view columns, subclips.

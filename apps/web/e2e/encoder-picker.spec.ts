@@ -1,7 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
-import { settle } from "./helpers";
+import { settle, showExtras } from "./helpers";
 import { ensureLumetriFixtures, openWithClips } from "./lumetri-basic-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Export dialog > Encoder: Auto / Hardware / Software, enabled only where WebCodecs reports the encoder.
 // An unavailable choice is shown disabled with the reason; a Software export is a real H.264 file.

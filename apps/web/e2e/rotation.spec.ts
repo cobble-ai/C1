@@ -3,9 +3,12 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { importInput, settle } from "./helpers";
+import { importInput, settle, showExtras } from "./helpers";
 import { E2E_FFMPEG } from "./env";
 import { openBlank } from "./home-doors";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Rotation metadata (an iPhone portrait clip is stored landscape with a 90 degree flag), WebCodecs path.

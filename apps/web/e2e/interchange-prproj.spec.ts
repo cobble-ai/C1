@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { chooseFileMenu, openEditor, readState, undo } from "./helpers";
+import { chooseFileMenu, openFiveTrackEditor as openEditor, readState, undo } from "./helpers";
 
 interface E2E {
   __openreelE2E: { project: { getState(): any } };

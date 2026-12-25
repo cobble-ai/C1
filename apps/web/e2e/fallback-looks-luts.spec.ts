@@ -1,5 +1,9 @@
 import { test } from "@playwright/test";
 import { registerLooksLutsTests } from "./looks-luts-lib";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // fallback-nowebgpu and fallback-software: looks, LUTs, saved looks and white balance previews must render
 // real graded footage through the Canvas2D / software path too.

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   clipsOf,
   clickClip,
-  openEditor,
+  openFiveTrackEditor as openEditor,
   press,
   readState,
   redo,
@@ -11,7 +11,11 @@ import {
   shape,
   track,
   undo,
+  showExtras,
 } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 const MEDIA = "Select media three-scenes.mp4";
 

@@ -3,9 +3,12 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { clickClip, importInput, openEditor, settle } from "./helpers";
+import { clickClip, importInput, openFiveTrackEditor as openEditor, settle, showExtras } from "./helpers";
 import { AUDIO_FIXTURE_PATH } from "./global-setup";
 import { E2E_FFMPEG, E2E_FFPROBE } from "./env";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Audio repair, checked in real Chrome:

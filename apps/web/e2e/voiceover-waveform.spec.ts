@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { GPU_ARGS } from "./env";
 import { openBlank } from "./home-doors";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 test.use({ launchOptions: { args: [...GPU_ARGS, "--autoplay-policy=no-user-gesture-required"] } });
 

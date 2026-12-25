@@ -17,7 +17,11 @@ import {
   snapStable,
   splitIntoThree,
   undo,
+  showExtras,
 } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Multi-sequence projects: nest two clips, open the nest in its own tab, trim

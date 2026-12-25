@@ -1,6 +1,10 @@
 import { test } from "@playwright/test";
 import { expectRealFootage, expectWbFlow, runWbEyedropperFlow, runWbRealFootageFlow } from "./color-wb-eyedropper-lib";
 import { openRealFootage } from "./looks-luts-lib";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Premiere-style White Balance eyedropper (GPU project; fallback-color-wb-eyedropper.spec.ts runs the same
 // flow on the Canvas2D / software path).

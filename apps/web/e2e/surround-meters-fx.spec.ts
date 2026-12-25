@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { importInput, openEditor, settle } from "./helpers";
+import { importInput, openFiveTrackEditor as openEditor, settle } from "./helpers";
 import { surroundPanGains } from "../../../packages/core/src/audio/surround";
 
 /**

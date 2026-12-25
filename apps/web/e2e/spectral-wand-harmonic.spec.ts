@@ -3,8 +3,11 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { clickClip, importInput, openEditor, settle } from "./helpers";
+import { clickClip, importInput, openFiveTrackEditor as openEditor, settle, showExtras } from "./helpers";
 import { E2E_FFMPEG } from "./env";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Spectral editing with the magic wand, the harmonic tool and per-channel edits, in real Chrome with real audio.

@@ -1,8 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { execFileSync, spawnSync } from "node:child_process";
-import { clickClip, clipsOf, openEditor, readState, settle } from "./helpers";
+import { clickClip, clipsOf, openEditor, readState, settle, showExtras } from "./helpers";
 import { FIXTURE_PATH } from "./global-setup";
 import { E2E_FFMPEG } from "./env";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Loudness (ITU-R BS.1770-4 / EBU R128), checked in real Chrome against an

@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clickClip, clipLocator, openEditor, press, seek, setZoom, settle, undo } from "./helpers";
+import { clickClip, clipLocator, openFiveTrackEditor as openEditor, press, seek, setZoom, settle, undo, showExtras } from "./helpers";
 import { AUDIO_FIXTURE_PATH } from "./global-setup";
 import { importInput } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * On-timeline clip gain rubber band, checked in real Chrome:
