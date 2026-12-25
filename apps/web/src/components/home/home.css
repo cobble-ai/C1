@@ -101,7 +101,8 @@
 .cb-home-thumb:hover:not(:disabled) { outline: 1px solid var(--line-strong); outline-offset: 0; }
 .cb-home-thumb:focus-visible { outline: 2px solid var(--emph); outline-offset: 2px; }
 .cb-home-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
-.cb-home-blank { display: block; width: 100%; height: 100%; background: var(--surface-1); }
+.cb-home-blank { display: grid; place-items: center; width: 100%; height: 100%; background: var(--surface-1); color: var(--text-muted); }
+.cb-home-blank svg { width: 24px; height: 24px; }
 .cb-home-length { position: absolute; right: 8px; top: 8px; padding: 0 6px; border-radius: 4px; background: var(--footage-bg); color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
 .cb-home-meta { padding-top: var(--space-0); }
 .cb-home-title { display: flex; align-items: flex-start; }

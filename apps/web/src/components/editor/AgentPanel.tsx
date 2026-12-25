@@ -1,3 +1,4 @@
+import { focusInside } from "../../utils/focus-inside";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   ArrowUp, Ban, Captions, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, CornerDownRight, History, LayoutGrid, ListChecks,
@@ -638,6 +639,7 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
       {composer ?? (<>
       <div
         className="cb-composer"
+        onMouseDown={focusInside}
         data-drop={dragging || undefined}
         onDragOver={(event) => { if (event.dataTransfer.types.includes("Files")) { event.preventDefault(); setDragging(true); } }}
         onDragLeave={() => setDragging(false)}

@@ -3,6 +3,7 @@
  * outside, like Claude's: the words, attachments as cards above them, and a toolbar under them (+, the style pill,
  * the mic, send). Images and videos added here (drop, +, paste) are references for Claude, never clips (part 6).
  */
+import { focusInside } from "../../../utils/focus-inside";
 import { ModelPill } from "./ModelPill";
 import { AtMenu, MentionChips, useMentionSources } from "./AtMenu";
 import { atQueryAt, dropAtQuery, insertMention, mentionContext, menuRows, type Mention, type MentionKind, type MenuRow } from "../../../services/mentions/mentions";
@@ -253,6 +254,7 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, disab
   return (
     <form
       className="cb-pb"
+      onMouseDown={focusInside}
       data-variant={variant}
       data-drop={dragging || undefined}
       data-testid={testId ?? "plan-box"}

@@ -2,6 +2,7 @@
  * Where a video starts: say what happened and Cobble plans it, or bring clips. With `reply` the same box answers Cobble
  * instead. Clips dropped anywhere on Home start a video too.
  */
+import { focusInside } from "../../utils/focus-inside";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ArrowUp, Clapperboard, MoreHorizontal, X } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
@@ -68,7 +69,7 @@ export function StartBox({ starts, reply, box, children, rows = 2 }: {
     reply.send(words);
   };
   return (
-    <form className="cb-box" data-testid="home-start" data-reply={reply ? true : undefined} onSubmit={(event) => { event.preventDefault(); send(); }}>
+    <form className="cb-box" onMouseDown={focusInside} data-testid="home-start" data-reply={reply ? true : undefined} onSubmit={(event) => { event.preventDefault(); send(); }}>
       {children}
       <textarea
         ref={area}

@@ -1,4 +1,5 @@
 /** Home 2, "Messages": the back and forth is a conversation beside the videos, with its own box. */
+import { focusInside } from "../../../utils/focus-inside";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
@@ -34,7 +35,7 @@ export function Thread({ talk, say }: { talk: TalkBeat; say: (text: string) => v
         <BeatTaps beat={beat} behind={talk.behind} />
         <div ref={end} />
       </div>
-      <form className="cb-hthread-box" onSubmit={(event) => { event.preventDefault(); send(); }}>
+      <form className="cb-hthread-box" onMouseDown={focusInside} onSubmit={(event) => { event.preventDefault(); send(); }}>
         <textarea ref={box} rows={1} value={text} data-testid="talk-input" aria-label={t("Tell Cobble")} placeholder={t("Tell Cobble")} onChange={(event) => { heard(event.target.value); setText(event.target.value); }}
           onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); } }} />
         <button type="submit" className="cb-round" data-testid="talk-send" aria-label={t("Send")} disabled={!text.trim()}><ArrowUp aria-hidden /></button>

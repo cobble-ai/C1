@@ -1,6 +1,6 @@
 /** One of the person's videos: its picture, name, when, how long, and what comes next. The rest is behind "…". */
 import { useState } from "react";
-import { MoreHorizontal } from "lucide-react";
+import { Clapperboard, MoreHorizontal, PenLine } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import type { SavedProject } from "../../services/projects";
 import { NEXT_ACTION, NEXT_LABEL, STAGE_LABEL, type NextAction, type Stage } from "../../video-plan/project-stage";
@@ -31,7 +31,7 @@ export function VideoCard({ project, stage, length, when, busy, locked, isOpen, 
   return (
     <li data-testid="project-card" data-stage={stage} className="cb-home-card">
       <button type="button" aria-label={t("Open {name}", { name: project.name })} disabled={locked} onClick={() => act.open(project)} className="cb-home-thumb">
-        {project.thumbnailUrl ? <img src={project.thumbnailUrl} alt="" /> : <span className="cb-home-blank" aria-hidden />}
+        {project.thumbnailUrl ? <img src={project.thumbnailUrl} alt="" /> : <span className="cb-home-blank" aria-hidden>{project.clipCount ? <Clapperboard /> : <PenLine />}</span>}
       </button>
       {length && <span className="cb-home-length" data-testid="project-length">{length}</span>}
       <div className="cb-home-meta">
