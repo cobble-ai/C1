@@ -22,7 +22,7 @@ const PLAYBOOK = [
     commands: [
       "call memory_read {}", 'call study_reel {"id":"$reelId0"}', `call study_reel {"id":"$reelId0","breakdown":${breakdown}}`,
       `call ideas ${JSON.stringify({ action: "add", ideas: [
-        { idea: "Read Cheesy Carl's DMs out loud, one card each", why: "He keeps DMing you, and a list is working right now.", sources: [{ kind: "memory", id: "$memId" }, { kind: "reel", id: "$reel0", take: "a list, one item every 3 seconds" }] },
+        { idea: "Read Cheesy Carl's DMs out loud, one card each", why: "They keep DMing you, and a list is working right now.", sources: [{ kind: "memory", id: "$memId" }, { kind: "reel", id: "$reel0", take: "a list, one item every 3 seconds" }] },
         { idea: "One small thing from this week, told in three shots", why: "Viewers are asking for the how.", sources: [{ kind: "questions", id: "$reel0", take: "how it was made", questionIds: ["$question0", "$question1"] }], ask: { question: "Did anything surprise you this week?", answers: ["Someone paid", "A bug came back", "Not really"] } },
         { idea: "How you quit and got 900 users", why: "People love it.", sources: [{ kind: "memory", id: "$memId" }] },
       ] })}`,

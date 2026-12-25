@@ -51,7 +51,7 @@ export function findingText(t: T, finding: Finding): string {
       case "clipping": return t("The sound at {at} is too loud and crackles.", { at: p.at });
       case "clipping-recorded": return t("The sound at {at} was recorded too loud and crackles.", { at: p.at });
       case "music": return Number(p.under) <= 0 ? t("The music at {at} is as loud as your voice, or louder.", { at: p.at }) : t("The music at {at} is close to the volume of your voice ({under} dB under it).", { at: p.at, under: p.under });
-      case "lead": return t("Nothing is said for the first {seconds} seconds.", { seconds: p.seconds });
+      case "lead": return t("Nothing is said for the first {seconds} s.", { seconds: p.seconds });
       case "silence": return t("There is a silence of {seconds} seconds at {at}.", { seconds: p.seconds, at: p.at });
       case "noise": return t("There is a noticeable noise behind the voice ({under} dB under it).", { under: p.under });
       default: return finding.text;

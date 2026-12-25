@@ -303,7 +303,7 @@ test("the plan check: every item from a scripted edit, Use the plan on one line,
     expect(reply.text).toContain("Missing, line 4 (L5");
     expect(reply.text).toContain("Text not heard, the hook (L1");
     expect(reply.text).toContain("build_cut_for_line lineId L1");
-    expect(reply.text).toMatch(/Info only, not counted[^]*Different clip, the end \(L6/);
+    expect(reply.text).toMatch(/Info only, nothing to do[^]*Different clip, the end \(L6/);
     expect(await timelineJson(page)).toEqual(still);
 
     // ---- The export dialog: one line, never blocking -------------------------------------------------------------------

@@ -1,6 +1,6 @@
 /** One row of the plan table: handle, label, text, layout, the clip, and the picture slot when the layout needs one. */
 import React, { useEffect, useState } from "react";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Trash2 } from "lucide-react";
 import { needsPicture, type ClipSpan, type LineMatch, type PlanLine } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import type { ClipState } from "../../../video-plan/plan-matching";
@@ -24,13 +24,15 @@ export interface RowActions {
 
 const length = (span: ClipSpan) => `${(span.sourceOut - span.sourceIn).toFixed(1)} s`;
 
-const LineText: React.FC<{ line: PlanLine; label: string; onCommit: (text: string) => void }> = ({ line, label, onCommit }) => {
+const LineText: React.FC<{ line: PlanLine; label: string; onCommit: (text: string) => void; onEmpty: () => void }> = ({ line, label, onCommit, onEmpty }) => {
   const t = useT();
   const [draft, setDraft] = useState(line.text);
   useEffect(() => setDraft(line.text), [line.text]);
   const commit = () => {
     const next = draft.trim();
-    if (next && next !== line.text) onCommit(next);
+    // Clearing a line and leaving it is how people take one out (prompt 29).
+    if (!next && line.text.trim()) onEmpty();
+    else if (next && next !== line.text) onCommit(next);
     else setDraft(line.text);
   };
   return (
@@ -200,7 +202,7 @@ export const PlanRow: React.FC<{
       data-testid="plan-row"
       data-line-id={line.id}
       data-status={status}
-      className={`grid grid-cols-[44px_48px_minmax(0,1fr)_44px_minmax(0,1fr)] items-start gap-2 border-b border-border px-2 py-2 ${over ? "bg-accent-soft" : ""}`}
+      className={`grid grid-cols-[44px_48px_minmax(0,1fr)_44px_minmax(0,1fr)_44px] items-start gap-2 border-b border-border px-2 py-2 ${over ? "bg-accent-soft" : ""}`}
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes(LINE_DRAG)) {
           event.preventDefault();
@@ -240,12 +242,16 @@ export const PlanRow: React.FC<{
         <GripVertical size={16} aria-hidden />
       </button>
       <span data-testid="plan-label" className="pt-3 text-[13px] font-semibold text-fg">{label}</span>
-      <LineText line={line} label={label} onCommit={(text) => actions.editText(line.id, text)} />
+      <LineText line={line} label={label} onCommit={(text) => actions.editText(line.id, text)} onEmpty={() => actions.drop(line.id)} />
       <LayoutSelect value={line.layout} suggested={line.layoutSuggested} label={t("Layout for {line}", { line: label })} onChange={(layout) => actions.setLayout(line.id, layout)} />
       <div className="min-w-0" data-testid="plan-clip-cell" {...clipDropProps((mediaId) => actions.dropClip(line.id, mediaId, "speech"))}>
         {speechCell}
         {pictureCell}
       </div>
+      <button type="button" data-testid="plan-remove-line" aria-label={t("Leave out {line}", { line: label })} title={t("Leave out {line}", { line: label })}
+        className="grid h-11 w-11 place-items-center rounded-[6px] text-fg-2 hover:bg-hover hover:text-fg" onClick={() => actions.drop(line.id)}>
+        <Trash2 size={16} aria-hidden />
+      </button>
     </li>
   );
 };

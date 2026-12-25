@@ -29,6 +29,12 @@ describe("auto transcription", () => {
     expect(nextToTranscribe(library, new Set(["C307"]), () => false)?.id).toBe("C307");
   });
 
+  it("does the shortest first, so one long clip holds up nothing", () => {
+    const mixed = [media("long", "video", 2, 660), media("a", "video", 2, 12), media("b", "video", 2, 9)];
+    expect(nextToTranscribe(mixed, new Set(), () => false)?.id).toBe("b");
+    expect(nextToTranscribe(mixed, new Set(), (id) => id !== "long")?.id).toBe("long");
+  });
+
   it("goes on past a clip that failed", () => {
     expect(nextToTranscribe(library, new Set(), (id) => id === "C286")?.id).toBe("C290.wav");
   });

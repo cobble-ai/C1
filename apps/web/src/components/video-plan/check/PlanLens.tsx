@@ -41,8 +41,14 @@ const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (ite
     } else if (item.kind === "order") {
       actions.push({ id: "keep", label: t("Keep the cut"), act: () => run(() => keepCut(item)) });
     } else if (item.kind === "missing") {
-      actions.push({ id: "remove", label: t("Remove from plan"), act: () => run(() => removeFromPlan(item.lineId!)) });
-      actions.push({ id: "add", label: t("Add a clip"), primary: true, act: () => onAddClip(item) });
+      if (item.params.left) {
+        // Its clip is known and is not in the cut: somebody took it out, so the plan follows the cut.
+        actions.push({ id: "plan", label: t("Put it back"), act: () => run(() => useThePlan(item.lineId!)) });
+        actions.push({ id: "remove", label: t("Leave it out of the plan"), primary: true, act: () => run(() => removeFromPlan(item.lineId!)) });
+      } else {
+        actions.push({ id: "remove", label: t("Remove from plan"), act: () => run(() => removeFromPlan(item.lineId!)) });
+        actions.push({ id: "add", label: t("Add a clip"), primary: true, act: () => onAddClip(item) });
+      }
     } else if (item.kind === "auto-change") {
       actions.push({ id: "undo", label: t("Undo it"), act: () => run(() => undoChange(item.autoChangeId!)) });
       actions.push({ id: "fine", label: t("Fine"), primary: true, act: () => run(() => markFine(item.autoChangeId!)) });
@@ -72,7 +78,7 @@ const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (ite
         <button type="button" className="cb-check-title" data-testid="check-item-open" aria-expanded={open} onClick={onOpen}><span>{itemHeading(t, item)}</span><ChevronRight aria-hidden /></button>
       )}
       {open && <>
-      {item.state === "info" && <p className="cb-check-info">{item.kind === "auto-change" ? t("Look at this shot once; it is not counted.") : t("You chose this clip, so it is not counted.")}</p>}
+      {item.state === "info" && <p className="cb-check-info">{item.kind === "auto-change" ? t("Worth one look. Nothing you have to do.") : t("You chose this clip, so I left it.")}</p>}
       <p className="cb-check-line"><span>{t("Plan:")}</span> {plan}</p>
       <p className="cb-check-line"><span>{t("Cut:")}</span> {cut}</p>
       {actions.length > 0 && (

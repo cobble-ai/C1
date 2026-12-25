@@ -12,9 +12,10 @@ import { runAsOneUndoStep } from "@openreel/agent-bridge";
 import { currentPlaceholderTimeline } from "../video-plan/preview";
 import { usePanel } from "./agent-panel";
 import {
-  aloneFrames, changesFigures, drawnBox, givenFigures, lookOne, madeById, madeClips, measuredFacts, overlapping, placeOfLine, readable, readMade, settingsFor, settledAt, shotsUnder, startParams, unprovenFigures, videoLook, TYPED,
+  aloneFrames, changesFigures, drawnBox, givenFigures, lookOne, madeById, madeClips, measuredFacts, placeOfLine, readable, readMade, settingsFor, settledAt, shotsUnder, startParams, unprovenFigures, videoLook, TYPED,
 } from "./made-clips";
 import { choosePlace, clearNear, placeKeys, placeWords, withRegion, type Chosen } from "./made-place";
+import { freeStretches, roomNotes } from "./made-room";
 import { useMadePreviews } from "./made-previews";
 import { MADE_TOOLS } from "./made-tool-names";
 import { action, captureFrames, fail, isRecord, num, projectNow, secs, str, type AgentResult } from "./session";
@@ -54,6 +55,7 @@ function templates(input: Record<string, unknown>): AgentResult {
       `Every made clip also has: color, accent (bars, lines, big numbers and boxes), background (none | card | solid), backgroundColor, font (${MADE_FONTS.join(", ")}), speed (0.5 is half as fast), opacity, align, place (${MADE_PLACES.join(" | ")}; region with x, y, w, h, each 0 to 1).`,
       `This video's own look, used unless you pass something else: ${JSON.stringify(videoLook(project))}. ${project.settings.width}×${project.settings.height}, ${project.settings.frameRate} frames a second.`,
       "Where to put it: leave place out unless the person asks for one. Cobble finds the faces in the footage, all the time the clip is on screen, and picks a place clear of them and of the captions. Pass a place that is on a face and the reply says so, with the nearest clear one.",
+      `When to put it: ${roomToday(project)}`,
       `Measured by Cobble, for numbers: ${measuredFacts(project).join("; ") || "nothing yet"}.`,
       made.length ? `Made clips in this cut: ${made.map((item) => `${item.id} (${item.made!.name}) at ${secs(item.start)} for ${secs(item.duration)}, settings ${JSON.stringify(item.params ?? {})}`).join("; ")}.` : "No made clips in this cut yet.",
       graphics.length ? `Graphic shots in the plan (pass lineId to make_clip): ${graphics.join("; ")}.` : "",
@@ -61,6 +63,12 @@ function templates(input: Record<string, unknown>): AgentResult {
       MADE_KIT_GUIDE,
     ].filter(Boolean).join("\n"),
   };
+}
+
+/** The stretches to use for a graphic that is about no moment in particular. */
+function roomToday(project: Project): string {
+  const gaps = freeStretches(project);
+  return `when its words are said; one that belongs to no words goes where it hides nothing. ${gaps.length ? `Clear of other graphics and of screen recordings now: ${gaps.map((gap) => `${secs(gap.start)} to ${secs(gap.end)}`).join(", ")}.` : "No stretch is clear of other graphics and of screen recordings: keep it short, and never two at once."}`;
 }
 
 /* ---- Making ---- */
@@ -145,7 +153,7 @@ async function shown(overlay: CodeOverlay, project: Project, onTimeline: boolean
   const notes = madeFindings([look]).map((finding) => `${finding.text}${finding.detail ? ` (${finding.detail}${finding.kind === "made-face" && look.faceAt !== undefined ? `, worst at ${secs(look.faceAt)}` : ""})` : ""}`);
   if (onFace) notes.push(clear ? `The nearest clear place is ${placeWords(clear.place)}: pass it as place, unless the person asked for it to be there.` : "No place is clear of the face all that time: make it shorter, smaller, or start it at another moment.");
   if (onTimeline) {
-    for (const other of await overlapping(overlay, project)) notes.push(`It sits over ${other.id} (${other.made!.name}), on screen from ${secs(other.start)} to ${secs(other.start + other.duration)}: move it, or change its time.`);
+    notes.push(...await roomNotes(overlay, project, reading));
     // The finished picture, and one frame of each other shot it runs over.
     const settled = overlay.start + settledAt(overlay.duration);
     const at = [settled, ...shotsUnder(project, overlay).filter((time) => Math.abs(time - settled) > 0.4)].slice(0, 3).sort((a, b) => a - b);

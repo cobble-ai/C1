@@ -24,12 +24,20 @@ export type StepState = "running" | "done" | "not-done" | "refused";
 /**
  * Why a step was not done, for the person: the tool's first line. A refusal that names another tool ("Offer angles
  * with offer_angles first"), a field name ("sourceName") or the person in the third person ("Their last video…") is
- * guidance for the agent, not news for the person, so it shows no reason (prompt 21).
+ * guidance for the agent, not news for the person, so it shows no reason (prompt 21). Nor does one with ids in it
+ * ("No new clip of media 8e432e4d-… is on track cb130d2f-…", prompt 29).
  */
 export function personReason(text: string | undefined): string | undefined {
   const line = text ? plainWords(text).split("\n")[0] : "";
   if (!line || /\b[a-z]+_[a-z_]+\b|\b[a-z]+[A-Z][A-Za-z]*\b/.test(line) || /\b(?:the person|their|they)\b/i.test(line)) return undefined;
+  if (/\b[0-9a-f]{8}-[0-9a-f]{4}\b/i.test(line)) return undefined;
   return line;
+}
+
+/** The failed steps a person must know about: not the ones the agent got right on a later go. */
+export function failedForThePerson(steps: PanelStep[]): PanelStep[] {
+  return steps.filter((step, index) => step.state === "not-done" && Boolean(step.reason)
+    && !steps.slice(index + 1).some((later) => later.state === "done" && later.words === step.words));
 }
 
 export interface PanelStep {

@@ -20,8 +20,14 @@ export interface BrokenClip {
 const MEDIA_FILE = /^(video|audio|image)\//;
 const MEDIA_EXTENSION = /\.(mp4|m4v|mov|mkv|webm|avi|mts|m2ts|mxf|ogv|3gp|mp3|m4a|aac|wav|aif|aiff|flac|ogg|opus|png|jpe?g|gif|webp|heic|avif|bmp|tiff?)$/i;
 
-/** The name a new video starts with: the first clip's name without its extension. */
-export const videoNameFrom = (files: readonly File[]): string => files[0]?.name.replace(/\.[^.]+$/, "") || "New video";
+/** What cameras, phones and screen recorders call their files: nothing to know a video by. */
+const CAMERA_NAME = /^(?=.*\d)(img|dsc[a-z]?|mvi|mov|vid|video|clip|gopr|g[hx]|dji|pxl|a\d{3}|c\d{3,}|screen ?recording|rpreplay|trim|capcut|movie|untitled)?[\s\d_.:()+-]*(final|at|am|pm|c\d+|[a-z])?[\s\d_.:()+-]*$/i;
+
+/** The name a new video starts with: the first clip's name without its extension, when a person gave it one. */
+export const videoNameFrom = (files: readonly File[]): string => {
+  const name = files[0]?.name.replace(/\.[^.]+$/, "") ?? "";
+  return name && !CAMERA_NAME.test(name) ? name : "New video";
+};
 
 /**
  * Makes the project a new video lives in and returns its id. Its canvas is the last exported video's, else a vertical

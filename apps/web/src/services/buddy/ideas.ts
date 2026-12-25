@@ -133,6 +133,31 @@ export function claimsAbout(words: string): string[] {
 }
 export const PAST_OF: Record<string, string> = { quit: "quit", left: "leave", lost: "lose", won: "win", built: "build", made: "make", got: "get", met: "meet", told: "tell", said: "say", went: "go", came: "come", took: "take", gave: "give", saw: "see", sold: "sell", bought: "buy", broke: "break", spent: "spend", thought: "think", felt: "feel", knew: "know", became: "become", began: "begin", wrote: "write", ran: "run", fell: "fall", kept: "keep", found: "find", did: "do", had: "have", was: "be", were: "be" };
 
+/** What a past video held, left out or ended on: Cobble knows its title, format and hook, never what was in it (prompt 29). */
+const IN_THE_OLD_ONE = /\b(?:video|videos|reel|reels|one)\s+(?:(?:only|just|barely|never|already)\s+)*(?:touched|covered|covers|ended|ends|stopped|stops|left|skipped|missed|showed|shows|mentioned|didn't|did not|doesn't)\b|\b(?:part|parts|bit|thing|things|side)\b[^.]{0,40}\b(?:it|that one|the last one|that video)\s+(?:didn't|did not|doesn't|never|left out|skipped|missed)\b|\bpicks? up where\b/;
+const GENDERED: ReadonlyArray<[RegExp, RegExp]> = [
+  [/\b(?:she|her|hers|herself)\b/, /\b(?:she|her|hers|herself|woman|girl|mother|mum|mom|sister|daughter|wife|girlfriend|aunt|gran|grandma|grandmother|niece)\b/],
+  [/\b(?:he|him|his|himself)\b/, /\b(?:he|him|his|himself|man|guy|boy|father|dad|brother|son|husband|boyfriend|uncle|grandad|granddad|grandpa|grandfather|nephew)\b/],
+];
+const WHEN_THEY_DO = /\b(?:(?:after|before|between|during) (?:work|hours|shifts?|class|school|dinner|breakfast|lunch)|(?:at|every|each|all|late) (?:night|day|morning|evening|week|weekend)|(?:on|over) (?:the )?weekends?|in the (?:mornings?|evenings?|afternoons?))\b/g;
+const WHAT_IT_DID = /\b(?:what|how)\b[^.?]{2,70}\b(?:did for|changed for|meant (?:to|for)|helped|saved)\b/;
+
+/** What nobody told Cobble about people, times, results and old videos: found by an independent read of real ideas. */
+export function unsaid(shown: string, question: string, answers: readonly string[], life: string): string | null {
+  const said = fold(life);
+  const old = IN_THE_OLD_ONE.exec(fold(shown));
+  if (old && !said.includes(old[0])) return `“${old[0]}” says what was in a past video, and you know only its title, format and hook. Say what this one shows instead.`;
+  const everything = fold([shown, question, ...answers].join(" . "));
+  for (const [word, allowed] of GENDERED) {
+    const found = word.exec(everything);
+    if (found && !allowed.test(said)) return `“${found[0]}”: nobody told Cobble that about this person. Use their name, what they are, or “they”.`;
+  }
+  for (const match of fold(shown).matchAll(WHEN_THEY_DO)) if (!said.includes(match[0])) return `“${match[0]}” is not in the cited sources. Leave the time out, or ask it in ask.`;
+  const did = WHAT_IT_DID.exec(fold(shown));
+  if (did && !said.includes(did[0])) return `“${did[0]}” says it had a result, and nobody said it did. Offer what they did say, and ask how it went.`;
+  return null;
+}
+
 /** One idea against what is known. The error is for the agent: what is wrong and what to do. */
 export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] = [], now = Date.now()): { idea: Idea } | { error: string } {
   const idea = text(raw.idea, 140);
@@ -221,6 +246,8 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
     const [first, second] = [stem(match[1]), stem(match[2] ?? "")];
     if (!theirs.has(first) && !YOUR_ANY.has(first) && !(second && theirs.has(second))) return { error: `“your ${match[1]}” is not something they told Cobble. Leave it out, or ask.` };
   }
+  const guessed = unsaid(shown, ask?.question ?? "", ask?.answers ?? [], life.join(" . "));
+  if (guessed) return { error: guessed };
   // "Your last video" is the newest one, not whichever is cited (known.videos is newest first).
   const cited = sources.find((source) => source.kind === "video");
   if (/\b(?:last|latest|newest) (?:[\p{L}]+ )?(?:video|reel|one|build)\b/u.test(fold(shown)) && cited && cited.id !== known.videos[0]?.id) return { error: `“${known.videos[0]?.name}” is their last video, not “${"name" in cited ? cited.name : ""}”. Name the video, or leave “last” out.` };

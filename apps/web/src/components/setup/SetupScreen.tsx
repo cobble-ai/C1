@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@openreel/ui";
 import { useT } from "@openreel/i18n/react";
 import { agentCommands, getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../agent-bridge/client";
-import { usePanel } from "../../agent-bridge/agent-panel";
+import { installAgentPanel, usePanel } from "../../agent-bridge/agent-panel";
 import { startAutoTranscribe } from "../../services/auto-transcribe";
 import { clearSkippedSetup, missingSetup, setupDue, setupWanted, skipSetup, SHOW_SETUP, type SetupItem } from "../../services/first-run";
 import {
@@ -24,6 +24,8 @@ type Agent = "claude" | "codex" | "cursor";
 const AGENTS: Record<Agent, string> = { claude: "Claude Code", codex: "Codex", cursor: "Cursor" };
 /** How long the bridge gets to pair and report its agents before something is called missing. */
 const SETTLE_MS = 2_000;
+/** The companion answers which agent it found within a second or two; after this, nothing found is the answer. */
+const CLI_WAIT_MS = 12_000;
 
 function skillCommand(agent: Agent, root: string): string {
   const home = { claude: "~/.claude/skills", codex: "~/.agents/skills", cursor: "~/.cursor/skills" }[agent];
@@ -112,18 +114,23 @@ function LocalSetup({ requested = false, embedded = false }: { requested?: boole
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
   const cli = usePanel((state) => state.cli);
   const [settled, setSettled] = useState(false);
+  const [waited, setWaited] = useState(false);
   const [forced, setForced] = useState(requested);
   const [hidden, setHidden] = useState(false);
   const [agent, setAgent] = useState<Agent>("claude");
   const [others, setOthers] = useState(false);
 
   const active = wanted || forced || embedded;
+  // The panel asks the companion which agent is there. Without it, a reload on a screen with no chat (New video)
+  // never asked, and this screen came up over the person's clips although Claude was connected (prompt 29).
+  useEffect(() => { if (active) installAgentPanel(); }, [active]);
   useEffect(() => (active ? startAgentBridge() : undefined), [active]);
   useEffect(() => (active ? startAutoTranscribe() : undefined), [active]);
   useEffect(() => {
     if (!wanted) return;
     const timer = window.setTimeout(() => setSettled(true), SETTLE_MS);
-    return () => window.clearTimeout(timer);
+    const last = window.setTimeout(() => setWaited(true), CLI_WAIT_MS);
+    return () => { window.clearTimeout(timer); window.clearTimeout(last); };
   }, [wanted]);
   useEffect(() => {
     const show = () => {
@@ -137,7 +144,9 @@ function LocalSetup({ requested = false, embedded = false }: { requested?: boole
 
   const missing = missingSetup({ status: bridge.status, agents: bridge.agents, skills: bridge.skills, cli });
   // Still pairing is not missing: wait for the companion to answer before saying anything.
-  const known = settled && bridge.status !== "connecting";
+  // Nor is an agent the companion is still looking for.
+  const looking = bridge.status === "paired" && !bridge.agents.length && (!cli || cli.state === "checking");
+  const known = settled && bridge.status !== "connecting" && (!looking || waited);
   // Looked at once per visit: an agent that is closed later does not bring a full screen back over the editing.
   const [looked, setLooked] = useState(false);
   const [shown, setShown] = useState(false);

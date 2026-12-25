@@ -17,6 +17,7 @@ const secs = (value?: number) => (value === undefined ? "" : `${value.toFixed(2)
 function follow(item: CheckItem): string {
   switch (item.kind) {
     case "missing":
+      if (item.params.left) return `it was taken out of the cut, so take it out of the plan too (plan_remove_line), or put it back (build_cut_for_line lineId ${item.lineId})`;
       return `put a clip on it (plan_choose_clip, then build_cut_for_line lineId ${item.lineId}) or take it out of the plan (plan_remove_line)`;
     case "layout":
     case "text":
@@ -39,7 +40,7 @@ const KIND: Record<CheckItem["kind"], string> = {
   clip: "Different clip",
   text: "Text not heard",
   order: "Order differs",
-  "auto-change": "Changed without asking",
+  "auto-change": "Changed by Cobble",
   decision: "Question from the build",
 };
 
@@ -72,7 +73,7 @@ function planCheck(): AgentResult {
       checkSummaryText(check.summary),
       `Lines: ${marks}.`,
       open.length ? `Open (${open.length}):\n${open.map(row).join("\n")}` : "Nothing open.",
-      info.length ? `Info only, not counted (the person chose these):\n${info.map(row).join("\n")}` : "",
+      info.length ? `Info only, nothing to do (the person chose these):\n${info.map(row).join("\n")}` : "",
       kept.length ? `Kept as cut by the person: ${kept.map((item) => `${KIND[item.kind].toLowerCase()} on ${nameOf(item.lineId)}`).join(", ")}.` : "",
       check.changed.length ? `The plan changed since the cut was built on: ${check.changed.map(nameOf).join(", ")} (build_cut_for_line re-cuts one).` : "",
       "Report the first line to the person as it is. Do not act on an item unless they ask; they choose in Cut vs your plan (Check against plan in the top bar).",

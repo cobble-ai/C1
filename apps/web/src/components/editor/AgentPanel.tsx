@@ -7,7 +7,7 @@ import {
 import type { AgentMode, AgentModelId } from "@openreel/agent-bridge/protocol";
 import { AGENT_MODELS } from "@openreel/agent-bridge";
 import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
-import { bridgeBehind, chatContext, installAgentPanel, openVersion, shortElapsed, summaryOf, usePanel, type PanelStep, type RunCard } from "../../agent-bridge/agent-panel";
+import { bridgeBehind, chatContext, failedForThePerson, installAgentPanel, openVersion, shortElapsed, summaryOf, usePanel, type PanelStep, type RunCard } from "../../agent-bridge/agent-panel";
 import { FixSteps, ProblemCard, RestartLine, useNotReady, WhyLine } from "../connection/ConnectionHelp";
 import { claudeProblem, replyProblem } from "../../services/plain-errors";
 import { AgentBridgeChip } from "../../agent-bridge/AgentBridgeChip";
@@ -275,9 +275,6 @@ function UserMessage({ card, attachmentView }: { card: RunCard; attachmentView?:
 /** They asked for a change (in English; elsewhere the reply speaks for itself). */
 const ASKS_CHANGE = /^(?!.*\?\s*$).*\b(add|put|make|cut|remove|delete|trim|change|move|slow|speed|captions?|title|text|shorten|split|turn|set|fix|replace|undo)\b/is;
 
-/** A step that failed in a way the person must know about stays outside the collapsed part. */
-const mattersOutside = (step: PanelStep) => step.state === "not-done" && Boolean(step.reason);
-
 function Reply({ card, place, extras, cobble }: { card: RunCard; /** Cobble beside this one: the latest, in version 3. */ cobble?: boolean; place: AgentPanelProps["place"]; extras?: AgentPanelProps["turnExtras"] }) {
   const t = useT();
   const panel = usePanel();
@@ -288,7 +285,7 @@ function Reply({ card, place, extras, cobble }: { card: RunCard; /** Cobble besi
   const busy = Boolean(panel.running());
   const applyVersion = card.apply?.versionId ? versions.versions.find((version) => version.id === card.apply?.versionId) : undefined;
   const raw = card.result ?? "";
-  const failedSteps = live ? [] : card.steps.filter(mattersOutside);
+  const failedSteps = live ? [] : failedForThePerson(card.steps);
   // "What changed" only when the timeline changed, and never on Plan (the script beside the chat shows its own).
   const timelineEdits = (card.edits ?? 0) > (card.scriptEdits ?? 0);
   const showChange = place !== "plan" && !live && !card.fromTerminal && timelineEdits && Boolean(card.changeWords) && card.changeWords !== "Nothing on the timeline changed.";

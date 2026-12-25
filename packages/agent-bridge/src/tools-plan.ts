@@ -246,6 +246,7 @@ export const planTools: BridgeTool[] = [
     title: "Ask the person one tiny question",
     description:
       "Ask the person for one fact about them that a line needs and you do not have: a number, a time, a feeling, what happened. Never invent it. One short line, a few words (How many people got lost there? Did leaving your job feel good?), with 2 or 3 very short answers (A few, About half, Most); they can also type or skip. " +
+      "The answers are ones anybody could give: an amount, a length, yes or no, a common feeling. Never a name, a feature or an event you thought up (The login one): when only they can know the answer, offer two broad ones (Something small, Something big) and let them type it. " +
       "Ask only when you need the fact (to offer angles, or for a line you are writing), never as a questionnaire up front, and only one at a time: a second call while one is waiting is refused. One or two before the angles are plenty. " +
       "Pass lineId and gapId when the fact fills a gap you wrote ([how many?] in a line, listed in its gaps): their answer fills the gap, and you may then tighten the line around it with plan_edit_line. The answer comes back as their next message, so stop after calling this and end your turn with at most one short sentence.",
     readOnly: true,

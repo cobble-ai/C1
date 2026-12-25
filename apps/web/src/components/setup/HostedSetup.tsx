@@ -78,7 +78,7 @@ function CopyLine({ text, shown = text, label, testId }: { text: string; shown?:
   const [copied, setCopied] = useState(false);
   const done = () => {
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
+    window.setTimeout(() => setCopied(false), 6_000);
   };
   return (
     <div className="flex items-start gap-2">
@@ -131,6 +131,8 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   const [hidden, setHidden] = useState(() => stored(SKIPPED_KEY, sessionStorage));
   const [closing, setClosing] = useState(false);
   /** The step the person opened; without one, the first that is not done. */
+  /** "I have it": ticked on their word until the bridge has looked. */
+  const [haveIt, setHaveIt] = useState(false);
   const [picked, setPicked] = useState<StepId | null>(null);
 
   useEffect(() => startAgentBridge(), []);
@@ -228,20 +230,21 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
               <p>{kind === "safari" ? t("Safari blocks the connection to your computer, so the agent can't work here. Open this page in Chrome or Edge.") : t("Cobble's connection to your computer is tested in Chrome and Edge only. Open this page in one of them.")}</p>
             </Step>
           )}
-          <Step id="claude" open={current === "claude"} onOpen={setPicked} n={++n} done={agentOk} title={agentOk ? t("Claude Code is ready") : t("Install Claude Code")}>
+          <Step id="claude" open={current === "claude"} onOpen={setPicked} n={++n} done={agentOk || (haveIt && step !== "missing" && step !== "signed-out")} title={agentOk ? t("Claude Code is ready") : t("Install Claude Code")}>
             {!agentOk && (
               <>
                 <p data-testid="hosted-agent-line">{agentLine}</p>
                 {fixLine && <CopyLine testId="hosted-fix" text={fixLine} label={t("Copy")} />}
                 {(step === "missing" || step === "signed-out") && <Button type="button" variant="secondary" data-testid="hosted-check" onClick={() => checkCli()}>{t("Check again")}</Button>}
                 {!fixLine && <a className="inline-flex min-h-[44px] items-center text-fg underline underline-offset-4" href={CLAUDE_CODE_INSTALL_URL} target="_blank" rel="noreferrer">{t("Claude Code install page")}</a>}
-                {step !== "missing" && step !== "signed-out" && <Button type="button" className="ml-4" data-testid="hosted-have-it" onClick={() => setPicked(downloadDone ? "run" : "download")}>{t("I have it")}</Button>}
+                {step !== "missing" && step !== "signed-out" && <Button type="button" className="ml-4" data-testid="hosted-have-it" onClick={() => { setHaveIt(true); setPicked(downloadDone ? "run" : "download"); }}>{t("I have it")}</Button>}
               </>
             )}
           </Step>
           <Step id="download" open={current === "download"} onOpen={setPicked} n={++n} done={downloadDone} title={t("Download the bridge")}>
             {!bridgeOk && (
               <>
+                <p>{t("A small file that lets this page talk to Claude on your computer.")}</p>
                 <a
                   data-testid="hosted-download"
                   className="inline-flex min-h-[44px] items-center text-fg underline underline-offset-4"

@@ -232,8 +232,8 @@ export function shotsUnder(project: Project, overlay: Pick<CodeOverlay, "start" 
 export const drawnBox = (read: MadeReading) => read.box && { x: read.box.x + 24, y: read.box.y + 24, w: Math.max(1, read.box.w - 48), h: Math.max(1, read.box.h - 48) };
 
 /** The other made clips this one sits on top of, or under, while both are on screen. */
-export async function overlapping(overlay: CodeOverlay, project: Project): Promise<CodeOverlay[]> {
-  const mine = takesOver(overlay) ? undefined : drawnBox(await readMade(overlay, project));
+export async function overlapping(overlay: CodeOverlay, project: Project, at?: Box): Promise<CodeOverlay[]> {
+  const mine = at ?? (takesOver(overlay) ? undefined : drawnBox(await readMade(overlay, project)));
   if (!mine) return [];
   const out: CodeOverlay[] = [];
   for (const other of madeClips(project)) {

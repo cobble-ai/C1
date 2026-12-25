@@ -6,7 +6,8 @@
  *   2. made by Cobble's own screen recorder, or named "Screen Recording" /
  *      "ScreenRecording", or (no camera make or model in the file AND a frame
  *      that looks like a user interface: flat areas and hard edges)             → Screen;
- *   3. anything else                                                              → B-roll.
+ *   3. a clip somebody says a whole sentence in, however long the quiet round it   → Talking (prompt 29);
+ *   4. anything else                                                              → B-roll.
  *
  * Speech coverage is only known once the clip is transcribed. Until then a clip with sound that nothing above
  * claims has no answer yet (null): the screen shows "Checking…" and asks again when the words arrive.
@@ -21,6 +22,7 @@ export const UI_FLAT_SHARE = 0.55;
 export const UI_EDGE_SHARE = 0.008;
 
 export interface ClipWord {
+  readonly text?: string;
   readonly start: number;
   readonly end: number;
 }
@@ -66,6 +68,26 @@ export function clipSpeechShare(words: readonly ClipWord[], duration: number): n
   return duration > 0 ? Math.min(1, coveredSeconds(words) / duration) : 0;
 }
 
+/** This many different words with no pause over a second is a sentence somebody said to be heard. */
+const SENTENCE_WORDS = 4;
+const SENTENCE_PAUSE = 1;
+/** What the listener makes of a quiet room. */
+const HEARD_IN_NOISE = /^(?:thank|thanks|you|for|watching|okay|ok|um+|uh+|oh|yeah|so|much|very|bye)$/;
+
+/** Whether a whole sentence is said anywhere in the clip. A word or two off camera is not one, nor is "Thank you. Thank you. Thank you." over noise. */
+export function saysASentence(words: readonly ClipWord[]): boolean {
+  let run: string[] = [];
+  let end = -Infinity;
+  for (const [i, word] of [...words].sort((a, b) => a.start - b.start).entries()) {
+    if (word.start - end > SENTENCE_PAUSE) run = [];
+    end = Math.max(end, word.end);
+    const said = word.text === undefined ? String(i) : word.text.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
+    if (said && !HEARD_IN_NOISE.test(said)) run.push(said);
+    if (new Set(run).size >= SENTENCE_WORDS) return true;
+  }
+  return false;
+}
+
 export const SCREEN_NAME_PATTERN = /screen\s*[-_ ]?\s*recording/i;
 /** "broll", "b-roll", "B_roll 2": the person named it B-roll, so the screen-like-frame guess does not apply. */
 export const BROLL_NAME_PATTERN = /(^|[^a-z])b[-_ ]?roll([^a-z]|$)/i;
@@ -89,6 +111,7 @@ export function classifyClip(input: ClassifyClipInput): MediaKindTag | null {
   }
   // A clip with sound that nothing above claimed may still turn out to be Talking once its words arrive.
   if (input.hasSound && !words) return null;
+  if (words && input.hasSound && saysASentence(words)) return { kind: "talking", chosenBy: "cobble", reason: "Somebody says a whole sentence in it." };
   const why = !input.hasSound ? "No sound." : `Speech covers ${percent(share)} of the clip.`;
   return { kind: "broll", chosenBy: "cobble", reason: `${why} Not a screen recording.` };
 }

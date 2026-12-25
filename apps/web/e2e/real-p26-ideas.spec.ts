@@ -22,18 +22,22 @@ const RUN = process.env.COBBLE_REAL_RUN ?? "run";
 const MODEL = process.env.COBBLE_REAL_MODEL ?? "claude-sonnet-5-5";
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const DAY = 86_400_000;
+/** Prompt 29: another founder for a fresh set, a JSON file with `videos` and `said` as below (ago in days). */
+const PROFILE = process.env.COBBLE_REAL_PROFILE ? JSON.parse(readFileSync(process.env.COBBLE_REAL_PROFILE, "utf8")) as { videos: Array<Record<string, any>>; said: Array<Record<string, any>> } : null;
 test.skip(!OUT || !FOUND, "needs COBBLE_REAL_P26_OUT and COBBLE_REAL_P26_FOUND (folders outside the repo)");
 
-const VIDEOS = [
+const SEEDED = [
   { name: "Sixteen days from empty to shipped, and what I skipped", angle: "Sixteen days from empty to shipped, and what I skipped", format: "Skip list countdown", hook: "I shipped a habit tracker in sixteen days and never wrote a backend.", ago: 9 * DAY },
   { name: "The four-minute kettle is my whole planning system", angle: "The four-minute kettle is my whole planning system", format: "Skip list countdown", hook: "I stopped opening Slack first thing.", ago: 6 * DAY },
 ];
-const SAID = [
-  { kind: "life", text: "You shipped your habit tracker, built in sixteen days, and it all runs on the phone", said: "I shipped my habit tracker this week. Built it in sixteen days and never wrote a backend, it all runs on the phone.", project: VIDEOS[0].name, ago: 10 * DAY },
-  { kind: "life", text: "People keep asking you how you built it", said: "People keep asking how.", project: VIDEOS[0].name, ago: 10 * DAY },
-  { kind: "life", text: "Cheesy Carl keeps DMing you", said: "Cheesy Carl keeps DMing me", project: VIDEOS[1].name, ago: 7 * DAY },
-  { kind: "preference", text: "Never use the word hustle", said: "never use the word hustle", project: VIDEOS[1].name, ago: 7 * DAY },
+const TOLD = [
+  { kind: "life", text: "You shipped your habit tracker, built in sixteen days, and it all runs on the phone", said: "I shipped my habit tracker this week. Built it in sixteen days and never wrote a backend, it all runs on the phone.", project: SEEDED[0].name, ago: 10 * DAY },
+  { kind: "life", text: "People keep asking you how you built it", said: "People keep asking how.", project: SEEDED[0].name, ago: 10 * DAY },
+  { kind: "life", text: "Cheesy Carl keeps DMing you", said: "Cheesy Carl keeps DMing me", project: SEEDED[1].name, ago: 7 * DAY },
+  { kind: "preference", text: "Never use the word hustle", said: "never use the word hustle", project: SEEDED[1].name, ago: 7 * DAY },
 ];
+const VIDEOS = PROFILE ? PROFILE.videos.map((video) => ({ ...video, ago: video.ago * DAY })) as typeof SEEDED : SEEDED;
+const SAID = PROFILE ? PROFILE.said.map((line) => ({ ...line, ago: line.ago * DAY })) as typeof TOLD : TOLD;
 
 test("one run for ideas", async ({ page }) => {
   test.setTimeout(20 * 60_000);
@@ -72,7 +76,7 @@ test("one run for ideas", async ({ page }) => {
     localStorage.setItem("cobble-memory", JSON.stringify({ lines: said.map((line, i) => ({ id: `m-seed${i}-aaaa`, kind: line.kind, text: line.text, said: line.said, from: { where: "chat", project: line.project }, at: now - line.ago })), gone: [], videos: {} }));
   }, { videos: VIDEOS, said: SAID });
   await page.reload();
-  await expect(page.getByTestId("project-card")).toHaveCount(2, { timeout: 60_000 });
+  await expect(page.getByTestId("project-card")).toHaveCount(VIDEOS.length, { timeout: 60_000 });
   const companion = await startCompanion(page, port, { instagram: { client }, buddy });
   const sessionFile = join(dir, "session.json");
   writeSession(sessionFile, { token: companion.token, bridgePort: port, editorUrl: page.url(), pid: process.pid });

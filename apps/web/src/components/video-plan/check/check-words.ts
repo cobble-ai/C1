@@ -48,12 +48,12 @@ export const MARK_GLYPH: Record<LineMark, string> = { match: "✓", differs: "�
 /** The card's heading: whose item it is and what kind. */
 export function itemHeading(t: T, item: CheckItem): string {
   const kind = {
-    missing: t("Missing"),
+    missing: item.params.left ? t("Taken out of the cut") : t("Missing"),
     layout: t("Layout differs"),
     clip: t("Different clip"),
     text: t("Text not heard"),
     order: t("Order differs"),
-    "auto-change": t("Changed without asking"),
+    "auto-change": t("I changed this"),
     decision: t("Question from the build"),
   }[item.kind];
   return item.label ? t("{line}: {kind}", { line: lineTitle(t, item.label), kind }) : kind;
@@ -83,7 +83,7 @@ function changeText(t: T, item: CheckItem): string {
         ? t("{line}: the cut-off word “{word}” at the start was left out.", { line, word: String(p.word) })
         : t("{line}: the cut-off word “{word}” at the end was left out.", { line, word: String(p.word) });
     case "face-assumed":
-      return t("{line}: the face was taken to be in the upper third of the frame.", { line });
+      return t("{line}: I couldn't find a face, so I kept the top of the picture.", { line });
     case "picture-shared":
       return t("{line}: another line already shows the start of {name}, so this line shows its next part (from {seconds} s).", { line, name: String(p.name), seconds: String(p.from) });
     case "picture-length": {
