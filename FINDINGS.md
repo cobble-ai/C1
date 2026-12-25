@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 28
+
+See [reference/p28-report.md](reference/p28-report.md): Cobble as someone you work with. One idea at a time on a new Home, the mascot where it speaks and works, half the words on every screen, nothing taken away. Fresh judges chose the new screen in 13 pairs out of 13. Decisions in [reference/p28-decisions.md](reference/p28-decisions.md).
+
 ## Prompt 27
 
 See [reference/p27-report.md](reference/p27-report.md): made clips. Cobble draws titles, numbers, charts and boxes as clips on the timeline, with an Edit panel; plus side by side, and this cut beside the last one. Real runs: 6 of 12 right first time, 5 fixed by Claude, 1 left too short. Decisions in [reference/p27-decisions.md](reference/p27-decisions.md).
