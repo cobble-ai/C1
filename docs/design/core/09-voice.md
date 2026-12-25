@@ -11,10 +11,15 @@ Cobble talks like a calm, capable editor friend: short, specific, a little warm,
 - **V5 Never** made-up facts about the person. When Cobble doesn't know, it asks a tiny question or leaves a visible gap like [how many?].
 - **V6 Always** sentence case, no exclamation marks in UI, at most one on Stage.
 - **V7 Prefer** verbs on buttons that say what happens: "Make the cut", "Export", "Plan a video". Never "Submit", "OK" or "Continue" when a real verb exists.
-- **V8 Always** the person is "you", Cobble is "Cobble" or "it". The mascot never says "I" (K5). In chat, Claude speaks as itself.
+- **V8 Always** the one who thinks, asks, edits and suggests is **Cobble**. "Claude" appears only where the account matters: connecting, the connection status, the model picker, setup, and the one line that says whose Claude reads your data. The person is "you". Cobble may say "I" in the back and forth (K5).
 - **V9 Always** loading copy says what's happening: "Matching your clips to the plan", not "Loading…".
 - **V10 Always** errors say what happened, why if known, and what to do: "Can't reach your clips. Check the bridge is running, then try again."
 - **V11 Never** blame the person, never apologise twice, never joke in an error.
+- **V12 Always** say it in a few words. One message from Cobble is 20 words at most; one idea is 12 at most, plus its source.
+- **V13 Always** one thing at a time. The rest is one tap away, and the tap says what it opens.
+- **V14 Prefer** a picture, a number or a face to a sentence. If one of them already says it, cut the sentence.
+- **V15 Always** a back and forth: Cobble says one short thing, the person taps or types, Cobble answers what they said. Never a page of cards to work through.
+- **V16** Words on a screen at rest, not counting the person's own: Home 40 at most, any other screen 60 at most.
 
 ## Patterns
 

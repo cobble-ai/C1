@@ -15,7 +15,7 @@ interface Kept {
   creators: SavedCreator[];
   reels: BuddyReel[];
   /** Changed while the bridge was away. */
-  pending: Array<{ add: string; name?: string } | { remove: string } | { forget: true }>;
+  pending: Array<{ add: string; name?: string } | { remove: string } | { own: string; yes: boolean } | { forget: true }>;
 }
 
 interface BuddyState extends Kept {
@@ -43,6 +43,13 @@ useBuddy.subscribe((state, before) => {
 
 export const creatorsNow = (): SavedCreator[] => useBuddy.getState().creators;
 export const reelsNow = (): BuddyReel[] => useBuddy.getState().reels;
+/** The creators to learn from, without their own account. */
+export const othersNow = (creators = creatorsNow()): SavedCreator[] => creators.filter((creator) => !creator.own);
+/** Reels from the creators they saved. Their own are their own videos (knows.ts), never something to borrow from. */
+export function creatorReels(state: Pick<BuddyState, "creators" | "reels"> = useBuddy.getState()): BuddyReel[] {
+  const own = new Set(state.creators.filter((creator) => creator.own).map((creator) => creator.handle));
+  return own.size ? state.reels.filter((reel) => !own.has(reel.handle)) : state.reels;
+}
 export const isSaved = (handle: string, creators = creatorsNow()): boolean => creators.some((creator) => creator.handle === handle.toLowerCase());
 
 export const buddyPaired = (): boolean => getBridgeSnapshot().status === "paired";
@@ -125,6 +132,16 @@ export async function removeCreator(input: string): Promise<boolean> {
   useBuddy.setState((state) => ({ creators: state.creators.filter((creator) => creator.handle !== handle), reels: state.reels.filter((reel) => reel.handle !== handle), pending: [...state.pending, { remove: handle }] }));
   await refreshBuddy();
   return true;
+}
+
+/** "Is this you?", answered: kept here at once, and in the bridge. */
+export async function markOwn(handle: string, yes: boolean): Promise<void> {
+  if (yes) dropIdeasOfCreator(handle);
+  useBuddy.setState((state) => ({
+    creators: state.creators.map((creator) => (creator.handle === handle ? { ...creator, own: yes } : yes && creator.own ? { ...creator, own: false } : creator)),
+    pending: [...state.pending, { own: handle, yes }],
+  }));
+  await refreshBuddy();
 }
 
 export async function forgetBuddy(): Promise<void> {

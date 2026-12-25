@@ -274,7 +274,7 @@ export const TimeRuler: React.FC<TimeRulerProps> = ({
           />
           {tick.major ? (
             <span
-              className="workspace-ruler-label absolute top-[3px] text-[10px] cb-num whitespace-nowrap pointer-events-none"
+              className="workspace-ruler-label absolute top-[3px] text-[13px] cb-num whitespace-nowrap pointer-events-none"
               style={{ left: `${Math.round(tick.time * safePixelsPerSecond) + 4}px` }}
             >
               {rulerLabel(tick.time, scale.major, frameRate)}
@@ -336,7 +336,7 @@ export const TimeRuler: React.FC<TimeRulerProps> = ({
       ))}
 
       {beatState.beatAnalysis && (
-        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 bg-bg-2 px-2 py-0.5 rounded text-[9px] text-fg-2 font-medium pointer-events-none">
+        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 bg-bg-2 px-2 py-0.5 rounded text-[13px] text-fg-2 font-medium pointer-events-none">
           <span className="opacity-70">♪</span>
           <span>{beatState.beatAnalysis.bpm} BPM</span>
         </div>

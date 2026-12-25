@@ -311,7 +311,7 @@ const TextClipComponentImpl: React.FC<TextClipComponentProps> = ({
             {isSelected && <div className="w-0.5 h-3 bg-accent-fg/60 rounded-full" />}
           </div>
           <div className="workspace-timeline-text-label w-full h-full flex items-center gap-1 px-3">
-            <span className="text-[10px] font-semibold text-fg truncate">
+            <span className="text-[13px] font-semibold text-fg truncate">
               {textClip.text || t("Text")}
             </span>
           </div>

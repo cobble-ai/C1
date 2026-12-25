@@ -104,27 +104,27 @@ const TemplateCard: React.FC<TemplateCardProps> = ({
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[11px] font-medium text-fg truncate">
+              <span className="text-[13px] font-medium text-fg truncate">
                 {template.name}
               </span>
               {template.id.startsWith("builtin-") && (
-                <span className="px-1.5 py-0.5 text-[8px] bg-status-info/20 text-status-info rounded shrink-0">
+                <span className="px-1.5 py-0.5 text-[13px] bg-status-info/20 text-status-info rounded shrink-0">
                   {t("Built-in")}
                 </span>
               )}
               {template.source === "cloud" && (
-                <span className="px-1.5 py-0.5 text-[8px] bg-primary/20 text-primary rounded flex items-center gap-1 shrink-0">
+                <span className="px-1.5 py-0.5 text-[13px] bg-primary/20 text-primary rounded flex items-center gap-1 shrink-0">
                   <Cloud size={8} />
                   {t("Cloud")}
                 </span>
               )}
             </div>
             <div className="flex items-center gap-3 mt-1">
-              <div className="flex items-center gap-1 text-[9px] text-fg-3">
+              <div className="flex items-center gap-1 text-[13px] text-fg-3">
                 <Layers size={10} />
                 <span>{template.placeholderCount} {t("placeholders")}</span>
               </div>
-              <div className="flex items-center gap-1 text-[9px] text-fg-3">
+              <div className="flex items-center gap-1 text-[13px] text-fg-3">
                 <Clock size={10} />
                 <span>{template.duration}s</span>
               </div>
@@ -141,7 +141,7 @@ const TemplateCard: React.FC<TemplateCardProps> = ({
           type="button"
           aria-label={t("Use This Template")}
           disabled={isApplying}
-          className="inline-flex min-w-0 items-center justify-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 mt-3 w-full py-1.5 text-[10px] font-medium bg-primary text-white rounded-md hover:bg-primary/90 transition-colors"
+          className="inline-flex min-w-0 items-center justify-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 mt-3 w-full py-1.5 text-[13px] font-medium bg-primary text-white rounded-md hover:bg-primary/90 transition-colors"
         >
           {isApplying ? (
             <span
@@ -366,7 +366,7 @@ export const TemplatesBrowserPanel: React.FC<TemplatesBrowserPanelProps> = ({
           type="button"
           disabled={isApplying}
           aria-label={t("Back to Templates")}
-          className="min-w-0 justify-center rounded-[7px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 bg-transparent hover:bg-bg-2 flex items-center gap-1.5 text-[10px] text-fg-3 hover:text-fg transition-colors"
+          className="min-w-0 justify-center rounded-[7px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 bg-transparent hover:bg-bg-2 flex items-center gap-1.5 text-[13px] text-fg-3 hover:text-fg transition-colors"
         >
           <span className="flex h-4 w-4 shrink-0 items-center justify-center">
             {<ChevronLeft size={12} />}
@@ -377,10 +377,10 @@ export const TemplatesBrowserPanel: React.FC<TemplatesBrowserPanelProps> = ({
         <div className="flex items-center gap-2 p-2 bg-primary/10 rounded-lg border border-primary/30">
           <Settings2 size={16} className="text-primary" />
           <div>
-            <span className="text-[11px] font-medium text-fg">
+            <span className="text-[13px] font-medium text-fg">
               {loadedTemplate.name}
             </span>
-            <span className="text-fg-2 font-normal block text-[9px]">
+            <span className="text-fg-2 font-normal block text-[13px]">
               {t("Configure template variables")}
             </span>
           </div>
@@ -391,7 +391,7 @@ export const TemplatesBrowserPanel: React.FC<TemplatesBrowserPanelProps> = ({
             role="alert"
             className="p-2 bg-red-500/10 border border-red-500/30 rounded-lg"
           >
-            <span className="font-normal block text-[10px] text-red-400">
+            <span className="font-normal block text-[13px] text-red-400">
               {applyError}
             </span>
           </div>
@@ -413,8 +413,8 @@ export const TemplatesBrowserPanel: React.FC<TemplatesBrowserPanelProps> = ({
       <div className="flex items-center gap-2 p-2 bg-primary/10 rounded-lg border border-primary/30">
         <FolderOpen size={16} className="text-primary shrink-0" />
         <div className="min-w-0 flex-1">
-          <span className="text-[11px] font-medium text-fg">{t("Templates")}</span>
-          <span className="text-fg-2 font-normal block text-[9px]">
+          <span className="text-[13px] font-medium text-fg">{t("Templates")}</span>
+          <span className="text-fg-2 font-normal block text-[13px]">
             {t("Start with a pre-made project")}
           </span>
         </div>
@@ -437,7 +437,7 @@ export const TemplatesBrowserPanel: React.FC<TemplatesBrowserPanelProps> = ({
                 key={category.id}
                 value={category.id}
                 aria-label={category.name}
-                className="h-8 shrink-0 gap-1.5 whitespace-nowrap rounded-lg bg-bg-2 px-3 text-[10px] text-fg-2 data-[state=on]:bg-primary data-[state=on]:text-white"
+                className="h-8 shrink-0 gap-1.5 whitespace-nowrap rounded-lg bg-bg-2 px-3 text-[13px] text-fg-2 data-[state=on]:bg-primary data-[state=on]:text-white"
               >
                 {Icon && <Icon size={12} aria-hidden />}
                 {category.name}
@@ -452,7 +452,7 @@ export const TemplatesBrowserPanel: React.FC<TemplatesBrowserPanelProps> = ({
           role="alert"
           className="p-2 bg-red-500/10 border border-red-500/30 rounded-lg"
         >
-          <span className="font-normal block text-[10px] text-red-400">
+          <span className="font-normal block text-[13px] text-red-400">
             {applyError}
           </span>
         </div>
@@ -465,7 +465,7 @@ export const TemplatesBrowserPanel: React.FC<TemplatesBrowserPanelProps> = ({
               size={24}
               className="mx-auto mb-2 text-fg-3 opacity-50"
             />
-            <span className="text-fg-2 font-normal block text-[10px]">
+            <span className="text-fg-2 font-normal block text-[13px]">
               {t("No templates in this category")}
             </span>
           </div>
@@ -492,7 +492,7 @@ export const TemplatesBrowserPanel: React.FC<TemplatesBrowserPanelProps> = ({
           type="button"
           aria-label={t("Save Current Project as Template")}
           disabled={isApplying}
-          className="min-w-0 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 hover:bg-bg-2 w-full flex items-center justify-center gap-2 py-2 text-[10px] text-fg-2 hover:text-fg bg-bg-2 rounded-lg transition-colors"
+          className="min-w-0 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 hover:bg-bg-2 w-full flex items-center justify-center gap-2 py-2 text-[13px] text-fg-2 hover:text-fg bg-bg-2 rounded-lg transition-colors"
         >
           <span className="flex h-4 w-4 shrink-0 items-center justify-center">
             {<Plus size={12} />}
@@ -501,7 +501,7 @@ export const TemplatesBrowserPanel: React.FC<TemplatesBrowserPanelProps> = ({
         </Button>
       </div>
 
-      <span className="text-fg-2 font-normal block text-center text-[9px]">
+      <span className="text-fg-2 font-normal block text-center text-[13px]">
         {templates.length} {t("templates available")}
       </span>
 

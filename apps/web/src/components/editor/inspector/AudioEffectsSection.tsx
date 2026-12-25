@@ -42,7 +42,7 @@ const SubSection: React.FC<{
               } text-fg-3`}
             />}
         </Button>
-        <span className="text-fg flex-1 text-[10px] font-medium">
+        <span className="text-fg flex-1 text-[13px] font-medium">
             {title}
         </span>
         {onToggle && (
@@ -76,10 +76,10 @@ const EQBand: React.FC<{
         onChange={onChange}
       />
     </div>
-    <span className="text-fg-2 font-normal text-[8px]">
+    <span className="text-fg-2 font-normal text-[13px]">
       {frequency}
     </span>
-    <span className="text-fg-2 font-normal font-mono text-[8px]">
+    <span className="text-fg-2 font-normal font-mono text-[13px]">
       {gain > 0 ? "+" : ""}
       {gain}
     </span>

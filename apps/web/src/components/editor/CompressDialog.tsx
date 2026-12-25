@@ -348,7 +348,7 @@ function CompressionSession({
             <span className="max-w-full truncate text-[13px] font-medium">
               {file?.name ?? t("Choose a video to compress…")}
             </span>
-            <span className="text-[12px] font-normal text-fg-2">
+            <span className="text-[13px] font-normal text-fg-2">
               {probing
                 ? t("Reading…")
                 : file
@@ -361,7 +361,7 @@ function CompressionSession({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 text-[12px] text-fg-2"
+                className="h-7 text-[13px] text-fg-2"
                 onClick={resetSource}
               >
                 {t("Remove video")}
@@ -405,10 +405,10 @@ function CompressionSession({
                             aria-label={t(tier.label)}
                             className="sr-only"
                           />
-                          <span className="text-[12px] font-semibold">
+                          <span className="text-[13px] font-semibold">
                             {t(tier.label)}
                           </span>
-                          <span className="text-[10px] font-normal text-fg-2">
+                          <span className="text-[13px] font-normal text-fg-2">
                             {tier.hint}
                           </span>
                         </Label>
@@ -436,7 +436,7 @@ function CompressionSession({
                               aria-label={t(preset.label)}
                               className="sr-only"
                             />
-                            <span className="text-[12px] font-semibold">
+                            <span className="text-[13px] font-semibold">
                               {t(preset.label)}
                             </span>
                           </Label>
@@ -454,7 +454,7 @@ function CompressionSession({
                             aria-label={t("Custom target size")}
                             className="sr-only"
                           />
-                          <span className="text-[12px] font-semibold">
+                          <span className="text-[13px] font-semibold">
                             {t("Custom")}
                           </span>
                         </Label>
@@ -463,7 +463,7 @@ function CompressionSession({
                         <div className="space-y-2">
                           <Label
                             htmlFor={`${id}-mb`}
-                            className="text-[12px] text-fg-2"
+                            className="text-[13px] text-fg-2"
                           >
                             {t("Custom target size (MB)")}
                           </Label>
@@ -480,12 +480,12 @@ function CompressionSession({
                             aria-describedby={
                               invalidSize ? `${id}-size-error` : undefined
                             }
-                            className="h-8 border-border bg-bg-2 text-[12px]"
+                            className="h-8 border-border bg-bg-2 text-[13px]"
                           />
                           {invalidSize && (
                             <p
                               id={`${id}-size-error`}
-                              className="text-[12px] text-fg-2"
+                              className="text-[13px] text-fg-2"
                             >
                               {t("Enter a size greater than 0 MB.")}
                             </p>
@@ -498,14 +498,14 @@ function CompressionSession({
               </Tabs>
               {plan && (
                 <Card className="rounded-[7px] border-border bg-bg-2 p-3 text-fg shadow-none">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
                     <span className="text-fg-2">{t("Estimated output")}</span>
                     <span className="font-semibold">
                       {plan.width}×{plan.height} · ~{formatBytes(estimated)}
                     </span>
                   </div>
                   {savings > 0 && file && (
-                    <div className="mt-1 flex items-center justify-between gap-2 text-[12px]">
+                    <div className="mt-1 flex items-center justify-between gap-2 text-[13px]">
                       <span className="text-fg-2">
                         {t("from")} {formatBytes(file.size)}
                       </span>
@@ -541,7 +541,7 @@ function CompressionSession({
             </div>
           )}
           {encoderBusy && !compressing && (
-            <p role="status" className="text-[12px] text-fg-2">
+            <p role="status" className="text-[13px] text-fg-2">
               {t("Finishing previous cancellation…")}
             </p>
           )}
@@ -550,7 +550,7 @@ function CompressionSession({
               variant="destructive"
               className="rounded-[7px] border-status-error/25 bg-status-error/10 p-3 text-fg"
             >
-              <AlertDescription className="text-[12px]">
+              <AlertDescription className="text-[13px]">
                 {error}
               </AlertDescription>
             </Alert>

@@ -244,7 +244,7 @@ export const WhiteBalanceEyedropperLayer: React.FC = () => {
         className="pointer-events-none absolute inset-0 h-full w-full rounded-[10px] bg-black object-contain"
         style={{ visibility: "hidden" }}
       />
-      <div className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-1 text-[10px] font-medium text-white/90">
+      <div className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-1 text-[13px] font-medium text-white/90">
         {t("White balance: click a neutral grey or white area. Esc cancels.")}
       </div>
       {hover ? (
@@ -262,7 +262,7 @@ export const WhiteBalanceEyedropperLayer: React.FC = () => {
           />
           <div
             data-testid="wb-eyedropper-readout"
-            className="pointer-events-none absolute flex items-center gap-1.5 whitespace-nowrap rounded bg-black/80 px-1.5 py-1 text-[10px] text-white"
+            className="pointer-events-none absolute flex items-center gap-1.5 whitespace-nowrap rounded bg-black/80 px-1.5 py-1 text-[13px] text-white"
             style={{ left: hover.left + 14, top: hover.top + 14 }}
           >
             <span

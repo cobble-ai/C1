@@ -210,7 +210,7 @@ export const ScreenRecorder: React.FC<ScreenRecorderProps> = ({
                     <span className="text-[13px] leading-5 font-bold block text-error">
                       {t("Screen recording not supported")}
                     </span>
-                    <span className="text-[12px] leading-5 text-fg-2 font-normal block mt-1">
+                    <span className="text-[13px] leading-5 text-fg-2 font-normal block mt-1">
                       {t("Your browser doesn't support screen recording. Please use Chrome, Edge, or Firefox.")}
                     </span>
                   </div>
@@ -228,7 +228,7 @@ export const ScreenRecorder: React.FC<ScreenRecorderProps> = ({
                     <span className="text-[13px] leading-5 font-bold block text-error">
                       {t("Recording Error")}
                     </span>
-                    <span className="text-[12px] leading-5 text-fg-2 font-normal block mt-1">
+                    <span className="text-[13px] leading-5 text-fg-2 font-normal block mt-1">
                       {error}
                     </span>
                   </div>
@@ -246,7 +246,7 @@ export const ScreenRecorder: React.FC<ScreenRecorderProps> = ({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <ShadcnLabel className="block min-w-0 space-y-1.5">
-                      <span className="block truncate text-[11px] font-medium text-text-secondary">
+                      <span className="block truncate text-[13px] font-medium text-text-secondary">
                         {t("Resolution")}
                       </span>
                       <ShadcnSelect
@@ -270,7 +270,7 @@ export const ScreenRecorder: React.FC<ScreenRecorderProps> = ({
                           aria-label={t("Resolution")}
                           className={cn(
                             "flex h-8 w-full min-w-0 rounded-[7px] border border-border bg-bg-1 px-2.5 py-1.5 text-[13px] font-medium text-fg-2 outline-none transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-50",
-                            "h-7 text-[12px]",
+                            "h-7 text-[13px]",
                             undefined,
                             undefined,
                           )}
@@ -297,7 +297,7 @@ export const ScreenRecorder: React.FC<ScreenRecorderProps> = ({
                         </ShadcnSelectContent>
                       </ShadcnSelect>
                     </ShadcnLabel>
-                    <span className="text-fg-2 font-normal block mt-1 text-[10px]">
+                    <span className="text-fg-2 font-normal block mt-1 text-[13px]">
                       {
                         RESOLUTION_OPTIONS.find(
                           (o) => o.value === options.video.resolution,
@@ -308,7 +308,7 @@ export const ScreenRecorder: React.FC<ScreenRecorderProps> = ({
 
                   <div>
                     <ShadcnLabel className="block min-w-0 space-y-1.5">
-                      <span className="block truncate text-[11px] font-medium text-text-secondary">
+                      <span className="block truncate text-[13px] font-medium text-text-secondary">
                         {t("Frame Rate")}
                       </span>
                       <ShadcnSelect
@@ -332,7 +332,7 @@ export const ScreenRecorder: React.FC<ScreenRecorderProps> = ({
                           aria-label={t("Frame Rate")}
                           className={cn(
                             "flex h-8 w-full min-w-0 rounded-[7px] border border-border bg-bg-1 px-2.5 py-1.5 text-[13px] font-medium text-fg-2 outline-none transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-50",
-                            "h-7 text-[12px]",
+                            "h-7 text-[13px]",
                             undefined,
                             undefined,
                           )}
@@ -442,7 +442,7 @@ export const ScreenRecorder: React.FC<ScreenRecorderProps> = ({
                 </div>
 
                 {!features.systemAudio && (
-                  <span className="text-fg-2 font-normal block text-[10px]">
+                  <span className="text-fg-2 font-normal block text-[13px]">
                     {t("System audio capture is only available in Chrome and Edge browsers.")}
                   </span>
                 )}
@@ -471,7 +471,7 @@ export const ScreenRecorder: React.FC<ScreenRecorderProps> = ({
                   <div className="flex gap-4">
                     <div className="flex-1">
                       <ShadcnLabel className="block min-w-0 space-y-1.5">
-                        <span className="block truncate text-[11px] font-medium text-text-secondary">
+                        <span className="block truncate text-[13px] font-medium text-text-secondary">
                           {t("Webcam Resolution")}
                         </span>
                         <ShadcnSelect
@@ -495,7 +495,7 @@ export const ScreenRecorder: React.FC<ScreenRecorderProps> = ({
                             aria-label={t("Webcam Resolution")}
                             className={cn(
                               "flex h-8 w-full min-w-0 rounded-[7px] border border-border bg-bg-1 px-2.5 py-1.5 text-[13px] font-medium text-fg-2 outline-none transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-50",
-                              "h-7 text-[12px]",
+                              "h-7 text-[13px]",
                               undefined,
                               undefined,
                             )}
@@ -539,7 +539,7 @@ export const ScreenRecorder: React.FC<ScreenRecorderProps> = ({
                   </div>
                 )}
 
-                <span className="text-fg-2 font-normal block text-[10px]">
+                <span className="text-fg-2 font-normal block text-[13px]">
                   {t("Webcam will be recorded as a separate file, giving you full control in the editor.")}
                 </span>
               </div>
@@ -563,7 +563,7 @@ export const ScreenRecorder: React.FC<ScreenRecorderProps> = ({
                     onClick={handleCancel}
                     type="button"
                     aria-label={t("Cancel")}
-                    className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[12px] bg-transparent text-fg-2 hover:bg-bg-2 hover:text-fg"
+                    className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[13px] bg-transparent text-fg-2 hover:bg-bg-2 hover:text-fg"
                   >
                     <span className="truncate">{t("Cancel")}</span>
                   </Button>
@@ -577,7 +577,7 @@ export const ScreenRecorder: React.FC<ScreenRecorderProps> = ({
                       ).trim() || undefined
                     }
                     disabled={!isSupported || status === "requesting"}
-                    className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[12px] bg-red-600 font-bold text-white hover:bg-red-700"
+                    className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[13px] bg-red-600 font-bold text-white hover:bg-red-700"
                   >
                     <span className="flex h-4 w-4 shrink-0 items-center justify-center">
                       {status === "requesting" ? (

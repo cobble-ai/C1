@@ -30,7 +30,7 @@ const MorphCutAnalysingBadge: React.FC<{ transitionId: string }> = ({ transition
   if (state.status !== "analysing") return null;
   return (
     <div
-      className="pointer-events-auto absolute left-3 top-0 flex items-center gap-1 whitespace-nowrap rounded-[3px] border border-accent bg-bg-2 px-1 text-[9px] text-fg"
+      className="pointer-events-auto absolute left-3 top-0 flex items-center gap-1 whitespace-nowrap rounded-[3px] border border-accent bg-bg-2 px-1 text-[13px] text-fg"
       data-testid="morph-cut-badge"
       role="status"
     >

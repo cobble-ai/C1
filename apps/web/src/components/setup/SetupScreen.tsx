@@ -33,7 +33,7 @@ function Copyable({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="mt-2 flex items-start gap-2">
-      <pre className="min-w-0 flex-1 select-text overflow-x-auto whitespace-pre-wrap break-all rounded bg-bg px-2 py-1.5 font-mono text-[11px] text-fg">{text}</pre>
+      <pre className="min-w-0 flex-1 select-text overflow-x-auto whitespace-pre-wrap break-all rounded bg-bg px-2 py-1.5 font-mono text-[13px] text-fg">{text}</pre>
       <button
         type="button"
         aria-label={label}
@@ -56,7 +56,7 @@ function Step({ done, title, id, children }: { done: boolean; title: string; id:
   return (
     <li data-testid={`setup-${id}`} data-done={done} className="rounded-lg border border-border p-4">
       <div className="flex items-center gap-2 text-sm font-medium">
-        <span aria-hidden className={`grid h-5 w-5 place-items-center rounded-full text-[11px] ${done ? "bg-fg text-bg" : "border border-border"}`}>{done ? "✓" : ""}</span>
+        <span aria-hidden className={`grid h-5 w-5 place-items-center rounded-full text-[13px] ${done ? "bg-fg text-bg" : "border border-border"}`}>{done ? "✓" : ""}</span>
         <span>{title}</span>
         {done && <span className="sr-only">{t("Done")}</span>}
       </div>

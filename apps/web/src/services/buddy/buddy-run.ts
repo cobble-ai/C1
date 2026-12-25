@@ -10,7 +10,7 @@ import { onCompanionControl, sendToCompanion, subscribeBridge } from "../../agen
 import { bridgeBehind, usePanel } from "../../agent-bridge/agent-panel";
 import { dayKey } from "../posted";
 import { useInspirationStore } from "../../stores/inspiration-store";
-import { buddyPaired, checkNow, markUsed, refreshBuddy, useBuddy } from "./buddy-api";
+import { buddyPaired, checkNow, creatorReels, markUsed, refreshBuddy, useBuddy } from "./buddy-api";
 import { allIdeas, waitingIdeas } from "./ideas";
 import { memorySummary, readKnown, type KnownLine } from "./knows";
 import { betterText } from "./sources";
@@ -18,6 +18,8 @@ import { betterText } from "./sources";
 const KEY = "cobble-buddy-runs";
 export const IDEA_RUNS_A_DAY = 2;
 const LIMIT_MS = 8 * 60_000;
+/** The person is waiting for this one. */
+const TALK_MS = 2 * 60_000;
 const MINUTE = 60_000;
 
 interface Runs { day: string; count: number; /** The person turned it off in Settings. */ off?: boolean }
@@ -49,7 +51,7 @@ export function ideasDue(input: { finds: number; waiting: number; life: number; 
   return input.waiting === 0 && input.life + input.videos > 0 && input.runsToday === 0 ? "empty" : null;
 }
 
-const inspirationOf = (code: string) => useInspirationStore.getState().items.find((item) => item.source?.code === code);
+export const inspirationOf = (code: string) => useInspirationStore.getState().items.find((item) => item.source?.code === code);
 
 /** What the run is asked. Everything in it is a fact Cobble has; the reels' own words are not in it. */
 export function buddyPrompt(reels: readonly BuddyReel[], all: readonly BuddyReel[], lines: readonly KnownLine[], dismissed: readonly string[], waiting: readonly string[], today = new Date()): string {
@@ -69,39 +71,59 @@ export function buddyPrompt(reels: readonly BuddyReel[], all: readonly BuddyReel
     dismissed.length ? `They said these are not for them, so offer nothing like them: ${dismissed.map((idea) => `“${idea}”`).join("; ")}.` : "",
     waiting.length ? `Already on Home (don't repeat): ${waiting.map((idea) => `“${idea}”`).join("; ")}.` : "",
     "Do this: 1. memory_read for the ids. 2. For each reel with an id, study_reel, then study_reel again with its breakdown (the real numbers only). 3. At most two web searches, only about a topic their past videos are already about, and only if it would help an idea; never about the person, and no name of theirs in the search. 4. ideas with action add, once.",
-    own ? "Build each idea on something real from their life or a past video, and borrow a structure for it when one fits. Say each idea in at most 14 words." : "",
+    own ? "Build each idea on something real from their life or a past video, and borrow a structure for it when one fits. Say each idea in at most 12 words." : "",
     "Before you add an idea, ask what the video would need that they have not told you: the steps, what happened, how it ended, what they think. If there is anything, add ask: one tiny question for it, with 2 or 3 short, plain answers. Don't promise a turn, a problem or an ending they never mentioned. Don't offer a video they already made; if it is close, cite that video too and say what is new. Make the ideas different from each other. End with one short line.",
   ].filter(Boolean).join("\n\n");
 }
 
-/** One run for ideas. Resolves true when it finished by itself. */
-export function thinkOfIdeas(reels: readonly BuddyReel[], lines: readonly KnownLine[]): Promise<boolean> {
-  if (run.id || !buddyPaired() || bridgeBehind() || usePanel.getState().running()) return Promise.resolve(false);
+/** How a run ended: whether it finished by itself, its last words, and why not. */
+export interface RunOutcome { ok: boolean; said: string; stopped?: boolean }
+let ending: Promise<RunOutcome> | null = null;
+
+function start(prompt: string, options: { talk?: boolean; web?: boolean }): Promise<RunOutcome> {
   const runId = `buddy-${crypto.randomUUID()}`;
   run.id = runId;
   run.web = [];
-  const ideas = allIdeas();
-  return new Promise((resolve) => {
-    const finish = (ok: boolean, note = "") => {
+  ending = new Promise((resolve) => {
+    const finish = (outcome: RunOutcome, note = "") => {
       off();
       window.clearTimeout(timer);
       run.id = null;
       useBuddy.setState({ doing: "", note });
-      resolve(ok);
+      resolve(outcome);
     };
     const off = onCompanionControl((message) => {
-      if (message.type === "paired") return finish(false);
+      if (message.type === "paired") return finish({ ok: false, said: "" });
       if (message.type !== "run" || message.runId !== runId) return;
       const event = message.event as RunEvent;
       if (event.kind === "web") run.web = [...new Set([...run.web, ...event.urls])].slice(-60);
-      if (event.kind === "end") finish(event.ok, event.ok || event.stopped ? "" : "Claude stopped before it had ideas. Cobble tries again later.");
+      if (event.kind === "end") finish({ ok: event.ok, said: event.ok ? event.text ?? "" : "", ...(event.stopped ? { stopped: true } : {}) }, event.ok || event.stopped ? "" : "Cobble stopped before it had ideas. It tries again later.");
     });
-    const timer = window.setTimeout(() => { sendToCompanion({ type: "run-stop", runId }); finish(false, "Claude took too long, so Cobble stopped it. It tries again later."); }, LIMIT_MS);
+    const timer = window.setTimeout(() => { sendToCompanion({ type: "run-stop", runId }); finish({ ok: false, said: "" }, "That took too long, so Cobble stopped. It tries again later."); }, options.talk ? TALK_MS : LIMIT_MS);
     useBuddy.setState({ doing: "thinking", note: "" });
-    const prompt = buddyPrompt(reels, useBuddy.getState().reels, lines, ideas.filter((idea) => idea.state === "dismissed").slice(-12).map((idea) => idea.idea), waitingIdeas(ideas).map((idea) => idea.idea));
-    if (!sendToCompanion({ type: "buddy-start", runId, prompt, model: usePanel.getState().model, web: true })) finish(false);
+    if (!sendToCompanion({ type: "buddy-start", runId, prompt, model: usePanel.getState().model, web: options.web === true, ...(options.talk ? { talk: true } : {}) })) finish({ ok: false, said: "" });
   });
+  return ending;
 }
+
+/** One run for ideas. Resolves true when it finished by itself. */
+export async function thinkOfIdeas(reels: readonly BuddyReel[], lines: readonly KnownLine[]): Promise<boolean> {
+  if (run.id || !buddyPaired() || bridgeBehind() || usePanel.getState().running()) return false;
+  const ideas = allIdeas();
+  const prompt = buddyPrompt(reels, creatorReels(), lines, ideas.filter((idea) => idea.state === "dismissed").slice(-12).map((idea) => idea.idea), waitingIdeas(ideas).map((idea) => idea.idea));
+  return (await start(prompt, { web: true })).ok;
+}
+
+/** One turn of the back and forth on Home (talk.ts). The person asked, so it isn't one of the two a day, and one going on by itself gives way. */
+export async function talkRun(prompt: string): Promise<RunOutcome> {
+  if (run.id) {
+    sendToCompanion({ type: "run-stop", runId: run.id });
+    await ending;
+  }
+  return start(prompt, { talk: true });
+}
+/** Whether a turn can go now: Claude Code is there and isn't busy with an edit. */
+export const canTalk = (): "ready" | "busy" | "away" => (!agentIn() ? "away" : busy() ? "busy" : "ready");
 
 const busy = () => Boolean(usePanel.getState().running());
 const agentIn = () => buddyPaired() && !bridgeBehind() && usePanel.getState().cli?.state === "ready" && usePanel.getState().cli?.kind !== "codex";
@@ -112,7 +134,7 @@ export async function buddyTick(status: BuddyStatus | null = useBuddy.getState()
   if (working || !status || status.running || busy()) return;
   working = true;
   try {
-    const finds = status.reels.filter((reel) => reel.fresh && reel.opened && !reel.used);
+    const finds = creatorReels(status).filter((reel) => reel.fresh && reel.opened && !reel.used);
     const { studyFound } = await import("../instagram/study");
     for (const reel of finds) {
       if (busy() || !buddyPaired()) return;

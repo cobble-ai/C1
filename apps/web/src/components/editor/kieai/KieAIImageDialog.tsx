@@ -299,10 +299,10 @@ function ImageDialogSession({ onClose, sourceFile, previewUrl }: Props) {
               </div>
             )}
             <div className="min-w-0">
-              <p className="truncate text-[12px] font-semibold">
+              <p className="truncate text-[13px] font-semibold">
                 {sourceFile.name}
               </p>
-              <p className="text-[11px] text-fg-3">{t("Source image")}</p>
+              <p className="text-[13px] text-fg-3">{t("Source image")}</p>
             </div>
           </Card>
           {step === "pick" && (
@@ -386,7 +386,7 @@ function ImageDialogSession({ onClose, sourceFile, previewUrl }: Props) {
                   : t("Submitting generation…")}
               </p>
               {phase === "request" && (
-                <p className="text-[12px] leading-5 text-fg-3">
+                <p className="text-[13px] leading-5 text-fg-3">
                   {t("Accepted generations continue in the media library.")}
                 </p>
               )}
@@ -397,7 +397,7 @@ function ImageDialogSession({ onClose, sourceFile, previewUrl }: Props) {
               variant="destructive"
               className="rounded-[7px] border-status-error/25 bg-status-error/10 p-3 text-fg"
             >
-              <AlertDescription className="text-[12px] leading-5">
+              <AlertDescription className="text-[13px] leading-5">
                 {error}
               </AlertDescription>
             </Alert>

@@ -145,7 +145,7 @@ export const BusStrip = memo(function BusStrip({ bus, buses, levels, anySolo }: 
       />
 
       <div className="flex w-full flex-col gap-1">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">{t("Output")}</span>
+        <span className="text-[13px] font-semibold uppercase tracking-wide text-fg-muted">{t("Output")}</span>
         <OutputSelect
           value={bus.output}
           buses={buses}
@@ -230,7 +230,7 @@ export const BusStrip = memo(function BusStrip({ bus, buses, levels, anySolo }: 
           type="button"
           variant="outline"
           size="sm"
-          className="h-6 w-full px-1 text-[11px]"
+          className="h-6 w-full px-1 text-[13px]"
           disabled={measuring}
           aria-label={t("Measure loudness of {name}", { name: bus.name })}
           data-testid={`bus-measure-${bus.id}`}
@@ -239,7 +239,7 @@ export const BusStrip = memo(function BusStrip({ bus, buses, levels, anySolo }: 
           {measuring ? t("Measuring…") : t("Measure LUFS")}
         </Button>
         {loudness && (
-          <span className="text-center font-mono text-[10px] text-fg-muted" data-testid={`bus-lufs-${bus.id}`}>
+          <span className="text-center font-mono text-[13px] text-fg-muted" data-testid={`bus-lufs-${bus.id}`}>
             {lufsText(loudness.lufs)} LUFS / {lufsText(loudness.peak)} {t("dBTP")}
           </span>
         )}

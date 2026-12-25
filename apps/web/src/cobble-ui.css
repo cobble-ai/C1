@@ -16,7 +16,7 @@
   --sp-5: 24px;
   --sp-6: 32px;
 
-  --text-xs: 12px;
+  --text-xs: 13px;
   --text-sm: 13px;
   --text-md: 15px;
   --text-lg: 20px;
@@ -347,4 +347,4 @@ textarea.cb-input { height: auto; padding: var(--sp-2); resize: vertical; }
 .cb-made-card strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 .cb-made-acts { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .cb-made-acts .cb-btn { min-height: 44px; }
-.cb-made-mark { flex: none; padding: 0 4px; border-radius: 4px; background: var(--bg); color: var(--text); font-size: 10px; font-weight: 600; line-height: 14px; }
+.cb-made-mark { flex: none; padding: 0 4px; border-radius: 4px; background: var(--bg); color: var(--text); font-size: 13px; font-weight: 600; line-height: 14px; }

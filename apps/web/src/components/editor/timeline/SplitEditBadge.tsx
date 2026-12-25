@@ -20,7 +20,7 @@ export function SplitEditBadge({ offsets, frameRate }: SplitEditBadgeProps) {
   const end = label(offsets.end, frameRate);
   if (!start && !end) return null;
   const pill =
-    "absolute top-0.5 z-30 pointer-events-none rounded px-1 font-mono text-[9px] leading-[14px] bg-amber-400 text-black shadow";
+    "absolute top-0.5 z-30 pointer-events-none rounded px-1 font-mono text-[13px] leading-[14px] bg-amber-400 text-black shadow";
   return (
     <>
       {start && (

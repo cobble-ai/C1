@@ -8,6 +8,8 @@ import { answerIdea, dismissIdea, ideaById, plannedIdea, type Idea } from "./ide
 import { saveLine } from "./memory";
 import { sensitiveKind } from "./sensitive";
 import { sourceText } from "./sources";
+import { noteTheirWords } from "./their-words";
+import { isNonAnswer } from "./words";
 
 /** "Not for me" is a preference like any other: it shows in What Cobble knows, and can be deleted there. */
 export function dismissAsPreference(idea: Idea): void {
@@ -20,15 +22,23 @@ export function notForMe(id: string): void {
   dismissAsPreference(idea);
 }
 
-const NOTHING = /^(no|nope|nah|nothing|not (really|yet|this week)|none|skip)\b/i;
-/** The tiny question answered with a tap or typed: it stays with the idea, and is kept as a line they said. */
+/**
+ * A tiny question from Home, answered with a tap or typed: kept as something they said. "No", "Skip" and "Not right
+ * now" are answers to the question, never facts about them. True when it was kept.
+ */
+export function keepAnswer(question: string, answer: string): boolean {
+  const words = answer.trim();
+  if (isNonAnswer(words) || /^(no|nope|nah)\b/i.test(words) || sensitiveKind(`${question} ${words}`)) return false;
+  noteTheirWords(words);
+  return "line" in saveLine({ kind: "life", text: `${question} ${words}`, said: words, question, from: { where: "answer" } });
+}
+/** The idea's own question answered: it stays with the idea too. */
 export function answerAsk(id: string, answer: string): void {
   const idea = ideaById(id);
   const words = answer.trim();
   if (!idea?.ask || !words) return;
   answerIdea(id, words);
-  if (NOTHING.test(words) || sensitiveKind(`${idea.ask.question} ${words}`)) return;
-  saveLine({ kind: "life", text: `${idea.ask.question} ${words}`, said: words, from: { where: "answer" } });
+  keepAnswer(idea.ask.question, words);
 }
 
 /** What the agent is told with the idea: a starting point with its sources, never a fact about the person. */
@@ -41,7 +51,8 @@ export function planContext(idea: Idea): string {
     theirs.length ? `What they really said or made: ${theirs.join("; ")}.` : "Nothing in it comes from their own life yet.",
     other.length ? `What else it came from (structure only, never a creator's words): ${other.join("; ")}.` : "",
     ask?.answered ? `They were asked “${ask.question}” and answered “${ask.answered}”: that is their own fact.` : "",
-    ask && !ask.answered ? `First ask this with ask_tiny_question: “${ask.question}” (${ask.answers.join(" / ")}), then stop. After their answer, offer_angles.` : "Their own angle comes first: offer_angles now, 3 truly different ways in from this starting point, then stop.",
+    ask?.skipped && !ask.answered ? `They skipped the question “${ask.question}”: don't ask it again, and leave a gap where the answer would go.` : "",
+    ask && !ask.answered && !ask.skipped ? `First ask this with ask_tiny_question: “${ask.question}” (${ask.answers.join(" / ")}), then stop. After their answer, offer_angles.` : "Their own angle comes first: offer_angles now, 3 truly different ways in from this starting point, then stop.",
   ].filter(Boolean).join("\n");
 }
 

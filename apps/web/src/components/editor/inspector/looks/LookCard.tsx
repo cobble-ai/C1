@@ -74,8 +74,8 @@ export const LookCard: React.FC<LookCardProps> = ({
                 <EffectLivePreview def={before} active={isHover || isFocus} />
               </span>
               <span aria-hidden className="absolute inset-y-0 left-1/2 block w-px -translate-x-1/2 bg-white/80 shadow-[0_0_2px_rgba(0,0,0,0.6)]" />
-              <span aria-hidden className="absolute bottom-1 left-1 rounded bg-black/55 px-1 py-px text-[8px] uppercase text-white/85">{t("Before")}</span>
-              <span aria-hidden className="absolute bottom-1 right-1 rounded bg-black/55 px-1 py-px text-[8px] uppercase text-white/85">{t("After")}</span>
+              <span aria-hidden className="absolute bottom-1 left-1 rounded bg-black/55 px-1 py-px text-[13px] uppercase text-white/85">{t("Before")}</span>
+              <span aria-hidden className="absolute bottom-1 right-1 rounded bg-black/55 px-1 py-px text-[13px] uppercase text-white/85">{t("After")}</span>
             </>
           ) : null}
           {applied && !before ? (
@@ -85,8 +85,8 @@ export const LookCard: React.FC<LookCardProps> = ({
           ) : null}
         </span>
         <span className="block border-t border-border px-2 py-1.5">
-          <span className="block truncate text-[10.5px] font-bold leading-tight text-fg">{label}</span>
-          {detail ? <span className="mt-0.5 line-clamp-2 text-[9.5px] leading-tight text-fg-2">{detail}</span> : null}
+          <span className="block truncate text-[13px] font-bold leading-tight text-fg">{label}</span>
+          {detail ? <span className="mt-0.5 line-clamp-2 text-[13px] leading-tight text-fg-2">{detail}</span> : null}
         </span>
       </button>
       {actions ? (
@@ -99,4 +99,4 @@ export const LookCard: React.FC<LookCardProps> = ({
 };
 
 export const lookIconButton =
-  "flex h-5 min-w-5 items-center justify-center rounded bg-black/65 px-1 text-[9px] font-semibold text-white/90 backdrop-blur-sm outline-none hover:bg-black/80 focus-visible:ring-2 focus-visible:ring-ring";
+  "flex h-5 min-w-5 items-center justify-center rounded bg-black/65 px-1 text-[13px] font-semibold text-white/90 backdrop-blur-sm outline-none hover:bg-black/80 focus-visible:ring-2 focus-visible:ring-ring";

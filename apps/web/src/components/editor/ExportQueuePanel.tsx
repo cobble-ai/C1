@@ -137,11 +137,11 @@ function JobRow({ job, queuedIndex, queuedCount }: { job: ExportJob; queuedIndex
         <span className="min-w-0 flex-1 truncate text-xs font-medium text-fg-1" title={job.outputName}>
           {job.outputName}
         </span>
-        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium", STATUS_TONE[job.status])}>
+        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[13px] font-medium", STATUS_TONE[job.status])}>
           {STATUS_LABEL[job.status]}
         </span>
       </div>
-      <div className="truncate text-[11px] text-fg-muted" title={`${job.sequenceName} · ${job.presetLabel} · ${rangeLabel(job)}`}>
+      <div className="truncate text-[13px] text-fg-muted" title={`${job.sequenceName} · ${job.presetLabel} · ${rangeLabel(job)}`}>
         {job.sequenceName} · {job.presetLabel} · {rangeLabel(job)}
       </div>
       {(job.status === "running" || job.status === "completed") && (
@@ -159,7 +159,7 @@ function JobRow({ job, queuedIndex, queuedCount }: { job: ExportJob; queuedIndex
       {job.stemOutputs && job.stemOutputs.length > 0 && (
         <ul className="flex flex-col gap-0.5 rounded bg-bg-2 px-2 py-1" aria-label={t("Stems in {outputName}", { outputName: job.outputName })} data-testid="export-queue-stems">
           {job.stemOutputs.map((stem) => (
-            <li key={stem.filename} className="flex min-w-0 items-center gap-2 text-[11px] text-fg-muted" data-testid="export-queue-stem">
+            <li key={stem.filename} className="flex min-w-0 items-center gap-2 text-[13px] text-fg-muted" data-testid="export-queue-stem">
               <span className="min-w-0 flex-1 truncate text-fg-2" title={stem.filename}>
                 {stem.filename}
               </span>
@@ -171,7 +171,7 @@ function JobRow({ job, queuedIndex, queuedCount }: { job: ExportJob; queuedIndex
       )}
       <div className="flex items-center gap-1">
         <span
-          className={cn("min-w-0 flex-1 truncate text-[11px]", job.error ? "text-red-400" : "text-fg-muted")}
+          className={cn("min-w-0 flex-1 truncate text-[13px]", job.error ? "text-red-400" : "text-fg-muted")}
           title={detail}
         >
           {detail}
@@ -228,7 +228,7 @@ const AddStemsButton: React.FC = () => {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" size="sm" variant="secondary" className="h-6 gap-1 px-2 text-[11px]" aria-label={t("Add stems to queue")} data-testid="export-queue-add-stems">
+        <Button type="button" size="sm" variant="secondary" className="h-6 gap-1 px-2 text-[13px]" aria-label={t("Add stems to queue")} data-testid="export-queue-add-stems">
           <Layers size={12} aria-hidden /> {t("Stems")}
         </Button>
       </PopoverTrigger>
@@ -236,14 +236,14 @@ const AddStemsButton: React.FC = () => {
         <div className="flex flex-col gap-2">
           <span className="text-xs font-semibold text-fg-1">{t("Export stems")}</span>
           {plan.length === 0 ? (
-            <p className="text-[11px] text-fg-muted">
+            <p className="text-[13px] text-fg-muted">
               {t("No bus carries audio yet. Add a bus (the Dialogue / Music / FX preset in the Audio Mixer) and route tracks into it.")}
             </p>
           ) : (
             <ul className="flex flex-col gap-1" aria-label={t("Buses to export")}>
               {plan.map((item) => (
                 <li key={item.busId}>
-                  <label className="flex items-center gap-2 text-[11px] text-fg-2">
+                  <label className="flex items-center gap-2 text-[13px] text-fg-2">
                     <input
                       type="checkbox"
                       checked={!excluded.has(item.busId)}
@@ -257,13 +257,13 @@ const AddStemsButton: React.FC = () => {
                       }
                     />
                     <span className="min-w-0 flex-1 truncate">{item.name}</span>
-                    <span className="shrink-0 font-mono text-[10px] text-fg-muted">{item.fileName.replace(/^.*_/, "")}</span>
+                    <span className="shrink-0 font-mono text-[13px] text-fg-muted">{item.fileName.replace(/^.*_/, "")}</span>
                   </label>
                 </li>
               ))}
             </ul>
           )}
-          <div className="flex items-center gap-2 text-[11px] text-fg-2">
+          <div className="flex items-center gap-2 text-[13px] text-fg-2">
             <span>{t("Bit depth")}</span>
             {[16, 24].map((depth) => (
               <Button
@@ -271,7 +271,7 @@ const AddStemsButton: React.FC = () => {
                 type="button"
                 size="sm"
                 variant={bitDepth === depth ? "secondary" : "ghost"}
-                className="h-5 px-1.5 text-[10px]"
+                className="h-5 px-1.5 text-[13px]"
                 aria-pressed={bitDepth === depth}
                 onClick={() => setBitDepth(depth as 16 | 24)}
               >
@@ -282,7 +282,7 @@ const AddStemsButton: React.FC = () => {
           <Button
             type="button"
             size="sm"
-            className="h-7 text-[11px]"
+            className="h-7 text-[13px]"
             disabled={chosen.length === 0}
             data-testid="export-queue-add-stems-confirm"
             onClick={() => {
@@ -328,7 +328,7 @@ const ExportQueuePanelBody: React.FC = () => {
         <ListVideo size={14} className="shrink-0 text-fg-2" aria-hidden />
         <div className="min-w-0 flex-1">
           <h2 className="text-xs font-semibold leading-tight text-fg-1">{t("Export queue")}</h2>
-          <p className="truncate text-[11px] leading-tight text-fg-muted" data-testid="export-queue-summary">
+          <p className="truncate text-[13px] leading-tight text-fg-muted" data-testid="export-queue-summary">
             {summary.total === 0
               ? t("Empty")
               : (summary.failed ? t("{running} running · {queued} queued · {completed} done · {failed} failed", { running: String(summary.running), queued: String(summary.queued), completed: String(summary.completed), failed: String(summary.failed) }) : t("{running} running · {queued} queued · {completed} done", { running: String(summary.running), queued: String(summary.queued), completed: String(summary.completed) }))}
@@ -339,7 +339,7 @@ const ExportQueuePanelBody: React.FC = () => {
             <Button
               type="button"
               size="sm"
-              className="h-6 gap-1 px-2 text-[11px]"
+              className="h-6 gap-1 px-2 text-[13px]"
               disabled={!canStart}
               onClick={() => store.start()}
               aria-label={t("Start queue")}
@@ -351,7 +351,7 @@ const ExportQueuePanelBody: React.FC = () => {
               type="button"
               size="sm"
               variant="secondary"
-              className="h-6 gap-1 px-2 text-[11px]"
+              className="h-6 gap-1 px-2 text-[13px]"
               onClick={() => store.pause()}
               aria-label={t("Pause queue")}
             >
@@ -368,7 +368,7 @@ const ExportQueuePanelBody: React.FC = () => {
         </div>
       </header>
       {queue.jobs.length === 0 ? (
-        <p className="px-3 py-6 text-center text-[11px] text-fg-muted">
+        <p className="px-3 py-6 text-center text-[13px] text-fg-muted">
           {t("Use Add to queue in the Export dialog. Each job renders the project as it was when you added it.")}
         </p>
       ) : (
@@ -384,7 +384,7 @@ const ExportQueuePanelBody: React.FC = () => {
         </ul>
       )}
       {queue.paused && summary.queued > 0 && (
-        <p className="border-t border-border px-3 py-1.5 text-[11px] text-fg-muted">
+        <p className="border-t border-border px-3 py-1.5 text-[13px] text-fg-muted">
           {t("Queue is paused. A running export finishes before the queue stops.")}
         </p>
       )}
@@ -416,7 +416,7 @@ export const ExportQueueButton: React.FC<{ className?: string }> = ({ className 
       {active > 0 && (
         <span
           data-testid="export-queue-badge"
-          className="absolute -right-0.5 -top-0.5 min-w-[14px] rounded-full bg-accent px-1 text-[9px] font-semibold leading-[14px] text-white"
+          className="absolute -right-0.5 -top-0.5 min-w-[14px] rounded-full bg-accent px-1 text-[13px] font-semibold leading-[14px] text-white"
         >
           {active}
         </span>

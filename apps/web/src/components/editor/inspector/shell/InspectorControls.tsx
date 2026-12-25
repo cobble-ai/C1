@@ -24,10 +24,10 @@ function NumberAxisInput({ label, field }: { label: string; field: NumberFieldEn
     displayValue: field.value,
     onChange: next => field.onChange(String(next)),
   });
-  return <Label className="flex min-w-0 items-center gap-1.5 rounded-[7px] border border-border bg-bg-1 px-2 py-1.5 text-[12px] font-normal leading-[1.4] transition-colors focus-within:border-accent">
-    <span className="shrink-0 text-[11px] font-semibold uppercase text-fg-muted">{field.axis}</span>
+  return <Label className="flex min-w-0 items-center gap-1.5 rounded-[7px] border border-border bg-bg-1 px-2 py-1.5 text-[13px] font-normal leading-[1.4] transition-colors focus-within:border-accent">
+    <span className="shrink-0 text-[13px] font-semibold uppercase text-fg-muted">{field.axis}</span>
     <Input {...input} aria-label={`${label} ${field.axis}`} inputMode="decimal" type="text"
-      className="h-5 w-full min-w-0 border-0 rounded-none p-0 bg-transparent text-[12px] font-medium text-fg-2 outline-none"
+      className="h-5 w-full min-w-0 border-0 rounded-none p-0 bg-transparent text-[13px] font-medium text-fg-2 outline-none"
     />
   </Label>;
 }
@@ -37,7 +37,7 @@ export const NumberField: React.FC<NumberFieldProps> = ({ label, fields, classNa
   const selectedItems = useInspectorSelection();
   const scope = `${projectId}:${selectedItems.map(item => `${item.type}:${item.id}`).join("|")}:${label}`;
   return <div className={cn("workspace-inspector-number-group flex min-w-0 items-center gap-3", className)}>
-    <span className="w-[90px] flex-none truncate text-[12px] font-medium text-fg-3">{label}</span>
+    <span className="w-[90px] flex-none truncate text-[13px] font-medium text-fg-3">{label}</span>
     <div className="grid min-w-0 flex-1 gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(fields.length, 1)}, minmax(0, 1fr))` }}>
       {fields.map(field => <NumberAxisInput key={`${scope}:${field.axis}`} label={label} field={field}/>)}
     </div>

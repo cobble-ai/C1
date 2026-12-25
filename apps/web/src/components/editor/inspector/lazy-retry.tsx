@@ -42,7 +42,7 @@ class LoadBoundary extends React.Component<BoundaryProps, BoundaryState> {
   render(): React.ReactNode {
     if (!this.state.failed) return this.props.children;
     return (
-      <div role="alert" className="flex items-center gap-2 p-3 text-[12px] text-text-secondary">
+      <div role="alert" className="flex items-center gap-2 p-3 text-[13px] text-text-secondary">
         <span>{translateNow("{name} could not load.", { name: this.props.label })}</span>
         <button
           type="button"

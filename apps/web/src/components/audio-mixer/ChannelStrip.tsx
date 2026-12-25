@@ -153,7 +153,7 @@ export const AutomationModeSelect: React.FC<{ trackId: string; trackName: string
         data-testid={`automation-mode-${trackId}`}
         value={mode}
         onChange={(event) => void useProjectStore.getState().setTrackAutomationMode(trackId, event.target.value as TrackAutomationMode)}
-        className={cn("h-6 min-w-0 flex-1 rounded border px-1 text-[11px] font-semibold", tone)}
+        className={cn("h-6 min-w-0 flex-1 rounded border px-1 text-[13px] font-semibold", tone)}
       >
         {TRACK_AUTOMATION_MODES.map((option) => (
           <option key={option} value={option}>
@@ -296,7 +296,7 @@ export const ChannelStrip = memo(
 
         {/* Output assignment and sends (Audio Track Mixer routing) */}
         <div className="flex w-full flex-col gap-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">{t("Output")}</span>
+          <span className="text-[13px] font-semibold uppercase tracking-wide text-fg-muted">{t("Output")}</span>
           <OutputSelect
             value={channel.output}
             buses={buses}
@@ -363,7 +363,7 @@ export const ChannelStrip = memo(
             variant="outline"
             size="sm"
             className={cn(
-              "h-7 rounded px-1.5 text-[10px] font-bold",
+              "h-7 rounded px-1.5 text-[13px] font-bold",
               channel.soloSafe === true
                 ? "bg-accent text-bg hover:bg-accent/90"
                 : "bg-border-strong text-fg-muted hover:bg-hover",

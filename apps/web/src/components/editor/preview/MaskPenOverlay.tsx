@@ -462,7 +462,7 @@ function MaskPenOverlayArmed({ disabled = false }: { disabled?: boolean }) {
             );
           })}
       </svg>
-      <div className="pointer-events-none absolute left-2 top-2 rounded bg-black/65 px-2 py-1 text-[10px] font-medium text-white/90">
+      <div className="pointer-events-none absolute left-2 top-2 rounded bg-black/65 px-2 py-1 text-[13px] font-medium text-white/90">
         {editing
           ? t("Pen · drag points · click edge to add · double-click to smooth/corner · Del removes · Esc exits")
           : draft.length >= 3

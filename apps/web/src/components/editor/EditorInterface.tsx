@@ -542,7 +542,7 @@ export const EditorInterface: React.FC = () => {
             <div role="alert" className="max-w-md space-y-4 px-6">
               <span className="text-[13px] leading-5 text-fg-2 font-bold">{t("The editor couldn't start")}</span>
               <span className="font-normal text-status-error text-xs">{initError}</span>
-              <Button onClick={retry} type="button" aria-label={t("Try again")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[12px] bg-accent text-accent-fg hover:bg-accent/90">
+              <Button onClick={retry} type="button" aria-label={t("Try again")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[13px] bg-accent text-accent-fg hover:bg-accent/90">
                 <span className="truncate">{t("Try again")}</span>
               </Button>
             </div>

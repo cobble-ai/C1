@@ -262,7 +262,7 @@ export const AutoCutSilenceSection: React.FC<AutoCutSilenceSectionProps> = ({
         {analysisResult && (
           <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[12px] leading-5 text-fg-2 font-normal">
+              <span className="text-[13px] leading-5 text-fg-2 font-normal">
                 {t("Silent Sections Found")}
               </span>
               <span className="text-[13px] leading-5 text-fg font-bold">
@@ -270,10 +270,10 @@ export const AutoCutSilenceSection: React.FC<AutoCutSilenceSectionProps> = ({
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[12px] leading-5 text-fg-2 font-normal">
+              <span className="text-[13px] leading-5 text-fg-2 font-normal">
                 {t("Total Silence")}
               </span>
-              <span className="text-[12px] leading-5 text-fg font-normal">
+              <span className="text-[13px] leading-5 text-fg font-normal">
                 {analysisResult.totalSilenceDuration.toFixed(1)}{t("s of")}{" "}
                 {analysisResult.clipDuration.toFixed(1)}s (
                 {Math.round(
@@ -290,10 +290,10 @@ export const AutoCutSilenceSection: React.FC<AutoCutSilenceSectionProps> = ({
         {(isAnalyzing || isCutting) && (
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-fg-2 font-normal text-[9px]">
+              <span className="text-fg-2 font-normal text-[13px]">
                 {progressMessage}
               </span>
-              <span className="text-fg-2 font-normal text-[9px]">
+              <span className="text-fg-2 font-normal text-[13px]">
                 {progress}%
               </span>
             </div>
@@ -310,7 +310,7 @@ export const AutoCutSilenceSection: React.FC<AutoCutSilenceSectionProps> = ({
                 ? "Analyzing..."
                 : analysisResult
                   ? "Re-analyze"
-                  : "Analyze").trim() || undefined} disabled={(isAnalyzing || isCutting)} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[12px]", (analysisResult ? "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg" : "bg-accent text-accent-fg hover:bg-accent/90"), `flex-1 py-2 rounded text-[11px] font-medium transition-colors flex items-center justify-center gap-2 ${
+                  : "Analyze").trim() || undefined} disabled={(isAnalyzing || isCutting)} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[13px]", (analysisResult ? "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg" : "bg-accent text-accent-fg hover:bg-accent/90"), `flex-1 py-2 rounded text-[13px] font-medium transition-colors flex items-center justify-center gap-2 ${
               analysisResult
                 ? "bg-bg-1 hover:bg-background-primary border border-border text-fg"
                 : "bg-primary hover:bg-primary-hover disabled:bg-primary/50 text-white"
@@ -330,7 +330,7 @@ export const AutoCutSilenceSection: React.FC<AutoCutSilenceSectionProps> = ({
           {analysisResult && analysisResult.silentRegions.length > 0 && (
             <Button onClick={handleCutSilence} type="button" aria-label={(isCutting
                   ? "Cutting..."
-                  : `Cut ${analysisResult.silentRegions.length}`).trim() || undefined} disabled={(isCutting)} className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 flex-1 py-2 bg-primary hover:bg-primary-hover disabled:bg-primary/50 text-white rounded text-[11px] font-medium transition-colors flex items-center justify-center gap-2">
+                  : `Cut ${analysisResult.silentRegions.length}`).trim() || undefined} disabled={(isCutting)} className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 flex-1 py-2 bg-primary hover:bg-primary-hover disabled:bg-primary/50 text-white rounded text-[13px] font-medium transition-colors flex items-center justify-center gap-2">
               <span className="flex h-4 w-4 shrink-0 items-center justify-center">{isCutting ? (
                   <Loader2 size={14} className="animate-spin" aria-hidden />
                 ) : (
@@ -343,7 +343,7 @@ export const AutoCutSilenceSection: React.FC<AutoCutSilenceSectionProps> = ({
           )}
         </div>
 
-        <span className="text-fg-2 font-normal text-center text-[9px]"
+        <span className="text-fg-2 font-normal text-center text-[13px]"
         >
           {t("Tip: Use Ctrl+Z to undo all cuts at once")}
         </span>

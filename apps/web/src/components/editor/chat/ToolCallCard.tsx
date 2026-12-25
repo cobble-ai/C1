@@ -60,21 +60,21 @@ function ToolCallDetails({ call }: { call: ToolCallView }): JSX.Element {
     <div className="font-mono text-fg-muted">{call.name}</div>
     {Object.keys(call.args ?? {}).length > 0 && (
       <div>
-        <div className="mb-0.5 text-[9px] uppercase tracking-wide text-fg-muted">{t("Arguments")}</div>
-        <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded bg-bg-2 p-1.5 font-mono text-[10px] text-fg-2">
+        <div className="mb-0.5 text-[13px] uppercase tracking-wide text-fg-muted">{t("Arguments")}</div>
+        <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded bg-bg-2 p-1.5 font-mono text-[13px] text-fg-2">
           {JSON.stringify(call.args, null, 2)}
         </pre>
       </div>
     )}
     {call.result && (
       <div>
-        <div className="mb-0.5 text-[9px] uppercase tracking-wide text-fg-muted">{t("Result")}</div>
+        <div className="mb-0.5 text-[13px] uppercase tracking-wide text-fg-muted">{t("Result")}</div>
         <div className={call.result.ok || call.status === "corrected" ? "text-fg-2" : call.status === "retrying" ? "text-status-warning" : "text-status-error"}>
           {call.result.summary}
           {call.result.error && !call.result.ok ? ` — ${call.result.error.message}` : ""}
         </div>
         {call.result.data !== undefined && (
-          <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-bg-2 p-1.5 text-[10px]">
+          <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-bg-2 p-1.5 text-[13px]">
             {JSON.stringify(call.result.data, null, 2)}
           </pre>
         )}
@@ -97,7 +97,7 @@ export const ToolCallCard = memo(function ToolCallCard({ call, undone = false }:
     <Collapsible
       open={open}
       onOpenChange={setOpen}
-      className="workspace-tool-call rounded-md border border-border bg-bg-1/60 text-[11px]"
+      className="workspace-tool-call rounded-md border border-border bg-bg-1/60 text-[13px]"
     >
       <CollapsibleTrigger asChild disabled={!hasDetail}>
         <Button
@@ -105,14 +105,14 @@ export const ToolCallCard = memo(function ToolCallCard({ call, undone = false }:
           aria-label={`${label} ${meta.label}`}
           variant="ghost"
           disabled={!hasDetail}
-          className="workspace-tool-call-trigger group flex h-auto w-full min-w-0 items-center gap-1.5 px-2 py-1.5 text-left text-[11px] disabled:cursor-default"
+          className="workspace-tool-call-trigger group flex h-auto w-full min-w-0 items-center gap-1.5 px-2 py-1.5 text-left text-[13px] disabled:cursor-default"
         >
           <span className={`flex shrink-0 ${meta.tint}`} aria-hidden="true">
             {meta.icon}
           </span>
           <span className="min-w-0 truncate text-fg">{label}</span>
           {(undone || call.status !== "done") && (
-            <span className={`ml-auto text-[10px] ${meta.tint}`}>
+            <span className={`ml-auto text-[13px] ${meta.tint}`}>
               {meta.label}
             </span>
           )}

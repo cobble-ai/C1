@@ -121,7 +121,7 @@ const AllowedRootsEditor: React.FC = () => {
         />
         <Button
           type="submit"
-          className="inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-border bg-bg-2 px-2.5 text-[12px] font-semibold text-fg-2 hover:bg-bg-3 hover:text-fg"
+          className="inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-border bg-bg-2 px-2.5 text-[13px] font-semibold text-fg-2 hover:bg-bg-3 hover:text-fg"
         >
           <Plus size={14} aria-hidden />
           {t("Add folder")}
@@ -131,7 +131,7 @@ const AllowedRootsEditor: React.FC = () => {
             type="button"
             variant="ghost"
             onClick={() => void save([])}
-            className="h-7 px-2 text-[12px] text-fg-2 hover:text-fg"
+            className="h-7 px-2 text-[13px] text-fg-2 hover:text-fg"
           >
             {t("Reset to defaults")}
           </Button>
@@ -230,7 +230,7 @@ export const McpPanel: React.FC = () => {
           <span className="text-fg-2 font-normal w-20 shrink-0 text-xs">
             {t("Status")}
           </span>
-          <span className={cn("text-[12px] leading-5", "text-fg-2", "font-normal", `inline-flex items-center gap-1.5 text-xs font-medium ${
+          <span className={cn("text-[13px] leading-5", "text-fg-2", "font-normal", `inline-flex items-center gap-1.5 text-xs font-medium ${
               status?.running ? "text-status-success" : "text-text-muted"
             }`)}
           >
@@ -306,7 +306,7 @@ export const McpPanel: React.FC = () => {
           </Button>
         </div>
 
-        <Button onClick={handleTest} type="button" aria-label={(testing ? "Testing..." : "Test connection").trim() || undefined} disabled={(testing)} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg">
+        <Button onClick={handleTest} type="button" aria-label={(testing ? "Testing..." : "Test connection").trim() || undefined} disabled={(testing)} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg">
           <span className="flex h-4 w-4 shrink-0 items-center justify-center">{<Wifi size={14} aria-hidden />}</span>
           <span className="truncate">{testing ? t("Testing...") : t("Test connection")}</span>
         </Button>
@@ -334,7 +334,7 @@ export const McpPanel: React.FC = () => {
               <span className="block text-fg text-xs font-medium">
                 {label}
               </span>
-              <span className="block text-fg-2 font-normal mt-1 text-[11px] leading-4">
+              <span className="block text-fg-2 font-normal mt-1 text-[13px] leading-4">
                 {description}
               </span>
             </div>

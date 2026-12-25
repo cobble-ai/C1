@@ -66,7 +66,7 @@ export function WorkspaceStockPanel({
               if (!group.length) return null;
               return (
                 <section key={category} aria-label={title} className="mb-3">
-                  <h4 className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-fg-muted">
+                  <h4 className="mb-1.5 text-[13px] font-semibold uppercase tracking-wide text-fg-muted">
                     {title}
                   </h4>
                   <div className="workspace-stock-grid is-compact">
@@ -94,7 +94,7 @@ export function WorkspaceStockPanel({
                 </section>
               );
             })}
-            <p className="text-[10px] text-fg-muted mt-3">
+            <p className="text-[13px] text-fg-muted mt-3">
               {t("Generated backgrounds. Add one to your project with a click. Music and sound effects are in the Audio panel.")}
             </p>
           </div>

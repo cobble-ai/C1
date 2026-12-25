@@ -410,7 +410,7 @@ function NoiseReductionControls({ scope }: { scope: NoiseReductionScope }) {
           <CollapsibleTrigger asChild>
             <Button
               variant="ghost"
-              className="h-auto min-w-0 flex-1 justify-start gap-1.5 p-0 text-[11px] font-medium hover:bg-transparent"
+              className="h-auto min-w-0 flex-1 justify-start gap-1.5 p-0 text-[13px] font-medium hover:bg-transparent"
               aria-label={open ? t("Collapse noise reduction") : t("Expand noise reduction")}
             >
               <ChevronDown
@@ -444,7 +444,7 @@ function NoiseReductionControls({ scope }: { scope: NoiseReductionScope }) {
         </div>
         <CollapsibleContent>
           <div className="space-y-3 border-t border-border px-3 py-3">
-            <p className="text-[11px] leading-relaxed text-fg-2">
+            <p className="text-[13px] leading-relaxed text-fg-2">
               {t("Reduce white noise, wind, hum, room tone, and background music while keeping speech or the wanted audio in front.")}
             </p>
             <RadioGroup
@@ -470,10 +470,10 @@ function NoiseReductionControls({ scope }: { scope: NoiseReductionScope }) {
                     }}
                   />
                   <span className="min-w-0">
-                    <span className="block text-[11px] font-medium">
+                    <span className="block text-[13px] font-medium">
                       {t(preset.label)}
                     </span>
-                    <span className="mt-1 block text-[10px] font-normal leading-relaxed text-fg-2">
+                    <span className="mt-1 block text-[13px] font-normal leading-relaxed text-fg-2">
                       {t(preset.description)}
                     </span>
                   </span>
@@ -482,20 +482,20 @@ function NoiseReductionControls({ scope }: { scope: NoiseReductionScope }) {
             </RadioGroup>
             <div className="rounded-[7px] border border-border bg-bg-1 p-2.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] text-fg-2">
+                <p className="text-[13px] text-fg-2">
                   {t("Current mode:")} {t(activePreset.label)}
                 </p>
-                <Badge variant="secondary" className="text-[10px]">
+                <Badge variant="secondary" className="text-[13px]">
                   {enabled ? t("Applied") : t("Off")}
                 </Badge>
               </div>
-              <p className="mt-1 text-[10px] leading-relaxed text-fg-3">
+              <p className="mt-1 text-[13px] leading-relaxed text-fg-3">
                 {t(activePreset.description)}
               </p>
               {message && (
                 <p
                   role="status"
-                  className="mt-2 text-[11px] text-status-success"
+                  className="mt-2 text-[13px] text-status-success"
                 >
                   {message}
                 </p>
@@ -504,7 +504,7 @@ function NoiseReductionControls({ scope }: { scope: NoiseReductionScope }) {
             {recommendation && recommendationPreset && (
               <Alert className="border-primary/30 bg-primary/5 p-3">
                 <Wand2 className="size-3.5" />
-                <AlertDescription className="space-y-2 text-[11px]">
+                <AlertDescription className="space-y-2 text-[13px]">
                   <p className="font-medium text-fg">{t("Recommendation ready")}</p>
                   <p>
                     {t("Detected noise best matches")}{" "}
@@ -517,7 +517,7 @@ function NoiseReductionControls({ scope }: { scope: NoiseReductionScope }) {
                   </p>
                   <Button
                     size="sm"
-                    className="w-full text-[11px]"
+                    className="w-full text-[13px]"
                     onClick={applyRecommendation}
                   >
                     {t("Apply Recommended Cleanup")}
@@ -526,7 +526,7 @@ function NoiseReductionControls({ scope }: { scope: NoiseReductionScope }) {
               </Alert>
             )}
             <div className="space-y-2 rounded-[7px] border border-border bg-bg-1 p-2.5">
-              <p className="text-[11px] font-medium">{t("A/B Preview")}</p>
+              <p className="text-[13px] font-medium">{t("A/B Preview")}</p>
               <Tabs
                 value={previewingOriginal ? "original" : "cleaned"}
                 onValueChange={preview}
@@ -535,20 +535,20 @@ function NoiseReductionControls({ scope }: { scope: NoiseReductionScope }) {
                   <TabsTrigger
                     value="original"
                     disabled={!activeEffect || busy}
-                    className="text-[11px]"
+                    className="text-[13px]"
                   >
                     {t("Hear Original")}
                   </TabsTrigger>
                   <TabsTrigger
                     value="cleaned"
                     disabled={!activeEffect || busy}
-                    className="text-[11px]"
+                    className="text-[13px]"
                   >
                     {t("Hear Cleaned")}
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
-              <p className="text-[10px] leading-relaxed text-fg-3">
+              <p className="text-[13px] leading-relaxed text-fg-3">
                 {t("Preview only. Export still uses the cleaned audio effect chain.")}
               </p>
             </div>
@@ -590,7 +590,7 @@ function NoiseReductionControls({ scope }: { scope: NoiseReductionScope }) {
             />
             <Button
               size="sm"
-              className="w-full gap-1.5 text-[11px]"
+              className="w-full gap-1.5 text-[13px]"
               onClick={() => void learn()}
               disabled={busy}
             >
@@ -607,7 +607,7 @@ function NoiseReductionControls({ scope }: { scope: NoiseReductionScope }) {
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full text-[11px]"
+                className="w-full text-[13px]"
                 onClick={cancel}
               >
                 {t("Cancel analysis")}
@@ -618,7 +618,7 @@ function NoiseReductionControls({ scope }: { scope: NoiseReductionScope }) {
                 role="status"
                 className="space-y-2 rounded-[7px] border border-border bg-bg-1 p-2.5"
               >
-                <div className="flex justify-between gap-2 text-[11px] text-fg-2">
+                <div className="flex justify-between gap-2 text-[13px] text-fg-2">
                   <span>{progress.message}</span>
                   <span className="font-mono tabular-nums">
                     {Math.round(progress.progress * 100)}%
@@ -632,13 +632,13 @@ function NoiseReductionControls({ scope }: { scope: NoiseReductionScope }) {
             )}
             {error && (
               <Alert variant="destructive" className="p-2.5">
-                <AlertDescription className="text-[11px]">
+                <AlertDescription className="text-[13px]">
                   {error}
                 </AlertDescription>
               </Alert>
             )}
             {config.profile && !recommendation && state !== "error" && (
-              <p className="text-center text-[10px] leading-relaxed text-fg-3">
+              <p className="text-center text-[13px] leading-relaxed text-fg-3">
                 {t("Learned noise profile is active on this clip.")}
                 <br />
                 {t("Auto-tuned with")} {activePreset.label.toLowerCase()} {t("and reused for export cleanup.")}

@@ -177,13 +177,14 @@ export default {
         "tl-rail": token("tl-rail"),
       },
       fontSize: {
-        // Cobble type scale: 12, 13, 15, 20 px. Two weights: font-normal (400) and font-semibold (600).
+        // Cobble type scale: 13, 13, 15, 20 px; nothing under 13 px on Desktop (docs/design T13). Two weights: font-normal (400) and font-semibold (600).
         "ui-xs": ["var(--text-xs)", { lineHeight: "16px" }],
         "ui-sm": ["var(--text-sm)", { lineHeight: "20px" }],
         "ui-md": ["var(--text-md)", { lineHeight: "24px" }],
         "ui-lg": ["var(--text-lg)", { lineHeight: "28px" }],
-        "2xs": ["10px", { lineHeight: "1.3" }],
-        "xs+": ["10.5px", { lineHeight: "1.35" }],
+        "2xs": ["13px", { lineHeight: "1.3" }],
+        xs: ["13px", { lineHeight: "18px" }],
+        "xs+": ["13px", { lineHeight: "1.35" }],
       },
       keyframes: {
         "accordion-down": {

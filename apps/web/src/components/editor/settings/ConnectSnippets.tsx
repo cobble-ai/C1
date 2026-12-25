@@ -152,7 +152,7 @@ export const ConnectSnippets: React.FC<ConnectSnippetsProps> = ({ status, onRetr
           <pre
             tabIndex={0}
             aria-label={t(active.label)}
-            className="overflow-x-auto rounded-md border border-border bg-bg px-3 py-2.5 pr-11 font-mono text-[11px] leading-5 text-fg-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="overflow-x-auto rounded-md border border-border bg-bg px-3 py-2.5 pr-11 font-mono text-[13px] leading-5 text-fg-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {active.shown}
           </pre>
@@ -168,7 +168,7 @@ export const ConnectSnippets: React.FC<ConnectSnippetsProps> = ({ status, onRetr
         </div>
         )}
         {tab !== "http" && shimPath && (
-          <p className="text-[11px] text-fg-2">
+          <p className="text-[13px] text-fg-2">
             {t("Not connecting? Run")} <code className="font-mono text-fg">{doctorCommand(shimPath)}</code> {t("to see which step fails.")}
           </p>
         )}

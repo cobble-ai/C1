@@ -14,7 +14,7 @@ Everything in `core/` applies. This file covers only what's different on iPhone.
 
 - **IOS6** Footage area: `footage-bg` in both modes, as large as the layout allows (P1).
 - **IOS7** Orange only on: the playhead, the selected clip ring, the main action (Export). Tool bar icons are `text`; the active tool is `accent-text`.
-- **IOS8 Never** the mascot, texture or display type in the editor.
+- **IOS8 Never** texture or display type in the editor. The mascot may appear small where Cobble works (K3), never over footage.
 
 ## Moments
 

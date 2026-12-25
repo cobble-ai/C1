@@ -13,8 +13,8 @@ import { inspectOcio } from "../../../services/ocio-inspection";
 import { useT } from "@openreel/i18n/react";
 
 const LUT_EXTENSIONS = ["cube", "spi1d", "spi3d", "csp"];
-const select = "h-7 w-full min-w-0 rounded-[6px] border border-border bg-bg-1 px-2 text-[11px] text-fg";
-const label = "text-[10px] font-semibold uppercase tracking-wide text-fg-3";
+const select = "h-7 w-full min-w-0 rounded-[6px] border border-border bg-bg-1 px-2 text-[13px] text-fg";
+const label = "text-[13px] font-semibold uppercase tracking-wide text-fg-3";
 
 function relativePath(file: File, stripRoot: boolean): string {
   const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath;
@@ -202,7 +202,7 @@ export const OcioDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 type="file"
                 accept=".ocio"
                 data-testid="ocio-config-input"
-                className="block w-full text-[11px]"
+                className="block w-full text-[13px]"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   e.target.value = "";
@@ -218,7 +218,7 @@ export const OcioDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 multiple
                 accept=".cube,.spi1d,.spi3d,.csp"
                 data-testid="ocio-lut-input"
-                className="block w-full text-[11px]"
+                className="block w-full text-[13px]"
                 onChange={(e) => {
                   const input = e.target;
                   void readFiles(Array.from(input.files ?? []), draft, false).then(() => {
@@ -235,7 +235,7 @@ export const OcioDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 // @ts-expect-error webkitdirectory is not in the React typings
                 webkitdirectory=""
                 data-testid="ocio-folder-input"
-                className="block w-full text-[11px]"
+                className="block w-full text-[13px]"
                 onChange={(e) => {
                   const input = e.target;
                   void readFiles(Array.from(input.files ?? []), draft, true).then(() => {
@@ -247,24 +247,24 @@ export const OcioDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           </div>
 
           {draft?.configText ? (
-            <div className="text-[11px] text-fg-2" data-testid="ocio-loaded">
+            <div className="text-[13px] text-fg-2" data-testid="ocio-loaded">
               {t("Loaded")} {draft.configName || t("config.ocio")} {t("with")} {Object.keys(draft.files).length} {t("LUT file")}{Object.keys(draft.files).length === 1 ? "" : "s"}.
             </div>
           ) : (
-            <div className="text-[11px] text-fg-3">{t("No config loaded.")}</div>
+            <div className="text-[13px] text-fg-3">{t("No config loaded.")}</div>
           )}
           {error && (
-            <div role="alert" className="rounded border border-red-500/40 p-2 text-[11px] text-red-400" data-testid="ocio-error">
+            <div role="alert" className="rounded border border-red-500/40 p-2 text-[13px] text-red-400" data-testid="ocio-error">
               {error}
             </div>
           )}
           {draft && draft.ignored.length > 0 && (
-            <div className="text-[10px] text-amber-500" data-testid="ocio-ignored">
+            <div className="text-[13px] text-amber-500" data-testid="ocio-ignored">
               {t("Not used:")} {draft.ignored.join("; ")}
             </div>
           )}
           {inspection && inspection.missingFiles.length > 0 && (
-            <div className="rounded border border-amber-500/40 p-2 text-[11px] text-amber-500" data-testid="ocio-missing">
+            <div className="rounded border border-amber-500/40 p-2 text-[13px] text-amber-500" data-testid="ocio-missing">
               {t("LUT files the config names that were not provided:")} {inspection.missingFiles.join(", ")}. Colour spaces and looks that need them
               are listed as unsupported until you add them.
             </div>
@@ -272,7 +272,7 @@ export const OcioDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
           {inspection && (
             <>
-              <div className="text-[11px] text-fg-2" data-testid="ocio-summary">
+              <div className="text-[13px] text-fg-2" data-testid="ocio-summary">
                 {inspection.name || t("OCIO config")} {t("(profile")} {inspection.version}): {sceneSpaces.length} {t("of")} {inspection.spaces.filter((s) => !s.isData).length} {t("colour spaces can be read,")} {workingSpaces.length} {t("used as the working space,")}{" "}
                 {inspection.displays.reduce((n, d) => n + d.views.filter((v) => !v.problem).length, 0)} {t("views and")} {supportedLooks.length} {t("of")} {inspection.looks.length} {t("looks can be run.")}
               </div>
@@ -336,13 +336,13 @@ export const OcioDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               <div className="space-y-1">
                 <div className={label}>{t("Looks (applied in the working space, before the view)")}</div>
                 {supportedLooks.length === 0 ? (
-                  <div className="text-[11px] text-fg-3">{t("The config has no looks the runtime can run.")}</div>
+                  <div className="text-[13px] text-fg-3">{t("The config has no looks the runtime can run.")}</div>
                 ) : (
                   <ul className="space-y-1" data-testid="ocio-looks">
                     {supportedLooks.map((l) => {
                       const on = choice.looks.find((x) => x.replace(/^-/, "") === l.name);
                       return (
-                        <li key={l.name} className="flex items-center gap-2 text-[11px]">
+                        <li key={l.name} className="flex items-center gap-2 text-[13px]">
                           <label className="flex items-center gap-1">
                             <input type="checkbox" data-testid={`ocio-look-${l.name}`} checked={!!on} onChange={(e) => toggleLook(l.name, e.target.checked)} />
                             {l.name}
@@ -360,10 +360,10 @@ export const OcioDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
               {(unsupportedSpaces.length > 0 || unsupportedViews.length > 0 || unsupportedLooks.length > 0) && (
                 <details className="rounded border border-border p-2" data-testid="ocio-unsupported">
-                  <summary className="cursor-pointer text-[11px] text-fg-2">
+                  <summary className="cursor-pointer text-[13px] text-fg-2">
                     {t("Not supported by the runtime (")}{unsupportedSpaces.length} {t("colour spaces,")} {unsupportedViews.length} {t("views,")} {unsupportedLooks.length} {t("looks)")}
                   </summary>
-                  <ul className="mt-1 max-h-48 space-y-1 overflow-y-auto text-[10px] text-fg-3" data-testid="ocio-unsupported-list">
+                  <ul className="mt-1 max-h-48 space-y-1 overflow-y-auto text-[13px] text-fg-3" data-testid="ocio-unsupported-list">
                     {unsupportedSpaces.map((s) => (
                       <li key={`s-${s.name}`}>
                         <span className="text-fg-2">{s.name}</span>: {s.problem}
@@ -386,7 +386,7 @@ export const OcioDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 </details>
               )}
               {buildError && (
-                <div role="alert" className="rounded border border-red-500/40 p-2 text-[11px] text-red-400" data-testid="ocio-build-error">
+                <div role="alert" className="rounded border border-red-500/40 p-2 text-[13px] text-red-400" data-testid="ocio-build-error">
                   {buildError}
                 </div>
               )}

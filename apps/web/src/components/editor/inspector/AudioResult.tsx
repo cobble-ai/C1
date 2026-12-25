@@ -36,10 +36,10 @@ export const AudioResult: React.FC<AudioResultProps> = ({
             <Volume2 size={14} className="text-primary" aria-hidden />
           </div>
           <div>
-            <span className="text-[12px] leading-4 text-fg-2 font-bold block">
+            <span className="text-[13px] leading-4 text-fg-2 font-bold block">
               {voiceName} {t("Voice")}
             </span>
-            <span className="text-[12px] leading-5 text-fg-2 font-normal block">
+            <span className="text-[13px] leading-5 text-fg-2 font-normal block">
               {(generatedAudio.size / 1024).toFixed(1)} KB
             </span>
           </div>
@@ -54,7 +54,7 @@ export const AudioResult: React.FC<AudioResultProps> = ({
       </div>
 
       <div className="flex gap-2">
-        <Button onClick={onSaveToMedia} type="button" aria-label={t("Save to Media")} disabled={(isGenerating)} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] bg-accent text-accent-fg hover:bg-accent/90 flex-1">
+        <Button onClick={onSaveToMedia} type="button" aria-label={t("Save to Media")} disabled={(isGenerating)} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] bg-accent text-accent-fg hover:bg-accent/90 flex-1">
           <span className="flex h-4 w-4 shrink-0 items-center justify-center">{<FolderPlus size={12} aria-hidden />}</span>
           <span className="truncate">{t("Save to Media")}</span>
         </Button>

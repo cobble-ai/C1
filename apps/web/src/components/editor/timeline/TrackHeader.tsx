@@ -292,7 +292,7 @@ export const TrackHeader: React.FC<TrackHeaderProps> = React.memo(function Track
             )}
             {(outputBus || sendCount > 0) && (
               <span
-                className="block truncate text-[10px] leading-tight text-fg-muted"
+                className="block truncate text-[13px] leading-tight text-fg-muted"
                 data-testid={`track-output-badge-${track.id}`}
                 title={(sendCount ? (sendCount === 1 ? t("Output: {value}, {sendCount} send", { value: outputBus?.name ?? "Master", sendCount: String(sendCount) }) : t("Output: {value}, {sendCount} sends", { value: outputBus?.name ?? "Master", sendCount: String(sendCount) })) : t("Output: {value}", { value: outputBus?.name ?? "Master" }))}
               >
@@ -334,7 +334,7 @@ export const TrackHeader: React.FC<TrackHeaderProps> = React.memo(function Track
                     data-source-patch-channel={patchedChannel >= 0 ? patchedChannel : undefined}
                     aria-label={t("Source patch {name}", { name: track.name })}
                     title={patchedChannel >= 0 ? t("Source {value} is patched to this track", { value: String(patchLabel(patchedChannel)) }) : t("Patch a source audio channel (A1..An) to this track")}
-                    className={`flex h-[18px] min-w-[18px] items-center justify-center rounded px-1 py-0 text-[9px] leading-[1.4] font-black transition-colors ${
+                    className={`flex h-[18px] min-w-[18px] items-center justify-center rounded px-1 py-0 text-[13px] leading-[1.4] font-black transition-colors ${
                       patchedChannel >= 0 ? "bg-accent text-accent-fg" : "text-fg-muted hover:bg-hover hover:text-fg-2"
                     }`}
                     onClick={(e) => e.stopPropagation()}

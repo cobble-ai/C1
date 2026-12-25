@@ -149,7 +149,7 @@ export const RenderCacheControls = React.memo(function RenderCacheControls() {
           >
             <div style={{ width: `${percent}%`, background: LEVEL_COLOR.cached }} className="h-full" />
           </div>
-          <span className="text-[11px] tabular-nums text-text-secondary" data-testid="render-progress-text">
+          <span className="text-[13px] tabular-nums text-text-secondary" data-testid="render-progress-text">
             {percent}%
           </span>
           <Button

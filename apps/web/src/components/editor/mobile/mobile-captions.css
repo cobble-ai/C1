@@ -17,7 +17,7 @@
 .mobile-caption-sheet .mobile-caption-style { height: 76px; min-height: 76px; min-width: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--line); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font: inherit; line-height: normal; }
 .mobile-caption-sheet .mobile-caption-style[aria-pressed="true"] { border: 2px solid var(--accent); }
 .mobile-caption-style > span:first-child { font-family: var(--font-ui); }
-.mobile-caption-style > span:last-child { color: var(--text); font-size: 11px; font-weight: 400; }
+.mobile-caption-style > span:last-child { color: var(--text); font-size: 13px; font-weight: 400; }
 .mobile-caption-style.style-default > span:first-child { font-weight: 600; font-size: 14px; color: var(--text); background: color-mix(in srgb, var(--footage-bg) 75%, transparent); padding: 2px 6px; border-radius: 3px; }
 .mobile-caption-style.style-pop-words > span:first-child { font-weight: 800; font-size: 15px; color: var(--bg); background: var(--warning); padding: 1px 6px; border-radius: 4px; }
 .mobile-caption-style.style-bold > span:first-child { font-size: 18px; font-weight: 900; text-shadow: 0 2px var(--footage-bg),0 -1px var(--footage-bg),1px 0 var(--footage-bg),-1px 0 var(--footage-bg); }
@@ -29,20 +29,20 @@
 .mobile-caption-toggle [role="switch"][data-state="checked"] > span { transform: translateX(20px); }
 .mobile-caption-sheet .mobile-caption-primary { height: 50px; min-height: 50px; min-width: 0; padding: 0 16px; border: 0; border-radius: 12px; background: var(--accent); color: color-mix(in srgb, var(--accent) 14%, var(--surface-1)); font: inherit; font-size: 16px; font-weight: 600; line-height: normal; }
 .mobile-caption-sheet .mobile-caption-secondary { min-height: 40px; font: inherit; border-radius: 10px; background: var(--line); color: var(--text); }
-.mobile-caption-status { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.mobile-caption-status { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
 .mobile-caption-error { margin: 0; font-size: 13px; line-height: 1.5; color: var(--danger); }
 .mobile-caption-review { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
 .mobile-caption-review p { margin: 0; }
 .mobile-caption-review > p { color: var(--text-muted); }
 .mobile-caption-review > div { max-height: 144px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
 .mobile-caption-review > div > p { padding: 8px; border-radius: 8px; background: var(--line); line-height: 1.5; }
-.mobile-caption-review > div > p > span { font: 11px ui-monospace,monospace; color: var(--text-muted); }
+.mobile-caption-review > div > p > span { font: 13px ui-monospace,monospace; color: var(--text-muted); }
 .mobile-manual-captions { display: flex; flex-direction: column; gap: 14px; }
 .mobile-manual-captions > label { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
 .mobile-manual-captions textarea { font-size: 14px; }
 .mobile-caption-options { width: min(340px,calc(100vw - 32px)); max-height: min(540px,calc(100dvh - 40px)); overflow: auto; display: flex; flex-direction: column; gap: 12px; }
-.mobile-caption-options > label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
-.mobile-caption-options > p { margin: 0; font-size: 11px; line-height: 1.5; color: var(--fg-muted); }
+.mobile-caption-options > label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.mobile-caption-options > p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--fg-muted); }
 .mobile-caption-options [role="combobox"] { min-height: 40px; }
 .mobile-caption-sheet[data-platform="android"] .mobile-caption-modes { height: 42px; padding: 0; gap: 0; border: 1px solid var(--text-muted); border-radius: 20px; overflow: hidden; background: transparent; }
 .mobile-caption-sheet[data-platform="android"] .mobile-caption-modes > button { height: 40px; min-height: 40px; border-radius: 0; }

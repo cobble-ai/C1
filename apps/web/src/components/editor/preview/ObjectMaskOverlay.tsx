@@ -165,7 +165,7 @@ function ObjectMaskOverlayArmed({ disabled }: { disabled: boolean }) {
           <circle key={i} cx={m.p.x * w} cy={m.p.y * h} r={4.5} fill={m.include ? "#3ddc84" : "#ff5d5d"} stroke="#fff" strokeWidth={1.5} />
         ))}
       </svg>
-      <div className="absolute left-2 top-2 flex items-center gap-1.5 rounded bg-black/65 px-2 py-1 text-[10px] font-medium text-white/90" onPointerDown={(e) => e.stopPropagation()}>
+      <div className="absolute left-2 top-2 flex items-center gap-1.5 rounded bg-black/65 px-2 py-1 text-[13px] font-medium text-white/90" onPointerDown={(e) => e.stopPropagation()}>
         <span>{busy ? t("Segmenting…") : mode === "click" ? t("Object mask · click an object (Alt-click removes)") : t("Object mask · brush over the object (Alt-brush removes)")}</span>
         {(["click", "brush"] as const).map((m) => (
           <button
@@ -184,7 +184,7 @@ function ObjectMaskOverlayArmed({ disabled }: { disabled: boolean }) {
         </button>
       </div>
       {error && (
-        <div role="alert" className="pointer-events-none absolute left-2 top-9 max-w-[80%] rounded bg-red-900/80 px-2 py-1 text-[10px] text-white">
+        <div role="alert" className="pointer-events-none absolute left-2 top-9 max-w-[80%] rounded bg-red-900/80 px-2 py-1 text-[13px] text-white">
           {error}
         </div>
       )}

@@ -158,7 +158,7 @@ function Drawn() {
       <svg width="20" height="22" viewBox="0 0 20 22" style={{ filter: "drop-shadow(0 1px 2px color-mix(in srgb, var(--footage-bg) 50%, transparent))" }}>
         <path d="M2 2 L17 10.5 L10 12 L6.5 18.5 Z" fill="var(--text)" stroke="var(--bg)" strokeWidth="1.5" strokeLinejoin="round" />
       </svg>
-      <span className="mt-4 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ background: "var(--text)", color: "var(--bg)", boxShadow: "0 1px 4px rgb(0 0 0 / .4)", transform: at.x > window.innerWidth - 200 ? "translateX(calc(-100% - 20px))" : undefined }}>
+      <span className="mt-4 whitespace-nowrap rounded-full px-2 py-0.5 text-[13px] font-medium" style={{ background: "var(--text)", color: "var(--bg)", boxShadow: "0 1px 4px rgb(0 0 0 / .4)", transform: at.x > window.innerWidth - 200 ? "translateX(calc(-100% - 20px))" : undefined }}>
         {request.summary}
       </span>
     </div>

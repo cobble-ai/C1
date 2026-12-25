@@ -28,7 +28,7 @@ const REFERENCES: ReadonlyArray<{ value: ComparisonReference; label: string }> =
 
 const segment = (active: boolean) =>
   cn(
-    "flex-1 whitespace-nowrap px-1.5 py-1 text-[10px] font-medium transition-colors",
+    "flex-1 whitespace-nowrap px-1.5 py-1 text-[13px] font-medium transition-colors",
     active ? "bg-accent text-white" : "bg-bg-1 text-fg-2 hover:bg-bg-3",
   );
 
@@ -58,7 +58,7 @@ export const ComparisonSection: React.FC = () => {
           </button>
         ))}
       </div>
-      <span className="text-[10px] font-medium text-fg-2">{t("Reference")}</span>
+      <span className="text-[13px] font-medium text-fg-2">{t("Reference")}</span>
       <div role="group" aria-label={t("Comparison reference")} className="flex overflow-hidden rounded-[6px] border border-border">
         {REFERENCES.map((reference) => (
           <button
@@ -81,13 +81,13 @@ export const ComparisonSection: React.FC = () => {
           type="button"
           variant="outline"
           size="sm"
-          className="h-7 text-[10px]"
+          className="h-7 text-[13px]"
           onClick={() => void grabStill()}
         >
           <Camera className="mr-1 h-3 w-3" />
           {t("Grab still")}
         </Button>
-        <span className="text-[9px] leading-snug text-fg-3">
+        <span className="text-[13px] leading-snug text-fg-3">
           {comparison.reference === "playhead"
             ? t("Pinned to the playhead position when selected.")
             : t("Stills are kept for this session only.")}
@@ -113,7 +113,7 @@ export const ComparisonSection: React.FC = () => {
                 {still.thumb ? (
                   <img src={still.thumb} alt={t(still.label)} className="block w-full" />
                 ) : (
-                  <span className="block py-3 text-[9px] text-fg-3">{t(still.label)}</span>
+                  <span className="block py-3 text-[13px] text-fg-3">{t(still.label)}</span>
                 )}
               </button>
               <Button

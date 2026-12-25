@@ -31,7 +31,7 @@ function CodeBlock({ children }: ComponentPropsWithoutRef<"pre">): JSX.Element {
   return (
     <div className="group/code relative my-2 min-w-0">
       <pre
-        className="max-w-full overflow-x-auto rounded-lg border border-border bg-bg-2 px-3 py-2.5 font-mono text-[11px] leading-relaxed text-fg"
+        className="max-w-full overflow-x-auto rounded-lg border border-border bg-bg-2 px-3 py-2.5 font-mono text-[13px] leading-relaxed text-fg"
       >
         {children}
       </pre>
@@ -85,7 +85,7 @@ const components: Components = {
     );
   },
   table: ({ children }) => (
-    <table className="my-2 min-w-full border-collapse text-left text-[11px]">{children}</table>
+    <table className="my-2 min-w-full border-collapse text-left text-[13px]">{children}</table>
   ),
   thead: ({ children }) => <thead className="bg-bg-2 text-fg">{children}</thead>,
   th: ({ children }) => <th className="border border-border px-2 py-1.5 font-medium">{children}</th>,

@@ -51,7 +51,7 @@ function Readout({
 }) {
   return (
     <div className="flex min-w-0 flex-col rounded-md border border-border bg-bg-2 px-2 py-1.5">
-      <span className="text-[10px] uppercase tracking-wide text-fg-muted">{label}</span>
+      <span className="text-[13px] uppercase tracking-wide text-fg-muted">{label}</span>
       <span className="flex items-baseline gap-1">
         <span
           className={`font-mono text-[15px] tabular-nums ${warn ? "text-status-error" : "text-fg"}`}
@@ -59,7 +59,7 @@ function Readout({
         >
           {value}
         </span>
-        <span className="text-[10px] text-fg-muted">{unit}</span>
+        <span className="text-[13px] text-fg-muted">{unit}</span>
       </span>
     </div>
   );
@@ -70,7 +70,7 @@ function ComplianceList({ result, testId }: { result: ComplianceResult; testId: 
   return (
     <div className="mt-1.5 rounded-md border border-border bg-bg-2 px-2 py-1.5" data-testid={testId}>
       <p
-        className={`text-[11px] font-semibold ${isSilentCompliance(result) ? "text-fg-muted" : result.pass ? "text-status-success" : "text-status-error"}`}
+        className={`text-[13px] font-semibold ${isSilentCompliance(result) ? "text-fg-muted" : result.pass ? "text-status-success" : "text-status-error"}`}
         data-testid={`${testId}-verdict`}
       >
         {result.specLabel}: {describeVerdict(result)}
@@ -79,7 +79,7 @@ function ComplianceList({ result, testId }: { result: ComplianceResult; testId: 
         {describeCompliance(result).map((line, index) => (
           <li
             key={result.checks[index].id}
-            className={`font-mono text-[10px] ${result.checks[index].pass ? "text-fg-muted" : "text-status-error"}`}
+            className={`font-mono text-[13px] ${result.checks[index].pass ? "text-fg-muted" : "text-status-error"}`}
             data-testid={`${testId}-${result.checks[index].id}`}
             data-pass={result.checks[index].pass}
           >
@@ -88,7 +88,7 @@ function ComplianceList({ result, testId }: { result: ComplianceResult; testId: 
         ))}
       </ul>
       {result.dialogueFallback && (
-        <p className="mt-0.5 text-[10px] text-fg-muted">{t("No dialogue detected, so program loudness was checked.")}</p>
+        <p className="mt-0.5 text-[13px] text-fg-muted">{t("No dialogue detected, so program loudness was checked.")}</p>
       )}
     </div>
   );
@@ -100,7 +100,7 @@ function LevelBar({ label, lufs }: { label: string; lufs: number }) {
   const hot = Number.isFinite(lufs) && lufs > -14;
   return (
     <div className="flex items-center gap-2">
-      <span className="w-3 text-[10px] font-semibold text-fg-muted">{label}</span>
+      <span className="w-3 text-[13px] font-semibold text-fg-muted">{label}</span>
       <Progress
         role="meter"
         aria-label={label === "M" ? t("Momentary loudness") : t("Short-term loudness")}
@@ -196,7 +196,7 @@ export const LoudnessPanel = memo(function LoudnessPanel({ visible }: { visible:
     >
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-xs font-semibold text-fg-2">{t("Loudness (LUFS, BS.1770-4)")}</h3>
-        <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px]" onClick={resetLive} aria-label={t("Reset live loudness meter")}>
+        <Button variant="ghost" size="sm" className="h-6 px-2 text-[13px]" onClick={resetLive} aria-label={t("Reset live loudness meter")}>
           {t("Reset")}
         </Button>
       </div>
@@ -229,7 +229,7 @@ export const LoudnessPanel = memo(function LoudnessPanel({ visible }: { visible:
             {t("Cancel")}
           </Button>
         )}
-        <label className="ml-auto flex items-center gap-1.5 text-[11px] text-fg-muted">
+        <label className="ml-auto flex items-center gap-1.5 text-[13px] text-fg-muted">
           {t("Compare to")}
           <Select value={targetId} onValueChange={setTargetId}>
             <SelectTrigger aria-label={t("Loudness target preset")} className="h-7 w-[196px] text-xs">
@@ -253,11 +253,11 @@ export const LoudnessPanel = memo(function LoudnessPanel({ visible }: { visible:
             value={Math.round(progress * 100)}
             className="h-1.5 flex-1 bg-bg-3"
           />
-          <span className="w-9 text-right font-mono text-[11px] text-fg-muted">{Math.round(progress * 100)}%</span>
+          <span className="w-9 text-right font-mono text-[13px] text-fg-muted">{Math.round(progress * 100)}%</span>
         </div>
       )}
       {status === "error" && error && (
-        <p className="mt-2 text-[11px] text-status-error" role="alert">
+        <p className="mt-2 text-[13px] text-status-error" role="alert">
           {error}
         </p>
       )}
@@ -282,7 +282,7 @@ export const LoudnessPanel = memo(function LoudnessPanel({ visible }: { visible:
             />
             <Readout label={t("Analyzed")} value={fresh.rangeDuration.toFixed(1)} unit="s" testId="loudness-duration" />
           </div>
-          <p className="mt-1.5 text-[11px] text-fg-muted" data-testid="loudness-delta">
+          <p className="mt-1.5 text-[13px] text-fg-muted" data-testid="loudness-delta">
             {delta === null
               ? t("No audible program material was found in the timeline.")
               : t("{value}{value2} LU {value3}vs {targetLufs} LUFS target{value4}", { value: String(delta >= 0 ? "+" : "−"), value2: String(Math.abs(delta).toFixed(1)), value3: String(dialogueGated ? "(dialogue) " : ""), targetLufs: String(preset.targetLufs), value4: String(fresh.truePeak > preset.truePeakCeilingDb ? ` · peaks exceed ${preset.truePeakCeilingDb} dBTP` : "") })}
@@ -292,14 +292,14 @@ export const LoudnessPanel = memo(function LoudnessPanel({ visible }: { visible:
         </div>
       ) : (
         !running && (
-          <p className="mt-2 text-[11px] text-fg-muted">
+          <p className="mt-2 text-[13px] text-fg-muted">
             {t("Analyze renders the whole timeline mix offline (as an export would) and measures integrated loudness, loudness range and true peak.")}
           </p>
         )
       )}
       {exportReport?.compliance && (
         <div className="mt-3" data-testid="loudness-export-report">
-          <h4 className="text-[11px] font-semibold text-fg-2">{t("Last export")}</h4>
+          <h4 className="text-[13px] font-semibold text-fg-2">{t("Last export")}</h4>
           <ComplianceList result={exportReport.compliance} testId="loudness-export-compliance" />
         </div>
       )}

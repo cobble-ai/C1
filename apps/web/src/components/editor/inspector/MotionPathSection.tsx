@@ -184,7 +184,7 @@ export const MotionPathSection: React.FC<MotionPathSectionProps> = ({
         <>
           <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-fg-2 font-normal text-[10px]">
+              <span className="text-fg-2 font-normal text-[13px]">
                 {t("Show Path")}
               </span>
               <div className="flex items-center gap-2">
@@ -199,7 +199,7 @@ export const MotionPathSection: React.FC<MotionPathSectionProps> = ({
             </div>
 
             <div className="flex items-center justify-between">
-              <span className="text-fg-2 font-normal text-[10px]">
+              <span className="text-fg-2 font-normal text-[13px]">
                 {t("Auto Orient")}
               </span>
               <InspectorToggle
@@ -210,12 +210,12 @@ export const MotionPathSection: React.FC<MotionPathSectionProps> = ({
             </div>
 
             <div className="space-y-1">
-              <span className="text-fg-2 font-normal text-[10px]">
+              <span className="text-fg-2 font-normal text-[13px]">
                 {t("Path Type")}
               </span>
               <div className="grid grid-cols-3 gap-1">
                 {(["linear", "bezier", "catmull-rom"] as const).map((type) => (
-                  <Button variant="ghost" key={type} onClick={() => handlePathTypeChange(type)} type="button" aria-label={t("Set path type to {type}", { type })} className={cn("group/card block h-auto min-w-0 whitespace-normal rounded-[7px] border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", "border-border bg-bg-1 hover:bg-bg-2", "p-3", `py-1.5 px-1.5 rounded text-[9px] text-center capitalize transition-colors ${
+                  <Button variant="ghost" key={type} onClick={() => handlePathTypeChange(type)} type="button" aria-label={t("Set path type to {type}", { type })} className={cn("group/card block h-auto min-w-0 whitespace-normal rounded-[7px] border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", "border-border bg-bg-1 hover:bg-bg-2", "p-3", `py-1.5 px-1.5 rounded text-[13px] text-center capitalize transition-colors ${
                       pathType === type
                         ? "bg-primary text-white"
                         : "bg-bg-elev border border-border text-fg-2 hover:text-fg"
@@ -230,7 +230,7 @@ export const MotionPathSection: React.FC<MotionPathSectionProps> = ({
 
           <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 flex items-center justify-between">
             <div className="flex flex-col gap-0.5">
-              <span className="text-fg-2 font-normal text-[10px]">
+              <span className="text-fg-2 font-normal text-[13px]">
                 {t("Path Points")}
               </span>
               <span className="text-fg text-sm font-medium">
@@ -247,7 +247,7 @@ export const MotionPathSection: React.FC<MotionPathSectionProps> = ({
             </div>
           </Card>
 
-          <Button onClick={handleEditMode} type="button" aria-label={(isEditing ? "Exit Edit Mode" : "Edit Path on Canvas").trim() || undefined} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[12px]", (isEditing ? "bg-accent text-accent-fg hover:bg-accent/90" : "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"), `w-full ${
+          <Button onClick={handleEditMode} type="button" aria-label={(isEditing ? "Exit Edit Mode" : "Edit Path on Canvas").trim() || undefined} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[13px]", (isEditing ? "bg-accent text-accent-fg hover:bg-accent/90" : "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"), `w-full ${
               isEditing
                 ? "bg-primary text-white"
                 : "bg-bg-2 text-fg border border-border hover:bg-bg-elev"
@@ -258,8 +258,8 @@ export const MotionPathSection: React.FC<MotionPathSectionProps> = ({
 
           {isEditing && (
             <Card className="min-w-0 rounded-[7px] shadow-none text-fg p-2 border border-primary/30 bg-primary/10">
-              <span className="font-normal text-[9px] text-primary">
-                <span className="text-[12px] leading-5 font-medium text-primary">
+              <span className="font-normal text-[13px] text-primary">
+                <span className="text-[13px] leading-5 font-medium text-primary">
                   {t("Editing:")}
                 </span>{" "}
                 {t("Click on the path to add points. Drag points to move them. Right-click to remove. Drag handles to adjust curves.")}
@@ -268,8 +268,8 @@ export const MotionPathSection: React.FC<MotionPathSectionProps> = ({
           )}
 
           <Card className="min-w-0 rounded-[7px] shadow-none text-fg p-2 border border-border bg-bg-2/50">
-            <span className="text-fg-2 font-normal text-[9px]">
-              <span className="text-[12px] leading-5 font-medium text-fg-2">
+            <span className="text-fg-2 font-normal text-[13px]">
+              <span className="text-[13px] leading-5 font-medium text-fg-2">
                 {t("Tip:")}
               </span>{" "}
               {t("Motion paths animate the clip's position along a curved path over time. Use bezier handles for smooth curves.")}

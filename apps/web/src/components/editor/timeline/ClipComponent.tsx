@@ -1095,7 +1095,7 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
         <>
           <div className="absolute -inset-px rounded-lg border border-brand-bone/80 shadow-[0_0_18px_color-mix(in_srgb,var(--bone)_55%,transparent)] pointer-events-none animate-pulse" />
           <div className="absolute inset-0 bg-[linear-gradient(110deg,transparent_0%,color-mix(in_srgb,var(--text)_8%,transparent)_28%,color-mix(in_srgb,var(--bone)_28%,transparent)_50%,color-mix(in_srgb,var(--text)_8%,transparent)_72%,transparent_100%)] pointer-events-none animate-pulse" />
-          <div className="absolute top-1 right-1 rounded-full bg-black/70 px-2 py-0.5 text-[9px] font-medium uppercase tracking-[0.12em] text-brand-bone pointer-events-none">
+          <div className="absolute top-1 right-1 rounded-full bg-black/70 px-2 py-0.5 text-[13px] font-medium uppercase tracking-[0.12em] text-brand-bone pointer-events-none">
             {effectApplicationLabel ?? t("Applying effect")}
           </div>
         </>
@@ -1202,7 +1202,7 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
       )}
 
       <span
-        className={`workspace-clip-label absolute truncate z-10 pointer-events-none text-[11px] font-semibold ${
+        className={`workspace-clip-label absolute truncate z-10 pointer-events-none text-[13px] font-semibold ${
           isAudio ? "top-0.5" : "top-0.5"
         } ${hasLeadingTransitionBadge ? "left-[18px]" : "left-1.5"} ${
           hasTrailingTransitionBadge ? "right-[18px]" : "right-2"
@@ -1223,7 +1223,7 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
             data-testid="clip-audio-type-chip"
             data-audio-type={clip.audioType}
             title={t("Audio type: {value}", { value: AUDIO_TYPE_LABELS[clip.audioType] })}
-            className="ml-1 inline-block rounded-[3px] bg-black/45 px-1 align-middle text-[8px] font-bold uppercase leading-[12px] tracking-wide text-white/90"
+            className="ml-1 inline-block rounded-[3px] bg-black/45 px-1 align-middle text-[13px] font-bold uppercase leading-[12px] tracking-wide text-white/90"
           >
             {AUDIO_TYPE_LABELS[clip.audioType]}
           </span>

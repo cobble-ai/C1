@@ -19,7 +19,7 @@ import { toast } from "../../stores/notification-store";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
 
-const SELECT_CLASS = "h-7 rounded-md border border-border bg-bg-2 px-1.5 text-[12px] text-fg outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const SELECT_CLASS = "h-7 rounded-md border border-border bg-bg-2 px-1.5 text-[13px] text-fg outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const KIND_LABELS: Record<string, string> = {
   "sony-xavc": "Sony XAVC",
@@ -196,7 +196,7 @@ export function MediaBrowserPanel() {
 
   if (!backend) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center text-[12px] text-fg-3" data-testid="media-browser-unsupported">
+      <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center text-[13px] text-fg-3" data-testid="media-browser-unsupported">
         <FolderOpen size={22} aria-hidden="true" />
         <p>{t("The Media Browser needs the desktop app, or a browser that can open folders (Chrome, Edge). Use Import to add files here.")}</p>
       </div>
@@ -228,16 +228,16 @@ export function MediaBrowserPanel() {
     };
     if (view === "list") {
       return (
-        <div key={entry.id} {...common} className={`flex cursor-default items-center gap-2 border-b border-bg-2 px-2 py-1 text-[11px] ${isSelected ? "bg-accent/15" : "hover:bg-bg-2"}`}>
+        <div key={entry.id} {...common} className={`flex cursor-default items-center gap-2 border-b border-bg-2 px-2 py-1 text-[13px] ${isSelected ? "bg-accent/15" : "hover:bg-bg-2"}`}>
           {entry.kind === "dir" ? <span className="flex h-9 w-14 shrink-0 items-center justify-center text-fg-3"><Folder size={18} aria-hidden="true" /></span> : <BrowserThumb entry={entry} className="h-9 w-14 shrink-0 rounded-[3px]" />}
           <span className="min-w-0 flex-1 truncate text-fg-2" title={entry.name}>{entry.name}</span>
-          {badge && <span className="shrink-0 rounded bg-bg-2 px-1.5 py-0.5 text-[10px] text-fg-3">{badge}{spanNote ? `, ${spanNote}` : ""}</span>}
+          {badge && <span className="shrink-0 rounded bg-bg-2 px-1.5 py-0.5 text-[13px] text-fg-3">{badge}{spanNote ? `, ${spanNote}` : ""}</span>}
           <span className="w-14 shrink-0 text-right text-fg-3">{formatSize(entry.size)}</span>
         </div>
       );
     }
     return (
-      <div key={entry.id} {...common} className={`flex min-w-0 cursor-default flex-col gap-1 rounded-md border p-1 text-[11px] ${isSelected ? "border-accent bg-accent/15" : "border-transparent hover:bg-bg-2"}`}>
+      <div key={entry.id} {...common} className={`flex min-w-0 cursor-default flex-col gap-1 rounded-md border p-1 text-[13px] ${isSelected ? "border-accent bg-accent/15" : "border-transparent hover:bg-bg-2"}`}>
         {entry.kind === "dir" ? (
           <div className="flex aspect-video items-center justify-center rounded-[3px] bg-bg-0 text-fg-3"><Folder size={28} aria-hidden="true" /></div>
         ) : (
@@ -245,7 +245,7 @@ export function MediaBrowserPanel() {
         )}
         <span className="truncate text-fg-2" title={entry.name}>{entry.name}</span>
         {(badge || entry.size > 0) && (
-          <span className="flex items-center justify-between gap-1 text-[10px] text-fg-3">
+          <span className="flex items-center justify-between gap-1 text-[13px] text-fg-3">
             <span className="truncate">{badge ? `${badge}${spanNote ? `, ${spanNote}` : ""}` : ""}</span>
             <span className="shrink-0">{formatSize(entry.size)}</span>
           </span>
@@ -322,12 +322,12 @@ export function MediaBrowserPanel() {
             go(pathDraft.trim());
           }}
         >
-          <Input aria-label={t("Folder path")} data-testid="media-browser-path" value={pathDraft} onChange={(event) => setPathDraft(event.target.value)} className="h-7 flex-1 text-[11px]" spellCheck={false} />
+          <Input aria-label={t("Folder path")} data-testid="media-browser-path" value={pathDraft} onChange={(event) => setPathDraft(event.target.value)} className="h-7 flex-1 text-[13px]" spellCheck={false} />
         </form>
       )}
 
       <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-2 py-1.5">
-        <Input aria-label={t("Search this folder")} placeholder={t("Search")} data-testid="media-browser-search" value={query} onChange={(event) => store.setQuery(event.target.value)} className="h-7 min-w-[90px] flex-1 text-[11px]" />
+        <Input aria-label={t("Search this folder")} placeholder={t("Search")} data-testid="media-browser-search" value={query} onChange={(event) => store.setQuery(event.target.value)} className="h-7 min-w-[90px] flex-1 text-[13px]" />
         <select aria-label={t("Filter by type")} data-testid="media-browser-type" className={SELECT_CLASS} value={typeFilter} onChange={(event) => store.setTypeFilter(event.target.value as BrowserTypeFilter)}>
           <option value="all">{t("All")}</option>
           <option value="video">{t("Video")}</option>
@@ -337,7 +337,7 @@ export function MediaBrowserPanel() {
       </div>
 
       {(listing?.card || rawFolders) && (
-        <div className="flex items-center gap-2 border-b border-border bg-bg-2 px-2 py-1 text-[11px] text-fg-2" data-testid="media-browser-card-banner" data-raw={rawFolders}>
+        <div className="flex items-center gap-2 border-b border-border bg-bg-2 px-2 py-1 text-[13px] text-fg-2" data-testid="media-browser-card-banner" data-raw={rawFolders}>
           {listing?.card ? <span className="rounded bg-accent/20 px-1.5 py-0.5 font-medium text-accent">{listing.card.kinds.map((k) => k.label).join(" + ")} {t("card")}</span> : <span className="text-fg-3">{t("Folder view")}</span>}
           <span className="min-w-0 truncate text-fg-3">{rawFolders ? t("Showing folders") : t("Showing clips")}</span>
           <label className="ml-auto flex shrink-0 items-center gap-1 text-fg-3">
@@ -357,14 +357,14 @@ export function MediaBrowserPanel() {
           if (event.target === event.currentTarget) store.clearSelection();
         }}
       >
-        {!path && backend === "web" && <p className="col-span-full p-3 text-[12px] text-fg-3">{t("Open a folder (a card, a drive or a project folder) to browse its footage.")}</p>}
-        {loading && entries.length === 0 && <p className="col-span-full p-3 text-[12px] text-fg-3" role="status">{t("Reading folder...")}</p>}
-        {!loading && path && entries.length === 0 && <p className="col-span-full p-3 text-[12px] text-fg-3" data-testid="media-browser-empty">{listing?.error ?? t("No media here.")}</p>}
+        {!path && backend === "web" && <p className="col-span-full p-3 text-[13px] text-fg-3">{t("Open a folder (a card, a drive or a project folder) to browse its footage.")}</p>}
+        {loading && entries.length === 0 && <p className="col-span-full p-3 text-[13px] text-fg-3" role="status">{t("Reading folder...")}</p>}
+        {!loading && path && entries.length === 0 && <p className="col-span-full p-3 text-[13px] text-fg-3" data-testid="media-browser-empty">{listing?.error ?? t("No media here.")}</p>}
         {entries.map(renderEntry)}
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-border p-2">
-        <span className="min-w-0 flex-1 truncate text-[11px] text-fg-3" data-testid="media-browser-status" role="status">
+        <span className="min-w-0 flex-1 truncate text-[13px] text-fg-3" data-testid="media-browser-status" role="status">
           {importing ? importMessage : selected.length ? t("{length} selected", { length: String(selected.length) }) : t("{length} items", { length: String(entries.filter((e) => e.kind !== "dir").length) })}
         </span>
         <Button

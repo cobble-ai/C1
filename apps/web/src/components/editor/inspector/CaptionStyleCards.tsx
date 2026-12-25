@@ -69,7 +69,7 @@ const StyleCard = memo(function StyleCard({ id, selected, highlightOnHover, disa
       )}
     >
       <span className="block aspect-video w-full overflow-hidden bg-black"><TextPresetPreview lines={lines} /></span>
-      <span className={cn("truncate px-2 py-1 text-[11px] font-medium", selected ? "text-accent" : "text-fg-2")}>{captionStyleLabel(id)}</span>
+      <span className={cn("truncate px-2 py-1 text-[13px] font-medium", selected ? "text-accent" : "text-fg-2")}>{captionStyleLabel(id)}</span>
     </button>
   );
 });

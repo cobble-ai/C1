@@ -30,7 +30,7 @@ export function QwenForm({ value, onChange, onSubmit, isLoading }: Props) {
       <div className="space-y-1.5">
         <Label
           htmlFor={`${id}-prompt`}
-          className="text-[12px] font-medium text-fg-2"
+          className="text-[13px] font-medium text-fg-2"
         >
           {t("Prompt")}
         </Label>
@@ -45,14 +45,14 @@ export function QwenForm({ value, onChange, onSubmit, isLoading }: Props) {
           placeholder={t("Describe the image you want to generate...")}
           maxLength={2000}
           rows={4}
-          className="resize-y border-border bg-bg-2 text-[12px] leading-5 text-fg placeholder:text-fg-3"
+          className="resize-y border-border bg-bg-2 text-[13px] leading-5 text-fg placeholder:text-fg-3"
         />
       </div>
 
       <div className="space-y-1.5">
-        <span className="text-[12px] leading-5 text-fg-2 font-bold block">
+        <span className="text-[13px] leading-5 text-fg-2 font-bold block">
           {t("Strength —")} {strength.toFixed(2)}
-          <span className="text-[12px] leading-5 text-fg-2 font-normal ml-2">
+          <span className="text-[13px] leading-5 text-fg-2 font-normal ml-2">
             {t("(0 = preserve original, 1 = full remake)")}
           </span>
         </span>
@@ -70,8 +70,8 @@ export function QwenForm({ value, onChange, onSubmit, isLoading }: Props) {
           className="workspace-property-slider"
         />
         <div className="flex justify-between">
-          <span className="text-fg-2 font-normal text-[10px]">{t("Preserve")}</span>
-          <span className="text-fg-2 font-normal text-[10px]">{t("Remake")}</span>
+          <span className="text-fg-2 font-normal text-[13px]">{t("Preserve")}</span>
+          <span className="text-fg-2 font-normal text-[13px]">{t("Remake")}</span>
         </div>
       </div>
 
@@ -79,7 +79,7 @@ export function QwenForm({ value, onChange, onSubmit, isLoading }: Props) {
         <div className="min-w-0 space-y-1.5">
           <Label
             htmlFor={`${id}-format`}
-            className="text-[12px] font-medium text-fg-2"
+            className="text-[13px] font-medium text-fg-2"
           >
             {t("Format")}
           </Label>
@@ -95,7 +95,7 @@ export function QwenForm({ value, onChange, onSubmit, isLoading }: Props) {
           >
             <SelectTrigger
               id={`${id}-format`}
-              className="h-8 min-w-0 border-border bg-bg-2 text-[12px]"
+              className="h-8 min-w-0 border-border bg-bg-2 text-[13px]"
             >
               <SelectValue />
             </SelectTrigger>
@@ -115,7 +115,7 @@ export function QwenForm({ value, onChange, onSubmit, isLoading }: Props) {
         <div className="min-w-0 space-y-1.5">
           <Label
             htmlFor={`${id}-acceleration`}
-            className="text-[12px] font-medium text-fg-2"
+            className="text-[13px] font-medium text-fg-2"
           >
             {t("Acceleration")}
           </Label>
@@ -131,7 +131,7 @@ export function QwenForm({ value, onChange, onSubmit, isLoading }: Props) {
           >
             <SelectTrigger
               id={`${id}-acceleration`}
-              className="h-8 min-w-0 border-border bg-bg-2 text-[12px]"
+              className="h-8 min-w-0 border-border bg-bg-2 text-[13px]"
             >
               <SelectValue />
             </SelectTrigger>
@@ -153,7 +153,7 @@ export function QwenForm({ value, onChange, onSubmit, isLoading }: Props) {
       <div className="space-y-1.5">
         <Label
           htmlFor={`${id}-negative_prompt`}
-          className="text-[12px] font-medium text-fg-2"
+          className="text-[13px] font-medium text-fg-2"
         >
           {t("Negative Prompt (optional)")}
         </Label>
@@ -170,7 +170,7 @@ export function QwenForm({ value, onChange, onSubmit, isLoading }: Props) {
           placeholder={t("Describe what you don't want in the result...")}
           maxLength={500}
           rows={2}
-          className="resize-y border-border bg-bg-2 text-[12px] leading-5 text-fg placeholder:text-fg-3"
+          className="resize-y border-border bg-bg-2 text-[13px] leading-5 text-fg placeholder:text-fg-3"
         />
       </div>
 
@@ -182,7 +182,7 @@ export function QwenForm({ value, onChange, onSubmit, isLoading }: Props) {
           undefined
         }
         disabled={isLoading || !value.prompt.trim()}
-        className="h-8 w-full bg-accent text-[12px] text-accent-fg hover:bg-accent/90"
+        className="h-8 w-full bg-accent text-[13px] text-accent-fg hover:bg-accent/90"
       >
         <span className="truncate">
           {isLoading ? t("Generating...") : t("Generate with Qwen")}

@@ -93,8 +93,8 @@ export function SyncControlFor({ client }: { client: SyncClient }) {
       </button>
       {menu && (
         <div role="menu" data-testid="sync-menu" className="absolute right-0 top-9 z-[60] w-[220px] rounded-[8px] border border-border bg-bg-1 p-1 shadow-xl">
-          <p className="truncate px-2 py-1 text-[12px] text-fg-2">{user.email}</p>
-          {problem && <p className="px-2 pb-1 text-[12px] text-fg-2">{problem}</p>}
+          <p className="truncate px-2 py-1 text-[13px] text-fg-2">{user.email}</p>
+          {problem && <p className="px-2 pb-1 text-[13px] text-fg-2">{problem}</p>}
           <button type="button" role="menuitem" className={item} onClick={() => void act(() => client.signOut())}>{t("Sign out")}</button>
           <button
             type="button"
@@ -117,11 +117,11 @@ export function SyncControlFor({ client }: { client: SyncClient }) {
             <button type="button" role="menuitem" data-testid="sync-delete" className={item} onClick={() => setConfirmDelete(true)}>{t("Delete my account")}</button>
           ) : (
             <div className="px-2 py-1">
-              <p className="pb-1 text-[12px] text-fg-2">{t("This deletes your account and everything synced. What is on this computer stays.")}</p>
+              <p className="pb-1 text-[13px] text-fg-2">{t("This deletes your account and everything synced. What is on this computer stays.")}</p>
               <button type="button" role="menuitem" data-testid="sync-delete-confirm" className="w-full rounded-[6px] border border-border px-2 py-1.5 text-[13px] text-fg hover:bg-bg-3" onClick={() => void act(() => client.deleteAccount())}>{t("Delete my account")}</button>
             </div>
           )}
-          {message && <p role="alert" className="px-2 py-1 text-[12px] text-fg">{message}</p>}
+          {message && <p role="alert" className="px-2 py-1 text-[13px] text-fg">{message}</p>}
         </div>
       )}
     </div>

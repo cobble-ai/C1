@@ -55,7 +55,7 @@ const placeholder = <div aria-hidden="true" className="absolute inset-0 bg-bg-2"
 
 /** Shown when the preview runtime cannot run at all (no WebCodecs / ImageBitmap) or its chunk failed to load. */
 const unavailable = (
-  <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-bg-3 px-2 text-center text-[9px] text-fg-3">
+  <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-bg-3 px-2 text-center text-[13px] text-fg-3">
     {translateNow("Preview unavailable")}
   </div>
 );

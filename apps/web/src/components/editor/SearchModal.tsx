@@ -394,7 +394,7 @@ function SearchEffectsContent({ query, setQuery, category, setCategory, inputRef
             }} />
         </div>
         {query && <Button variant="ghost" size="icon-sm" onClick={() => setQuery("")} aria-label={t("Clear search")}><X size={14} aria-hidden /></Button>}
-        <kbd className="rounded border border-border bg-bg-2 px-1.5 font-mono text-[10px] text-fg-2">{t("Esc")}</kbd>
+        <kbd className="rounded border border-border bg-bg-2 px-1.5 font-mono text-[13px] text-fg-2">{t("Esc")}</kbd>
       </div>
       <div className="min-w-0 overflow-x-auto pb-1">
         <ToggleGroup type="single" value={category} aria-label={t("Effect category")} className="min-w-max justify-start gap-1" onValueChange={value => { if (value) setCategory(value); }}>
@@ -411,14 +411,14 @@ function SearchEffectsContent({ query, setQuery, category, setCategory, inputRef
               className={cn("h-auto w-full min-w-0 justify-start whitespace-normal rounded-[7px] border p-3 text-left", highlighted ? "border-primary bg-bg-2" : "border-border bg-bg-1 hover:bg-bg-2")}>
               <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg", highlighted ? "bg-primary text-primary-foreground" : "bg-bg-2 text-fg-2")}><Icon size={16} aria-hidden /></span>
               <span className="min-w-0 flex-1"><span className="flex min-w-0 items-center gap-2"><span className={cn("truncate text-xs font-bold", highlighted ? "text-accent" : "text-fg")}>{effect.name}</span>
-                <Card className="shrink-0 rounded border-0 bg-bg-2 px-1 py-0 text-[10px] font-normal text-fg-2 shadow-none">{effect.category}</Card></span>
+                <Card className="shrink-0 rounded border-0 bg-bg-2 px-1 py-0 text-[13px] font-normal text-fg-2 shadow-none">{effect.category}</Card></span>
                 <span className="mt-0.5 block truncate text-xs font-normal text-fg-2">{t(effect.description)}</span></span>
-              <kbd className="shrink-0 rounded border border-border bg-bg-2 px-1 font-mono text-[10px] text-fg-2">{t("Enter")}</kbd>
+              <kbd className="shrink-0 rounded border border-border bg-bg-2 px-1 font-mono text-[13px] text-fg-2">{t("Enter")}</kbd>
             </Button>
           </div>; })}
       </div>
     </ScrollArea>
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-[10px] text-fg-2">
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-[13px] text-fg-2">
       <span>{filteredEffects.length} {t("effect")}{filteredEffects.length !== 1 ? "s" : ""} {t("available")}</span>
       <span><kbd>↑</kbd> <kbd>↓</kbd> {t("Navigate ·")} <kbd>{t("Enter")}</kbd> {t("Select")}</span>
     </div>

@@ -88,7 +88,7 @@ function EditableText({
         else if (event.key === "Escape") finish(false);
       }}
       onBlur={() => finish(true)}
-      className="h-[18px] w-full rounded-[3px] border border-accent bg-bg-0 px-1 text-[11px] text-fg outline-none"
+      className="h-[18px] w-full rounded-[3px] border border-accent bg-bg-0 px-1 text-[13px] text-fg outline-none"
     />
   );
 }
@@ -119,7 +119,7 @@ const BinRow: React.FC<{ bin: MediaBin; top: number; width: number; columns: Med
         }}
         onDoubleClick={() => useProjectPanelStore.getState().openBin(bin.id)}
         {...drop.handlers}
-        className={`absolute left-0 flex items-center border-b border-bg-2 text-[11px] ${
+        className={`absolute left-0 flex items-center border-b border-bg-2 text-[13px] ${
           drop.isOver ? "bg-accent-soft" : selected ? "bg-accent/15" : "hover:bg-bg-2"
         }`}
         style={{ top, height: LIST_ROW_HEIGHT, width }}
@@ -282,7 +282,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
       <div style={{ width, minWidth: "100%" }}>
         <div
           role="row"
-          className="sticky top-0 z-10 flex border-b border-border bg-bg-2 text-[10.5px] font-medium uppercase tracking-wide text-fg-muted"
+          className="sticky top-0 z-10 flex border-b border-border bg-bg-2 text-[13px] font-medium uppercase tracking-wide text-fg-muted"
           style={{ height: HEADER_HEIGHT, width }}
         >
           {columns.map((column) => {
@@ -345,7 +345,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                       onSelectItem(item, event, orderedItemIds);
                     }
                   }}
-                  className={`absolute left-0 flex items-center border-b border-bg-2 text-[11px] ${
+                  className={`absolute left-0 flex items-center border-b border-bg-2 text-[13px] ${
                     isSelected ? "bg-accent/15" : "hover:bg-bg-2"
                   } ${item.isPlaceholder ? "text-yellow-500" : ""}`}
                   style={{ top, height: LIST_ROW_HEIGHT, width }}

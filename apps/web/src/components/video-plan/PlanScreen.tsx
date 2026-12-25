@@ -133,7 +133,7 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
       <header className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
         <h1 className="min-w-0 truncate text-[18px] font-semibold" data-testid="plan-project-name">{project.name}</h1>
         {state && (
-          <span data-testid="plan-source" className="rounded-full bg-bg-2 px-3 py-1 text-[12px] text-fg-2">{sourceBadge}</span>
+          <span data-testid="plan-source" className="rounded-full bg-bg-2 px-3 py-1 text-[13px] text-fg-2">{sourceBadge}</span>
         )}
         <span className="ml-auto text-[13px] text-fg-2">
           {t("Style: {style}", { style: styleName ?? t("none") })} ·{" "}
@@ -173,7 +173,7 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
                 </button>
               </div>
             )}
-            <div className="grid grid-cols-[44px_48px_minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,1.4fr)] gap-2 border-b border-border px-2 py-2 text-[12px] font-medium text-fg-2" aria-hidden>
+            <div className="grid grid-cols-[44px_48px_minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,1.4fr)] gap-2 border-b border-border px-2 py-2 text-[13px] font-medium text-fg-2" aria-hidden>
               <span />
               <span>{t("Line")}</span>
               <span>{t("Words")}</span>
@@ -211,7 +211,7 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
                       <ClipThumb media={clip.media} kind={clip.kind} span={{ sourceIn: 0, sourceOut: Math.min(4, clip.media.metadata.duration ?? 4) }} small />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px]">{clip.media.name}</span>
-                        <span className="block text-[11px] text-fg-2">{KIND_WORD(t, clip.kind)}</span>
+                        <span className="block text-[13px] text-fg-2">{KIND_WORD(t, clip.kind)}</span>
                       </span>
                     </li>
                   );
@@ -248,7 +248,7 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
               ? t("Transcribing… {done} of {total}. Lines find their clips as each one finishes.", { done: transcribing.done, total: transcribing.total })
               : t("{matched} matched · {needs} needs you · {missing} missing", { matched: counts.matched, needs: counts.needsYou, missing: counts.missing })}
           </span>
-          <span className="ml-auto text-[12px] text-fg-2" data-testid="plan-cut-note">
+          <span className="ml-auto text-[13px] text-fg-2" data-testid="plan-cut-note">
             {withSpeech === 0
               ? t("The cut needs at least one line with a clip.")
               : waiting > 0

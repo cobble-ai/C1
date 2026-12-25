@@ -111,10 +111,10 @@ const PluginCard: React.FC<{ clipId: string; effect: Effect; locked: boolean; pl
     <div className="space-y-2 rounded-[7px] border border-border bg-bg-1 p-2.5" data-testid={`native-plugin-card-${effect.id}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-[12px] font-medium" data-testid="native-plugin-name">{params.name}</p>
-          <p className="truncate text-[10px] text-fg-3">{params.vendor || t("Unknown vendor")} · {params.format.toUpperCase()}{latency ? t(" · latency {latency} samples (compensated)", { latency: String(latency) }) : ""}</p>
+          <p className="truncate text-[13px] font-medium" data-testid="native-plugin-name">{params.name}</p>
+          <p className="truncate text-[13px] text-fg-3">{params.vendor || t("Unknown vendor")} · {params.format.toUpperCase()}{latency ? t(" · latency {latency} samples (compensated)", { latency: String(latency) }) : ""}</p>
         </div>
-        <label className="flex items-center gap-1 text-[10px] text-fg-3">
+        <label className="flex items-center gap-1 text-[13px] text-fg-3">
           <input
             type="checkbox"
             checked={effect.enabled}
@@ -126,18 +126,18 @@ const PluginCard: React.FC<{ clipId: string; effect: Effect; locked: boolean; pl
         </label>
       </div>
       {missing && effect.enabled && (
-        <p className="rounded border border-amber-500/40 px-2 py-1 text-[11px]" role="alert" data-testid="native-plugin-missing">
+        <p className="rounded border border-amber-500/40 px-2 py-1 text-[13px]" role="alert" data-testid="native-plugin-missing">
           {t("Missing:")} {reason} {t("It plays bypassed; its settings stay in the project.")}
         </p>
       )}
-      {error && <p className="text-[11px] text-destructive" role="alert">{error}</p>}
+      {error && <p className="text-[13px] text-destructive" role="alert">{error}</p>}
       {usable && (
         <>
           <div className="flex flex-wrap gap-1.5">
             <Button
               size="sm"
               variant="outline"
-              className="h-6 text-[11px]"
+              className="h-6 text-[13px]"
               data-testid="native-plugin-open-window"
               disabled={locked}
               onClick={async () => {
@@ -150,7 +150,7 @@ const PluginCard: React.FC<{ clipId: string; effect: Effect; locked: boolean; pl
             <Button
               size="sm"
               variant={bypassed ? "default" : "outline"}
-              className="h-6 text-[11px]"
+              className="h-6 text-[13px]"
               data-testid="native-plugin-hear-dry"
               aria-pressed={bypassed}
               onClick={() => setNativePluginPreviewBypass(clipId, effect.id, !bypassed)}
@@ -162,13 +162,13 @@ const PluginCard: React.FC<{ clipId: string; effect: Effect; locked: boolean; pl
             <ParameterRow key={parameter.key} clipId={clipId} effect={effect} parameter={parameter} disabled={locked || !effect.enabled} />
           ))}
           {parameters && parameters.length > MAX_SHOWN_PARAMS && (
-            <Button size="sm" variant="ghost" className="h-6 text-[11px]" onClick={() => setShowAll((value) => !value)}>
+            <Button size="sm" variant="ghost" className="h-6 text-[13px]" onClick={() => setShowAll((value) => !value)}>
               {showAll ? t("Show fewer parameters") : t("Show all {length} parameters", { length: String(parameters.length) })}
             </Button>
           )}
         </>
       )}
-      <Button size="sm" variant="outline" className="w-full text-[11px]" data-testid="native-plugin-remove" disabled={locked} onClick={() => void removeNativePluginFromClip(clipId, effect.id)}>
+      <Button size="sm" variant="outline" className="w-full text-[13px]" data-testid="native-plugin-remove" disabled={locked} onClick={() => void removeNativePluginFromClip(clipId, effect.id)}>
         {t("Remove plugin")}
       </Button>
     </div>
@@ -210,7 +210,7 @@ export const NativePluginsSection: React.FC<NativePluginsSectionProps> = ({ clip
 
   if (!clip) return null;
   if (!host.available && effects.length === 0) {
-    return <p className="text-[11px] leading-relaxed text-fg-3" data-testid="native-plugin-section">{t("Audio plugins (Audio Unit) are available in the OpenReel desktop app.")}</p>;
+    return <p className="text-[13px] leading-relaxed text-fg-3" data-testid="native-plugin-section">{t("Audio plugins (Audio Unit) are available in the OpenReel desktop app.")}</p>;
   }
   const rendering = host.render.state === "running";
 
@@ -218,12 +218,12 @@ export const NativePluginsSection: React.FC<NativePluginsSectionProps> = ({ clip
     <div className="space-y-2.5" data-testid="native-plugin-section">
       {host.available && (
         <>
-          <p className="text-[11px] leading-relaxed text-fg-3">
+          <p className="text-[13px] leading-relaxed text-fg-3">
             {t("Audio Units run in a separate helper process. A plugin that crashes or hangs is blocked and never brings the editor down.")}
           </p>
           <div className="flex gap-1.5">
             <select
-              className="h-7 min-w-0 flex-1 rounded-[6px] border border-border bg-bg-1 px-1.5 text-[11px]"
+              className="h-7 min-w-0 flex-1 rounded-[6px] border border-border bg-bg-1 px-1.5 text-[13px]"
               aria-label={t("Plugin")}
               data-testid="native-plugin-select"
               value={choice}
@@ -235,37 +235,37 @@ export const NativePluginsSection: React.FC<NativePluginsSectionProps> = ({ clip
                 <option key={plugin.id} value={plugin.id}>{plugin.name}{plugin.vendor ? ` (${plugin.vendor})` : ""}</option>
               ))}
             </select>
-            <Button size="sm" className="h-7 text-[11px]" data-testid="native-plugin-add" disabled={locked || !choice} onClick={() => void add()}>{t("Add")}</Button>
-            <Button size="sm" variant="outline" className="h-7 text-[11px]" data-testid="native-plugin-rescan" disabled={host.scanning} onClick={() => void scanNativePlugins(true)}>{t("Rescan")}</Button>
+            <Button size="sm" className="h-7 text-[13px]" data-testid="native-plugin-add" disabled={locked || !choice} onClick={() => void add()}>{t("Add")}</Button>
+            <Button size="sm" variant="outline" className="h-7 text-[13px]" data-testid="native-plugin-rescan" disabled={host.scanning} onClick={() => void scanNativePlugins(true)}>{t("Rescan")}</Button>
           </div>
           {host.scanning && host.scanProgress && <Progress value={Math.round((host.scanProgress.done / Math.max(1, host.scanProgress.total)) * 100)} className="h-1.5" />}
-          {host.helperError && <p className="text-[11px] text-destructive" role="alert" data-testid="native-plugin-helper-error">{host.helperError}</p>}
+          {host.helperError && <p className="text-[13px] text-destructive" role="alert" data-testid="native-plugin-helper-error">{host.helperError}</p>}
           {host.scanned && !host.scanning && (
-            <p className="text-[10px] text-fg-3" data-testid="native-plugin-scan-summary">
+            <p className="text-[13px] text-fg-3" data-testid="native-plugin-scan-summary">
               {usable.length} {t("usable")}{blocked.length ? t(" · {length} blocked", { length: String(blocked.length) }) : ""}{unsupported.length ? t(" · {length} found but not hostable in this build", { length: String(unsupported.length) }) : ""}
             </p>
           )}
           {blocked.map((plugin) => (
-            <div key={plugin.id} className="flex items-center justify-between gap-2 rounded border border-border px-2 py-1 text-[10px]" data-testid="native-plugin-blocked">
+            <div key={plugin.id} className="flex items-center justify-between gap-2 rounded border border-border px-2 py-1 text-[13px]" data-testid="native-plugin-blocked">
               <span className="min-w-0 truncate" title={plugin.statusReason}>{plugin.name}: {plugin.statusReason}</span>
-              <Button size="sm" variant="ghost" className="h-5 px-1.5 text-[10px]" onClick={() => void unblockNativePlugin(plugin.id)}>{t("Unblock")}</Button>
+              <Button size="sm" variant="ghost" className="h-5 px-1.5 text-[13px]" onClick={() => void unblockNativePlugin(plugin.id)}>{t("Unblock")}</Button>
             </div>
           ))}
         </>
       )}
       {rendering && (
         <div className="space-y-1 rounded-[7px] border border-border bg-bg-1 p-2" role="status" aria-live="polite" data-testid="native-plugin-progress">
-          <p className="text-[11px]">{t("Rendering plugins…")} {Math.round(host.render.fraction * 100)}%</p>
+          <p className="text-[13px]">{t("Rendering plugins…")} {Math.round(host.render.fraction * 100)}%</p>
           <Progress value={Math.round(host.render.fraction * 100)} className="h-1.5" />
         </div>
       )}
       {host.render.state === "failed" && (
-        <p className="text-[11px] text-destructive" role="alert" data-testid="native-plugin-render-failed">{t("A plugin failed while rendering:")} {host.render.error}</p>
+        <p className="text-[13px] text-destructive" role="alert" data-testid="native-plugin-render-failed">{t("A plugin failed while rendering:")} {host.render.error}</p>
       )}
       {effects.map((effect) => (
         <PluginCard key={effect.id} clipId={clipId} effect={effect} locked={locked} plugins={host.plugins} scanned={host.scanned} hostAvailable={host.available} />
       ))}
-      {error && <p className="text-[11px] text-destructive" role="alert">{error}</p>}
+      {error && <p className="text-[13px] text-destructive" role="alert">{error}</p>}
     </div>
   );
 };

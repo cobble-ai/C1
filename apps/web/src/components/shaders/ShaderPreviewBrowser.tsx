@@ -84,10 +84,10 @@ function ShaderTile({
       }`}
     >
       <ShaderPreviewCanvas def={def} sample={sample} text={text} source={source} active={active} />
-      <span className="mt-1.5 block truncate text-[11px] font-medium text-fg-2">
+      <span className="mt-1.5 block truncate text-[13px] font-medium text-fg-2">
         {def.name}
       </span>
-      <span className="block truncate text-[9px] text-fg-4">
+      <span className="block truncate text-[13px] text-fg-4">
         {def.collection ?? t("Built-in")} · {def.category}
       </span>
     </Button>
@@ -159,8 +159,8 @@ export function ShaderPreviewBrowser({
   return (
     <div className="space-y-2" aria-label={label}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold text-fg-2">{label}</span>
-        <span className="text-[10px] tabular-nums text-fg-4">
+        <span className="text-[13px] font-semibold text-fg-2">{label}</span>
+        <span className="text-[13px] tabular-nums text-fg-4">
           {visibleDefs.length}/{defs.length}
         </span>
       </div>
@@ -194,7 +194,7 @@ export function ShaderPreviewBrowser({
                 type="button"
                 aria-pressed={collection === entry}
                 onClick={() => setCollection(entry)}
-                className={`h-6 shrink-0 rounded-md border px-2 text-[10px] font-medium transition-colors ${
+                className={`h-6 shrink-0 rounded-md border px-2 text-[13px] font-medium transition-colors ${
                   collection === entry
                     ? "border-accent bg-accent/10 text-accent"
                     : "border-border bg-bg-2 text-fg-3 hover:border-accent/50 hover:text-fg"
@@ -224,7 +224,7 @@ export function ShaderPreviewBrowser({
         </div>
       </EffectPreviewProvider>
       {visibleDefs.length === 0 ? (
-        <div className="rounded-[8px] border border-dashed border-border px-3 py-5 text-center text-[11px] text-fg-4">
+        <div className="rounded-[8px] border border-dashed border-border px-3 py-5 text-center text-[13px] text-fg-4">
           {t("No")} {sample === "effect" ? t("effects") : t("materials")} {t("match “")}{query}”.
         </div>
       ) : null}

@@ -74,7 +74,7 @@ export const PlanarTrackOverlay: React.FC<{ clipId: string | null; bounds: Bound
           onKeyDown={nudge(i)}
         />
       ))}
-      <span className="pointer-events-none absolute rounded bg-black/65 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/85" style={{ left: pts[0].x, top: Math.max(0, pts[0].y - 18) }}>
+      <span className="pointer-events-none absolute rounded bg-black/65 px-1 py-0.5 text-[13px] font-semibold uppercase tracking-wide text-white/85" style={{ left: pts[0].x, top: Math.max(0, pts[0].y - 18) }}>
         {t("Planar surface")}
       </span>
     </div>

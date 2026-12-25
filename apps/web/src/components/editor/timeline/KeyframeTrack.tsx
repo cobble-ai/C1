@@ -85,7 +85,7 @@ export const KeyframeTrack: React.FC<KeyframeTrackProps> = ({
 
   if (propertyGroups.length === 0) {
     return (
-      <div className="h-8 flex items-center justify-center text-[9px] text-text-muted">
+      <div className="h-8 flex items-center justify-center text-[13px] text-text-muted">
         {t("No keyframes")}
       </div>
     );
@@ -106,7 +106,7 @@ export const KeyframeTrack: React.FC<KeyframeTrackProps> = ({
               className="w-2 h-2 rounded-full mr-1.5 flex-shrink-0"
               style={{ backgroundColor: group.color }}
             />
-            <span className="text-[9px] text-text-muted truncate">
+            <span className="text-[13px] text-text-muted truncate">
               {t(group.label)}
             </span>
           </div>

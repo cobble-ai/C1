@@ -175,7 +175,7 @@ export const ProjectSwitcher: React.FC<{ trigger?: React.ReactNode; menuContent?
             <Button
               type="button"
               aria-label={project.name.trim() || undefined}
-              className="inline-flex items-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[12px] bg-transparent text-fg-2 hover:text-fg min-w-0 max-w-full sm:max-w-[200px] justify-start truncate hover:bg-background-secondary"
+              className="inline-flex items-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[13px] bg-transparent text-fg-2 hover:text-fg min-w-0 max-w-full sm:max-w-[200px] justify-start truncate hover:bg-background-secondary"
             >
               <span className="flex h-4 w-4 shrink-0 items-center justify-center">
                 {
@@ -226,7 +226,7 @@ export const ProjectSwitcher: React.FC<{ trigger?: React.ReactNode; menuContent?
                       style={{ width: "100%" }}
                       className={uiCn(
                         "flex h-8 w-full min-w-0 rounded-[7px] border border-border bg-bg-1 px-2.5 py-1.5 text-[13px] font-medium text-fg-2 outline-none transition-colors placeholder:text-fg-muted focus:border-accent disabled:cursor-not-allowed disabled:opacity-50 md:text-[13px]",
-                        "h-7 text-[12px] md:text-[12px]",
+                        "h-7 text-[13px] md:text-[13px]",
                         "flex-1 bg-background-secondary border-primary text-text-primary",
                       )}
                     />
@@ -356,7 +356,7 @@ export const ProjectSwitcher: React.FC<{ trigger?: React.ReactNode; menuContent?
       {filesOpen && <ErrorBoundary fallback={createPortal(
         <div role="alert" className="fixed right-3 top-[72px] z-[10000] max-w-sm rounded-lg border border-border bg-bg-1 p-4 text-sm text-fg shadow-lg">
           <p>{t("Project backups couldn’t open. You can keep editing, or save your project and reload the editor to try again.")}</p>
-          <Button onClick={() => setFilesOpen(false)} type="button" aria-label={t("Dismiss")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] bg-transparent text-fg-2 hover:bg-bg-2 hover:text-fg mt-2">
+          <Button onClick={() => setFilesOpen(false)} type="button" aria-label={t("Dismiss")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] bg-transparent text-fg-2 hover:bg-bg-2 hover:text-fg mt-2">
             <span className="truncate">{t("Dismiss")}</span>
           </Button>
         </div>, document.body,

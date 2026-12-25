@@ -34,17 +34,17 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         </div>
         <section className="border-t border-border py-3">
           <h2 className="text-[13px] font-medium">{t("Setup")}</h2>
-          <p className="mb-2 text-[12px] text-fg-2">{t("See the welcome screens again: your name, what you make, Claude Code and your style. Your answers are kept.")}</p>
+          <p className="mb-2 text-[13px] text-fg-2">{t("See the welcome screens again: your name, what you make, Claude Code and your style. Your answers are kept.")}</p>
           <button type="button" className="cb-btn" data-testid="settings-run-setup" style={{ minHeight: 44 }} onClick={() => { onClose(); runSetupAgain(); }}>{t("Run setup again")}</button>
         </section>
         <section className="border-t border-border py-3">
           <h2 className="text-[13px] font-medium">{t("What Cobble knows about you")}</h2>
-          <p className="mb-2 text-[12px] text-fg-2">{t("What you told it, the videos you made and the creators you saved. Change or delete any line.")}</p>
+          <p className="mb-2 text-[13px] text-fg-2">{t("What you told it, the videos you made and the creators you saved. Change or delete any line.")}</p>
           <button type="button" className="cb-btn" data-testid="settings-knows" style={{ minHeight: 44 }} onClick={() => setKnows(true)}>{t("See what Cobble knows")}</button>
         </section>
         <section className="border-t border-border py-3">
           <h2 className="text-[13px] font-medium">{t("My numbers")}</h2>
-          <p className="mb-2 text-[12px] text-fg-2" data-testid="settings-numbers-count">{count === 1 ? t("1 video answered: how long it took, its length and the time from New video to export. No names or footage.") : t("{count} videos answered: how long each took, its length and the time from New video to export. No names or footage.", { count })}</p>
+          <p className="mb-2 text-[13px] text-fg-2" data-testid="settings-numbers-count">{count === 1 ? t("1 video answered: how long it took, its length and the time from New video to export. No names or footage.") : t("{count} videos answered: how long each took, its length and the time from New video to export. No names or footage.", { count })}</p>
           <button type="button" className="cb-btn" data-testid="settings-export-numbers" style={{ minHeight: 44 }} disabled={count === 0} onClick={downloadNumbers}>{t("Export my numbers")}</button>
         </section>
       </div>
@@ -77,7 +77,7 @@ export function ProfileMenu({ onStyle }: { onStyle?: () => void } = {}) {
       </button>
       {open && (
         <ul className="cb-menu-list" role="menu">
-          {name && <li role="none" className="px-2 py-1 text-[12px] text-fg-2">{name}</li>}
+          {name && <li role="none" className="px-2 py-1 text-[13px] text-fg-2">{name}</li>}
           <li role="none"><button type="button" role="menuitem" data-testid="menu-style" onClick={pick(() => (onStyle ? onStyle() : window.dispatchEvent(new Event("cobble:style"))))}>{t("Your style")}</button></li>
           <li role="none"><button type="button" role="menuitem" data-testid="menu-settings" onClick={pick(() => setSettings(true))}>{t("Settings")}</button></li>
           <li role="none"><button type="button" role="menuitem" data-testid="menu-setup" onClick={pick(openSetup)}>{t("Setup")}</button></li>

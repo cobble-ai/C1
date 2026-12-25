@@ -20,11 +20,11 @@ export function VersionPicker() {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
-        <DropdownMenuLabel className="text-[12px] font-normal text-fg-2">{t("Versions")}</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-[13px] font-normal text-fg-2">{t("Versions")}</DropdownMenuLabel>
         {set.versions.map((version) => (
           <DropdownMenuItem key={version.id} data-testid="version-picker-item" data-version-id={version.id} onSelect={() => switchToVersion(version.id)}>
             <span className="min-w-0 flex-1 truncate">{version.name}</span>
-            {version.id === set.mainId && <span className="text-[12px] text-fg-2">{t("main")}</span>}
+            {version.id === set.mainId && <span className="text-[13px] text-fg-2">{t("main")}</span>}
             {version.id === set.currentId && <span aria-label={t("On screen")} className="text-fg">✓</span>}
           </DropdownMenuItem>
         ))}

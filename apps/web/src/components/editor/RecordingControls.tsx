@@ -32,7 +32,7 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
 
   if (isControlsMinimized) {
     return (
-      <Button onClick={expandControls} type="button" aria-label={(formatDuration(duration)).trim() || undefined} className="min-w-0 justify-center font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 text-[12px] text-white fixed bottom-6 right-6 z-[200] flex items-center gap-2 px-4 py-2 bg-red-600 rounded-full shadow-2xl hover:bg-red-700 transition-all group"
+      <Button onClick={expandControls} type="button" aria-label={(formatDuration(duration)).trim() || undefined} className="min-w-0 justify-center font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 text-[13px] text-white fixed bottom-6 right-6 z-[200] flex items-center gap-2 px-4 py-2 bg-red-600 rounded-full shadow-2xl hover:bg-red-700 transition-all group"
       >
         <div className="w-3 h-3 bg-white rounded-full animate-pulse" />
         <span className="text-sm font-bold text-white">

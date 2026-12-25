@@ -48,7 +48,7 @@ function store(key: string, area: Storage = localStorage): void {
 }
 
 function Check({ done }: { done: boolean }) {
-  return <span aria-hidden className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] ${done ? "bg-fg text-bg" : "border border-border"}`}>{done ? "✓" : ""}</span>;
+  return <span aria-hidden className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[13px] ${done ? "bg-fg text-bg" : "border border-border"}`}>{done ? "✓" : ""}</span>;
 }
 
 function Step({ id, n, done, title, children }: { id: string; n: number; done: boolean; title: string; children?: React.ReactNode }) {
@@ -80,7 +80,7 @@ function CopyLine({ text, shown = text, label, testId }: { text: string; shown?:
     <div className="flex items-start gap-2">
       <pre
         data-testid={testId}
-        className="min-w-0 flex-1 select-text overflow-x-auto whitespace-pre-wrap break-all rounded bg-bg px-2 py-1.5 font-mono text-[11px] text-fg"
+        className="min-w-0 flex-1 select-text overflow-x-auto whitespace-pre-wrap break-all rounded bg-bg px-2 py-1.5 font-mono text-[13px] text-fg"
         onCopy={(event) => {
           event.preventDefault();
           event.clipboardData.setData("text/plain", text);
@@ -243,7 +243,7 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
                   {t("Download {file}", { file: BRIDGE_FILE })}
                 </a>
                 <p>{t("It needs Node.js 22 or newer.")} <a className="text-fg underline underline-offset-4" href={NODE_URL} target="_blank" rel="noreferrer">{t("Get Node.js")}</a></p>
-                {sha && <p className="break-all font-mono text-[10px]" data-testid="hosted-sha">SHA-256 {sha}</p>}
+                {sha && <p className="break-all font-mono text-[13px]" data-testid="hosted-sha">SHA-256 {sha}</p>}
               </>
             )}
           </Step>

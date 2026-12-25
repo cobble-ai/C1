@@ -65,7 +65,7 @@ export const LayoutSelect: React.FC<{ value: LayoutId; onChange: (layout: Layout
           <option key={id} value={id}>{labels[id]}</option>
         ))}
       </select>
-      {suggested && <span className="text-[11px] text-fg-2">{t("suggested")}</span>}
+      {suggested && <span className="text-[13px] text-fg-2">{t("suggested")}</span>}
     </label>
   );
 };

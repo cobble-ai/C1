@@ -17,12 +17,14 @@ Everything in `core/` applies. This file covers only what's different on Desktop
 
 ## Chat
 
-- **DSK8** The chat is the person's own Claude. Label it "Claude". No mascot, no Cobble avatar (K4).
+- **DSK8** The chat is with Cobble. The mascot is its face (K4, U10); the word "Claude" stays in the connection line and the model picker (V8).
 - **DSK9** Cobble's own actions in the chat appear as result rows (U11): check, result with numbers, Undo.
 
 ## Moments
 
-- Home ("What are we making?"), empty recent videos, processing, check against plan (all matched / something missing), end screen, bridge out of date.
+- Home, empty recent videos, processing, check against plan (all matched / something missing), end screen, bridge out of date.
+- **DSK14** Home, top to bottom: the box where a video starts, then the person's own videos. At 1280×800 both are visible without scrolling. Ideas never push the videos down.
+- **DSK15 Always** exactly one mascot on a screen where Cobble is; none on dialogs that only hold the person's settings.
 - **DSK10** Texture on Desktop: the Home "Plan a video" card (right half, never behind text), the processing bar, the end screen floor, the drag-over drop zone. Nowhere else.
 - **DSK11** Drop zone: on drag-over, dither rises from the bottom (`dur-base`), the mascot (`interested`) looks up; on drop or leave, it settles back.
 

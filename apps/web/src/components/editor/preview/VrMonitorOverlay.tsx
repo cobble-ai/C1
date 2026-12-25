@@ -120,14 +120,14 @@ export const VrView: React.FC<VrViewProps> = ({ layout, getSource, store, idPref
       onWheel={onWheel}
     >
       <canvas ref={canvasRef} aria-label={t("VR view of the {label} frame", { label })} className="h-full w-full object-contain" />
-      <div className="pointer-events-none absolute left-2 top-2 rounded bg-black/65 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/85">
+      <div className="pointer-events-none absolute left-2 top-2 rounded bg-black/65 px-1.5 py-0.5 text-[13px] font-semibold uppercase tracking-wide text-white/85">
         {t("VR view: pan")} {view.pan.toFixed(0)}{t("° tilt")} {view.tilt.toFixed(0)}{t("° fov")} {view.fov.toFixed(0)}°
       </div>
       <div className="absolute right-2 top-2 flex gap-1" onPointerDown={(event) => event.stopPropagation()}>
         <button
           type="button"
           data-testid={`${idPrefix}-view-reset`}
-          className="rounded bg-black/65 px-1.5 py-0.5 text-[10px] font-semibold text-white/90 hover:bg-black/80"
+          className="rounded bg-black/65 px-1.5 py-0.5 text-[13px] font-semibold text-white/90 hover:bg-black/80"
           onClick={reset}
         >
           {t("Reset view")}
@@ -135,7 +135,7 @@ export const VrView: React.FC<VrViewProps> = ({ layout, getSource, store, idPref
         <button
           type="button"
           data-testid={`${idPrefix}-view-close`}
-          className="rounded bg-black/65 px-1.5 py-0.5 text-[10px] font-semibold text-white/90 hover:bg-black/80"
+          className="rounded bg-black/65 px-1.5 py-0.5 text-[13px] font-semibold text-white/90 hover:bg-black/80"
           onClick={() => setEnabled(false)}
         >
           {t("Exit VR view")}

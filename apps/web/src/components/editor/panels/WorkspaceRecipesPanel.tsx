@@ -380,7 +380,7 @@ export function WorkspaceRecipesPanel() {
                           <p>{t(r.description)}</p>
                           {r.id === "silence" && silenceCount !== null && (
                             <p
-                              className="mt-1.5 text-[11px] font-medium text-accent"
+                              className="mt-1.5 text-[13px] font-medium text-accent"
                               data-testid="silence-preview"
                             >
                               {silenceCount === 0

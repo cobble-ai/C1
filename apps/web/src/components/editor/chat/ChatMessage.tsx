@@ -43,7 +43,7 @@ export const ChatMessage = memo(function ChatMessage({
           !message.text &&
           message.toolCalls.length === 0 && (
             <div
-              className="flex items-center gap-1.5 py-1 text-[12px] text-fg-muted"
+              className="flex items-center gap-1.5 py-1 text-[13px] text-fg-muted"
               role="status"
             >
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
@@ -58,7 +58,7 @@ export const ChatMessage = memo(function ChatMessage({
           </div>
         )}
         {!isUser && message.notice && (
-          <div className="rounded-md border border-border bg-bg-2/70 px-2.5 py-2 text-[11px] leading-relaxed text-fg-2">
+          <div className="rounded-md border border-border bg-bg-2/70 px-2.5 py-2 text-[13px] leading-relaxed text-fg-2">
             {message.notice}
           </div>
         )}

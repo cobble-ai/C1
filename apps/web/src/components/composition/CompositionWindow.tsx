@@ -146,9 +146,9 @@ export const CompositionWindow: React.FC<{ compositionId: string; transport?: Li
       <header className="flex items-center justify-between gap-3 border-b border-border/60 px-4 py-2">
         <div className="min-w-0">
           <h1 className="truncate text-sm font-semibold" data-testid="composition-name">{name}</h1>
-          <p className="text-[11px] text-fg-muted">{t("Live: every change appears on the timeline immediately. Undo in the editor window also undoes it here.")}</p>
+          <p className="text-[13px] text-fg-muted">{t("Live: every change appears on the timeline immediately. Undo in the editor window also undoes it here.")}</p>
         </div>
-        <span className="shrink-0 rounded bg-bg-2 px-2 py-0.5 text-[11px] text-fg-muted">{t("Revision")} {revision}</span>
+        <span className="shrink-0 rounded bg-bg-2 px-2 py-0.5 text-[13px] text-fg-muted">{t("Revision")} {revision}</span>
       </header>
       {notice && (
         <p role="alert" className="border-b border-border/60 bg-warning/10 px-4 py-1.5 text-xs text-fg" data-testid="composition-notice">{notice}</p>

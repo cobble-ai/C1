@@ -265,14 +265,14 @@ export const EffectLivePreviewCard: React.FC<{ def: PreviewEffectDef; active: bo
         className="absolute inset-0 h-full w-full object-cover"
       />
       {failed ? (
-        <span className="absolute inset-0 flex items-center justify-center bg-bg-3 px-2 text-center text-[9px] text-fg-3">
+        <span className="absolute inset-0 flex items-center justify-center bg-bg-3 px-2 text-center text-[13px] text-fg-3">
           {t("Preview unavailable")}
         </span>
       ) : null}
       {note || (origin === "sample" && !failed) ? (
         <div className="absolute left-1 top-1 flex flex-col items-start gap-0.5">
           {note ? (
-            <span className="whitespace-nowrap rounded bg-black/55 px-1.5 py-0.5 text-[8px] uppercase text-white/85 backdrop-blur-sm">
+            <span className="whitespace-nowrap rounded bg-black/55 px-1.5 py-0.5 text-[13px] uppercase text-white/85 backdrop-blur-sm">
               {note}
             </span>
           ) : null}
@@ -280,7 +280,7 @@ export const EffectLivePreviewCard: React.FC<{ def: PreviewEffectDef; active: bo
             <span
               data-preview-badge="sample"
               title={t("Sample footage: this clip's own media could not be decoded")}
-              className="whitespace-nowrap rounded bg-black/55 px-1.5 py-0.5 text-[8px] uppercase text-white/85 backdrop-blur-sm"
+              className="whitespace-nowrap rounded bg-black/55 px-1.5 py-0.5 text-[13px] uppercase text-white/85 backdrop-blur-sm"
             >
               {t("Sample")}
             </span>

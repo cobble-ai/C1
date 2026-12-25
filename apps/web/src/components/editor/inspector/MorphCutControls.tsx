@@ -44,7 +44,7 @@ export const MorphCutControls: React.FC<{
   return (
     <div className="space-y-2" data-testid="morph-cut-controls">
       <div className="space-y-1">
-        <span className="text-fg-2 font-normal text-[10px]">{t("Analysis detail")}</span>
+        <span className="text-fg-2 font-normal text-[13px]">{t("Analysis detail")}</span>
         <Select value={quality} onValueChange={(value) => onChange("quality", value)}>
           <SelectTrigger aria-label={t("Morph Cut analysis detail")} icon={<span aria-hidden="true">▾</span>}>
             <SelectValue />
@@ -58,13 +58,13 @@ export const MorphCutControls: React.FC<{
           </SelectContent>
         </Select>
       </div>
-      <p className="text-fg-2 text-[10px] leading-snug" role="status" aria-live="polite" data-testid="morph-cut-status" data-status={state.status}>
+      <p className="text-fg-2 text-[13px] leading-snug" role="status" aria-live="polite" data-testid="morph-cut-status" data-status={state.status}>
         {transitionId ? morphCutStatusLine(state) : t("Add the transition, then it analyses in the background.")}
       </p>
       {analysing && transitionId && (
         <button
           type="button"
-          className="text-[10px] text-accent underline"
+          className="text-[13px] text-accent underline"
           data-testid="morph-cut-cancel"
           onClick={() => {
             void import("@openreel/core/video/morph-cut/analyse-job").then((m) => m.cancelMorphCutAnalysis(transitionId));
@@ -76,7 +76,7 @@ export const MorphCutControls: React.FC<{
       {state.status === "cancelled" && transitionId && (
         <button
           type="button"
-          className="text-[10px] text-accent underline"
+          className="text-[13px] text-accent underline"
           data-testid="morph-cut-reanalyse"
           onClick={() => {
             void import("@openreel/core/video/morph-cut/analyse-job").then((m) => {
@@ -93,7 +93,7 @@ export const MorphCutControls: React.FC<{
           <div className="h-full bg-accent" style={{ width: `${Math.round(state.progress * 100)}%` }} />
         </div>
       )}
-      <p className="text-fg-2 text-[10px] leading-snug">
+      <p className="text-fg-2 text-[13px] leading-snug">
         {t("Best for jump cuts in one continuous shot (a talking head). It matches the last frame of the outgoing clip to the first frame of the incoming clip; shots that differ too much stay a cross dissolve.")}
       </p>
     </div>

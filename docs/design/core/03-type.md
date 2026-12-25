@@ -21,7 +21,7 @@ All three are SIL Open Font License. Bundle or self-host; never load from a thir
 | `title` | 18–20 / 1.3, Geist 600 | Panel and screen titles in Tool |
 | `body` | 15–17 / 1.5 | Copy |
 | `label` | 13 / 1.4 | Secondary labels |
-| `micro` | 11–12 / 1.3 | Timecodes, metadata only |
+| `micro` | 11–12 / 1.3 | Timecodes, metadata only. iPhone and website; **never on Desktop** |
 
 ## Rules
 
@@ -34,6 +34,7 @@ All three are SIL Open Font License. Bundle or self-host; never load from a thir
 - **T7 Prefer** body lines of 45–75 characters. Website body text never wider than 640px.
 - **T8 Prefer** hierarchy through size and weight, not colour. Use muted for secondary, never for a whole paragraph someone must read.
 - **T9 Avoid** more than three type sizes on one Tool screen.
+- **T13 Never** text under 13px on Desktop (Peter, 25 Dec 2026). If it doesn't fit at 13px, there are too many words.
 - **T10 Never** all-caps labels or eyebrow text above headings.
 - **T11 Always** the display font is one token. Swapping it changes it everywhere.
 - **T12** iOS: respect Dynamic Type for UI and body. Display headlines may cap at 1.3× growth so layouts hold. See `surfaces/ios.md`.

@@ -73,7 +73,7 @@ export const buddyTools: BridgeTool[] = [
     inputSchema: z.object({
       action: z.enum(["list", "add", "dismiss"]).optional(),
       ideas: z.array(z.object({
-        idea: z.string().min(8).max(140).describe("One line, at most 14 words: the video, in plain words. No invented fact about them."),
+        idea: z.string().min(8).max(140).describe("One line, at most 12 words: the video, in plain words. No invented fact about them."),
         why: z.string().min(4).max(120).describe("One line to them (“you”, not “they”): why it might suit them, from the sources only."),
         sources: z.array(z.object({
           kind: z.enum(["memory", "video", "reel", "questions", "web"]),

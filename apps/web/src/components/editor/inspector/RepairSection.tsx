@@ -183,14 +183,14 @@ export const RepairSection: React.FC<RepairSectionProps> = ({ clipId }) => {
 
   return (
     <div className="flex min-w-0 flex-col gap-3" data-testid="repair-section">
-      <p className="text-[11px] leading-snug text-fg-muted">
+      <p className="text-[13px] leading-snug text-fg-muted">
         {t("Analyze finds hum, clipping, clicks and sibilance in this clip and suggests settings. Applying is one undo step.")}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           size="sm"
-          className="h-7 gap-1.5 px-2.5 text-[11px]"
+          className="h-7 gap-1.5 px-2.5 text-[13px]"
           onClick={() => void analyze()}
           disabled={busy !== null}
           data-testid="repair-analyze"
@@ -200,7 +200,7 @@ export const RepairSection: React.FC<RepairSectionProps> = ({ clipId }) => {
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" variant="outline" size="sm" className="h-7 gap-1 px-2 text-[11px]" data-testid="repair-add">
+            <Button type="button" variant="outline" size="sm" className="h-7 gap-1 px-2 text-[13px]" data-testid="repair-add">
               <Plus size={12} aria-hidden />
               {t("Add effect")}
             </Button>
@@ -222,7 +222,7 @@ export const RepairSection: React.FC<RepairSectionProps> = ({ clipId }) => {
         </DropdownMenu>
       </div>
       {error && (
-        <p role="alert" className="text-[11px] text-status-error">
+        <p role="alert" className="text-[13px] text-status-error">
           {error}
         </p>
       )}
@@ -234,7 +234,7 @@ export const RepairSection: React.FC<RepairSectionProps> = ({ clipId }) => {
             return (
               <label
                 key={issue.type}
-                className={cn("flex min-w-0 items-start gap-2 text-[11px]", !issue.present && "opacity-55")}
+                className={cn("flex min-w-0 items-start gap-2 text-[13px]", !issue.present && "opacity-55")}
                 data-testid={`repair-issue-${issue.type}`}
                 data-present={issue.present}
               >
@@ -257,7 +257,7 @@ export const RepairSection: React.FC<RepairSectionProps> = ({ clipId }) => {
                   <span className="font-medium text-fg">{ISSUE_LABELS[issue.type]}</span>
                   <span className="text-fg-muted"> · {issue.detail}</span>
                   {suggestion && (
-                    <span className="block truncate text-[10px] text-fg-muted">→ {REPAIR_EFFECT_DEFINITIONS[issue.type].label}</span>
+                    <span className="block truncate text-[13px] text-fg-muted">→ {REPAIR_EFFECT_DEFINITIONS[issue.type].label}</span>
                   )}
                 </span>
               </label>
@@ -267,7 +267,7 @@ export const RepairSection: React.FC<RepairSectionProps> = ({ clipId }) => {
             <Button
               type="button"
               size="sm"
-              className="h-7 px-2.5 text-[11px]"
+              className="h-7 px-2.5 text-[13px]"
               disabled={chosen.length === 0}
               onClick={() => void apply()}
               data-testid="repair-apply"
@@ -275,7 +275,7 @@ export const RepairSection: React.FC<RepairSectionProps> = ({ clipId }) => {
               {suggestions.length === 0 ? t("Nothing to repair") : t("Apply {length} repair{value}", { length: String(chosen.length), value: String(chosen.length === 1 ? "" : "s") })}
             </Button>
             {applied && (
-              <span className="text-[10px] text-fg-muted" data-testid="repair-applied">
+              <span className="text-[13px] text-fg-muted" data-testid="repair-applied">
                 {applied}
               </span>
             )}
@@ -285,7 +285,7 @@ export const RepairSection: React.FC<RepairSectionProps> = ({ clipId }) => {
 
       {effects.length > 0 && (
         <div className="flex flex-col gap-1.5" data-testid="repair-effects">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">{t("On this clip")}</span>
+          <span className="text-[13px] font-semibold uppercase tracking-wide text-fg-muted">{t("On this clip")}</span>
           {effects.map((effect) => {
             const type = effect.type as RepairEffectType;
             const open = expanded === effect.id;
@@ -305,7 +305,7 @@ export const RepairSection: React.FC<RepairSectionProps> = ({ clipId }) => {
                   />
                   <button
                     type="button"
-                    className="flex min-w-0 flex-1 items-center gap-1 text-left text-[11px] text-fg"
+                    className="flex min-w-0 flex-1 items-center gap-1 text-left text-[13px] text-fg"
                     onClick={() => setExpanded(open ? null : effect.id)}
                     aria-expanded={open}
                     aria-label={t("Edit {label} parameters", { label: REPAIR_EFFECT_DEFINITIONS[type].label })}
@@ -344,13 +344,13 @@ export const RepairSection: React.FC<RepairSectionProps> = ({ clipId }) => {
       {analysis && (
         <div className="flex flex-col gap-1.5" data-testid="repair-spectrogram">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">{t("Spectrogram")}</span>
+            <span className="text-[13px] font-semibold uppercase tracking-wide text-fg-muted">{t("Spectrogram")}</span>
             <div className="flex gap-1" role="group" aria-label={t("Spectrogram source")}>
               <Button
                 type="button"
                 size="sm"
                 variant={view === "source" ? "secondary" : "ghost"}
-                className="h-5 px-1.5 text-[10px]"
+                className="h-5 px-1.5 text-[13px]"
                 onClick={() => setView("source")}
                 aria-pressed={view === "source"}
               >
@@ -360,7 +360,7 @@ export const RepairSection: React.FC<RepairSectionProps> = ({ clipId }) => {
                 type="button"
                 size="sm"
                 variant={view === "processed" ? "secondary" : "ghost"}
-                className="h-5 px-1.5 text-[10px]"
+                className="h-5 px-1.5 text-[13px]"
                 onClick={() => void showProcessed()}
                 disabled={busy === "spectrogram"}
                 aria-pressed={view === "processed"}
@@ -373,7 +373,7 @@ export const RepairSection: React.FC<RepairSectionProps> = ({ clipId }) => {
             spectrogram={view === "source" ? analysis.spectrogram : processed}
             label={view === "source" ? t("Spectrogram of the source clip audio") : t("Spectrogram of the repaired clip audio")}
           />
-          <span className="text-[10px] text-fg-muted">{t("Hum shows as steady horizontal lines, clicks as vertical stripes, sibilance as bright bursts near the top.")}</span>
+          <span className="text-[13px] text-fg-muted">{t("Hum shows as steady horizontal lines, clicks as vertical stripes, sibilance as bright bursts near the top.")}</span>
         </div>
       )}
     </div>

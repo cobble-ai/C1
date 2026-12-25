@@ -151,7 +151,7 @@ export function ParticleEffectsSection({
         <div className="py-6 text-center text-xs text-fg-3">
           <Sparkles size={24} className="mx-auto mb-2 opacity-50" aria-hidden />
           <p className="text-fg-2">{t("No particle effects added")}</p>
-          <p className="mt-1 text-[10px]">
+          <p className="mt-1 text-[13px]">
             {t("Select a preset above to add effects")}
           </p>
         </div>
@@ -317,7 +317,7 @@ function ParticleEditor({
                   aria-label={t("Start Time")}
                   aria-description={t("Seconds from the clip start")}
                   inputMode="decimal"
-                  className="h-[30px] text-right font-mono text-[11px]"
+                  className="h-[30px] text-right font-mono text-[13px]"
                 />
               </Label>
               <Label className="space-y-1.5 text-xs font-normal text-fg-2">
@@ -327,7 +327,7 @@ function ParticleEditor({
                   aria-label={t("Duration")}
                   aria-description={t("Seconds")}
                   inputMode="decimal"
-                  className="h-[30px] text-right font-mono text-[11px]"
+                  className="h-[30px] text-right font-mono text-[13px]"
                 />
               </Label>
             </div>
@@ -336,7 +336,7 @@ function ParticleEditor({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-7 w-full justify-between px-0 text-[11px] text-fg-2"
+                  className="h-7 w-full justify-between px-0 text-[13px] text-fg-2"
                 >
                   {t("Particle Settings")}
                   <ChevronDown size={12} className={settingsOpen ? undefined : "-rotate-90"} aria-hidden />
@@ -463,7 +463,7 @@ function ParticleEditor({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-7 w-full justify-between px-0 text-[11px] text-fg-2"
+                  className="h-7 w-full justify-between px-0 text-[13px] text-fg-2"
                 >
                   {t("Colors (")}{effect.config.colors.length})
                   <ChevronDown size={12} className={colorsOpen ? undefined : "-rotate-90"} aria-hidden />
@@ -556,10 +556,10 @@ const ParticlePresetCard: React.FC<{
       >
         <EffectLivePreview def={def} active={active} />
       </span>
-      <span className="block truncate text-[9px] font-semibold text-fg">
+      <span className="block truncate text-[13px] font-semibold text-fg">
         {preset.name}
       </span>
-      <span className="block truncate text-[8px] text-fg-4">
+      <span className="block truncate text-[13px] text-fg-4">
         {t(preset.description)}
       </span>
     </Button>

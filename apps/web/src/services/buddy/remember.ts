@@ -3,7 +3,7 @@
  * that", a deleted line never by itself. Pure, so each rule has a test; the store is memory.ts.
  */
 import type { TheirMessage } from "./their-words";
-import { allWords, contentWords, fold, numbersIn } from "./words";
+import { allWords, contentWords, fold, isNonAnswer, numbersIn } from "./words";
 import { askedToRemember, sensitiveKind, type Sensitive } from "./sensitive";
 
 /** Words that change what a sentence claims: a line that drops one says something they did not. */
@@ -28,7 +28,7 @@ export function checkRemember(input: { said: string; line: string; kind: "life" 
   const message = messages[at];
   // An answer means what it does together with its question; a "no" on its own is never a fact to keep.
   const source = message.question ? `${message.question} ${input.said}` : input.said;
-  if (message.question && NO.test(message.text.trim())) return { ok: false, why: "changed", words: "no" };
+  if (isNonAnswer(message.text) || (message.question && NO.test(message.text.trim()))) return { ok: false, why: "changed", words: "no" };
   const known = new Set(contentWords(source));
   const added = allWords(input.line).filter((word) => !known.has(contentWords(word)[0] ?? "") && contentWords(word).length > 0);
   if (added.length) return { ok: false, why: "added", words: [...new Set(added)].slice(0, 5).join(", ") };

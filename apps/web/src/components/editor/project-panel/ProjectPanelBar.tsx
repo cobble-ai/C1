@@ -64,7 +64,7 @@ const Crumb: React.FC<{ label: string; binId: string | null; current: boolean }>
       aria-current={current ? "page" : undefined}
       onClick={() => useProjectPanelStore.getState().openBin(binId)}
       {...drop.handlers}
-      className={`max-w-[120px] truncate rounded-[4px] px-1.5 py-0.5 text-[11.5px] ${
+      className={`max-w-[120px] truncate rounded-[4px] px-1.5 py-0.5 text-[13px] ${
         drop.isOver ? "bg-accent-soft text-accent ring-1 ring-accent/60" : current ? "text-fg" : "text-fg-muted hover:bg-bg-2 hover:text-fg"
       }`}
     >
@@ -92,7 +92,7 @@ const PendingBinRow: React.FC<{ placeholder: string }> = ({ placeholder }) => {
     else useProjectPanelStore.getState().setPendingBin(null);
   };
   return (
-    <div className="flex items-center gap-2 px-[10px] pb-1.5 text-[11.5px] text-fg-muted" data-testid="pending-bin">
+    <div className="flex items-center gap-2 px-[10px] pb-1.5 text-[13px] text-fg-muted" data-testid="pending-bin">
       <FolderPlus size={13} aria-hidden />
       <input
         autoFocus
@@ -107,7 +107,7 @@ const PendingBinRow: React.FC<{ placeholder: string }> = ({ placeholder }) => {
           else if (event.key === "Escape") finish(false);
         }}
         onBlur={() => finish(true)}
-        className="min-w-0 flex-1 rounded-[4px] border border-accent bg-bg-0 px-1.5 py-0.5 text-[11.5px] text-fg outline-none"
+        className="min-w-0 flex-1 rounded-[4px] border border-accent bg-bg-0 px-1.5 py-0.5 text-[13px] text-fg outline-none"
       />
       {pending.mediaIds.length > 0 && <span>{pending.mediaIds.length} {t("selected")}</span>}
     </div>
@@ -137,9 +137,9 @@ const SmartBinsMenu: React.FC<{ data: ProjectPanelData }> = ({ data }) => {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-[320px] w-[260px] overflow-auto text-xs" data-testid="smart-bins-menu">
-        <DropdownMenuLabel className="text-[11px]">{t("Smart bins")}</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-[13px]">{t("Smart bins")}</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {data.smartBins.length === 0 && <div className="px-2 py-1.5 text-[11px] text-fg-muted">{t("No smart bins yet. Search, then save it.")}</div>}
+        {data.smartBins.length === 0 && <div className="px-2 py-1.5 text-[13px] text-fg-muted">{t("No smart bins yet. Search, then save it.")}</div>}
         {data.smartBins.map((bin) => (
           <DropdownMenuCheckboxItem
             key={bin.id}
@@ -166,7 +166,7 @@ const SmartBinsMenu: React.FC<{ data: ProjectPanelData }> = ({ data }) => {
           {t("Save current search as smart bin")}
         </DropdownMenuItem>
         {active && query.trim() && !savable && (
-          <div className="px-2 pb-1.5 text-[11px] text-fg-muted">{t('Search in the same column as "{name}" to save it.', { name: active.name })}</div>
+          <div className="px-2 pb-1.5 text-[13px] text-fg-muted">{t('Search in the same column as "{name}" to save it.', { name: active.name })}</div>
         )}
         {active && (
           <>
@@ -199,7 +199,7 @@ export const ProjectPanelBar: React.FC<{ data: ProjectPanelData; selectionCount:
     <div className="flex items-center gap-1 px-[10px] pb-1.5" data-testid="project-panel-bar">
       <nav aria-label={t("Bin path")} className="flex min-w-0 flex-1 items-center overflow-hidden">
         {data.activeSmartBin ? (
-          <span className="flex min-w-0 items-center gap-1.5 px-1.5 text-[11.5px] text-fg" data-testid="smart-bin-crumb">
+          <span className="flex min-w-0 items-center gap-1.5 px-1.5 text-[13px] text-fg" data-testid="smart-bin-crumb">
             <FolderSearch size={12} className="shrink-0 text-accent" aria-hidden />
             <span className="truncate" title={`${data.activeSmartBin.name}: ${data.activeSmartBin.query}`}>{data.activeSmartBin.name}</span>
             <span className="shrink-0 tabular-nums text-fg-muted" data-testid="smart-bin-crumb-count">{data.items.length}</span>
@@ -215,7 +215,7 @@ export const ProjectPanelBar: React.FC<{ data: ProjectPanelData; selectionCount:
             </button>
           </span>
         ) : data.searching ? (
-          <span className="truncate px-1.5 text-[11.5px] text-fg-muted" data-testid="search-scope">
+          <span className="truncate px-1.5 text-[13px] text-fg-muted" data-testid="search-scope">
             {data.items.length} {t("result")}{data.items.length === 1 ? "" : "s"} {t("for \"")}{query.trim()}{t("\" in")} {searchLabel}
           </span>
         ) : (
@@ -266,7 +266,7 @@ export const ProjectPanelBar: React.FC<{ data: ProjectPanelData; selectionCount:
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="max-h-[320px] w-[170px] overflow-auto text-xs">
-          <DropdownMenuLabel className="text-[11px]">{t("Search in")}</DropdownMenuLabel>
+          <DropdownMenuLabel className="text-[13px]">{t("Search in")}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {([{ id: "all", title: "All columns" }, ...MEDIA_COLUMNS] as Array<{ id: MediaColumnId | "all"; title: string }>).map((c) => (
             <DropdownMenuCheckboxItem
@@ -288,7 +288,7 @@ export const ProjectPanelBar: React.FC<{ data: ProjectPanelData; selectionCount:
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="max-h-[360px] w-[170px] overflow-auto text-xs">
-            <DropdownMenuLabel className="text-[11px]">{t("Columns")}</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-[13px]">{t("Columns")}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {MEDIA_COLUMNS.map((c) => (
               <DropdownMenuCheckboxItem

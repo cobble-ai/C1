@@ -366,7 +366,7 @@ export const CropModeView: React.FC<CropModeViewProps> = ({
           </span>
           <div className="flex items-center gap-1">
             {ASPECT_RATIOS.map((ratio) => (
-              <Button key={ratio.label} onClick={() => handleAspectRatio(ratio.value)} type="button" aria-label={(ratio.label).trim() || undefined} disabled={(isLoading)} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[12px]", (lockedAspect === ratio.value ? "bg-accent text-accent-fg hover:bg-accent/90" : "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"), `px-2.5 py-1 text-xs rounded transition-colors ${
+              <Button key={ratio.label} onClick={() => handleAspectRatio(ratio.value)} type="button" aria-label={(ratio.label).trim() || undefined} disabled={(isLoading)} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[13px]", (lockedAspect === ratio.value ? "bg-accent text-accent-fg hover:bg-accent/90" : "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"), `px-2.5 py-1 text-xs rounded transition-colors ${
                   lockedAspect === ratio.value
                     ? "bg-primary text-white font-medium"
                     : "bg-background-tertiary text-text-secondary hover:bg-background-secondary"

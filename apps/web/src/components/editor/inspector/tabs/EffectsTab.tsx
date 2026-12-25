@@ -135,11 +135,11 @@ export const EffectsTab: React.FC<EffectsTabProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0 flex-1 flex items-center gap-2">
                       <Sparkles size={11} className="text-primary shrink-0" />
-                      <span className="text-fg truncate text-[11px] font-medium"
+                      <span className="text-fg truncate text-[13px] font-medium"
                       >
                         {application.name}
                       </span>
-                      <span className="text-fg-2 font-normal shrink-0 text-[9px] capitalize"
+                      <span className="text-fg-2 font-normal shrink-0 text-[13px] capitalize"
                       >
                         {application.category?.replace(/-/g, " ") || t("recipe")}
                       </span>
@@ -152,7 +152,7 @@ export const EffectsTab: React.FC<EffectsTabProps> = ({
                               application.templateId,
                               application.controlValues,
                             )
-                          } type="button" aria-label={t("Edit")} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[12px]", (isExpanded ? "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg" : "bg-transparent text-fg-2 hover:bg-bg-2 hover:text-fg"), isExpanded ? "bg-primary/15 text-primary" : "text-fg-3")}>
+                          } type="button" aria-label={t("Edit")} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[13px]", (isExpanded ? "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg" : "bg-transparent text-fg-2 hover:bg-bg-2 hover:text-fg"), isExpanded ? "bg-primary/15 text-primary" : "text-fg-3")}>
                           <span className="truncate">{t("Edit")}</span>
                         </Button>
                       )}
@@ -199,7 +199,7 @@ export const EffectsTab: React.FC<EffectsTabProps> = ({
                               application.templateId,
                               application.controlValues,
                             )
-                          } type="button" aria-label={t("Reset")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg">
+                          } type="button" aria-label={t("Reset")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg">
                           <span className="truncate">{t("Reset")}</span>
                         </Button>
                         <Button onClick={() =>
@@ -208,7 +208,7 @@ export const EffectsTab: React.FC<EffectsTabProps> = ({
                               application.templateId,
                               application.controlValues,
                             )
-                          } type="button" aria-label={t("Update")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] bg-accent text-accent-fg hover:bg-accent/90">
+                          } type="button" aria-label={t("Update")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] bg-accent text-accent-fg hover:bg-accent/90">
                           <span className="truncate">{t("Update")}</span>
                         </Button>
                       </div>
@@ -227,12 +227,12 @@ export const EffectsTab: React.FC<EffectsTabProps> = ({
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <Zap size={11} className="text-amber-400 shrink-0" />
-                    <span className="text-fg truncate text-[11px] font-medium capitalize"
+                    <span className="text-fg truncate text-[13px] font-medium capitalize"
                     >
                       {effect.type.replace(/-/g, " ")}
                     </span>
                   </div>
-                  <span className={cn("text-[12px] leading-5", (effect.enabled !== false ? "text-accent" : "text-fg-2"), "font-normal", `text-[9px] font-medium ${
+                  <span className={cn("text-[13px] leading-5", (effect.enabled !== false ? "text-accent" : "text-fg-2"), "font-normal", `text-[13px] font-medium ${
                       effect.enabled !== false ? "text-green-400" : ""
                     }`)}
                   >

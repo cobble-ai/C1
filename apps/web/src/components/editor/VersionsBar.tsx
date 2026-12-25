@@ -27,7 +27,7 @@ export function VersionsBar() {
     }
   };
   return (
-    <div data-testid="versions-bar" className="border-t border-border bg-bg px-2 py-1 text-[11px] text-fg">
+    <div data-testid="versions-bar" className="border-t border-border bg-bg px-2 py-1 text-[13px] text-fg">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="font-medium" onClick={() => window.dispatchEvent(new Event("cobble:variations"))}>{t("See all side by side")}</button>
         {set.versions.map((version) => (

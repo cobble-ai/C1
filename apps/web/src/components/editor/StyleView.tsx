@@ -82,12 +82,12 @@ function ValueRow({ style, name }: { style: NamedStyle; name: StyleKey }) {
                 onBlur={() => { if (draft !== shown) commit(draft === "" ? null : Number(draft) / (number?.scale ?? 1)); }}
                 onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
               />
-              <span className="text-[12px] text-fg-2">{number?.unit}</span>
+              <span className="text-[13px] text-fg-2">{number?.unit}</span>
             </>
           )}
-          <span data-testid={`${id}-basis`} className="text-[12px] text-fg-2">{BASIS_LABEL[style.basis[name]]}</span>
+          <span data-testid={`${id}-basis`} className="text-[13px] text-fg-2">{BASIS_LABEL[style.basis[name]]}</span>
         </div>
-        {error && <p role="alert" className="pt-1 text-[12px] text-red-400">{error}</p>}
+        {error && <p role="alert" className="pt-1 text-[13px] text-red-400">{error}</p>}
       </div>
     </div>
   );
@@ -177,7 +177,7 @@ function StyleView({ onClose }: { onClose: () => void }) {
             <Button type="button" data-testid="find-my-style" disabled={!files.length || !!progress} onClick={() => void find()}><Sparkles size={16} className="mr-1" aria-hidden />{t("Find my style")}</Button>
           </div>
           {progress && (
-            <p role="status" data-testid="style-progress" className="pt-2 text-[12px] text-fg-2">
+            <p role="status" data-testid="style-progress" className="pt-2 text-[13px] text-fg-2">
               {t("Video {video} of {videos}: {step}… {percent}%", { video: progress.video, videos: progress.videos, step: progress.step, percent: Math.round(progress.fraction * 100) })}{" "}
               <button type="button" className="text-accent" onClick={() => abort.current?.abort()}>{t("Stop")}</button>
             </p>
@@ -202,7 +202,7 @@ function StyleView({ onClose }: { onClose: () => void }) {
                 {t("Use for first cuts")}
               </label>
             </div>
-            <p className="mb-2 text-[12px] text-fg-2">{style.sources.length ? t("Worked out from {sources}.", { sources: style.sources.join(", ") }) : t("Made by hand.")}</p>
+            <p className="mb-2 text-[13px] text-fg-2">{style.sources.length ? t("Worked out from {sources}.", { sources: style.sources.join(", ") }) : t("Made by hand.")}</p>
             <ul data-testid="style-words" className="mb-2 list-disc space-y-1 pl-4 text-[13px]">
               {describeStyle(style.values).map((line) => <li key={line}>{line}</li>)}
             </ul>
@@ -211,7 +211,7 @@ function StyleView({ onClose }: { onClose: () => void }) {
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Button type="button" data-testid="refine-style" variant="ghost" onClick={refine}><RefreshCw size={16} className="mr-1" aria-hidden />{t("Refine my style")}</Button>
-              <span className="text-[12px] text-fg-2">{t("Uses what you changed by hand since the first cut.")}</span>
+              <span className="text-[13px] text-fg-2">{t("Uses what you changed by hand since the first cut.")}</span>
             </div>
             {changes && changes.length > 0 && (
               <ul data-testid="style-changes" className="mt-2 list-disc space-y-1 pl-4 text-[13px]">
@@ -228,7 +228,7 @@ function StyleView({ onClose }: { onClose: () => void }) {
         {notes.length > 0 && (
           <section aria-label={t("What was measured")} className="mt-2 rounded-[10px] border border-border p-2">
             <h2 className="mb-1 text-[13px] font-medium">{t("What was measured, and what was not")}</h2>
-            <ul data-testid="style-notes" className="list-disc space-y-1 pl-4 text-[12px] text-fg-2">
+            <ul data-testid="style-notes" className="list-disc space-y-1 pl-4 text-[13px] text-fg-2">
               {notes.map((note) => <li key={note}>{note}</li>)}
             </ul>
           </section>

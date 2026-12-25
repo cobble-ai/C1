@@ -40,8 +40,8 @@ export const ExportStemsSection: React.FC<{ onQueued?: () => void }> = ({ onQueu
           <Layers size={14} aria-hidden />
         </span>
         <div className="min-w-0">
-          <h4 className="text-[12px] font-semibold text-fg">{t("Audio stems")}</h4>
-          <p className="text-[10px] text-fg-muted">{SOURCE_BLURB[mode]}</p>
+          <h4 className="text-[13px] font-semibold text-fg">{t("Audio stems")}</h4>
+          <p className="text-[13px] text-fg-muted">{SOURCE_BLURB[mode]}</p>
         </div>
       </div>
       <div className="mt-3 flex items-center gap-1" role="group" aria-label={t("Split stems by")}>
@@ -51,7 +51,7 @@ export const ExportStemsSection: React.FC<{ onQueued?: () => void }> = ({ onQueu
             type="button"
             size="sm"
             variant={mode === entry ? "secondary" : "ghost"}
-            className="h-6 px-2 text-[11px]"
+            className="h-6 px-2 text-[13px]"
             aria-pressed={mode === entry}
             data-testid={`export-stems-mode-${entry}`}
             onClick={() => {
@@ -64,14 +64,14 @@ export const ExportStemsSection: React.FC<{ onQueued?: () => void }> = ({ onQueu
         ))}
       </div>
       {plan.length === 0 ? (
-        <p className="mt-3 text-[11px] text-fg-muted" data-testid="export-stems-empty">
+        <p className="mt-3 text-[13px] text-fg-muted" data-testid="export-stems-empty">
           {EMPTY_HINT[mode]}
         </p>
       ) : (
         <ul className="mt-3 flex flex-col gap-1" aria-label={t("Stems to export")} data-testid="export-stems-list">
           {plan.map((item) => (
             <li key={item.busId}>
-              <label className="flex items-center gap-2 text-[11px] text-fg-2">
+              <label className="flex items-center gap-2 text-[13px] text-fg-2">
                 <input
                   type="checkbox"
                   checked={!excluded.has(item.busId)}
@@ -86,13 +86,13 @@ export const ExportStemsSection: React.FC<{ onQueued?: () => void }> = ({ onQueu
                   }
                 />
                 <span className="min-w-0 flex-1 truncate">{item.name}</span>
-                <span className="shrink-0 font-mono text-[10px] text-fg-muted">{item.fileName}</span>
+                <span className="shrink-0 font-mono text-[13px] text-fg-muted">{item.fileName}</span>
               </label>
             </li>
           ))}
         </ul>
       )}
-      <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-fg-2">
+      <div className="mt-3 flex items-center justify-between gap-2 text-[13px] text-fg-2">
         <div className="flex items-center gap-2">
           <span>{t("Bit depth")}</span>
           {[16, 24].map((depth) => (
@@ -101,7 +101,7 @@ export const ExportStemsSection: React.FC<{ onQueued?: () => void }> = ({ onQueu
               type="button"
               size="sm"
               variant={bitDepth === depth ? "secondary" : "ghost"}
-              className="h-5 px-1.5 text-[10px]"
+              className="h-5 px-1.5 text-[13px]"
               aria-pressed={bitDepth === depth}
               onClick={() => setBitDepth(depth as 16 | 24)}
             >
@@ -113,7 +113,7 @@ export const ExportStemsSection: React.FC<{ onQueued?: () => void }> = ({ onQueu
           type="button"
           size="sm"
           variant="secondary"
-          className="h-7 text-[11px]"
+          className="h-7 text-[13px]"
           disabled={chosen.length === 0}
           data-testid="export-stems-add"
           onClick={() => {

@@ -133,7 +133,7 @@ export function ExportPresetManager({
     <section
       aria-label={full ? t("Manage export presets") : t("Save as preset")}
       data-testid="export-preset-manager"
-      className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-md border border-border bg-bg-2 p-2 text-[12px]"
+      className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-md border border-border bg-bg-2 p-2 text-[13px]"
     >
       <div className="flex min-w-[260px] flex-[4] flex-wrap items-center gap-2">
         <input
@@ -143,11 +143,11 @@ export function ExportPresetManager({
           onKeyDown={(event) => event.key === "Enter" && save()}
           placeholder={t("Preset name")}
           maxLength={60}
-          className="h-7 min-w-0 flex-1 rounded border border-border bg-bg-1 px-2 text-[12px] text-fg"
+          className="h-7 min-w-0 flex-1 rounded border border-border bg-bg-1 px-2 text-[13px] text-fg"
         />
         <Button
           size="sm"
-          className="h-7 px-2.5 text-[12px]"
+          className="h-7 px-2.5 text-[13px]"
           variant="secondary"
           disabled={!name.trim() || !settingsValid}
           onClick={save}
@@ -156,7 +156,7 @@ export function ExportPresetManager({
         </Button>
       </div>
       {!settingsValid && (
-        <p className="w-full text-[11px] text-fg-muted">
+        <p className="w-full text-[13px] text-fg-muted">
           {t("Complete the export settings (for example the bitrate) to save them.")}
         </p>
       )}
@@ -166,7 +166,7 @@ export function ExportPresetManager({
           <>
             <Button
               size="sm"
-          className="h-7 px-2.5 text-[12px]"
+          className="h-7 px-2.5 text-[13px]"
               variant="ghost"
               onClick={() => {
                 setRenameDraft(selectedCustom.name);
@@ -177,7 +177,7 @@ export function ExportPresetManager({
             </Button>
             <Button
               size="sm"
-          className="h-7 px-2.5 text-[12px]"
+          className="h-7 px-2.5 text-[13px]"
               variant="ghost"
               onClick={() => setConfirmingDelete(true)}
             >
@@ -189,12 +189,12 @@ export function ExportPresetManager({
           <>
             <span>{t("Delete \"")}{selectedCustom.name}{t("\"? This cannot be undone.")}</span>
             <Button size="sm"
-          className="h-7 px-2.5 text-[12px]" variant="secondary" onClick={remove}>
+          className="h-7 px-2.5 text-[13px]" variant="secondary" onClick={remove}>
               {t("Confirm delete")}
             </Button>
             <Button
               size="sm"
-          className="h-7 px-2.5 text-[12px]"
+          className="h-7 px-2.5 text-[13px]"
               variant="ghost"
               onClick={() => setConfirmingDelete(false)}
             >
@@ -210,11 +210,11 @@ export function ExportPresetManager({
               onChange={(event) => setRenameDraft(event.target.value)}
               onKeyDown={(event) => event.key === "Enter" && commitRename()}
               maxLength={60}
-              className="h-7 min-w-0 flex-1 rounded border border-border bg-bg-1 px-2 text-[12px] text-fg"
+              className="h-7 min-w-0 flex-1 rounded border border-border bg-bg-1 px-2 text-[13px] text-fg"
             />
             <Button
               size="sm"
-          className="h-7 px-2.5 text-[12px]"
+          className="h-7 px-2.5 text-[13px]"
               variant="secondary"
               disabled={!renameDraft.trim()}
               onClick={commitRename}
@@ -223,7 +223,7 @@ export function ExportPresetManager({
             </Button>
             <Button
               size="sm"
-          className="h-7 px-2.5 text-[12px]"
+          className="h-7 px-2.5 text-[13px]"
               variant="ghost"
               onClick={() => setRenaming(false)}
             >
@@ -234,14 +234,14 @@ export function ExportPresetManager({
         <span className="flex-1" />
         <Button
           size="sm"
-          className="h-7 px-2.5 text-[12px]"
+          className="h-7 px-2.5 text-[13px]"
           variant="ghost"
           onClick={() => fileInput.current?.click()}
         >
           {t("Import presets")}
         </Button>
         <Button size="sm"
-          className="h-7 px-2.5 text-[12px]" variant="ghost" onClick={exportAll}>
+          className="h-7 px-2.5 text-[13px]" variant="ghost" onClick={exportAll}>
           {t("Export presets")}
         </Button>
         <input
@@ -255,7 +255,7 @@ export function ExportPresetManager({
       </div>
       )}
       {message && (
-        <p role="status" className="w-full text-[11px] text-fg-muted">
+        <p role="status" className="w-full text-[13px] text-fg-muted">
           {message}
         </p>
       )}

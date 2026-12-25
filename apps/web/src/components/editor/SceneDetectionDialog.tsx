@@ -290,7 +290,7 @@ function SceneDetectionSession({ clipId }: { clipId: string }) {
                 <Label htmlFor={`${id}-split`} className="text-xs">
                   {t("Apply a cut at each detected edit")}
                 </Label>
-                <p className="text-[11px] text-fg-3">
+                <p className="text-[13px] text-fg-3">
                   {t("One undo step. Linked audio is split too.")}
                 </p>
               </div>
@@ -306,7 +306,7 @@ function SceneDetectionSession({ clipId }: { clipId: string }) {
                 <Label htmlFor={`${id}-subclips`} className="text-xs">
                   {t("Create subclips for each scene")}
                 </Label>
-                <p className="text-[11px] text-fg-3">{t("Added to the Project panel.")}</p>
+                <p className="text-[13px] text-fg-3">{t("Added to the Project panel.")}</p>
               </div>
               <Switch
                 id={`${id}-subclips`}

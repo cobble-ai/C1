@@ -81,7 +81,7 @@ function SourceHistory({ current }: { current: MediaItem | undefined }) {
           >
             <span className="flex min-w-0 flex-col">
               <span className="truncate">{item.name}</span>
-              <span className="truncate font-mono text-[10px] text-fg-muted" data-testid="source-history-detail">
+              <span className="truncate font-mono text-[13px] text-fg-muted" data-testid="source-history-detail">
                 {historyDetail(
                   marks[item.id],
                   item.id === loadedId ? livePosition : positions[item.id],
@@ -452,14 +452,14 @@ export function SourceMonitor() {
             {t("Transcript")}
           </Button>
           <Button type="button" variant="ghost" size="sm" data-testid="reverse-match-frame" title={t("Reverse Match Frame (Shift+F)")} onMouseDown={noFocusSteal} disabled={!media} onClick={() => runWithToast("Reverse match frame", reverseMatchFrame)}>{t("Find in sequence")}</Button>
-          <span className="font-mono text-[11px] tabular-nums text-fg-3" data-testid="source-duration">
+          <span className="font-mono text-[13px] tabular-nums text-fg-3" data-testid="source-duration">
             {media ? t("Dur {value}", { value: String(tc(rangeLength)) }) : ""}
           </span>
         </div>
       </div>
 
       {external && (
-        <div data-testid="source-external-banner" className="flex items-center gap-3 border-b border-border bg-bg-2 px-3 py-1.5 text-[11px] text-fg-2">
+        <div data-testid="source-external-banner" className="flex items-center gap-3 border-b border-border bg-bg-2 px-3 py-1.5 text-[13px] text-fg-2">
           <span className="rounded bg-accent/20 px-1.5 py-0.5 font-medium text-accent">{t("Preview")}</span>
           <span className="min-w-0 truncate">{external.name} {t("is not in the project yet")}{external.note ? ` (${external.note})` : ""}.</span>
           <span className="ml-auto flex gap-2">
@@ -528,7 +528,7 @@ export function SourceMonitor() {
 
       {transcriptOpen && (
         <div data-testid="source-transcript-pane" className="flex h-[42%] min-h-[150px] shrink-0 flex-col border-t border-border bg-bg-1">
-          <Suspense fallback={<p className="p-3 text-[11px] text-fg-3">{t("Loading transcript…")}</p>}>
+          <Suspense fallback={<p className="p-3 text-[13px] text-fg-3">{t("Loading transcript…")}</p>}>
             <SourceTranscriptPanel />
           </Suspense>
         </div>
@@ -583,7 +583,7 @@ export function SourceMonitor() {
             <Button type="button" variant="ghost" size="icon" aria-label={t("Go to source out")} title={t("Go to Out")} disabled={!media} onClick={() => goToSourceMark("out")}><PreviewTransportIcon name="end" /></Button>
             <Button type="button" variant="ghost" size="icon" aria-label={t("Mark source out")} title={t("Mark Out (O)")} disabled={!media} onClick={() => markSource("out")}><PreviewTransportIcon name="out" /></Button>
           </div>
-          <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums text-fg-2">
+          <div className="flex items-center gap-3 font-mono text-[13px] tabular-nums text-fg-2">
             <span data-testid="source-timecode" aria-label={t("Source timecode")}>{tc(position)}</span>
             <span className="text-fg-3">{t("In")} <span data-testid="source-in">{marks?.in !== undefined ? tc(marks.in) : "--:--:--:--"}</span></span>
             <span className="text-fg-3">{t("Out")} <span data-testid="source-out">{marks?.out !== undefined ? tc(marks.out) : "--:--:--:--"}</span></span>
@@ -602,7 +602,7 @@ export function SourceMonitor() {
                 title={t("Drag video only to the timeline")}
                 data-testid="drag-video-only"
                 onDragStart={onDragStart("video")}
-                className="cursor-grab rounded border border-border px-2 py-1 text-[11px] text-fg-2 hover:border-border-strong"
+                className="cursor-grab rounded border border-border px-2 py-1 text-[13px] text-fg-2 hover:border-border-strong"
               >
                 {t("Video only")}
               </span>
@@ -616,7 +616,7 @@ export function SourceMonitor() {
                 title={t("Drag audio only to the timeline")}
                 data-testid="drag-audio-only"
                 onDragStart={onDragStart("audio")}
-                className="cursor-grab rounded border border-border px-2 py-1 text-[11px] text-fg-2 hover:border-border-strong"
+                className="cursor-grab rounded border border-border px-2 py-1 text-[13px] text-fg-2 hover:border-border-strong"
               >
                 {t("Audio only")}
               </span>

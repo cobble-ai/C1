@@ -78,7 +78,7 @@ export const SharePage: React.FC<SharePageProps> = ({ shareId }) => {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center space-y-4">
           <Loader2 size={48} className="text-primary animate-spin mx-auto" />
-          <span className="text-[12px] leading-5 font-normal text-text-muted">{t("Loading video...")}</span>
+          <span className="text-[13px] leading-5 font-normal text-text-muted">{t("Loading video...")}</span>
         </div>
       </div>
     );
@@ -95,7 +95,7 @@ export const SharePage: React.FC<SharePageProps> = ({ shareId }) => {
             <span className="font-bold text-2xl text-text-primary">
               {t("Video Not Found")}
             </span>
-            <span className="text-[12px] leading-5 font-normal text-text-muted mt-2">
+            <span className="text-[13px] leading-5 font-normal text-text-muted mt-2">
               {t("This video doesn't exist or the link is invalid.")}
             </span>
           </div>
@@ -119,7 +119,7 @@ export const SharePage: React.FC<SharePageProps> = ({ shareId }) => {
             <span className="font-bold text-2xl text-text-primary">
               {t("Link Expired")}
             </span>
-            <span className="text-[12px] leading-5 font-normal text-text-muted mt-2">
+            <span className="text-[13px] leading-5 font-normal text-text-muted mt-2">
               {t("This share link has expired. Share links are only valid for 24 hours.")}
             </span>
           </div>
@@ -141,7 +141,7 @@ export const SharePage: React.FC<SharePageProps> = ({ shareId }) => {
           </div>
           <div>
             <span className="font-bold text-2xl text-text-primary">{t("Error")}</span>
-            <span className="text-[12px] leading-5 font-normal text-text-muted mt-2">
+            <span className="text-[13px] leading-5 font-normal text-text-muted mt-2">
               {error || t("Something went wrong")}
             </span>
           </div>

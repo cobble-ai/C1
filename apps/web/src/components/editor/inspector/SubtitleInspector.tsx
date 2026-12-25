@@ -34,7 +34,7 @@ function backgroundChannels(color: string): { rgb: number[]; alpha: string } {
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="flex min-w-0 items-center justify-between gap-2"><span className="text-[10px] text-fg-2">{label}</span>{children}</div>;
+  return <div className="flex min-w-0 items-center justify-between gap-2"><span className="text-[13px] text-fg-2">{label}</span>{children}</div>;
 }
 
 /** Commit a complete caption value once, keeping partial typing out of history. */
@@ -125,7 +125,7 @@ export function SubtitleInspector({ subtitle }: { subtitle: Subtitle }) {
   return <div className="min-w-0" data-subtitle-inspector>
     <Card className="mb-4 min-w-0 rounded-lg border border-accent/30 bg-accent-soft p-3 text-fg shadow-none">
       <div className="mb-1 flex items-center gap-2"><Captions size={14} className="text-accent" aria-hidden /><span className="text-xs font-bold leading-5 text-accent">{t("Subtitle")}</span></div>
-      <span className="block text-[10px] text-fg-3">{subtitle.startTime.toFixed(2)}s - {subtitle.endTime.toFixed(2)}s</span>
+      <span className="block text-[13px] text-fg-3">{subtitle.startTime.toFixed(2)}s - {subtitle.endTime.toFixed(2)}s</span>
     </Card>
     <Section title={t("Text Content")}><Textarea aria-label={t("Subtitle text")} rows={4} placeholder={t("Enter subtitle text...")}
       className="rounded-[5px] bg-bg-2 text-xs" value={subtitle.text} onChange={event => update({ text: event.target.value })} /></Section>
@@ -147,8 +147,8 @@ export function SubtitleInspector({ subtitle }: { subtitle: Subtitle }) {
         <SelectTrigger aria-label={t("Animation style")} className="h-7 w-[140px] rounded-[5px] bg-bg-2 px-2 py-1 text-xs"><SelectValue /></SelectTrigger>
         <SelectContent>{CAPTION_ANIMATION_STYLES.map(value => <SelectItem key={value} value={value}>{getAnimationStyleDisplayName(value)}</SelectItem>)}</SelectContent>
       </Select></Field>
-      <p className="text-[9px] text-fg-2">{ANIMATION_HELP[animation]}</p>
-      {animation !== "none" && !subtitle.words?.length && <Card className="rounded-[7px] border-transparent bg-amber-400/10 p-2 text-[9px] text-amber-400 shadow-none">{t("No word-level timing data. Re-generate captions to enable animation.")}</Card>}
+      <p className="text-[13px] text-fg-2">{ANIMATION_HELP[animation]}</p>
+      {animation !== "none" && !subtitle.words?.length && <Card className="rounded-[7px] border-transparent bg-amber-400/10 p-2 text-[13px] text-amber-400 shadow-none">{t("No word-level timing data. Re-generate captions to enable animation.")}</Card>}
       {animation !== "none" && animation !== "typewriter" && animation !== "word-by-word" && <div className="space-y-2 border-t border-border pt-2">
         <Field label={t("Highlight Color")}><ColorPicker label={t("Select highlight color")} value={style.highlightColor ?? "#ffff00"}
           showAlpha onChange={highlightColor => updateStyle({ highlightColor })} className="h-7 w-32 min-w-0 text-xs" /></Field>
@@ -208,7 +208,7 @@ export function SubtitleInspector({ subtitle }: { subtitle: Subtitle }) {
       <Field label={t("Corner Radius")}><SubtitleNumberInput label={t("Corner Radius")} value={style.boxRadius ?? 0} min={0} max={80} onCommit={boxRadius => updateStyle({ boxRadius })} /></Field>
       <Field label={t("Safe Margin %")}><SubtitleNumberInput label={t("Safe Margin percent")} value={Math.round((style.safeMargin ?? 0) * 1000) / 10} min={0} max={25} step={0.5}
         onCommit={percent => updateStyle({ safeMargin: percent / 100 })} /></Field>
-      <p className="text-[9px] text-fg-2">{t("Keeps the caption this far from every edge (title-safe is 5 to 10 percent).")}</p>
+      <p className="text-[13px] text-fg-2">{t("Keeps the caption this far from every edge (title-safe is 5 to 10 percent).")}</p>
     </div></Section>
     <Section title={t("WebVTT Cue Settings")}><div className="space-y-3">
       <Field label={t("Line")}><SubtitleNumberInput label={t("Cue line")} value={cue.line ?? 0} min={-20} max={100} step={1}
@@ -224,7 +224,7 @@ export function SubtitleInspector({ subtitle }: { subtitle: Subtitle }) {
         <SelectContent>{(["start", "center", "end", "left", "right"] as const).map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
       </Select></Field>
       {subtitle.cueSettings && <Button type="button" variant="ghost" className="h-7 w-full text-xs" onClick={() => update({ cueSettings: undefined })}>{t("Clear cue settings")}</Button>}
-      <p className="text-[9px] text-fg-2">{t("Overrides the position above and is written to WebVTT export. SRT cannot store cue settings.")}</p>
+      <p className="text-[13px] text-fg-2">{t("Overrides the position above and is written to WebVTT export. SRT cannot store cue settings.")}</p>
     </div></Section>
     <Section title={t("Saved Styles")}><SavedStylesSection kind="caption" targetId={subtitle.id} /></Section>
     <div className="border-t border-border pt-4"><Button type="button" variant="destructive" className="h-8 w-full text-xs"

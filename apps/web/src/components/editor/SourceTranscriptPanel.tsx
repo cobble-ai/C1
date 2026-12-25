@@ -153,7 +153,7 @@ export function SourceTranscriptPanel() {
   const selectedText = selected ? words.slice(lo, hi + 1).map((w) => w.text).join(" ") : "";
 
   return (
-    <div data-testid="source-transcript-panel" aria-label={t("Source transcript")} className="flex min-h-0 flex-1 flex-col text-[11px]">
+    <div data-testid="source-transcript-panel" aria-label={t("Source transcript")} className="flex min-h-0 flex-1 flex-col text-[13px]">
       <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border px-2.5 py-1.5">
         <Input
           aria-label={t("Find in transcripts")}
@@ -162,7 +162,7 @@ export function SourceTranscriptPanel() {
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}
           onKeyDown={(e) => e.stopPropagation()}
-          className="h-7 min-w-[140px] flex-1 text-[11px]"
+          className="h-7 min-w-[140px] flex-1 text-[13px]"
         />
         <div role="group" aria-label={t("Search scope")} className="flex overflow-hidden rounded border border-border">
           {(["clip", "all"] as const).map((value) => (
@@ -189,7 +189,7 @@ export function SourceTranscriptPanel() {
             value={speaker}
             onChange={(e) => setSpeaker(e.currentTarget.value)}
             onKeyDown={(e) => e.stopPropagation()}
-            className="h-7 w-24 text-[11px]"
+            className="h-7 w-24 text-[13px]"
           />
         )}
         <span className="ml-auto flex items-center gap-1.5">

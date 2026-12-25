@@ -11,7 +11,7 @@ import { runExclusive } from "../../../services/agent/host-singleton";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
 
-const control = "h-auto rounded-md border border-border bg-bg-2 px-2 py-1.5 text-[11px] font-normal leading-4 text-fg-2 hover:bg-hover focus-visible:outline focus-visible:outline-accent disabled:opacity-40";
+const control = "h-auto rounded-md border border-border bg-bg-2 px-2 py-1.5 text-[13px] font-normal leading-4 text-fg-2 hover:bg-hover focus-visible:outline focus-visible:outline-accent disabled:opacity-40";
 function downloadJSON(text: string, name: string): void {
   // The URL implementation that made the object URL also revokes it: the timer can fire after the page (or a test) swapped the global.
   const urls = URL;
@@ -82,13 +82,13 @@ export function EditSharingPanel({ disabled }: { disabled: boolean }) {
         <span className="min-w-0">{t("Edit JSON & reusable presets")}</span><ChevronRight size={12} aria-hidden className="ml-auto shrink-0 text-fg-muted transition-transform group-data-[state=open]:rotate-90" />
       </Button></CollapsibleTrigger>
       <CollapsibleContent className="mt-3 space-y-2">
-        <p className="text-[11px] leading-relaxed text-fg-muted">{t("Portable edit v3 shares the timeline and local media references. Import replaces the current edit in one undo step. Files contain data only; scripts, URLs and agent instructions are rejected.")}</p>
+        <p className="text-[13px] leading-relaxed text-fg-muted">{t("Portable edit v3 shares the timeline and local media references. Import replaces the current edit in one undo step. Files contain data only; scripts, URLs and agent instructions are rejected.")}</p>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" type="button" className={control} disabled={busy} onClick={exportEdit}>{t("Export edit JSON")}</Button>
           <Button variant="outline" size="sm" type="button" className={control} disabled={busy} onClick={() => fileInput.current?.click()}>{t("Read JSON file")}</Button>
           <Input ref={fileInput} aria-label={t("Read edit or preset file")} type="file" accept=".json,application/json" className="hidden" disabled={busy} onChange={(e) => { const file = e.target.files?.[0]; if (file) void perform(async () => { if (file.size > 5_000_000) throw new Error("JSON exceeds 5 MB"); setJSON(await file.text()); }); e.target.value = ""; }} />
         </div>
-        <label className="block text-fg-2">{t("Edit or preset JSON")}<Textarea aria-label={t("Edit or preset JSON")} className="mt-1 h-28 w-full resize-y rounded-md border border-border bg-bg-2 p-2 font-mono text-[10px] select-text focus:outline-none focus:ring-1 focus:ring-accent md:text-[10px]" disabled={busy} value={json} onChange={(e) => setJSON(e.target.value)} spellCheck={false} placeholder={t("Paste validated edit or preset JSON here")} /></label>
+        <label className="block text-fg-2">{t("Edit or preset JSON")}<Textarea aria-label={t("Edit or preset JSON")} className="mt-1 h-28 w-full resize-y rounded-md border border-border bg-bg-2 p-2 font-mono text-[13px] select-text focus:outline-none focus:ring-1 focus:ring-accent md:text-[13px]" disabled={busy} value={json} onChange={(e) => setJSON(e.target.value)} spellCheck={false} placeholder={t("Paste validated edit or preset JSON here")} /></label>
         <Button variant="outline" size="sm" type="button" className={control} disabled={busy || !json.trim()} onClick={() => void importEdit()}>{t("Import edit JSON")}</Button>
         <label className="block text-fg-2">{t("Preset target")}<Select value={targetId} onValueChange={setTarget} disabled={busy}>
           <SelectTrigger aria-label={t("Preset target clip")} className={`mt-1 w-full ${control}`}><SelectValue placeholder={t("Choose a clip")} /></SelectTrigger>
@@ -96,10 +96,10 @@ export function EditSharingPanel({ disabled }: { disabled: boolean }) {
         </Select></label>
         <div className="flex gap-2"><Button variant="outline" size="sm" type="button" className={control} disabled={busy || !targetId} onClick={exportPreset}>{t("Export preset")}</Button><Button variant="outline" size="sm" type="button" className={control} disabled={busy || !targetId || !json.trim()} onClick={() => void applyPreset()}>{t("Apply preset JSON")}</Button></div>
         <div className="flex gap-2"><Button variant="outline" size="sm" type="button" className={control} disabled={busy || !useProjectStore.getState().canUndo()} onClick={() => void applyHistory("undo")}>{t("Undo edit")}</Button><Button variant="outline" size="sm" type="button" className={control} disabled={busy || !useProjectStore.getState().canRedo()} onClick={() => void applyHistory("redo")}>{t("Redo edit")}</Button></div>
-        {project.mediaLibrary.items.filter((m) => m.isPlaceholder).map((media) => <label key={media.id} className="block rounded border border-border p-2 text-[11px]">{t("Relink")} {media.name}<Input aria-label={t("Relink {name}", { name: media.name })} className="mt-1 h-auto w-full text-[11px] md:text-[11px]" type="file" accept={`${media.type}/*`} disabled={busy} onChange={(e) => { const file = e.target.files?.[0]; if (file) void perform(async () => { if (!file.type.startsWith(media.type + "/")) throw new Error("Choose the same media type"); await runExclusive(async () => { const session = new EditingSession(); const txn = session.beginTransaction(); await session.relinkMedia(media.id, file); await session.commitTransaction(txn, "Relink shared media"); }); setMessage(`${media.name} relinked. Element IDs were preserved.`); }); }} /></label>)}
+        {project.mediaLibrary.items.filter((m) => m.isPlaceholder).map((media) => <label key={media.id} className="block rounded border border-border p-2 text-[13px]">{t("Relink")} {media.name}<Input aria-label={t("Relink {name}", { name: media.name })} className="mt-1 h-auto w-full text-[13px] md:text-[13px]" type="file" accept={`${media.type}/*`} disabled={busy} onChange={(e) => { const file = e.target.files?.[0]; if (file) void perform(async () => { if (!file.type.startsWith(media.type + "/")) throw new Error("Choose the same media type"); await runExclusive(async () => { const session = new EditingSession(); const txn = session.beginTransaction(); await session.relinkMedia(media.id, file); await session.commitTransaction(txn, "Relink shared media"); }); setMessage(`${media.name} relinked. Element IDs were preserved.`); }); }} /></label>)}
         {working && <p role="status" className="text-fg-muted">{t("Validating and applying…")}</p>}
-        {message && <p role="status" className="text-[11px] text-status-success">{message}</p>}
-        {error && <p role="alert" className="break-words text-[11px] text-status-error">{error}</p>}
+        {message && <p role="status" className="text-[13px] text-status-success">{message}</p>}
+        {error && <p role="alert" className="break-words text-[13px] text-status-error">{error}</p>}
       </CollapsibleContent>
     </Collapsible>
   );

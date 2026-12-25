@@ -20,7 +20,7 @@ export function AIConnectionPanel({ disabled = false }: { disabled?: boolean }) 
         <label className="block text-fg-2">{t("Base URL")}<Input aria-label={t("AI base URL")} className={inputClass} disabled={disabled} value={connection.baseUrl} onChange={(e) => connection.configure({ baseUrl: e.target.value })} spellCheck={false} /></label>
         <label className="block text-fg-2">{t("Session API key")}<Input aria-label={t("Session API key")} type="password" autoComplete="off" className={inputClass} disabled={disabled} value={connection.apiKey} onChange={(e) => connection.configure({ apiKey: e.target.value })} /></label>
         {connection.apiKey && <Button variant="link" size="sm" type="button" disabled={disabled} className="h-auto p-0 text-[length:inherit] text-accent underline" onClick={connection.forgetKey}>{t("Forget key")}</Button>}
-        <p className="text-[11px] leading-relaxed text-fg-muted">{t("Your key stays in this tab and clears on reload. Edit requests and requested preview frames go directly to your provider. Local endpoints can work without a key.")}</p>
+        <p className="text-[13px] leading-relaxed text-fg-muted">{t("Your key stays in this tab and clears on reload. Edit requests and requested preview frames go directly to your provider. Local endpoints can work without a key.")}</p>
     </div>
   );
 }

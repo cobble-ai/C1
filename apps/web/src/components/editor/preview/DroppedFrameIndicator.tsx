@@ -59,7 +59,7 @@ export const DroppedFrameIndicator: React.FC<{ source?: DroppedFrameSource | nul
             type="button"
             aria-label={t(view.label)}
             title={t(view.label)}
-            className="flex h-5 items-center gap-1 rounded-full bg-black/40 px-1.5 text-[10px] font-medium leading-none text-white/90 hover:bg-black/60"
+            className="flex h-5 items-center gap-1 rounded-full bg-black/40 px-1.5 text-[13px] font-medium leading-none text-white/90 hover:bg-black/60"
           >
             <span aria-hidden="true" className={`inline-block h-2 w-2 rounded-full ${TONE_CLASS[view.tone]}`} />
             {view.text ? <span data-testid="dropped-frame-count">{view.text}</span> : null}

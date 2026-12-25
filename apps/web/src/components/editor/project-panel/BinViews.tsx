@@ -79,7 +79,7 @@ export const BinNameEditor: React.FC<{ bin: MediaBin; className?: string }> = ({
         else if (event.key === "Escape") finish(false);
       }}
       onBlur={() => finish(true)}
-      className={`min-w-0 rounded-[4px] border border-accent bg-bg-0 px-1 text-[11.5px] text-fg outline-none ${className ?? ""}`}
+      className={`min-w-0 rounded-[4px] border border-accent bg-bg-0 px-1 text-[13px] text-fg outline-none ${className ?? ""}`}
     />
   );
 };

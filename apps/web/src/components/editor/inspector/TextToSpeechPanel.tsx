@@ -116,10 +116,10 @@ export const TextToSpeechPanel: React.FC = () => {
         <div className="flex items-center gap-2">
           <Mic size={16} className="text-primary" aria-hidden />
           <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="text-fg font-bold block text-[11px]">
+            <span className="text-fg font-bold block text-[13px]">
               {t("Text to Speech")}
             </span>
-            <span className="text-fg-2 font-normal block text-[9px]">
+            <span className="text-fg-2 font-normal block text-[13px]">
               {t("User-keyed ElevenLabs voice generation")}
             </span>
           </div>
@@ -131,7 +131,7 @@ export const TextToSpeechPanel: React.FC = () => {
 
       {!hasElevenLabsKey && (
         <Card className="min-w-0 rounded-[7px] shadow-none bg-status-warning/10 text-fg p-2 border border-amber-500/30">
-          <span className="font-normal text-[10px] text-amber-400">
+          <span className="font-normal text-[13px] text-amber-400">
             {t("Add your ElevenLabs API key to enable speech generation. OpenReel no longer hosts a speech server.")}
           </span>
         </Card>
@@ -143,7 +143,7 @@ export const TextToSpeechPanel: React.FC = () => {
 
       <div className="space-y-2">
         <ShadcnLabel className="block min-w-0 space-y-1.5">
-          <span className="block truncate text-[11px] font-medium text-text-secondary">
+          <span className="block truncate text-[13px] font-medium text-text-secondary">
             {t("Text")}
           </span>
           <ShadcnTextarea
@@ -171,13 +171,13 @@ export const TextToSpeechPanel: React.FC = () => {
               checked={enhanceText}
               onChange={setEnhanceText}
             />
-            <span onClick={() => setEnhanceText(!enhanceText)} className="text-fg-2 font-normal flex items-center gap-1 text-[9px] cursor-pointer"
+            <span onClick={() => setEnhanceText(!enhanceText)} className="text-fg-2 font-normal flex items-center gap-1 text-[13px] cursor-pointer"
             >
               <Sparkles size={10} className={enhanceText ? "text-amber-400" : ""} aria-hidden />
               {t("Enhance for TTS")}
             </span>
           </div>
-          <span className={cn("text-[12px] leading-5", "text-fg-2", "font-normal", `text-[9px] ${charCount > maxChars * 0.9 ? "text-red-400" : "text-fg-3"}`)}
+          <span className={cn("text-[13px] leading-5", "text-fg-2", "font-normal", `text-[13px] ${charCount > maxChars * 0.9 ? "text-red-400" : "text-fg-3"}`)}
           >
             {charCount}/{maxChars}
           </span>
@@ -202,11 +202,11 @@ export const TextToSpeechPanel: React.FC = () => {
       {error && (
         <Card className="min-w-0 rounded-[7px] shadow-none bg-status-error/10 text-fg p-2 flex items-center justify-between gap-2 border border-red-500/30"
         >
-          <span className="font-normal text-[10px] text-red-400">
+          <span className="font-normal text-[13px] text-red-400">
             {error}
           </span>
           {(error.includes("API key") || error.includes("Session locked") || error.includes("Unlock")) && (
-            <Button onClick={() => openSettings("api-keys")} type="button" aria-label={t("Open Settings")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg shrink-0 text-[9px]">
+            <Button onClick={() => openSettings("api-keys")} type="button" aria-label={t("Open Settings")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg shrink-0 text-[13px]">
               <span className="truncate">{t("Open Settings")}</span>
             </Button>
           )}
@@ -215,14 +215,14 @@ export const TextToSpeechPanel: React.FC = () => {
 
       {successMsg && (
         <Card className="min-w-0 rounded-[7px] shadow-none bg-status-success/10 text-fg p-2 border border-green-500/30">
-          <span className="font-normal text-[10px] text-green-400">
+          <span className="font-normal text-[13px] text-green-400">
             {successMsg}
           </span>
         </Card>
       )}
 
       {enhanceText && !enhancedPreview && (
-        <Button onClick={handleEnhance} type="button" aria-label={(isEnhancing ? "Enhancing..." : "Enhance Text").trim() || undefined} disabled={(isEnhancing || !text.trim()) || (isEnhancing)} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[12px] bg-accent text-accent-fg hover:bg-accent/90 w-full">
+        <Button onClick={handleEnhance} type="button" aria-label={(isEnhancing ? "Enhancing..." : "Enhance Text").trim() || undefined} disabled={(isEnhancing || !text.trim()) || (isEnhancing)} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[13px] bg-accent text-accent-fg hover:bg-accent/90 w-full">
           {(isEnhancing) ? <span aria-hidden className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent opacity-80" /> : <span className="flex h-4 w-4 shrink-0 items-center justify-center">{isEnhancing ? (
               <Loader2 size={14} className="animate-spin" aria-hidden />
             ) : (
@@ -232,7 +232,7 @@ export const TextToSpeechPanel: React.FC = () => {
         </Button>
       )}
 
-      <Button onClick={generateSpeech} type="button" aria-label={(isGenerating ? "Generating..." : "Generate Speech").trim() || undefined} disabled={(isGenerating || !hasElevenLabsKey || !text.trim() || !selectedVoice || (enhanceText && !enhancedPreview)) || (isGenerating)} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[12px] bg-accent text-accent-fg hover:bg-accent/90 w-full">
+      <Button onClick={generateSpeech} type="button" aria-label={(isGenerating ? "Generating..." : "Generate Speech").trim() || undefined} disabled={(isGenerating || !hasElevenLabsKey || !text.trim() || !selectedVoice || (enhanceText && !enhancedPreview)) || (isGenerating)} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[13px] bg-accent text-accent-fg hover:bg-accent/90 w-full">
         {(isGenerating) ? <span aria-hidden className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent opacity-80" /> : <span className="flex h-4 w-4 shrink-0 items-center justify-center">{isGenerating ? (
             <Loader2 size={14} className="animate-spin" aria-hidden />
           ) : (
@@ -245,7 +245,7 @@ export const TextToSpeechPanel: React.FC = () => {
         <Card className="min-w-0 rounded-[7px] shadow-none bg-status-warning/10 text-fg p-2 flex items-center gap-1.5 border border-amber-500/30"
         >
           <AlertTriangle size={12} className="text-amber-400 shrink-0" aria-hidden />
-          <span className="font-normal text-[9px] text-amber-400">
+          <span className="font-normal text-[13px] text-amber-400">
             {t("Unsaved audio — save to media, add to timeline, or download to keep it.")}
           </span>
         </Card>
@@ -264,7 +264,7 @@ export const TextToSpeechPanel: React.FC = () => {
         />
       )}
 
-      <span className="text-fg-2 font-normal block text-[9px] text-center">
+      <span className="text-fg-2 font-normal block text-[13px] text-center">
         {t("Powered by ElevenLabs ·")} {getSelectedModelName()}
       </span>
     </div>

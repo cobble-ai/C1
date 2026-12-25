@@ -118,12 +118,12 @@ export const Transform3DSection: React.FC<Transform3DSectionProps> = ({
 
       <div className="space-y-1">
         <div className="min-w-0 space-y-1.5">
-        <Label htmlFor={styleId} className="block truncate text-[11px] font-medium leading-[1.5] text-text-secondary">{t("Transform Style")}</Label>
+        <Label htmlFor={styleId} className="block truncate text-[13px] font-medium leading-[1.5] text-text-secondary">{t("Transform Style")}</Label>
         <Select value={transformStyle} disabled={locked} onValueChange={value => {
           if (value === "flat" || value === "preserve-3d") handleTransformStyleChange(value);
         }}>
           <SelectTrigger id={styleId} aria-describedby={`${styleId}-description`}
-            className="flex h-7 w-full min-w-0 rounded-[7px] border border-border bg-bg-1 px-2.5 py-1.5 text-[12px] font-medium text-fg-2 outline-none transition-colors placeholder:text-fg-muted focus:border-accent disabled:cursor-not-allowed disabled:opacity-50">
+            className="flex h-7 w-full min-w-0 rounded-[7px] border border-border bg-bg-1 px-2.5 py-1.5 text-[13px] font-medium text-fg-2 outline-none transition-colors placeholder:text-fg-muted focus:border-accent disabled:cursor-not-allowed disabled:opacity-50">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -132,7 +132,7 @@ export const Transform3DSection: React.FC<Transform3DSectionProps> = ({
           </SelectContent>
         </Select>
         </div>
-        <span id={`${styleId}-description`} className="text-fg-2 font-normal text-[9px]">
+        <span id={`${styleId}-description`} className="text-fg-2 font-normal text-[13px]">
           {transformStyle === "flat" &&
             t("Flattens children into the plane of this element")}
           {transformStyle === "preserve-3d" && t("Children positioned in 3D space")}
@@ -141,7 +141,7 @@ export const Transform3DSection: React.FC<Transform3DSectionProps> = ({
 
       {(rotate3d.x !== 0 || rotate3d.y !== 0 || rotate3d.z !== 0) && (
         <Card className="min-w-0 rounded-[7px] shadow-none text-fg p-2 border border-primary/20 bg-primary/5">
-          <span className="text-fg-2 font-normal text-[9px]">
+          <span className="text-fg-2 font-normal text-[13px]">
             {t("Tip: 3D rotations allow you to rotate layers along X, Y, and Z axes for depth effects. Adjust perspective to control the 3D depth perception.")}
           </span>
         </Card>

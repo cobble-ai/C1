@@ -141,7 +141,7 @@ export function PhoneLinkBar() {
   }, []);
 
   return (
-    <div data-testid="phone-link" className="flex items-center gap-2 border-t border-border bg-bg px-2 py-1 text-[11px] text-fg-2">
+    <div data-testid="phone-link" className="flex items-center gap-2 border-t border-border bg-bg px-2 py-1 text-[13px] text-fg-2">
       <span className="font-medium text-fg">{t("From phone")}</span>
       {card ? (
         <>

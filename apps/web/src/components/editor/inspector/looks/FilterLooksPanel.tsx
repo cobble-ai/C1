@@ -154,7 +154,7 @@ const Panel: React.FC<FilterLooksPanelProps> = ({ clipId, embedded = false, comp
     return (
       <div className="p-4 text-center">
         <Palette size={24} className="mx-auto mb-2 text-fg-3" />
-        <span className="text-[12px] leading-5 text-fg-2 font-normal">{t("Select a video or image clip to apply filters")}</span>
+        <span className="text-[13px] leading-5 text-fg-2 font-normal">{t("Select a video or image clip to apply filters")}</span>
       </div>
     );
   }
@@ -165,8 +165,8 @@ const Panel: React.FC<FilterLooksPanelProps> = ({ clipId, embedded = false, comp
         <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 p-2">
           <Palette size={16} className="text-primary" />
           <div className="flex flex-col gap-0.5">
-            <span className="block text-[12px] font-medium leading-5 text-fg">{t("Looks")}</span>
-            <span className="block text-[9px] font-normal text-fg-2">{t("One-click color grades, shown on your footage")}</span>
+            <span className="block text-[13px] font-medium leading-5 text-fg">{t("Looks")}</span>
+            <span className="block text-[13px] font-normal text-fg-2">{t("One-click color grades, shown on your footage")}</span>
           </div>
         </div>
       )}
@@ -189,7 +189,7 @@ const Panel: React.FC<FilterLooksPanelProps> = ({ clipId, embedded = false, comp
               onKeyDown={(event) => handleTabKey(event, index)}
               onClick={() => setSelectedCategory(category.id as FilterCategory)}
               className={cn(
-                "h-7 shrink-0 whitespace-nowrap rounded-[7px] px-2.5 text-[11px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                "h-7 shrink-0 whitespace-nowrap rounded-[7px] px-2.5 text-[13px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                 active ? "bg-accent text-accent-fg" : "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg",
               )}
             >
@@ -237,14 +237,14 @@ const Panel: React.FC<FilterLooksPanelProps> = ({ clipId, embedded = false, comp
             disabled={busy || !!targetTrack?.locked}
             type="button"
             aria-label={t("Remove All Effects")}
-            className="inline-flex h-7 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg bg-red-500/10 px-2.5 py-2 text-[10px] font-semibold text-red-400 outline-none transition-colors hover:bg-status-error/90 hover:text-red-300 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+            className="inline-flex h-7 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg bg-red-500/10 px-2.5 py-2 text-[13px] font-semibold text-red-400 outline-none transition-colors hover:bg-status-error/90 hover:text-red-300 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
           >
             <span className="truncate">{t("Remove All Effects")}</span>
           </Button>
         </Card>
       )}
 
-      <span className="block text-center text-[9px] font-normal text-fg-2">
+      <span className="block text-center text-[13px] font-normal text-fg-2">
         {FILTER_PRESETS.length} {t("looks in")} {FILTER_CATEGORIES.length} {t("categories")}
       </span>
     </div>

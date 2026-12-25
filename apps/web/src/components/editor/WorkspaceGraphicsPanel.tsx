@@ -269,7 +269,7 @@ export function WorkspaceGraphicsPanel({
                   }}
                 />
               </label>
-              <p className="text-[11px] text-fg-muted" id="brand-colors-label">{t("Brand colors")}</p>
+              <p className="text-[13px] text-fg-muted" id="brand-colors-label">{t("Brand colors")}</p>
               <div className="workspace-brand-colors" role="group" aria-labelledby="brand-colors-label">
                 {colors.map((color, i) => (
                   <ColorPicker
@@ -292,14 +292,14 @@ export function WorkspaceGraphicsPanel({
                 ))}
               </div>
               <div className="mt-3 space-y-1.5">
-                <Label htmlFor="brand-title-font" className="text-[11px] text-fg-muted">{t("Title font")}</Label>
+                <Label htmlFor="brand-title-font" className="text-[13px] text-fg-muted">{t("Title font")}</Label>
                 <Select value={brandFont} onValueChange={family => {
                   brandRevision.current += 1;
                   setBrandConfigured(true);
                   setBrandFont(family);
                   saveBrandValue("openreel-brand-font", family);
                 }}>
-                  <SelectTrigger id="brand-title-font" aria-label={t("Brand title font")} className="h-[30px] text-[12px]"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="brand-title-font" aria-label={t("Brand title font")} className="h-[30px] text-[13px]"><SelectValue /></SelectTrigger>
                   <SelectContent>{fonts.map(family => <SelectItem key={family} value={family}>{family}</SelectItem>)}</SelectContent>
                 </Select>
               </div>

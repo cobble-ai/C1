@@ -75,7 +75,7 @@ export function TimelineImportDialog() {
       >
         <DialogHeader className="border-b border-border px-5 py-4 text-left">
           <DialogTitle className="text-[15px] font-semibold text-fg">{t("Import timeline")}</DialogTitle>
-          <DialogDescription id="timeline-import-desc" className="text-[12px] text-fg-muted">
+          <DialogDescription id="timeline-import-desc" className="text-[13px] text-fg-muted">
             {preview.filename} · {FORMAT_NAMES[result.format]} · {result.sequenceName}
           </DialogDescription>
         </DialogHeader>
@@ -88,10 +88,10 @@ export function TimelineImportDialog() {
           {result.unmatched.length > 0 && (
             <div role="alert" className="rounded-md border border-border p-3" data-testid="import-unmatched">
               <p className="font-medium">{result.unmatched.length} {result.unmatched.length === 1 ? t("file is missing") : t("files are missing")}</p>
-              <p className="mt-1 text-[12px] text-fg-muted">
+              <p className="mt-1 text-[13px] text-fg-muted">
                 {t("Everything else was found by name or by length. Find these, or import now and they stay offline until you relink them.")}
               </p>
-              <ul className="mt-2 space-y-1 text-[12px]">
+              <ul className="mt-2 space-y-1 text-[13px]">
                 {result.unmatched.map((u) => (
                   <li key={u.name} className="flex items-center justify-between gap-2">
                     <span className="min-w-0 truncate">
@@ -137,7 +137,7 @@ export function TimelineImportDialog() {
                 {report.dropped} {t("dropped,")} {report.approximated} {t("approximated")}
               </p>
               {report.items.length > 0 && (
-                <ul className="max-h-40 list-disc space-y-0.5 overflow-y-auto pl-5 text-[12px] text-fg-muted">
+                <ul className="max-h-40 list-disc space-y-0.5 overflow-y-auto pl-5 text-[13px] text-fg-muted">
                   {report.items.map((item, i) => (
                     <li key={`${i}-${item.feature}-${item.clipName ?? ""}`}>
                       <span className="text-fg">[{item.severity}] {item.feature}</span>
@@ -147,7 +147,7 @@ export function TimelineImportDialog() {
                 </ul>
               )}
               {report.notes.length > 0 && (
-                <ul className="list-disc pl-5 text-[12px] text-fg-muted">
+                <ul className="list-disc pl-5 text-[13px] text-fg-muted">
                   {report.notes.map((n) => (
                     <li key={n}>{n}</li>
                   ))}
@@ -156,7 +156,7 @@ export function TimelineImportDialog() {
             </div>
           ) : null}
           {result.warnings.length > 0 && (
-            <ul className="list-disc pl-5 text-[12px] text-fg-muted">
+            <ul className="list-disc pl-5 text-[13px] text-fg-muted">
               {result.warnings.map((w, i) => (
                 <li key={`${i}-${w}`}>{w}</li>
               ))}
@@ -175,7 +175,7 @@ export function TimelineImportDialog() {
                 />
                 <span>
                   {m.label}
-                  <span className="block text-[12px] text-fg-muted">{m.hint}</span>
+                  <span className="block text-[13px] text-fg-muted">{m.hint}</span>
                 </span>
               </label>
             ))}

@@ -114,7 +114,7 @@ export const MotionTrackingOverlay: React.FC<{ clipId: string | null; bounds: Bo
           style={{ left: bounds.x + point.x * sx, top: bounds.y + point.y * sy }}
         />
       ) : null}
-      <span className="pointer-events-none absolute rounded bg-black/65 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/85" style={{ left: box.left, top: Math.max(0, box.top - 16) }}>
+      <span className="pointer-events-none absolute rounded bg-black/65 px-1 py-0.5 text-[13px] font-semibold uppercase tracking-wide text-white/85" style={{ left: box.left, top: Math.max(0, box.top - 16) }}>
         {t("Track target")}
       </span>
     </div>

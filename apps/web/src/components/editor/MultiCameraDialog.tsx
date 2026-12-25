@@ -23,14 +23,14 @@ export function MultiCameraDialog() {
           <DialogTitle className="text-[15px] font-semibold">
             {t("Multi-camera editing")}
           </DialogTitle>
-          <DialogDescription className="text-[12px] leading-5 text-fg-2">
+          <DialogDescription className="text-[13px] leading-5 text-fg-2">
             {t("Synchronize camera clips, choose angles, and apply the cut to your timeline.")}
           </DialogDescription>
         </DialogHeader>
         <div className="min-h-0 overflow-y-auto p-5">
           <Suspense
             fallback={
-              <p role="status" className="text-[12px] text-fg-2">
+              <p role="status" className="text-[13px] text-fg-2">
                 {t("Loading camera tools…")}
               </p>
             }

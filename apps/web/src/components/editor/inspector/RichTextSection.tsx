@@ -29,15 +29,15 @@ import { useNumericDraft } from "./shell/useNumericDraft";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
 
-const controlClass = "flex h-7 w-full min-w-0 rounded-[7px] border border-border bg-bg-1 px-2 py-1 text-[12px] font-medium text-fg-2 outline-none transition-colors focus:border-accent";
+const controlClass = "flex h-7 w-full min-w-0 rounded-[7px] border border-border bg-bg-1 px-2 py-1 text-[13px] font-medium text-fg-2 outline-none transition-colors focus:border-accent";
 const iconButtonClass = "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
 const activeClass = "bg-accent text-accent-fg hover:bg-accent/90";
 const inactiveClass = "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg";
-const wordButtonClass = "h-7 rounded-[7px] px-2 text-[11px] font-medium";
+const wordButtonClass = "h-7 rounded-[7px] px-2 text-[13px] font-medium";
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="flex items-center justify-between gap-2">
-    <span className="text-[12px] leading-5 text-fg-2 font-normal">{label}</span>
+    <span className="text-[13px] leading-5 text-fg-2 font-normal">{label}</span>
     <div className="flex max-w-[190px] items-center">{children}</div>
   </div>
 );
@@ -51,12 +51,12 @@ const Num: React.FC<{
   const input = useNumericDraft({ value, onChange, min, max, step, ...(mixed ? { displayValue: "" } : {}) });
   return (
     <div className="min-w-0 space-y-1 w-full">
-      <Label htmlFor={id} className="block truncate text-[11px] font-medium leading-[1.4] text-text-secondary">{label}</Label>
+      <Label htmlFor={id} className="block truncate text-[13px] font-medium leading-[1.4] text-text-secondary">{label}</Label>
       <div className="relative min-w-0">
         <Input {...input} id={id} type="number" inputMode="decimal" min={min} max={max} step={step}
           placeholder={mixed ? t("Mixed") : undefined}
           className={cn(controlClass, "font-mono tabular-nums", unit && "pr-8")} />
-        {unit && <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-fg-muted">{unit}</span>}
+        {unit && <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[13px] text-fg-muted">{unit}</span>}
       </div>
     </div>
   );
@@ -199,8 +199,8 @@ const RichTextSection: React.FC<RichTextSectionProps> = ({ clipId, clip }) => {
     <div className="space-y-3" data-testid="rich-text-section">
       <div className="space-y-2 rounded-[7px] bg-bg-2 p-3">
         <div className="flex items-center justify-between">
-          <span className="text-[12px] leading-5 text-fg font-medium">{t("Character")}</span>
-          <span className="text-[11px] text-fg-muted" data-testid="rich-text-range">
+          <span className="text-[13px] leading-5 text-fg font-medium">{t("Character")}</span>
+          <span className="text-[13px] text-fg-muted" data-testid="rich-text-range">
             {hasSelection ? t("Selected {value}–{end} ({value2})", { value: String(start + 1), end: String(end), value2: String(end - start) }) : t("Whole text")}
           </span>
         </div>
@@ -254,13 +254,13 @@ const RichTextSection: React.FC<RichTextSectionProps> = ({ clipId, clip }) => {
       </div>
 
       <div className="space-y-2 rounded-[7px] bg-bg-2 p-3">
-        <span className="text-[12px] leading-5 text-fg font-medium">{t("Fill")}</span>
+        <span className="text-[13px] leading-5 text-fg font-medium">{t("Fill")}</span>
         <FillEditor label={t("Fill type")} fill={fill} onChange={(next) => updateTextStyle(clipId, next.type === "solid" ? { fill: undefined, color: next.color } : { fill: next })} />
       </div>
 
       <div className="space-y-2 rounded-[7px] bg-bg-2 p-3">
         <div className="flex items-center justify-between">
-          <span className="text-[12px] leading-5 text-fg font-medium">{t("Strokes")}</span>
+          <span className="text-[13px] leading-5 text-fg font-medium">{t("Strokes")}</span>
           <Button type="button" size="sm" variant="ghost" className={cn(wordButtonClass, inactiveClass)}
             onClick={() => setStrokes([...strokes, { color: strokes.length ? "#ffd166" : "#000000", width: strokes.length ? 10 : 4 }])}>
             {t("Add stroke")}
@@ -284,7 +284,7 @@ const RichTextSection: React.FC<RichTextSectionProps> = ({ clipId, clip }) => {
 
       <div className="space-y-2 rounded-[7px] bg-bg-2 p-3">
         <div className="flex items-center justify-between">
-          <span className="text-[12px] leading-5 text-fg font-medium">{t("Background box")}</span>
+          <span className="text-[13px] leading-5 text-fg font-medium">{t("Background box")}</span>
           <Toggle word label={t("Background box")} pressed={!!style.backgroundBox}
             onClick={() => setBox(style.backgroundBox ? undefined : { color: box?.color ?? "#000000", paddingX: 24, paddingY: 12, radius: 12 })}>
             {style.backgroundBox ? t("On") : t("Off")}

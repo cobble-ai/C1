@@ -85,8 +85,8 @@ export function ExportCaptionOptions({
   if (!tracks.length) {
     return (
       <section className="rounded-[10px] border border-border bg-bg-1 p-4" data-testid="export-captions">
-        <h4 className="text-[12px] font-semibold text-fg">{t("Captions")}</h4>
-        <p className="mt-1 text-[10px] text-fg-muted">
+        <h4 className="text-[13px] font-semibold text-fg">{t("Captions")}</h4>
+        <p className="mt-1 text-[13px] text-fg-muted">
           {t("This project has no captions. Add or import captions to burn them in, write sidecar files or embed them.")}
         </p>
       </section>
@@ -95,8 +95,8 @@ export function ExportCaptionOptions({
 
   return (
     <section className="rounded-[10px] border border-border bg-bg-1 p-4" data-testid="export-captions">
-      <h4 className="text-[12px] font-semibold text-fg">{t("Captions")}</h4>
-      <p className="mt-1 text-[10px] text-fg-muted">
+      <h4 className="text-[13px] font-semibold text-fg">{t("Captions")}</h4>
+      <p className="mt-1 text-[13px] text-fg-muted">
         {t("Per caption track: draw it into the picture, write a sidecar file next to the video, or embed a subtitle track.")}
       </p>
       <div className="mt-3 space-y-3">
@@ -110,16 +110,16 @@ export function ExportCaptionOptions({
               data-testid={`export-caption-track-${key}`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="min-w-0 truncate text-[11px] font-medium text-fg">
+                <span className="min-w-0 truncate text-[13px] font-medium text-fg">
                   {trackName(track.id, track.language)}
                 </span>
-                <span className="shrink-0 text-[10px] text-fg-muted">
+                <span className="shrink-0 text-[13px] text-fg-muted">
                   {track.cueCount} {t("caption")}{track.cueCount === 1 ? "" : "s"}
                 </span>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
                 <div className="flex items-center justify-between gap-2 sm:flex-col sm:items-start sm:justify-start">
-                  <Label htmlFor={`caption-burn-${key}`} className="text-[10px] text-fg-muted">
+                  <Label htmlFor={`caption-burn-${key}`} className="text-[13px] text-fg-muted">
                     {hiddenTracks.has(track.id) ? t("Burn in (hidden)") : t("Burn in")}
                   </Label>
                   <Switch
@@ -132,7 +132,7 @@ export function ExportCaptionOptions({
                   />
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <Label className="text-[10px] text-fg-muted">{t("Sidecar file")}</Label>
+                  <Label className="text-[13px] text-fg-muted">{t("Sidecar file")}</Label>
                   <Select
                     value={settings.sidecar}
                     onValueChange={(sidecar) =>
@@ -140,7 +140,7 @@ export function ExportCaptionOptions({
                     }
                   >
                     <SelectTrigger
-                      className="h-7 w-full text-[11px]"
+                      className="h-7 w-full text-[13px]"
                       aria-label={t("Sidecar format for {trackName}", { trackName: trackName(track.id, track.language) })}
                     >
                       <SelectValue />
@@ -158,7 +158,7 @@ export function ExportCaptionOptions({
                   </Select>
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <Label className="text-[10px] text-fg-muted">{t("Embedded")}</Label>
+                  <Label className="text-[13px] text-fg-muted">{t("Embedded")}</Label>
                   <Select
                     value={settings.embedded}
                     onValueChange={(embedded) =>
@@ -166,7 +166,7 @@ export function ExportCaptionOptions({
                     }
                   >
                     <SelectTrigger
-                      className="h-7 w-full text-[11px]"
+                      className="h-7 w-full text-[13px]"
                       aria-label={t("Embedded captions for {trackName}", { trackName: trackName(track.id, track.language) })}
                     >
                       <SelectValue />
@@ -186,12 +186,12 @@ export function ExportCaptionOptions({
         })}
       </div>
       {embeddedInBrowser && warnings.length === 0 && (
-        <p className="mt-2 text-[10px] text-fg-muted" data-testid="export-caption-browser-note">
+        <p className="mt-2 text-[13px] text-fg-muted" data-testid="export-caption-browser-note">
           {t("Browser exports embed a WebVTT track in the MP4. Some tools (including ffmpeg) list it as a data track; use the desktop app for a tx3g or CEA-608 track.")}
         </p>
       )}
       {warnings.length > 0 && (
-        <ul className="mt-2 space-y-1 text-[10px] text-status-warning" role="status" data-testid="export-caption-warnings">
+        <ul className="mt-2 space-y-1 text-[13px] text-status-warning" role="status" data-testid="export-caption-warnings">
           {warnings.map((w) => (
             <li key={w}>{w}</li>
           ))}

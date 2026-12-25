@@ -102,7 +102,7 @@ function Command({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <span className="mt-1 flex items-center gap-1 rounded-[6px] border border-border px-2 py-1">
-      <code className="min-w-0 flex-1 select-text truncate font-mono text-[12px] text-fg">{text}</code>
+      <code className="min-w-0 flex-1 select-text truncate font-mono text-[13px] text-fg">{text}</code>
       <button
         type="button"
         className="cb-chip"

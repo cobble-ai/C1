@@ -2,7 +2,7 @@
 
 How Cobble looks, moves and speaks, on every surface, in light and dark. This folder is the single source of truth. It replaces `docs/brand/brand.md`.
 
-**Status:** v1, 21 Dec 2026. Brand v2 approved by Sid 21 Dec.
+**Status:** v2, 25 Dec 2026. Brand v2 approved by Sid 21 Dec; the mascot, the name and the fewer words rules decided by Peter 25 Dec.
 
 ## Read this first: the seven principles
 
@@ -14,11 +14,19 @@ How Cobble looks, moves and speaks, on every surface, in light and dark. This fo
 6. **Time runs left to right.** Like a playhead. Progress, transitions and the plan-to-cut flow travel horizontally. Glows rise from below.
 7. **Honest by default.** Real product, real footage, real numbers. Never a fake screen or a made-up fact.
 
+## Cobble is someone
+
+Three things that shape every screen since v2:
+
+- **The mascot is Cobble's face**, wherever Cobble speaks, works, waits or finishes, Tool screens included. One per view, never over footage (`core/08-mascot.md`).
+- **A back and forth, not a page.** Cobble says one short thing; the person taps or types; it answers. Everything else is one tap away (`core/09-voice.md`, V12 to V16).
+- **It's called Cobble.** "Claude" appears only where the person's account matters (V8).
+
 ## Volume: the idea that decides most questions
 
 | Mode | Where | Feel |
 |---|---|---|
-| **Tool** | iPhone editor, Desktop editor, timeline, settings, forms | Quiet. Dense. Footage first. No texture. Functional motion only |
+| **Tool** | iPhone editor, Desktop editor, timeline, settings, forms | Quiet. Footage first. The mascot, small, where Cobble is. No texture. Functional motion only |
 | **Moment** | Empty, loading, done, needs-you, limits, errors inside the apps | Stage at low volume. The mascot and one small texture moment |
 | **Stage** | Website, App Store, link previews, social, launch film | Expressive. Big type, ASCII and dither, choreographed motion |
 

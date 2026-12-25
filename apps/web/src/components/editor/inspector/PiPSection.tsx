@@ -184,7 +184,7 @@ const PresetButton: React.FC<{
         : "bg-bg-2 border-border text-fg-3 hover:text-fg hover:border-primary/50"
     }`)}>
     <PresetIcon type={preset.icon} />
-    <span className="text-fg-2 font-normal truncate max-w-full text-[8px]">
+    <span className="text-fg-2 font-normal truncate max-w-full text-[13px]">
       {preset.name}
     </span>
   </Button>
@@ -328,17 +328,17 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
       >
         <PictureInPicture2 size={16} className="text-primary" />
         <div className="flex-1 flex flex-col gap-0.5">
-          <span className="text-fg text-[11px] font-medium">
+          <span className="text-fg text-[13px] font-medium">
             {t("Picture-in-Picture")}
           </span>
-          <span className="text-fg-2 font-normal text-[9px]">
+          <span className="text-fg-2 font-normal text-[13px]">
             {t("Position and scale video overlay")}
           </span>
         </div>
       </Card>
 
       <div className="space-y-2">
-        <span className="text-fg-2 text-[10px] font-medium">
+        <span className="text-fg-2 text-[13px] font-medium">
           {t("Corner Positions")}
         </span>
         <div className="grid grid-cols-4 gap-1">
@@ -354,7 +354,7 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
       </div>
 
       <div className="space-y-2">
-        <span className="text-fg-2 text-[10px] font-medium">
+        <span className="text-fg-2 text-[13px] font-medium">
           {t("Split Screen")}
         </span>
         <div className="grid grid-cols-4 gap-1">
@@ -370,7 +370,7 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
       </div>
 
       <div className="space-y-2">
-        <span className="text-fg-2 text-[10px] font-medium">
+        <span className="text-fg-2 text-[13px] font-medium">
           {t("Center & Full")}
         </span>
         <div className="grid grid-cols-3 gap-1">
@@ -385,14 +385,14 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
         </div>
       </div>
 
-      <Button onClick={() => setShowAdvanced(!showAdvanced)} type="button" aria-label={(`${showAdvanced ? "Hide" : "Show"} Advanced Controls`).trim() || undefined} className="inline-flex min-w-0 items-center justify-center gap-1.5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 border border-border hover:bg-bg-3 w-full py-1.5 text-[10px] text-fg-2 hover:text-fg bg-bg-2 rounded-lg transition-colors">
+      <Button onClick={() => setShowAdvanced(!showAdvanced)} type="button" aria-label={(`${showAdvanced ? "Hide" : "Show"} Advanced Controls`).trim() || undefined} className="inline-flex min-w-0 items-center justify-center gap-1.5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 border border-border hover:bg-bg-3 w-full py-1.5 text-[13px] text-fg-2 hover:text-fg bg-bg-2 rounded-lg transition-colors">
         <span className="truncate">{showAdvanced ? t("Hide Advanced Controls") : t("Show Advanced Controls")}</span>
       </Button>
 
       {showAdvanced && (
         <div className="space-y-3 pt-2 border-t border-border">
           <div className="space-y-2">
-            <span className="text-fg-2 text-[10px] font-medium">
+            <span className="text-fg-2 text-[13px] font-medium">
               {t("Position")}
             </span>
             <ControlSlider
@@ -412,7 +412,7 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
           </div>
 
           <div className="space-y-2">
-            <span className="text-fg-2 text-[10px] font-medium">
+            <span className="text-fg-2 text-[13px] font-medium">
               {t("Scale")}
             </span>
             <ControlSlider
@@ -439,7 +439,7 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
           </div>
 
           <div className="space-y-2">
-            <span className="text-fg-2 text-[10px] font-medium">
+            <span className="text-fg-2 text-[13px] font-medium">
               {t("Appearance")}
             </span>
             <ControlSlider
@@ -461,12 +461,12 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
         </div>
       )}
 
-      <Button onClick={handleReset} type="button" aria-label={t("Reset to Default")} className="min-w-0 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 border border-border hover:bg-bg-3 w-full flex items-center justify-center gap-1.5 py-2 text-[10px] text-fg-2 hover:text-fg bg-bg-2 rounded-lg transition-colors">
+      <Button onClick={handleReset} type="button" aria-label={t("Reset to Default")} className="min-w-0 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 border border-border hover:bg-bg-3 w-full flex items-center justify-center gap-1.5 py-2 text-[13px] text-fg-2 hover:text-fg bg-bg-2 rounded-lg transition-colors">
         <span className="flex h-4 w-4 shrink-0 items-center justify-center">{<RotateCcw size={12} />}</span>
         <span className="truncate">{t("Reset to Default")}</span>
       </Button>
 
-      <span className="text-fg-2 font-normal text-center text-[9px]">
+      <span className="text-fg-2 font-normal text-center text-[13px]">
         {t("Drag clip in preview to fine-tune position")}
       </span>
     </div>

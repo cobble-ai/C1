@@ -550,7 +550,7 @@ export function WorkspaceGeneratePanel() {
         <footer className="workspace-panel-footer">
           <Button
             variant="ghost"
-            className="h-6 p-0 text-[10px]"
+            className="h-6 p-0 text-[13px]"
             onClick={() => setTab("tools")}
           >
             <Settings2 size={12} />
@@ -558,7 +558,7 @@ export function WorkspaceGeneratePanel() {
           </Button>
           <Button
             variant="ghost"
-            className="h-6 p-0 text-[10px]"
+            className="h-6 p-0 text-[13px]"
             onClick={() => useSettingsStore.getState().openSettings("api-keys")}
           >
             {t("Provider settings")}

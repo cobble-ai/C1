@@ -421,12 +421,12 @@ const MediaThumbnail: React.FC<{
         {/* Info */}
         <div className="flex-1 min-w-0">
           <div
-            className={`text-[12px] truncate font-medium ${isSelected ? "text-accent" : "text-fg-2"}`}
+            className={`text-[13px] truncate font-medium ${isSelected ? "text-accent" : "text-fg-2"}`}
             title={item.name}
           >
             {item.name}
           </div>
-          <div className="flex items-center gap-1.5 text-[9px] text-fg-muted">
+          <div className="flex items-center gap-1.5 text-[13px] text-fg-muted">
             {item.metadata?.duration && <span>{formatDuration(item.metadata.duration)}</span>}
             {item.metadata?.duration && formatResolution() && <span>•</span>}
             {formatResolution() && <span>{formatResolution()}</span>}
@@ -566,7 +566,7 @@ const MediaThumbnail: React.FC<{
 
         {/* KieAI Error Badge */}
         {item.kieaiError && (
-          <div className="absolute top-1 left-1 px-1.5 py-0.5 bg-red-500 rounded text-[8px] text-white font-bold flex items-center gap-1">
+          <div className="absolute top-1 left-1 px-1.5 py-0.5 bg-red-500 rounded text-[13px] text-white font-bold flex items-center gap-1">
             <AlertTriangle size={8} />
             {t("Failed")}
           </div>
@@ -574,7 +574,7 @@ const MediaThumbnail: React.FC<{
 
         {/* Pending KieAI Badge */}
         {!item.kieaiError && item.isPending && (
-          <div className="absolute top-1 left-1 px-1.5 py-0.5 bg-primary rounded text-[8px] text-primary-foreground font-bold flex items-center gap-1">
+          <div className="absolute top-1 left-1 px-1.5 py-0.5 bg-primary rounded text-[13px] text-primary-foreground font-bold flex items-center gap-1">
             <div className="h-2 w-2 animate-spin rounded-full border border-white border-t-transparent" />
             AI
           </div>
@@ -582,7 +582,7 @@ const MediaThumbnail: React.FC<{
 
         {/* Missing Asset Badge */}
         {!item.kieaiError && !item.isPending && item.isPlaceholder && (
-          <div className="absolute top-1 left-1 px-1.5 py-0.5 bg-yellow-500 rounded text-[8px] text-black font-bold flex items-center gap-1">
+          <div className="absolute top-1 left-1 px-1.5 py-0.5 bg-yellow-500 rounded text-[13px] text-black font-bold flex items-center gap-1">
             <AlertTriangle size={10} />
             {desktopIngestAvailable() ? t("Offline") : t("Missing")}
           </div>
@@ -1348,7 +1348,7 @@ export const AssetsPanel: React.FC = () => {
                   <PanelButton
                     label={t("Show Only Missing Assets")}
                     onClick={() => setShowOnlyMissing(!showOnlyMissing)}
-                    className={`flex h-5 min-w-0 items-center gap-1 rounded-[4px] border px-1.5 text-[10.5px] font-medium normal-case tracking-normal transition-all ${
+                    className={`flex h-5 min-w-0 items-center gap-1 rounded-[4px] border px-1.5 text-[13px] font-medium normal-case tracking-normal transition-all ${
                       showOnlyMissing
                         ? "bg-yellow-500/10 border-yellow-500 text-yellow-500"
                         : "bg-background-tertiary border-border text-text-secondary hover:border-yellow-500/50"
@@ -1356,12 +1356,12 @@ export const AssetsPanel: React.FC = () => {
                   >
                     <AlertTriangle size={10} className="shrink-0" />
                     <span>{t("Missing")}</span>
-                    <span className="shrink-0 rounded-full bg-yellow-500 px-1 text-[9.5px] font-bold text-black">{missingAssetsCount}</span>
+                    <span className="shrink-0 rounded-full bg-yellow-500 px-1 text-[13px] font-bold text-black">{missingAssetsCount}</span>
                   </PanelButton>
                   <PanelButton
                     label={t("Relink from Folder")}
                     onClick={desktopIngestAvailable() ? () => void relinkFromFolder("full") : handleRelinkFromFolder}
-                    className="flex h-5 min-w-0 items-center gap-1 rounded-[4px] border border-yellow-500/40 bg-yellow-500/5 px-1.5 text-[10.5px] font-medium normal-case tracking-normal text-yellow-500 transition-all hover:bg-yellow-500/15"
+                    className="flex h-5 min-w-0 items-center gap-1 rounded-[4px] border border-yellow-500/40 bg-yellow-500/5 px-1.5 text-[13px] font-medium normal-case tracking-normal text-yellow-500 transition-all hover:bg-yellow-500/15"
                   >
                     <RefreshCw size={10} className="shrink-0" />
                     <span>{t("Relink")}</span>
@@ -1379,7 +1379,7 @@ export const AssetsPanel: React.FC = () => {
                 onDragLeave={handleDragLeave}
               >
                 {filteredItems.length === 0 && panelData.visibleBins.length === 0 ? (
-                  <div className="flex flex-1 items-center justify-center text-[12px] text-fg-muted">
+                  <div className="flex flex-1 items-center justify-center text-[13px] text-fg-muted">
                     {panelData.searching || mediaFilter !== "all" || showOnlyMissing ? t("No matching media") : t("This bin is empty")}
                   </div>
                 ) : (
@@ -1424,7 +1424,7 @@ export const AssetsPanel: React.FC = () => {
                     >
                       <div className="flex flex-col items-center gap-1.5">
                         <Upload size={20} className="text-fg-muted group-hover:text-accent transition-colors" />
-                        <span className="text-[10px] text-fg-muted group-hover:text-accent transition-colors font-medium">{t("Add media")}</span>
+                        <span className="text-[13px] text-fg-muted group-hover:text-accent transition-colors font-medium">{t("Add media")}</span>
                       </div>
                     </PanelButton>
                   </div>
@@ -1480,7 +1480,7 @@ export const AssetsPanel: React.FC = () => {
                 {mediaItems.length === 0 ? t("No media yet") : (mediaItems.length === 1 ? t("1 item") : t("{count} items", { count: mediaItems.length }))}
                 {mediaItems.length > 0 && mediaSizeLabel && ` · ${mediaSizeLabel}`}
               </span>
-              <ShadcnButton variant="ghost" className="p-0 h-auto text-[11px] text-fg-muted" aria-label={t("Sort media")} onClick={cycleNameSort}>
+              <ShadcnButton variant="ghost" className="p-0 h-auto text-[13px] text-fg-muted" aria-label={t("Sort media")} onClick={cycleNameSort}>
                 {panelSort && panelSort.column !== "name"
                   ? t("Sort: {column} {direction}", { column: t(MEDIA_COLUMNS.find(({ id }) => id === panelSort.column)?.title ?? panelSort.column), direction: panelSort.direction === "asc" ? "↑" : "↓" })
                   : t("Sort: {order} ▾", { order: sortOrder === "none" ? t("Recent") : sortOrder === "asc" ? "A–Z" : "Z–A" })}

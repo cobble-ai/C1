@@ -38,7 +38,7 @@ export const SurroundPanSection: React.FC<{ clipId: string }> = ({ clipId }) => 
         onReset={own ? () => void setSurroundPan({ clipId: clip.id }, null) : undefined}
       />
       {sourceChannels !== undefined && sourceChannels >= 3 && (
-        <p className="text-[10px] text-fg-muted" data-testid="clip-surround-passthrough">
+        <p className="text-[13px] text-fg-muted" data-testid="clip-surround-passthrough">
           {t("This source has")} {sourceChannels} {t("channels. A 5.1 source plays on its own channels and is not positioned by the panner.")}
         </p>
       )}

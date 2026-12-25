@@ -150,6 +150,8 @@ export interface BuddyStart {
   model?: AgentModelId;
   /** Allow one or two web searches. */
   web?: boolean;
+  /** The person is there, in the back and forth on Home: one idea or one short answer, quickly (prompt 28). */
+  talk?: boolean;
 }
 
 /** Ask the bridge to restart itself (an editor newer than the bridge). The launcher starts it again. */

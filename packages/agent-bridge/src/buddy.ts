@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { IgError, type IgClient, type IgPost } from "./ig-client";
 import { parseInstagramLink } from "./ig-links";
 import {
-  BLOCK_KINDS, BUDDY_EVERY_MS, BUDDY_FRESH_MS, BUDDY_LIMITS, FIRST_CHECK_DAYS, FIRST_CHECK_REELS, MAX_CREATORS, USUAL_REELS,
+  BLOCK_KINDS, BUDDY_EVERY_MS, BUDDY_FRESH_MS, BUDDY_LIMITS, FIRST_CHECK_DAYS, FIRST_CHECK_REELS, MAX_CREATORS, ONE_CREATOR_REELS, USUAL_REELS,
   type BuddyDay, type BuddyReel, type BuddyRun, type BuddyStatus, type SavedCreator,
 } from "./buddy-types";
 
@@ -138,6 +138,18 @@ export class Buddy {
     return { creator };
   }
 
+  /** "Is this you?": the person's own account, or not. Only one account is theirs. */
+  async markOwn(input: string, own: boolean): Promise<boolean> {
+    await this.load();
+    const handle = input.trim().replace(/^@/, "").toLowerCase();
+    const creator = this.kept.creators.find((one) => one.handle === handle);
+    if (!creator) return false;
+    if (own) for (const other of this.kept.creators) if (other.own) other.own = false;
+    creator.own = own;
+    await this.save();
+    return true;
+  }
+
   /** Removes the creator and everything the buddy kept about them, videos included. */
   async removeCreator(input: string): Promise<boolean> {
     await this.load();
@@ -146,6 +158,7 @@ export class Buddy {
     const gone = this.kept.reels.filter((reel) => reel.handle === handle);
     this.kept.creators = this.kept.creators.filter((creator) => creator.handle !== handle);
     this.kept.reels = this.kept.reels.filter((reel) => reel.handle !== handle);
+    if (this.kept.day.studied) delete this.kept.day.studied[handle];
     await this.save();
     for (const reel of gone) if (reel.downloaded) await this.options.client.cacheDelete(reel.code, false).catch(() => undefined);
     return true;
@@ -168,7 +181,9 @@ export class Buddy {
     await this.load();
     this.epoch += 1;
     const gone = this.kept.reels;
-    this.kept = { creators: [], reels: [], day: this.today() };
+    // The day's counts stay, without whose reels they were.
+    const { studied: _studied, ...day } = this.today();
+    this.kept = { creators: [], reels: [], day };
     await this.saving.catch(() => undefined);
     await rm(`${this.file}.new`, { force: true });
     await this.save();
@@ -259,7 +274,7 @@ export class Buddy {
     } catch (error) {
       if (error instanceof Interrupted) {
         this.waiting = true;
-        run.note = "It stopped to let Claude work, and carries on after.";
+        run.note = "It stopped to let Cobble work, and carries on after.";
       } else if (error instanceof IgError && BLOCK_KINDS.includes(error.kind)) {
         const message = error.kind === "rate_limited" ? "Instagram asked Cobble to slow down, so it stopped looking for today."
           : error.kind === "login_needed" ? "Instagram asked for a login, so Cobble stopped looking for today. It never logs in."
@@ -297,7 +312,20 @@ export class Buddy {
     return added.filter((reel) => reel.fresh).map((reel) => reel.code);
   }
 
-  /** Reels to open next: the new ones, then older ones of the creators with something new, for their usual numbers. */
+  /**
+   * The reel to open next: the new ones, then older ones of the creators with something new, for their usual numbers.
+   * Creators take turns, the one with the fewest opened today first; one that has had its share waits until no other
+   * saved creator has a reel left to open.
+   */
+  private next(): BuddyReel | undefined {
+    const studied = this.today().studied ?? {};
+    const had = (reel: BuddyReel) => studied[reel.handle] ?? 0;
+    const waiting = this.queue();
+    const over = (reel: BuddyReel) => had(reel) >= ONE_CREATOR_REELS && waiting.some((other) => other.handle !== reel.handle);
+    return waiting.map((reel, index) => ({ reel, index }))
+      .sort((a, b) => Number(over(a.reel)) - Number(over(b.reel)) || Number(b.reel.fresh) - Number(a.reel.fresh) || had(a.reel) - had(b.reel) || a.index - b.index)[0]?.reel;
+  }
+
   private queue(): BuddyReel[] {
     const newestFirst = [...this.kept.reels].sort((a, b) => (b.postedAt ?? 0) - (a.postedAt ?? 0));
     const fresh = newestFirst.filter((reel) => reel.fresh && !reel.opened);
@@ -309,16 +337,20 @@ export class Buddy {
   }
 
   private async study(run: BuddyRun, epoch: number, pause: number, count: () => void): Promise<void> {
-    for (const reel of this.queue()) {
+    for (let reel = this.next(); reel; reel = this.next()) {
       if (this.today().reelStudies >= this.limits.reelStudies) { run.note ??= "That's today's limit for opening reels. It carries on tomorrow."; return; }
       this.guard();
       await this.sleep(pause);
-      this.today().reelStudies += 1;
+      const day = this.today();
+      day.reelStudies += 1;
+      day.studied = { ...day.studied, [reel.handle]: (day.studied?.[reel.handle] ?? 0) + 1 };
       try {
-        const opened = reel.fresh ? (await this.options.client.download(reel.url)).reel : await this.options.client.reel(reel.url);
+        // Their own account's videos are read for their numbers only: there is nothing in them to learn from.
+        const video = reel.fresh && !this.kept.creators.some((creator) => creator.handle === reel.handle && creator.own);
+        const opened = video ? (await this.options.client.download(reel.url)).reel : await this.options.client.reel(reel.url);
         if (epoch !== this.epoch) { await this.options.client.cacheDelete(reel.code, false).catch(() => undefined); return; }
         Object.assign(reel, {
-          opened: true, readAt: this.now(), downloaded: reel.fresh, likes: opened.likes, comments: opened.comments, views: opened.views,
+          opened: true, readAt: this.now(), downloaded: video, likes: opened.likes, comments: opened.comments, views: opened.views,
           postedAt: opened.postedAt ?? reel.postedAt, caption: opened.caption.slice(0, 600), questions: opened.questions ?? [], commentsRead: opened.commentsRead ?? 0,
         });
       } catch (error) {

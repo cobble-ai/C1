@@ -113,7 +113,7 @@ function FootagePreview({
             }
           }}
         />
-        <span className="text-[10px] tabular-nums text-fg-muted">
+        <span className="text-[13px] tabular-nums text-fg-muted">
           {time(position)} / {time(duration)}
         </span>
         <Button
@@ -358,7 +358,7 @@ export function StockFootagePanel() {
           />
         </div>
       </form>
-      <p className="text-[11px] text-fg-muted">
+      <p className="text-[13px] text-fg-muted">
         {t("Free clips from Wikimedia Commons. Check each clip’s licence and credits.")}
       </p>
       {error && (
@@ -374,7 +374,7 @@ export function StockFootagePanel() {
         </Alert>
       )}
       {status && (
-        <p role="status" className="text-[11px] text-fg-2">
+        <p role="status" className="text-[13px] text-fg-2">
           {status}
         </p>
       )}
@@ -510,12 +510,12 @@ export function StockFootagePanel() {
         })}
       </div>
       {loading && (
-        <p role="status" className="text-[11px] text-fg-muted">
+        <p role="status" className="text-[13px] text-fg-muted">
           {t("Searching footage…")}
         </p>
       )}
       {!loading && !error && !results.length && (
-        <p className="text-[11px] text-fg-muted">
+        <p className="text-[13px] text-fg-muted">
           {t("No clips found. Try another search.")}
         </p>
       )}

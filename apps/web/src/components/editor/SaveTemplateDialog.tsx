@@ -42,7 +42,7 @@ interface SaveTemplateDialogProps {
 
 const inputClass =
   "h-8 w-full min-w-0 rounded-[7px] border-border bg-bg-1 px-2.5 py-1.5 text-[13px] font-medium text-fg-2 placeholder:text-fg-muted focus:border-accent";
-const labelClass = "text-[11px] font-medium text-text-secondary";
+const labelClass = "text-[13px] font-medium text-text-secondary";
 type Phase = "idle" | "preparing" | "saving";
 
 export function SaveTemplateDialog({
@@ -215,7 +215,7 @@ export function SaveTemplateDialog({
               {success && (
                 <Card
                   role="status"
-                  className="flex items-center gap-2 rounded-[7px] border-green-500/30 bg-status-success/10 p-3 text-[12px] text-green-400 shadow-none"
+                  className="flex items-center gap-2 rounded-[7px] border-green-500/30 bg-status-success/10 p-3 text-[13px] text-green-400 shadow-none"
                 >
                   <Check size={16} aria-hidden />
                   {t("Template saved successfully!")}
@@ -224,7 +224,7 @@ export function SaveTemplateDialog({
               {error && (
                 <Card
                   role="alert"
-                  className="flex items-center gap-2 rounded-[7px] border-red-500/30 bg-status-error/10 p-3 text-[12px] text-red-400 shadow-none"
+                  className="flex items-center gap-2 rounded-[7px] border-red-500/30 bg-status-error/10 p-3 text-[13px] text-red-400 shadow-none"
                 >
                   <AlertCircle size={16} aria-hidden />
                   {error}
@@ -250,7 +250,7 @@ export function SaveTemplateDialog({
                     className={inputClass}
                     aria-describedby={`${id}-name-length`}
                   />
-                  <p id={`${id}-name-length`} className="text-[10px] text-fg-2">
+                  <p id={`${id}-name-length`} className="text-[13px] text-fg-2">
                     {name.length}/50 characters
                   </p>
                 </div>
@@ -324,7 +324,7 @@ export function SaveTemplateDialog({
                 <div className="space-y-2">
                   <Label
                     id={`${id}-location`}
-                    className="text-[12px] font-bold text-fg-2"
+                    className="text-[13px] font-bold text-fg-2"
                   >
                     {t("Save Location")}
                   </Label>
@@ -345,7 +345,7 @@ export function SaveTemplateDialog({
                           key={value}
                           htmlFor={`${id}-${value}`}
                           className={cn(
-                            "relative flex cursor-pointer items-center justify-center gap-2 rounded-[7px] border p-3 text-[12px] font-bold text-fg-2 transition-colors focus-within:ring-2 focus-within:ring-ring",
+                            "relative flex cursor-pointer items-center justify-center gap-2 rounded-[7px] border p-3 text-[13px] font-bold text-fg-2 transition-colors focus-within:ring-2 focus-within:ring-ring",
                             location === value
                               ? "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]"
                               : "border-border bg-bg-1 hover:bg-bg-2",
@@ -363,7 +363,7 @@ export function SaveTemplateDialog({
                       );
                     })}
                   </RadioGroup>
-                  <p className="text-[10px] text-fg-2">
+                  <p className="text-[13px] text-fg-2">
                     {location === "cloud"
                       ? t("Saves your edits to cloud. Original media must be relinked on another device.")
                       : t("Saved on this device with the original media.")}
@@ -378,14 +378,14 @@ export function SaveTemplateDialog({
               type="button"
               onClick={close}
               disabled={phase === "saving"}
-              className="h-8 rounded-[7px] px-3 text-[12px]"
+              className="h-8 rounded-[7px] px-3 text-[13px]"
             >
               {t("Cancel")}
             </Button>
             <Button
               type="submit"
               disabled={busy || success || !name.trim() || !description.trim()}
-              className="h-8 gap-1.5 rounded-[7px] bg-accent px-3 text-[12px] text-accent-fg hover:bg-accent/90"
+              className="h-8 gap-1.5 rounded-[7px] bg-accent px-3 text-[13px] text-accent-fg hover:bg-accent/90"
             >
               {busy ? (
                 <Loader2 size={16} className="animate-spin" aria-hidden />

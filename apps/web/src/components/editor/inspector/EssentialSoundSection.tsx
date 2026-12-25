@@ -59,7 +59,7 @@ const Group: React.FC<{ title: string; testId: string; defaultOpen?: boolean; ch
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-1 px-2 py-1.5 text-left text-[11px] font-semibold text-fg"
+        className="flex w-full items-center gap-1 px-2 py-1.5 text-left text-[13px] font-semibold text-fg"
       >
         <ChevronDown size={12} aria-hidden className={cn("text-fg-3 transition-transform", !open && "-rotate-90")} />
         {title}
@@ -71,7 +71,7 @@ const Group: React.FC<{ title: string; testId: string; defaultOpen?: boolean; ch
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="flex items-center justify-between gap-2">
-    <span className="text-[11px] text-fg-2">{label}</span>
+    <span className="text-[13px] text-fg-2">{label}</span>
     {children}
   </div>
 );
@@ -195,7 +195,7 @@ export const EssentialSoundSection: React.FC<EssentialSoundSectionProps> = ({ cl
   return (
     <div className="space-y-2" data-testid="essential-sound">
       {clipIds.length > 1 && (
-        <p className="text-[10px] text-fg-3" data-testid="essential-sound-multi">
+        <p className="text-[13px] text-fg-3" data-testid="essential-sound-multi">
           {t("Applies to all")} {clipIds.length} {t("selected clips.")}
         </p>
       )}
@@ -213,7 +213,7 @@ export const EssentialSoundSection: React.FC<EssentialSoundSectionProps> = ({ cl
               disabled={disabled}
               onClick={() => apply(type, {})}
               className={cn(
-                "h-12 flex-col gap-0.5 rounded-[7px] border text-[11px] font-semibold",
+                "h-12 flex-col gap-0.5 rounded-[7px] border text-[13px] font-semibold",
                 selected ? "border-primary bg-primary/15 text-fg" : "border-border bg-bg-2 text-fg-2 hover:bg-bg-3",
               )}
             >
@@ -225,18 +225,18 @@ export const EssentialSoundSection: React.FC<EssentialSoundSectionProps> = ({ cl
       </div>
 
       {lockedTrack && (
-        <p role="alert" data-testid="essential-locked" className="text-[10px] text-status-warning">
+        <p role="alert" data-testid="essential-locked" className="text-[13px] text-status-warning">
           {t("The track \"")}{lockedTrack}{t("\" is locked. Unlock it to use Essential Sound.")}
         </p>
       )}
 
       {!active && (
-        <p className="text-[10px] text-fg-3">{t("Tag the clip as Dialogue, Music, SFX or Ambience for one-click presets.")}</p>
+        <p className="text-[13px] text-fg-3">{t("Tag the clip as Dialogue, Music, SFX or Ambience for one-click presets.")}</p>
       )}
 
       {active && audioType && (
         <>
-          <p className="text-[10px] text-fg-3" data-testid="essential-hint">
+          <p className="text-[13px] text-fg-3" data-testid="essential-hint">
             {status.inferred ? t("Inferred from the track role. ") : ""}
             {TYPE_HINTS[audioType]}
           </p>
@@ -253,7 +253,7 @@ export const EssentialSoundSection: React.FC<EssentialSoundSectionProps> = ({ cl
                 true,
               )
             }
-            className="h-8 w-full rounded-[7px] text-[11px] font-semibold"
+            className="h-8 w-full rounded-[7px] text-[13px] font-semibold"
           >
             {t("Apply all presets")}
           </Button>
@@ -266,14 +266,14 @@ export const EssentialSoundSection: React.FC<EssentialSoundSectionProps> = ({ cl
                 data-testid="essential-auto-match"
                 disabled={disabled}
                 onClick={() => apply(audioType, { loudness: true }, true)}
-                className="h-7 rounded-[7px] px-2.5 text-[11px]"
+                className="h-7 rounded-[7px] px-2.5 text-[13px]"
               >
                 {matched ? t("Match again") : t("Auto-Match")}
               </Button>
             </Row>
             {matched && (
               <>
-                <p data-testid="essential-loudness-readout" className="font-mono text-[11px] text-fg">
+                <p data-testid="essential-loudness-readout" className="font-mono text-[13px] text-fg">
                   {lufs(matched.beforeLufs)} → {lufs(matched.afterLufs)} LUFS
                 </p>
                 <Button
@@ -283,17 +283,17 @@ export const EssentialSoundSection: React.FC<EssentialSoundSectionProps> = ({ cl
                   data-testid="essential-reset-match"
                   disabled={disabled}
                   onClick={() => apply(audioType, { loudness: false })}
-                  className="h-6 px-1.5 text-[10px]"
+                  className="h-6 px-1.5 text-[13px]"
                 >
                   {t("Reset loudness")}
                 </Button>
                 {matched.clamped && (
-                  <p className="text-[10px] text-status-warning">{t("The +12 dB clip gain limit stopped short of the target.")}</p>
+                  <p className="text-[13px] text-status-warning">{t("The +12 dB clip gain limit stopped short of the target.")}</p>
                 )}
               </>
             )}
             {busy && progressLabel(progress) && (
-              <p data-testid="essential-progress" className="flex items-center gap-1 text-[10px] text-fg-3" role="status">
+              <p data-testid="essential-progress" className="flex items-center gap-1 text-[13px] text-fg-3" role="status">
                 <Loader2 size={11} className="animate-spin" aria-hidden />
                 {progressLabel(progress)}
               </p>
@@ -320,7 +320,7 @@ export const EssentialSoundSection: React.FC<EssentialSoundSectionProps> = ({ cl
                     onChange={(on) => apply(audioType, { repair: on || noiseOn, reduceRumble: on, reduceNoise: noiseOn })}
                   />
                 </Row>
-                <p className="text-[10px] text-fg-3">{t("For hum, clicks and sibilance use Audio repair below.")}</p>
+                <p className="text-[13px] text-fg-3">{t("For hum, clicks and sibilance use Audio repair below.")}</p>
               </>
             )}
           </Group>
@@ -387,7 +387,7 @@ export const EssentialSoundSection: React.FC<EssentialSoundSectionProps> = ({ cl
                 }}
               />
               {duckingReason && (
-                <p data-testid="essential-ducking-reason" className="text-[10px] text-status-warning">
+                <p data-testid="essential-ducking-reason" className="text-[13px] text-status-warning">
                   {duckingReason}
                 </p>
               )}
@@ -397,12 +397,12 @@ export const EssentialSoundSection: React.FC<EssentialSoundSectionProps> = ({ cl
       )}
 
       {error && (
-        <p role="alert" data-testid="essential-error" className="text-[10px] text-status-error">
+        <p role="alert" data-testid="essential-error" className="text-[13px] text-status-error">
           {error}
         </p>
       )}
       {notes.map((note) => (
-        <p key={note} data-testid="essential-note" className="text-[10px] text-fg-3">
+        <p key={note} data-testid="essential-note" className="text-[13px] text-fg-3">
           {note}
         </p>
       ))}
@@ -415,7 +415,7 @@ export const EssentialSoundSection: React.FC<EssentialSoundSectionProps> = ({ cl
           data-testid="essential-clear"
           disabled={disabled}
           onClick={() => run(() => clearEssentialSound(clipIds))}
-          className="h-7 w-full rounded-[7px] border border-border text-[11px]"
+          className="h-7 w-full rounded-[7px] border border-border text-[13px]"
         >
           {t("Clear Audio Type")}
         </Button>

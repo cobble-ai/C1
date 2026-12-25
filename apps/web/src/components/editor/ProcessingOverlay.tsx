@@ -53,7 +53,7 @@ const TaskItem = React.memo(function TaskItem({
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between">
           <span
-            className="text-[12px] leading-5 text-fg-2 font-bold overflow-hidden"
+            className="text-[13px] leading-5 text-fg-2 font-bold overflow-hidden"
             style={{
               WebkitBoxOrient: "vertical",
               WebkitLineClamp: 1,
@@ -64,10 +64,10 @@ const TaskItem = React.memo(function TaskItem({
           </span>
           <span
             className={cn(
-              "text-[12px] leading-5",
+              "text-[13px] leading-5",
               "text-fg-2",
               "font-normal",
-              `text-[10px] ${getStatusColor()}`,
+              `text-[13px] ${getStatusColor()}`,
             )}
           >
             {task.status === "processing" ? `${task.progress}%` : task.status}
@@ -82,7 +82,7 @@ const TaskItem = React.memo(function TaskItem({
               className="h-1.5 bg-bg-3 [&>div]:rounded-full [&>div]:bg-accent"
             />
             <span
-              className="text-fg-2 font-normal block overflow-hidden mt-0.5 text-[9px]"
+              className="text-fg-2 font-normal block overflow-hidden mt-0.5 text-[13px]"
               style={{
                 WebkitBoxOrient: "vertical",
                 WebkitLineClamp: 1,
@@ -95,7 +95,7 @@ const TaskItem = React.memo(function TaskItem({
         )}
         {task.status === "failed" && task.error && (
           <span
-            className="font-normal block overflow-hidden mt-0.5 text-[9px] text-red-400"
+            className="font-normal block overflow-hidden mt-0.5 text-[13px] text-red-400"
             style={{
               WebkitBoxOrient: "vertical",
               WebkitLineClamp: 1,
@@ -145,10 +145,10 @@ export const ProcessingOverlay: React.FC = () => {
             />
           </div>
           <div>
-            <h3 className="text-[12px] leading-4 text-fg-2 font-bold block">
+            <h3 className="text-[13px] leading-4 text-fg-2 font-bold block">
               {t("Processing Effects")}
             </h3>
-            <span className="text-[12px] leading-5 text-fg-2 font-normal block">
+            <span className="text-[13px] leading-5 text-fg-2 font-normal block">
               {activeTasks.length} {t("task")}{activeTasks.length !== 1 ? "s" : ""} {t("in progress")}
             </span>
           </div>
@@ -156,10 +156,10 @@ export const ProcessingOverlay: React.FC = () => {
 
         <div className="mb-4">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-fg-2 font-normal text-[10px]">
+            <span className="text-fg-2 font-normal text-[13px]">
               {t("Overall Progress")}
             </span>
-            <span className="text-fg-2 font-normal text-[10px] font-mono">
+            <span className="text-fg-2 font-normal text-[13px] font-mono">
               {progress}%
             </span>
           </div>
@@ -179,7 +179,7 @@ export const ProcessingOverlay: React.FC = () => {
           </div>
         </div>
 
-        <span className="text-fg-2 font-normal block text-center mt-4 text-[10px]">
+        <span className="text-fg-2 font-normal block text-center mt-4 text-[13px]">
           {t("Please wait while effects are being applied...")}
         </span>
       </Card>
