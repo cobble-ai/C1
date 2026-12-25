@@ -1,3 +1,4 @@
+import { test } from "@playwright/test";
 import { registerExportBench } from "./export-bench-lib";
 import { showExtras } from "./helpers";
 
