@@ -60,6 +60,10 @@ describe("ask_tiny_question", () => {
     expect((await call("ask_tiny_question", { question: "How many?", options: ["A few", "Quite a lot of them, more than I expected"] })).text).toContain("long for an answer chip");
   });
 
+  it("an answer that only says to type or skip is not shown: the question always has those two", async () => {
+    await call("ask_tiny_question", { question: "Which one made you laugh?", options: ["I'll type it", "The logo one", "Skip"] });
+    expect(useScriptUi.getState().question?.options).toEqual(["The logo one"]);
+  });
   it("stops at 3 questions before the first draft", async () => {
     const project = useProjectStore.getState().project.id;
     useScriptUi.setState({ asked: { [project]: 3 } });

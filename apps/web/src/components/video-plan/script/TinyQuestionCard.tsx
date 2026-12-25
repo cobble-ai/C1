@@ -11,7 +11,8 @@ import type { TinyQuestion } from "../../../video-plan/script-store";
 export function TinyQuestionCard({ question, where }: { question: TinyQuestion; where: "chat" | "margin" }) {
   const t = useT();
   const running = usePanel((s) => Boolean(s.running()));
-  const [typing, setTyping] = useState(false);
+  // With no answers to tap, there is only typing.
+  const [typing, setTyping] = useState(question.options.length === 0);
   const [words, setWords] = useState("");
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => { if (typing) input.current?.focus(); }, [typing]);
@@ -25,8 +26,9 @@ export function TinyQuestionCard({ question, where }: { question: TinyQuestion; 
         <form className="cb-tiny-type" onSubmit={(event) => { event.preventDefault(); if (words.trim()) answer(words); }}>
           <input ref={input} data-testid="tiny-question-input" value={words} placeholder={t("Your answer")} aria-label={t("Your answer")}
             onChange={(event) => setWords(event.target.value)}
-            onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Escape") setTyping(false); }} />
+            onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Escape" && question.options.length) setTyping(false); }} />
           <button type="submit" className="cb-chip-s2" data-testid="tiny-question-send" disabled={!words.trim() || busy}>{t("Send")}</button>
+          {question.options.length === 0 && <button type="button" className="cb-chip-s2" data-quiet data-testid="tiny-question-skip" disabled={busy} onClick={() => answer("")}>{t("Skip")}</button>}
         </form>
       ) : (
         <div className="cb-tiny-opts">

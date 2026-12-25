@@ -215,7 +215,8 @@ test("the plan check: every item from a scripted edit, Use the plan on one line,
     await expect(card("missing:L5")).toContainText("Cut: Not in the cut.");
     await expect(card("layout:L4")).toContainText("Line 3: Layout differs");
     await openFinding(card("layout:L4"));
-    await expect(panel.locator('[data-testid="check-item"][data-opened]')).toHaveCount(1);
+    // All of them were asked for, so each shows its buttons at once.
+    await expect(card("layout:L4")).toHaveAttribute("data-opened", "true");
     await expect(card("layout:L4")).toContainText("Plan: B-roll");
     await expect(card("layout:L4")).toContainText("Cut: Face, full frame");
     await expect(card("text:L1")).toContainText("The hook: Text not heard");

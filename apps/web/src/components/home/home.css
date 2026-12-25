@@ -30,7 +30,7 @@
 /* The box a video starts from. */
 .cb-box { position: relative; display: flex; flex-direction: column; gap: var(--space-0); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-card); background: var(--surface-1); transition: border-color var(--dur) var(--ease); }
 .cb-box:focus-within { border-color: var(--text-muted); }
-.cb-box textarea { width: 100%; resize: none; padding: var(--space-1) 0 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 18px; line-height: 1.45; }
+.cb-box textarea { width: 100%; field-sizing: content; max-height: 8lh; resize: none; padding: var(--space-1) 0 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 18px; line-height: 1.45; }
 .cb-box textarea::placeholder, .cb-hthread-box textarea::placeholder { color: var(--text-muted); opacity: 1; }
 .cb-box-row { display: flex; align-items: center; gap: var(--space-0); margin-left: calc(-1 * var(--space-1)); }
 .cb-box-row > .cb-tap:not(.cb-main) { background: transparent; color: var(--text-muted); padding: 0 var(--space-2); }

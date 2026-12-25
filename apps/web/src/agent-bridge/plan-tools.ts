@@ -340,14 +340,18 @@ async function planSetLayout(input: Record<string, unknown>): Promise<AgentResul
   }, (after) => `${lineLabels(after.plan.lines)[after.plan.lines.findIndex((l) => l.id === line.id)]} is now ${input.layout}.`);
 }
 
+/** "I'll type it" and "Skip" are always under the question, so an answer that says the same is not shown twice. */
+const OWN_ANSWER = /^(?:(?:i['’]?ll|let me)\s+)?(?:type|write|say)(?:\s+(?:it|them|my own))?(?:\s+(?:myself|out))?$|^skip(?:\s+(?:it|this|for now))?$/i;
+
 /** One tiny question about the person, pinned above the chat's input box (or in the margin in Doc view). */
 function askTinyQuestion(input: Record<string, unknown>): AgentResult {
   const question = (str(input.question) ?? "").trim();
-  const options = (Array.isArray(input.options) ? input.options : []).map((o) => (typeof o === "string" ? o.trim() : "")).filter(Boolean);
+  const given = (Array.isArray(input.options) ? input.options : []).map((o) => (typeof o === "string" ? o.trim() : "")).filter(Boolean);
+  const options = given.filter((option) => !OWN_ANSWER.test(option));
   if (!question) return fail("Not done. Pass the question.");
   const words = question.split(/\s+/).length;
   if (words > 10) return fail(`Not done. The question is ${words} words. A tiny question is a few words, at most 10.`);
-  if (options.length < 2 || options.length > 3) return fail("Not done. Pass 2 or 3 short answers.");
+  if (given.length < 2 || given.length > 3) return fail("Not done. Pass 2 or 3 short answers.");
   const long = options.find((o) => o.split(/\s+/).length > 5);
   if (long) return fail(`Not done. “${long}” is long for an answer chip. Keep each to a few words.`);
   const id = projectId();
