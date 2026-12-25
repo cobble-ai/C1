@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
-import type { ClipSpan, PlanDecision } from "@openreel/core";
+import { lineLabels, type ClipSpan, type PlanDecision } from "@openreel/core";
 import { useProjectStore } from "../../../stores/project-store";
 import { useRouter } from "../../../hooks/use-router";
 import { usePanel } from "../../../agent-bridge/agent-panel";
@@ -198,6 +198,7 @@ export const MakingTheCut: React.FC = () => {
     void runCutBuild({ track: true }).then(doDueAsks);
   };
 
+  const missed = progress?.summary?.missing.length === 1 ? state.plan.lines[lineLabels(state.plan.lines).indexOf(progress.summary.missing[0])] : undefined;
   return (
     <main className="cb-cut" data-testid="cut-screen">
       <h1 className={confirmAgain && !progress ? "sr-only" : undefined}>{failed ? t("That cut didn't work") : done ? t("The cut is ready") : t("Making the cut")}</h1>
@@ -246,7 +247,8 @@ export const MakingTheCut: React.FC = () => {
           {progress?.summary && (
             <p className="cb-cut-note">
               {t("{placed} of {total} lines are in.", { placed: String(progress.summary.placed), total: String(state.plan.lines.length) })}
-              {progress.summary.missing.length > 0 && ` ${t("No clip for {lines}.", { lines: progress.summary.missing.map((label) => lineName(t, label)).join(", ") })}`}
+              {progress.summary.missing.length === 1 ? ` ${t("No clip for {line}: “{words}”", { line: lineName(t, progress.summary.missing[0]), words: missed?.text || missed?.shotNote || "" })}`
+                : progress.summary.missing.length > 0 && ` ${t("No clip for {lines}.", { lines: progress.summary.missing.map((label) => lineName(t, label)).join(", ") })}`}
               {open.length > 0 && ` ${t("{count} questions left for later.", { count: String(open.length) })}`}
             </p>
           )}

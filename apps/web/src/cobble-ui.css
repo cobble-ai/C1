@@ -9,6 +9,7 @@
    Tailwind reads the same tokens: text-ui-xs|sm|md|lg, rounded-control|panel.
    ============================================================ */
 :root {
+  accent-color: var(--text);
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;

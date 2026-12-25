@@ -8999,5 +8999,6 @@
   "Okay, none of those. Say when you want one.": "Tamam, bunların hiçbiri. İstediğinde söyle.",
   "Your videos land here": "Videoların buraya gelir",
   "For your next video:": "Bir sonraki videon için:",
-  "Skip the plan": "Planı atla"
+  "Skip the plan": "Planı atla",
+  "No clip for {line}: “{words}”": "{line} için klip yok: “{words}”"
 }

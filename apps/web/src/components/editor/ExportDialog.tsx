@@ -1144,6 +1144,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
     applyExportSection,
   ]);
 
+  const dialogBox = useRef<HTMLDivElement>(null);
   const exportDisabled =
     (encoderBlocked && activeTab === "custom") ||
     loudnessInvalid ||
@@ -1153,6 +1154,11 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
     Boolean(capabilityError) ||
     checkingCapability ||
     guardrailBlocking;
+  // The check of what this computer can encode ends a moment after the dialog opens.
+  useEffect(() => {
+    const box = dialogBox.current;
+    if (!exportDisabled && box && document.activeElement === box) box.querySelector<HTMLButtonElement>(".cb-main:enabled")?.focus({ preventScroll: true });
+  }, [exportDisabled]);
 
   const updateMobileSettings = (patch: Partial<VideoExportSettings>) => {
     setBitrateDraft(String(patch.bitrate ?? effectiveSettings.bitrate));
@@ -1243,7 +1249,8 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
       <DialogContent
         hideCloseButton
         // The keys start on the thing to do, not on the cross.
-        onOpenAutoFocus={(event) => { const go = (event.currentTarget as HTMLElement).querySelector<HTMLButtonElement>(".cb-main:enabled"); if (go) { event.preventDefault(); go.focus({ preventScroll: true }); } }}
+        onOpenAutoFocus={(event) => { const go = (event.currentTarget as HTMLElement).querySelector<HTMLButtonElement>(".cb-main:enabled"); event.preventDefault(); (go ?? (event.currentTarget as HTMLElement)).focus({ preventScroll: true }); }}
+        ref={dialogBox}
         className={cn(
           "flex max-w-[calc(100vw-32px)] flex-col gap-0 overflow-hidden rounded-xl border-border bg-bg p-0 text-fg",
           full ? "h-[min(820px,calc(100dvh-32px))] w-[1000px]" : "w-[460px]",
@@ -3235,7 +3242,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
             </Alert>
           )}
           <div className="flex items-center justify-between gap-4">
-            <div className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] text-fg-muted">
+            <div className={cn("flex min-w-0 items-center text-[13px] text-fg-muted", full ? "flex-wrap gap-2" : "gap-3 whitespace-nowrap [&>div]:bg-transparent [&>div]:p-0")}>
               {duration > 0 && (
                 <>
                   {!full && <div className="flex items-center rounded-full bg-bg-2 px-2.5 py-1" data-testid="export-shape">{effectiveSettings.width}×{effectiveSettings.height}</div>}

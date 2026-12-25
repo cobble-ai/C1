@@ -8999,5 +8999,6 @@
   "Okay, none of those. Say when you want one.": "Dobře, nic z toho. Řekněte, až budete chtít.",
   "Your videos land here": "Tady budou vaše videa",
   "For your next video:": "Pro vaše další video:",
-  "Skip the plan": "Přeskočit plán"
+  "Skip the plan": "Přeskočit plán",
+  "No clip for {line}: “{words}”": "Bez klipu: {line}, „{words}“"
 }

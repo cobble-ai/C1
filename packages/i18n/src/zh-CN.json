@@ -8999,5 +8999,6 @@
   "Okay, none of those. Say when you want one.": "好，这些都不要。想要点子时再叫我。",
   "Your videos land here": "你的视频会放在这里",
   "For your next video:": "给你的下一条视频：",
-  "Skip the plan": "跳过计划"
+  "Skip the plan": "跳过计划",
+  "No clip for {line}: “{words}”": "{line} 没有素材：“{words}”"
 }
