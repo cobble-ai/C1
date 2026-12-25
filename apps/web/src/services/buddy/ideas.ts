@@ -102,6 +102,8 @@ export interface Known {
   reels: readonly BuddyReel[];
   /** What is said in a studied reel, by code. */
   transcripts: Readonly<Record<string, string>>;
+  /** What Cobble measured in a studied reel, by code. */
+  measured?: Readonly<Record<string, { cutsPerMinute: number; wordsPerMinute: number | null }>>;
   /** Pages this run's search really returned. */
   web: readonly string[];
   /** The rest that is known about them: the profile, in words. */
@@ -141,6 +143,26 @@ const GENDERED: ReadonlyArray<[RegExp, RegExp]> = [
 ];
 const WHEN_THEY_DO = /\b(?:(?:after|before|between|during) (?:work|hours|shifts?|class|school|dinner|breakfast|lunch)|(?:at|every|each|all|late) (?:night|day|morning|evening|week|weekend)|(?:on|over) (?:the )?weekends?|in the (?:mornings?|evenings?|afternoons?))\b/g;
 const WHAT_IT_DID = /\b(?:what|how)\b[^.?]{2,70}\b(?:did for|changed for|meant (?:to|for)|helped|saved)\b/;
+
+/** A reel's structure in the agent's words, against what was measured: “silent” where somebody talks, “uncut” where it cuts. */
+export function notInReel(take: string, transcript: string | undefined, measured: { cutsPerMinute: number; wordsPerMinute: number | null } | undefined): string | null {
+  const said = fold(take);
+  const quiet = /\b(?:silent|silence|wordless|(?:no|without|zero) (?:words?|talking|speech|speaking|voice|voiceover|narration))\b/.exec(said);
+  if (quiet && ((measured?.wordsPerMinute ?? 0) > 0 || allWords(transcript ?? "").length > 2)) return `“${quiet[0]}” is not true of that reel: somebody talks in it. Say what it really does.`;
+  const one = /\b(?:uncut|unbroken|(?:one|single|a single) (?:[\p{L}]+ ){0,2}(?:shot|scene)|no cuts|without (?:a )?cuts?|continuous)\b/u.exec(said);
+  if (one && (measured?.cutsPerMinute ?? 0) > 0) return `“${one[0]}” is not true of that reel: it cuts ${Math.round(measured!.cutsPerMinute)} times a minute. Say what it really does.`;
+  return null;
+}
+
+/** Verbs a question may use without taking anything for granted. */
+const ASKABLE = new Set("do think want like use say show start see feel mean remember notice work have need call tell get keep love miss learn plan know go call find look hear hope wish prefer enjoy choose pick spend decide record film post talk share".split(" ").map(stem));
+/** “Where do you make your candles?” takes it for granted that they make them, unless an answer can say no. */
+export function takesForGranted(question: string, answers: readonly string[], life: string): string | null {
+  const asked = /\b(?:where|when|how|why|what|which|who)\b[^?]*?\b(?:do|did) you (?:(?:two|both|usually|first|still|really) )*([\p{L}]+)/u.exec(fold(question));
+  if (!asked || ASKABLE.has(stem(asked[1])) || answers.some((answer) => /\b(?:no|not|none|never|don't|didn't|neither|nothing|nowhere)\b/.test(fold(answer)))) return null;
+  const words = new Set(allWords(fold(life)).map(stem));
+  return words.has(stem(asked[1])) ? null : `The question takes it for granted that they ${asked[1]}, and they never said so. Ask whether, or give an answer that says no (“I don't ${asked[1]} them”).`;
+}
 
 /** What nobody told Cobble about people, times, results and old videos: found by an independent read of real ideas. */
 export function unsaid(shown: string, question: string, answers: readonly string[], life: string): string | null {
@@ -194,6 +216,8 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
         const better = compareWithUsual(reel, known.reels);
         if (!take) return { error: "For a reel, say in take the structure to use, in a few words." };
         sources.push({ kind: "reel", id, handle: reel.handle, url: reel.url, postedAt: reel.postedAt, likes: reel.likes, known: knownReels(reel, known.reels), take, ...(better ? { times: Math.round(better.times * 10) / 10, metric: better.metric, count: better.count } : {}) });
+        const wrong = notInReel(take, known.transcripts[id], known.measured?.[id]);
+        if (wrong) return { error: wrong };
         if (numbersIn(take.replace(SHAPE, " ")).length) return { error: "take is the structure, in a few plain words, with no numbers besides how it is built (“a list, one item every 3 seconds”)." };
         says.push(...(better ? [`${Math.round(better.times)} ${better.times.toFixed(1)}`] : []), String(reel.likes ?? ""), String(reel.comments ?? ""));
       } else {
@@ -248,6 +272,8 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
   }
   const guessed = unsaid(shown, ask?.question ?? "", ask?.answers ?? [], life.join(" . "));
   if (guessed) return { error: guessed };
+  const granted = ask && takesForGranted(ask.question, ask.answers, life.join(" . "));
+  if (granted) return { error: granted };
   // "Your last video" is the newest one, not whichever is cited (known.videos is newest first).
   const cited = sources.find((source) => source.kind === "video");
   if (/\b(?:last|latest|newest) (?:[\p{L}]+ )?(?:video|reel|one|build)\b/u.test(fold(shown)) && cited && cited.id !== known.videos[0]?.id) return { error: `“${known.videos[0]?.name}” is their last video, not “${"name" in cited ? cited.name : ""}”. Name the video, or leave “last” out.` };

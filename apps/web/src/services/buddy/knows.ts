@@ -179,12 +179,18 @@ export function knownText(lines: readonly KnownLine[], kind?: string): string {
 export function knownForIdeas(lines: readonly KnownLine[], web: readonly string[] = []): Known {
   const profile = useProfileStore.getState();
   const transcripts: Record<string, string> = {};
-  for (const item of useInspirationStore.getState().items) if (item.source?.code && item.transcript) transcripts[item.source.code] = item.transcript.replace(/^\d+\.\d s: /gm, "");
+  const measured: Record<string, { cutsPerMinute: number; wordsPerMinute: number | null }> = {};
+  for (const item of useInspirationStore.getState().items) {
+    if (!item.source?.code) continue;
+    if (item.transcript) transcripts[item.source.code] = item.transcript.replace(/^\d+\.\d s: /gm, "");
+    if (item.card) measured[item.source.code] = { cutsPerMinute: item.card.cutsPerMinute, wordsPerMinute: item.card.wordsPerMinute };
+  }
   return {
     memory: lines.filter((line) => line.kind === "life" || line.kind === "preference").map((line) => ({ id: line.id, kind: line.kind as "life" | "preference", text: line.text, said: line.said ?? line.text, at: line.at })),
     videos: lines.filter((line) => line.kind === "video").map((line) => ({ id: line.id.slice(6), name: line.from ?? line.text, text: line.text })),
     reels: creatorReels(),
     transcripts,
+    measured,
     web,
     about: profile.makes.join(" "),
   };

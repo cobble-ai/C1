@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
 import type { BuddyReel } from "@openreel/agent-bridge/buddy-types";
-import { addIdeas, allIdeas, checkIdea, dismissIdea, dropIdeasFrom, laterIdea, waitingIdeas, LATER_MS, type Known } from "./ideas";
+import { addIdeas, allIdeas, checkIdea, notInReel, takesForGranted, dismissIdea, dropIdeasFrom, laterIdea, waitingIdeas, LATER_MS, type Known } from "./ideas";
 import { ideasDue, buddyPrompt } from "./buddy-run";
 import { nudgeFor, type NudgeState } from "./nudge";
 import { betterText, nudgeText, sourceText } from "./sources";
@@ -200,5 +200,19 @@ describe("what nobody told Cobble stays out", () => {
   it("not when they work, or that it helped", () => {
     expect(error({ idea: "A quiet look at the tool you build after work", why: "Day jobs plus a tool is real.", sources: [{ kind: "memory", id: "g-2" }], ask })).toMatch(/after work/);
     expect(error({ idea: "What the text reminders did for the Leeds groomer", why: "You built them because of one email.", ask })).toMatch(/result/);
+  });
+  it("not that a reel is silent or uncut when it was measured otherwise", () => {
+    const measured = { cutsPerMinute: 2, wordsPerMinute: 21 };
+    expect(notInReel("silent scene, one word at a time", "Well hello buddy, look at that", measured)).toMatch(/somebody talks/);
+    expect(notInReel("one long uncut scene with labels", undefined, measured)).toMatch(/2 times a minute/);
+    expect(notInReel("a single unbroken shot, no talking", undefined, { cutsPerMinute: 0, wordsPerMinute: null })).toBeNull();
+    expect(notInReel("calm scenes one after another, few words", "Well hello buddy", measured)).toBeNull();
+  });
+  it("not a question that takes something for granted, unless an answer can say no", () => {
+    const life = "I sell candles at a Saturday market";
+    expect(takesForGranted("Where do you make your candles?", ["At home", "In a workshop", "Somewhere else"], life)).toMatch(/for granted that they make/);
+    expect(takesForGranted("Where do you make your candles?", ["At home", "I don't make them"], life)).toBeNull();
+    expect(takesForGranted("Where do you sell them?", ["The market", "Online"], life)).toBeNull();
+    expect(takesForGranted("What do you want people to feel?", ["Calm", "Curious"], life)).toBeNull();
   });
 });
