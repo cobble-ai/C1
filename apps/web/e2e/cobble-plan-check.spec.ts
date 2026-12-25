@@ -231,7 +231,9 @@ test("the plan check: every item from a scripted edit, Use the plan on one line,
     expect(await panel.locator('[data-kind="auto-change"][data-state="open"]').count()).toBeGreaterThan(0);
     await expect(panel.locator('[data-kind="decision"]')).toHaveCount(1);
     await expect((await openFinding(panel.locator('[data-kind="decision"]'))).getByRole("button", { name: /^Use the/ })).toHaveCount(3);
-    for (const id of ["missing:L5", "layout:L4", "text:L1", "order:L3"]) expect(await (await openFinding(card(id))).getByRole("button").count()).toBeGreaterThanOrEqual(2);
+    // Every one has something to do, besides its own heading (a button for all of them since prompt 28).
+    for (const id of ["missing:L5", "layout:L4", "text:L1", "order:L3"]) expect(await (await openFinding(card(id))).locator("button:not(.cb-check-title)").count()).toBeGreaterThanOrEqual(1);
+    expect(await (await openFinding(card("missing:L5"))).locator("button:not(.cb-check-title)").count()).toBeGreaterThanOrEqual(2);
     await openFinding(card("layout:L4"));
     await expect(card("layout:L4").getByTestId("check-keep")).toHaveText("Keep the cut");
     await expect(card("layout:L4").getByTestId("check-plan")).toHaveText("Use the plan");
