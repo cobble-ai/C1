@@ -26,6 +26,7 @@ export async function quiet(page: Page): Promise<void> {
     if (window !== window.top) return;
     localStorage.setItem("openreel-onboarding-complete", "true");
     localStorage.setItem("openreel-mograph-tour-complete", "true");
+    localStorage.setItem("cobble-profile", localStorage.getItem("cobble-profile") ?? JSON.stringify({ state: { firstRunDone: true }, version: 1 }));
   });
 }
 

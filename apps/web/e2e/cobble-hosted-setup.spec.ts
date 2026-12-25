@@ -53,6 +53,8 @@ function startBridge(folder: string, stubs: string, command: string): { child: C
 async function openSite(page: Page, port: number): Promise<void> {
   await page.addInitScript(() => {
     localStorage.setItem("openreel-onboarding-complete", "true");
+    // The site's own build greets a new person first; here they have been before.
+    localStorage.setItem("cobble-profile", JSON.stringify({ state: { firstRunDone: true }, version: 1 }));
     localStorage.setItem("openreel-mograph-tour-complete", "true");
     localStorage.setItem("cobble-transcribe-engine", "browser");
   });

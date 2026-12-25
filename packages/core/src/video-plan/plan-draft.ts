@@ -47,6 +47,11 @@ export interface DraftSentence {
  * "you you"), and what people say to themselves before they start (prompt 29: a founder's plan opened on "Thank you.").
  */
 const SCRAP = /^(?:(?:thank you|thanks|oh|ok|okay|yeah|yes|no|right|so|um+|uh+|you|bye|hmm+|and|alright|sorry|cut|action|go)\b[\s,.!?…]*)+$|^(?:(?:oh |ok |okay )?(?:thank you|thanks)(?: so much| very much)?(?: for watching)?|let'?s go|here we go|one more(?: time)?|try again|are we (?:rolling|recording|good)|is it recording)[\s.!?…]*$/i;
+/** A goodbye, tried a few ways ("See you tomorrow.", "See you at the launch."): one video says one. */
+const GOODBYE = /^(?:and |so |okay,? |all right,? )?(?:see you|see ya|bye|goodbye|catch you|until (?:next|tomorrow)|thanks for watching)\b/i;
+const GOODBYE_WORDS = 7;
+const isGoodbye = (sentence: DraftSentence) => GOODBYE.test(sentence.text) && sentence.tokens.length <= GOODBYE_WORDS;
+
 /** Words that hang on to the line before: "And four months ago" is a start of "Four months ago, I left school". */
 const JOINER = new Set(["and", "but", "so", "then", "because"]);
 
@@ -165,9 +170,15 @@ export function draftPlanFromClips(clips: readonly DraftClip[], options: DraftOp
   const sentences = said.filter((sentence) => !leftHanging(sentence, said));
   const groups: DraftSentence[][] = [];
   for (const sentence of sentences) {
-    const group = groups.find((g) => g.some((member) => sameLine(member.tokens, sentence.tokens)));
+    const group = groups.find((g) => g.some((member) => sameLine(member.tokens, sentence.tokens) || (isGoodbye(member) && isGoodbye(sentence))));
     if (group) group.push(sentence);
     else groups.push([sentence]);
+  }
+  // It is said last, whichever clip it was filmed in.
+  const goodbye = groups.findIndex((group) => group.every(isGoodbye));
+  if (goodbye >= 0) {
+    const [last] = groups.splice(goodbye, 1);
+    groups.push(last.slice(-1));
   }
   const lines: PlanLine[] = groups
     .map((group) => {

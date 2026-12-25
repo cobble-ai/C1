@@ -102,6 +102,10 @@ describe("drafting a plan from clips", () => {
       expect(lines({ said: ["And four months ago,", "Four months ago, I left school.", "Tomorrow, I found out...", "Tomorrow, I'll find out if it was worth it."] }))
         .toEqual(["Four months ago, I left school.", "Tomorrow, I'll find out if it was worth it."]);
     });
+    it("keeps one goodbye, the last one said, and puts it last", () => {
+      expect(lines({ said: ["See you tomorrow.", "See you tomorrow.", "See you at the launch."] }, { said: ["I left school to build an app."] })).toEqual(["I left school to build an app.", "See you at the launch."]);
+      expect(lines({ said: ["See you can do this with one hand and nobody will ever notice."] }, { said: ["That is the trick."] })).toHaveLength(2);
+    });
     it("keeps a word split at its hyphen whole, and no stray quote", () => {
       expect(lines({ said: ['"Me and my co -founder built this.'] })).toEqual(["Me and my co-founder built this."]);
     });

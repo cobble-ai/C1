@@ -395,6 +395,7 @@ test.describe("the hosted editor's first screens", () => {
       const context = await browser.newContext({ userAgent: agent, viewport: { width: 1440, height: 900 } });
       const page = await context.newPage();
       await page.addInitScript(() => Object.defineProperty(navigator, "userAgentData", { get: () => undefined }));
+      await quiet(page);
       await page.goto("/");
       await expect(page.locator("body")).toContainText(/Chrome or Edge/, { timeout: 60_000 });
       await shot(page, `h-8-${name}`);
