@@ -192,6 +192,11 @@ const LIKE_NOBODY = /\b(?:nobody else|no one else|no-one else|everyone|everybody
 /** Something they'd have to have: “your question”, “your plugin question”. */
 const HAS_ONE = /\byour (?:[\p{L}'’-]+ ){0,3}?(question|answer|reply|reason|guess|test|list|problem|doubt|rule|trick|secret|mistake|goal)s?\b/u;
 
+/** Moving something somewhere is a thing they did, not a way to film. */
+const MOVED_IT = /\b(taking|bringing|moving|giving|getting|putting|sending|carrying)\b(?! (?:one|a|the|this|that)? ?(?:take|shot|photo|picture|look|question|turn|slow|close)\b)[^.]{1,60}\b(?:to|into|back|home|away|up|down)\b/;
+const NEVER = /(?!)/;
+const MOVED_AS: Record<string, RegExp> = { [stem("taking")]: /\btook\b/, [stem("bringing")]: /\bbrought\b/, [stem("giving")]: /\bgave\b/, [stem("getting")]: /\bgot\b/, [stem("sending")]: /\bsent\b/, [stem("carrying")]: /\bcarried\b/ };
+
 /** What nobody told Cobble about people, times, results and old videos: found by an independent read of real ideas. */
 export function unsaid(shown: string, question: string, answers: readonly string[], life: string): string | null {
   const said = fold(life);
@@ -200,6 +205,9 @@ export function unsaid(shown: string, question: string, answers: readonly string
   // “You ask your plugin question to camera”: they make a plugin, and never said they had a question (prompt 29).
   const has = HAS_ONE.exec(fold(`${shown} . ${question}`));
   if (has && !new RegExp(`\\b${has[1]}`).test(said)) return `“${has[0]}” says they have a ${has[1]}, and they never said so. Say “a ${has[1]} about…” instead.`;
+  // “Taking wool to the Bristol shop”: a shop sold out of it, and nobody said who took it there (prompt 29).
+  const trip = MOVED_IT.exec(fold(shown));
+  if (trip && !new Set(allWords(said).map(stem)).has(stem(trip[1])) && !(MOVED_AS[stem(trip[1])] ?? NEVER).test(said)) return `“${trip[0]}” says they did that, and they never said so. Say what is filmed (“The wool at the shop”), or ask it in ask.`;
   const everything = fold([shown, question, ...answers].join(" . "));
   for (const [word, allowed] of GENDERED) {
     const found = word.exec(everything);

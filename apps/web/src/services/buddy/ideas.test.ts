@@ -218,6 +218,13 @@ describe("what nobody told Cobble stays out", () => {
     expect(error({ idea: "Text reminders nobody else has, for a groomer in Leeds", ask })).toMatch(/nobody measured/);
     expect(error({ idea: "The groomer in Leeds and the text reminders, told in three shots", ask })).toBe("");
   });
+  it("not a trip nobody said they made", () => {
+    expect(unsaid("Taking wool to the Bristol shop, told in order", "", [], "A shop in Bristol sold out of it")).toMatch(/taking/);
+    expect(unsaid("Carrying soil up the stairs, told in order", "", [], "You carried 40 bags of soil up the stairs")).toBeNull();
+    expect(unsaid("Taking the boat to the lake", "", [], "I took the boat to the lake")).toBeNull();
+    expect(unsaid("The wool in the Bristol shop, in one take", "", [], "A shop in Bristol sold out of it")).toBeNull();
+    expect(unsaid("One slow shot, going back to the start", "", [], "I dye wool")).toBeNull();
+  });
   it("not a question they are said to have", () => {
     expect(unsaid("You ask your plugin question to camera, in one take.", "", [], "I make a plugin for photographers")).toMatch(/a question about/);
     expect(unsaid("A question about your plugin, to camera", "", [], "I make a plugin for photographers")).toBeNull();
