@@ -209,8 +209,8 @@ test.describe("New video", () => {
     await expect(page.getByTestId("nv-clip")).toHaveCount(1, { timeout: 120_000 });
     await expect(page.getByTestId("nv-broken")).toHaveCount(2);
     const broken = page.getByTestId("nv-broken");
-    await expect(broken.filter({ hasText: "broken.mp4" })).toContainText("Cobble could not read this file.");
-    await expect(broken.filter({ hasText: "notes.txt" })).toContainText("This is not a video, audio or image file.");
+    await expect(broken.filter({ hasText: "broken.mp4" })).toContainText("This file is broken or not a kind I can read.");
+    await expect(broken.filter({ hasText: "notes.txt" })).toContainText("This isn't a video, sound or picture.");
     await expect(broken.first()).toHaveAttribute("data-broken", "true");
     const color = await broken.first().evaluate((row) => getComputedStyle(row.querySelector(".bad")!).color);
     expect(color).toBe("rgb(255, 99, 105)"); // --danger (src/brand/app-tokens.css)

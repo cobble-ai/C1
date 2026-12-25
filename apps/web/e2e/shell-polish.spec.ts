@@ -71,10 +71,10 @@ test("the three colour wheels sit inside the inspector", async ({ page }) => {
   }
 });
 
-test("Help offers Documentation, Report an issue and a real About dialog", async ({ page }) => {
+test('Help offers Documentation, "Something wrong?" and a real About dialog', async ({ page }) => {
   await page.getByRole("menuitem", { name: "Help" }).click();
   await expect(page.getByRole("menuitem", { name: "Documentation" })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: "Report an issue" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Something wrong?" })).toBeVisible();
   // Freeze the real entrance animation so each position can be measured under any runner load.
   await page.addStyleTag({ content: '[data-testid="about-dialog"] { animation-play-state: paused !important; }' });
   await page.getByRole("menuitem", { name: "About Cobble Desktop" }).click();
