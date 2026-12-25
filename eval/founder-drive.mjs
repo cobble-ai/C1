@@ -131,7 +131,8 @@ page.on("download", async (download) => {
 });
 let chooser = null;
 page.on("filechooser", (picker) => { chooser = picker; });
-await page.goto(`${editorUrl}?bridgePort=${bridgePort}`);
+// With COBBLE_FOUNDER_BRIDGE=none and no port of its own, the page finds the bridge the person starts, as it does for them.
+await page.goto(process.env.COBBLE_FOUNDER_BRIDGE === "none" && !process.env.COBBLE_FOUNDER_BRIDGE_PORT ? editorUrl : `${editorUrl}?bridgePort=${bridgePort}`);
 
 const locate = (step) => {
   let target;
