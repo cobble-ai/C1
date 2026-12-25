@@ -22,7 +22,7 @@ async function chooseWorkspace(page: Page, name: string): Promise<void> {
 }
 
 async function dragInspectorEdge(page: Page, dx: number): Promise<void> {
-  const handle = page.locator(".editor-resizer").nth(1);
+  const handle = page.locator('.editor-resizer[style*="ih"]');
   const box = (await handle.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
