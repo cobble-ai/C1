@@ -1676,7 +1676,7 @@ export class VideoEngine {
     await paintCodeOverlays(ctx, project, time, width, height);
 
     for (const subtitle of activeSubtitles) {
-      this.renderSubtitleToCanvasCtx(ctx, subtitle, width, height);
+      this.renderSubtitleToCanvasCtx(ctx, subtitle, width, height, scaleY);
     }
 
     const burnInOverlay = timecodeBurnInOverlay(project, options.timecodeBurnIn, time);
@@ -2861,10 +2861,22 @@ export class VideoEngine {
     subtitle: Subtitle,
     canvasWidth: number,
     canvasHeight: number,
+    /** Output pixels for one project pixel: a caption's letters are measured in the project's. */
+    scale = 1,
   ): void {
-    withDisplaySpace(ctx, canvasWidth, this.sequencePixelAspect, (layoutWidth) => {
-      drawCaption(ctx, subtitle, layoutWidth, canvasHeight);
+    const k = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    const style = subtitle.style;
+    // A shadow's blur and offset don't follow the canvas scale.
+    const shown = k === 1 || !style?.shadowColor ? subtitle : {
+      ...subtitle,
+      style: { ...style, shadowBlur: (style.shadowBlur ?? 0) * k, shadowOffsetX: (style.shadowOffsetX ?? 0) * k, shadowOffsetY: (style.shadowOffsetY ?? 0) * k },
+    };
+    ctx.save();
+    if (k !== 1) ctx.scale(k, k);
+    withDisplaySpace(ctx, canvasWidth / k, this.sequencePixelAspect, (layoutWidth) => {
+      drawCaption(ctx, shown, layoutWidth, canvasHeight / k);
     });
+    ctx.restore();
   }
 
   private getClipsAtTime(track: Track, time: number): Clip[] {
