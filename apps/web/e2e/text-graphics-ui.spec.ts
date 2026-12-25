@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clickClip, clipsOf, openEditor, readState, seek, settle } from "./helpers";
+import { clickClip, clipsOf, openEditor, readState, seek, settle, showExtras } from "./helpers";
+
+test.beforeEach(({ page }) => showExtras(page));
 
 /** Library chrome for titles, captions, graphics and stickers: nothing clipped, nothing placeholder. */
 

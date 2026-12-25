@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { chromium, expect, test, type Page } from "@playwright/test";
 import { expectPaired, freePort, startCompanion } from "./cobble-bridge";
+import { showAllFindings } from "./check-kit";
 
 /**
  * Prompt 11, part 10.4: the whole plan flow on the person's real footage, in a new project in a throwaway browser
@@ -146,6 +147,7 @@ test("the plan flow on the real footage", async ({ baseURL }) => {
     await page.getByTestId("plan-check-button").click();
     await expect(page.getByTestId("plan-check-panel")).toBeVisible();
     result.checkSummary = await page.getByTestId("plan-check-summary").textContent();
+    await showAllFindings(page);
     result.checkItems = await page.getByTestId("plan-check-panel").getByTestId("check-item").evaluateAll((items) => items.map((item) => item.getAttribute("data-kind")));
     await page.keyboard.press("Escape");
     log();

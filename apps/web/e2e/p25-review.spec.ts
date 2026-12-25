@@ -200,7 +200,7 @@ test("Check the cut: run all, click a finding, Fix, undo, run again, ignore, all
     expect(await page.getByTestId("review-numbers").innerText()).toBe(numbers);
 
     // All clear: one calm line and Export.
-    await expect(page.getByTestId("review-clear")).toHaveText("Nothing left to fix. Ready to export.");
+    await expect(page.getByTestId("review-clear")).toHaveText("Nothing left to fix.");
     await expect(page.getByTestId("review-marker")).toHaveCount(0);
     await page.getByTestId("lens-plan").click();
     await shot(page, "all-clear");

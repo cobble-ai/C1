@@ -407,6 +407,8 @@ test("the whole way: a profile link, Open profile, tick 2, Study, a summary tied
     // Two breakdown cards, each with the rows the prompt names.
     const cards = pane.getByTestId("insp-breakdown");
     await expect(cards).toHaveCount(2, { timeout: 600_000 });
+    // The hook shows; the other rows are one tap in.
+    await pane.getByTestId("insp-more").first().click();
     await expect(cards.first()).toContainText("A-roll / B-roll");
     await expect(cards.first()).toContainText("Why it may have worked (a guess)");
     await shot(page, "E6-breakdown", pane.getByTestId("ig-studied").first());

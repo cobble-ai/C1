@@ -380,7 +380,7 @@ test("6. this cut beside the last finished video, in step, with both sets of num
     console.log("P27 beside, seconds apart while playing:", drift.join(", "));
     expect([...drift].sort((a, b) => a - b)[4]).toBeLessThan(0.15);
     expect(await dialog.getByTestId("beside-other").evaluate((video: HTMLVideoElement) => video.currentTime)).toBeGreaterThan(1.5);
-    await dialog.getByRole("radio", { name: "Your last video" }).click();
+    await dialog.getByRole("radio", { name: "The last one" }).click();
     expect(await dialog.getByTestId("beside-other").evaluate((video: HTMLVideoElement) => video.muted)).toBe(false);
     await dialog.getByTestId("beside-play").click();
     await page.waitForTimeout(700);

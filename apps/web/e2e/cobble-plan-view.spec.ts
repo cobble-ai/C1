@@ -121,7 +121,7 @@ test("the Plan screen on the generated plan shoot", async ({ page }) => {
     await expect(page.getByTestId("plan-unused")).toContainText(key.unused[0]);
     await expect(page.getByTestId("plan-counts")).toHaveText("1 to pick · 1 without a clip");
     await expect(page.getByTestId("plan-counts")).toHaveAttribute("data-matched", "4");
-    await expect(row(page, "two").getByTestId("plan-missing")).toContainText("No clip says this line");
+    await expect(row(page, "two").getByTestId("plan-missing")).toContainText("No clip says this");
     await expect(page.getByTestId("plan-make-cut")).toBeEnabled();
     if (process.env.PLAN_VIEW_SHOT) await page.screenshot({ path: process.env.PLAN_VIEW_SHOT });
   });

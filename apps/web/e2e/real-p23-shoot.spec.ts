@@ -197,6 +197,7 @@ test("Video 1's story through See it as a video and Compare", async ({ page }) =
     // The person has a voice read it (as they would, in the video tab), so real timings exist.
     if (!opened) await page.evaluate(async () => { const { openPreview } = await import("/src/video-plan/preview.ts" as string); await openPreview(); });
     await expect(page.getByTestId("preview-pane")).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId("preview-more").click();
     await expect(page.getByTestId("preview-voice").first()).toBeVisible({ timeout: 20_000 });
     await page.getByTestId("preview-read-rest").click();
     await expect.poll(async () => page.getByTestId("preview-length").getAttribute("data-spoken"), { timeout: 120_000 }).toBe(String(await page.evaluate(async () => {

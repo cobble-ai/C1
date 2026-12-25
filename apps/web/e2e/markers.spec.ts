@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { clickClip, clipsOf, focusEditor, openEditor, press, readState, seek, setZoom, settle, splitIntoThree, track, undo } from "./helpers";
+import { clickClip, clipsOf, focusEditor, openEditor, press, readState, seek, setZoom, settle, splitIntoThree, track, undo, showExtras } from "./helpers";
+
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Markers: M adds, the Markers panel lists and edits, Shift+Up/Down navigate, Alt-drag on the ruler makes a

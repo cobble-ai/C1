@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openEditor, settle } from "./helpers";
+import { openEditor, settle, showExtras } from "./helpers";
 import { openBlank } from "./home-doors";
+
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Dock workspaces, checked in real Chrome through the Window menu:

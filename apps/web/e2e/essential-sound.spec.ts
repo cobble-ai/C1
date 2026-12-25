@@ -3,8 +3,10 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { clickClip, clipLocator, importInput, openEditor, settle, undo } from "./helpers";
+import { clickClip, clipLocator, importInput, openEditor, settle, undo, showExtras } from "./helpers";
 import { E2E_FFMPEG } from "./env";
+
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Essential Sound panel, checked in real Chrome:

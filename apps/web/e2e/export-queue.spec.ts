@@ -3,8 +3,10 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { clickClip, clipLocator, clipsOf, openEditor, readState, settle, splitIntoThree } from "./helpers";
+import { clickClip, clipLocator, clipsOf, openEditor, readState, settle, splitIntoThree, showExtras } from "./helpers";
 import { E2E_FFMPEG, E2E_FFPROBE, SOFTWARE_GPU } from "./env";
+
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Delivery pipeline, checked in real Chrome:

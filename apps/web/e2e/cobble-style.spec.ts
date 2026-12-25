@@ -290,8 +290,11 @@ test("a style is saved with the browser's Cobble data, said in plain words, and 
     await expect(view.getByTestId("style-name")).toHaveValue("Founder");
     await expect(view.getByTestId("style-words")).toContainText("Captions show 2 words at a time.");
     await expect(view.getByTestId("style-words")).toContainText("Pauses are kept to 0.3 s at most.");
+    // The first three lines say it; the rest, and every value, are behind Change it.
+    await expect(view.getByTestId("style-words").locator("li")).toHaveCount(3);
+    await view.getByTestId("style-edit").click();
     await expect(view.getByTestId("style-words")).toContainText("It opens with a question.");
-    await expect(view.getByTestId("style-words")).toContainText("Graphics on screen: not detected.");
+    await expect(view.getByTestId("style-overlaysPerMinute")).toHaveAttribute("placeholder", "not detected");
     await expect(view.getByTestId("style-hook-basis")).toHaveText("set by you");
     await expect(view.getByTestId("style-captionSize-basis")).toHaveText("assumed");
 
@@ -419,6 +422,7 @@ test("a style is found from a finished video in the browser, with what was measu
   await view.getByTestId("find-my-style").click();
   await expect(view.getByTestId("style-message")).toContainText("Found your style in 1 video", { timeout: 200_000 });
   await expect(view.getByTestId("style-notes")).toContainText("Graphics on screen are not detected");
+  await view.getByTestId("style-edit").click();
   await expect(view.getByTestId("style-cutsPerMinute")).toHaveValue("12");
   await expect(view.getByTestId("style-captionPosition")).toHaveValue("bottom");
   await expect(view.getByTestId("style-overlaysPerMinute-basis")).toHaveText("not detected");
