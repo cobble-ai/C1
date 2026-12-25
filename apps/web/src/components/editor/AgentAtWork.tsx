@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { useAgentActivity, type AgentRequest } from "../../stores/agent-activity-store";
 import { useTimelineStore } from "../../stores/timeline-store";
 import { useProjectStore } from "../../stores/project-store";
@@ -98,6 +98,7 @@ function Drawn() {
   const request = useAgentActivity((state) => state.byVersion[versionId]);
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const [walks] = useState(() => chatVersion() === "2");
+  const [, moved] = useReducer((n: number) => n + 1, 0);
   const picture = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -147,6 +148,15 @@ function Drawn() {
       cancelAnimationFrame(frame);
     };
   }, [versionId]);
+
+  // The timeline changed size under it (a panel opened, the window): it finds its place again.
+  useEffect(() => {
+    const head = walks && request ? document.querySelector('[data-testid="timeline-head"]') : null;
+    if (!head || typeof ResizeObserver === "undefined") return;
+    const sizes = new ResizeObserver(moved);
+    sizes.observe(head);
+    return () => sizes.disconnect();
+  }, [walks, Boolean(request)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Version 2: Cobble itself stands on the timeline's bar, above what it is changing; never on the picture.
   // It keeps to the empty middle of the timeline's own bar, so it covers no control and no clip.

@@ -18,6 +18,7 @@ import { noteTheirWords } from "../../services/buddy/their-words";
 import { heard } from "../../services/cobble-state";
 import { Cobble } from "../brand/Cobble";
 import { chatVersion, useAtWork } from "./chat-version";
+import { usePlanCheckPanelOpen } from "../../video-plan/plan-check-actions";
 import { MadePreviewCards } from "./MadePreviewCard";
 import { SavedLines } from "../buddy/SavedLines";
 import { translateNow } from "@openreel/i18n/translate";
@@ -548,7 +549,9 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
   const [inThread] = useState(() => chatVersion() === "3");
   // Version 2, before anything is said: it asks the question itself, so it stands by it.
   const [walks] = useState(() => chatVersion() === "2");
-  const asking = walks && panel.cards.length === 0 && !panel.waiting && !emptyState;
+  const working = useAtWork((state) => state.away);
+  const checking = usePlanCheckPanelOpen();
+  const asking = walks && !working && !checking && panel.cards.length === 0 && !panel.waiting && !emptyState;
   const [moreStarts, setMoreStarts] = useState(false);
 
   useEffect(() => installAgentPanel(), []);
