@@ -8873,7 +8873,6 @@
   "Draft it": "Taslağı yap",
   "No clip yet": "Henüz klip yok",
   "Every line has a clip.": "Her cümlenin klibi var.",
-  "{count} to pick": "{count} seçilecek",
   "{count} without a clip": "{count} klipsiz",
   "One line needs a clip first.": "Önce bir cümleye klip gerek.",
   "Still listening to {count}.": "{count} tanesini hâlâ dinliyorum.",
@@ -9186,5 +9185,9 @@
   "I'm making a lighter copy of this clip to play. Your export uses the original.": "Bu klibin oynatmak için daha hafif bir kopyasını hazırlıyorum. Dışa aktarma orijinali kullanır.",
   "{seconds} seconds, no cuts.": "{seconds} saniye, kesme yok.",
   "{seconds} seconds, 1 cut.": "{seconds} saniye, 1 kesme.",
-  "{seconds} seconds, {cuts} cuts.": "{seconds} saniye, {cuts} kesme."
+  "{seconds} seconds, {cuts} cuts.": "{seconds} saniye, {cuts} kesme.",
+  "Pick a clip for 1 line": "1 satır için klip seç",
+  "Pick a clip for {count} lines": "{count} satır için klip seç",
+  "Better in a moment, when the lines are in order.": "Birazdan, satırlar sıraya girince daha iyi olacak.",
+  "Make it now": "Şimdi yap"
 }

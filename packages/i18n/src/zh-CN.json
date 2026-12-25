@@ -8873,7 +8873,6 @@
   "Draft it": "起草",
   "No clip yet": "还没有素材",
   "Every line has a clip.": "每句都有素材。",
-  "{count} to pick": "{count} 处待选",
   "{count} without a clip": "{count} 句没有素材",
   "One line needs a clip first.": "至少要有一句配上素材。",
   "Still listening to {count}.": "还在听 {count} 个。",
@@ -9186,5 +9185,9 @@
   "I'm making a lighter copy of this clip to play. Your export uses the original.": "我正在为这段素材制作更轻的副本用于播放。导出仍使用原始素材。",
   "{seconds} seconds, no cuts.": "{seconds} 秒，没有剪切。",
   "{seconds} seconds, 1 cut.": "{seconds} 秒，1 次剪切。",
-  "{seconds} seconds, {cuts} cuts.": "{seconds} 秒，{cuts} 次剪切。"
+  "{seconds} seconds, {cuts} cuts.": "{seconds} 秒，{cuts} 次剪切。",
+  "Pick a clip for 1 line": "为 1 行选择素材",
+  "Pick a clip for {count} lines": "为 {count} 行选择素材",
+  "Better in a moment, when the lines are in order.": "稍等片刻，等各行排好顺序会更好。",
+  "Make it now": "现在就做"
 }
