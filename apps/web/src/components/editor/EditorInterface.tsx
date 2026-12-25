@@ -594,6 +594,7 @@ export const EditorInterface: React.FC = () => {
       data-compact-panel={compact ? compactPanel : undefined}
       data-platform={phone ? /Android/i.test(navigator.userAgent) ? "android" : "ios" : undefined}
       data-layout={compact ? undefined : "cards"}
+      data-extras={extras || undefined}
       className={`editor-shell w-full h-full bg-bg text-fg overflow-hidden font-sans select-none relative z-20 flex flex-col ${compact ? "editor-compact" : ""} ${phone ? "editor-phone" : ""}`}
     >
       <Toolbar />

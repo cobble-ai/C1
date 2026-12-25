@@ -649,7 +649,8 @@
 }
 .cb-add-track:hover, .cb-add-track[aria-expanded="true"] { color: var(--cb-text); }
 .cb-add-track svg { width: 14px; height: 14px; }
-.editor-shell[data-layout="cards"] .workspace-track-header .cb-track-extra:not([data-on="true"]) { display: none; }
+/* Quiet track headers. With the OpenReel extras on, source patch, solo and sync lock are back: patching has no other way in. */
+.editor-shell[data-layout="cards"]:not([data-extras]) .workspace-track-header .cb-track-extra:not([data-on="true"]) { display: none; }
 
 /* Context ring: how full the agent's context is. */
 .cb-ring-box { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
