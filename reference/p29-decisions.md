@@ -27,5 +27,28 @@
 **Facts**
 17. A feeling the person didn't say is a made-up fact too, also about the future ("I don't know if I'll hit it"). Answers offered to a question must be ones anybody could give, never a made-up name or event.
 
+18. **An idea says what is filmed and where it came from, and nothing else.** An independent reader found made-up facts in three rounds of real ideas (7, 4, then 5), so instructions weren't enough. The line that gave a reason is gone from the card. The app refuses: a title with what, why or how in it (it promises an answer nobody gave), a question that takes something for granted, what an old video held, he or she, when they work, "nobody else has this", and what a reel *doesn't* do (Cobble misses cuts and captions too often to say there are none).
+19. A box that dims goes under every other graphic and never darkens a face. With no room left in the cut, a new graphic goes after the last shot, as an end card.
+
+**The first ten minutes**
+20. **With no script, the person's own Claude puts the first draft in order, once, by itself.** It uses a little of their plan. It can only use what was said: lines nobody said are taken out. "Back to the first draft" undoes it.
+21. A clip with one whole sentence counts as Talking, however quiet the rest is. B-roll that has a sentence can give at most two lines to the draft.
+22. The shortest clips are heard first, so most of the list is done early.
+23. Clearing a line's words on the plan removes the line. There's also a button for it, with Undo.
+24. A line whose clip you took out of the cut isn't "Missing" any more. Cobble offers to leave it out of the plan too.
+25. Claude's connection stays on while the plan is open. Before, it went to sleep between New video and the editor.
+
+**When something goes wrong**
+26. "Something wrong?" makes a report from fixed phrases, numbers and versions only. Unknown errors keep their type and words from a fixed list. Nothing is sent.
+27. A 429 from Claude is said as "you've reached your plan's limit", a 529 as "Claude is busy".
+28. Phones and browsers without video tools see what to use instead, and can still go on.
+
+**Found by the second stranger**
+29. **A taken port is no dead end.** `cobble-bridge.mjs` starts on 47321 or the next of four others, and the page looks at all five. The bridge that proves it holds this tab's secret is the one. The page sends nothing to any other. `--port` still means that port and no other. This touches `packages/agent-bridge/`, which is on the "Ask Peter first" list.
+30. **Words with no time get one.** The browser's listener sometimes puts every word of a sentence at one moment, and a line of the cut was 0.04 s long. Such words are spread over the sound they came from. A word no longer carries the pause before it, and "Thank you." heard over a quiet room is thrown away.
+31. **No guess at the time left until a sixth of the sound is heard and 20 s have passed.** It said 97 minutes, then 201. The real wait was 6.
+32. The notes about proxies and low memory only show with the extra panels on. Exports were never affected.
+
 **Documents**
-18. `FOUNDER-SESSION.md` asks founders to open Cobble once the day before, so the model is already downloaded.
+33. The old screenshots in `docs/early-access/` were out of date and nothing used them any more, so they're gone. The guide is words only, half as long.
+34. `FOUNDER-SESSION.md` asks founders to open Cobble once the day before, so the model is already downloaded.
