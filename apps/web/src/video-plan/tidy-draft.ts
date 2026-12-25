@@ -5,7 +5,8 @@
  */
 import { lineCandidates, pickAttempt, splitSentences, type PlanLine } from "@openreel/core";
 import { create } from "zustand";
-import { usePanel } from "../agent-bridge/agent-panel";
+import { bridgeBehind, usePanel } from "../agent-bridge/agent-panel";
+import { getBridgeSnapshot } from "../agent-bridge/client";
 import { useProjectStore } from "../stores/project-store";
 import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 import { planAction, planState, runPlanActions } from "./plan-commands";
@@ -46,11 +47,14 @@ export function notHeard(lines: readonly PlanLine[], clips = clipsNow()): string
   return lines.filter((line) => !pickAttempt(lineCandidates(line.text, all))).map((line) => line.id);
 }
 
+/** Videos whose draft was just made here and has not been put in order. Kept outside the screen, which can come and go. */
+export const freshDrafts = new Set<string>();
+
 interface TidyState { projectId: string; cardId: string | null; state: "idle" | "working" | "done"; said: string; before: PlanLine[] }
 export const useTidy = create<TidyState>(() => ({ projectId: "", cardId: null, state: "idle", said: "", before: [] }));
 
-/** Claude is there and free. */
-export const canTidy = (): boolean => usePanel.getState().cli?.state === "ready" && !usePanel.getState().running();
+/** Claude is there and free, on a bridge that is paired and up to date: a message held for later is one nobody follows. */
+export const canTidy = (): boolean => getBridgeSnapshot().status === "paired" && !bridgeBehind() && usePanel.getState().cli?.state === "ready" && !usePanel.getState().running();
 
 export function tidyDraft(): boolean {
   const { project } = useProjectStore.getState();
@@ -87,7 +91,7 @@ async function finish(said: string): Promise<void> {
 export async function restoreDraft(): Promise<void> {
   const state = planState();
   const { before } = useTidy.getState();
-  if (state && before.length) await runPlanActions("Back to the first draft", [planAction("plan/set", { plan: { ...state.plan, lines: before, version: state.plan.version + 1, updatedAt: Date.now() }, matches: [] })]);
+  if (state && before.length) await runPlanActions("Back to the first draft", [planAction("plan/set", { plan: { ...state.plan, lines: before, updatedAt: Date.now() }, matches: [] })]);
   useTidy.setState({ state: "idle", said: "" });
 }
 

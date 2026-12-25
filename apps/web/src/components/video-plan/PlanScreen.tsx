@@ -13,11 +13,11 @@ import { useRouter } from "../../hooks/use-router";
 import { useVideoPlan } from "../../video-plan/plan-commands";
 import { clipStates, startPlanMatching, transcribingProgress, type ClipState } from "../../video-plan/plan-matching";
 import { assignClip, chooseSpeech, draftFromClips, dropLine, editLineText, moveLine, reorderLines, setLineLayout } from "../../video-plan/plan-choices";
-import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
+import { getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../agent-bridge/client";
 import { errorText, lineName } from "./cut/cut-words";
 import { ClipPicker, type PickerTarget } from "./plan/ClipPicker";
 import { ClipThumb } from "./plan/ClipThumb";
-import { canTidy, restoreDraft, stopTidy, tidyDraft, useTidy } from "../../video-plan/tidy-draft";
+import { canTidy, freshDrafts, restoreDraft, stopTidy, tidyDraft, useTidy } from "../../video-plan/tidy-draft";
 import { installAgentPanel, usePanel } from "../../agent-bridge/agent-panel";
 import { CLIP_DRAG, PlanRow, type RowActions } from "./plan/PlanRow";
 import "./plan/plan.css";
@@ -50,7 +50,8 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
   const [announce, setAnnounce] = useState("");
 
   useEffect(() => startPlanMatching(), []);
-  useEffect(() => installAgentPanel(), []);
+  // This screen kept no connection of its own: Claude went to sleep between New video and the editor (prompt 29).
+  useEffect(() => { installAgentPanel(); return startAgentBridge(); }, []);
   // Every clip with sound is transcribed without being asked (the editor's own queue), here too.
   useEffect(() => {
     void import("../../services/auto-transcribe").then((m) => m.startAutoTranscribe());
@@ -133,16 +134,18 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
   useEffect(() => {
     if (!noLines || !talkingReady || waiting > 0 || drafted.current) return;
     drafted.current = true;
-    void draftFromClips().then(report);
+    void draftFromClips().then((result) => { if (result.success) freshDrafts.add(project.id); report(result); setDraftedAt(Date.now()); });
   }, [noLines, talkingReady, waiting]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Then the person's own Claude puts it in order, once, without being asked. Leaving the screen lets it finish.
-  const tidied = useRef(false);
-  const fresh = source === "drafted-from-clips" && drafted.current && lines.length > 1;
+  // Opening the video pairs again, which takes a moment.
+  const paired = bridge.status === "paired" && bridge.checked && !bridge.outdated;
+  const [draftedAt, setDraftedAt] = useState(0);
+  const drafts = source === "drafted-from-clips" && lines.length > 1;
   useEffect(() => {
-    if (!fresh || !claudeReady || tidied.current || waiting > 0) return;
-    tidied.current = tidyDraft();
-  }, [fresh, claudeReady, waiting]);
+    if (!drafts || !claudeReady || !paired || waiting > 0 || !freshDrafts.has(project.id)) return;
+    if (tidyDraft()) freshDrafts.delete(project.id);
+  }, [drafts, draftedAt, claudeReady, paired, waiting, project.id]);
 
   const improveDraft = () => {
     if (!tidyDraft()) setMessage(canTidy() ? t("There's nothing to put in order yet.") : t("I'm asleep. Connect Claude, then try again."));

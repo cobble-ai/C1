@@ -25,7 +25,7 @@ const known: Known = {
   web: ["https://example.com/dm-study"],
   about: "build-in-public",
 };
-const good = { idea: "Read Cheesy Carl's DMs out loud, one card each", why: "He keeps DMing you, and lists are working.", sources: [{ kind: "memory", id: "m-1" }, { kind: "reel", id: "NEW1", take: "a list, one item every 3 seconds" }] };
+const good = { idea: "Read Cheesy Carl's DMs out loud, one card each", why: "They keep DMing you, and lists are working.", sources: [{ kind: "memory", id: "m-1" }, { kind: "reel", id: "NEW1", take: "a list, one item every 3 seconds" }] };
 const errorOf = (raw: object, existing = [] as Parameters<typeof checkIdea>[2]) => { const out = checkIdea(raw, known, existing, NOW); return "error" in out ? out.error : ""; };
 beforeEach(() => localStorage.clear());
 
@@ -56,7 +56,7 @@ describe("an idea always has a source", () => {
     expect(errorOf({ ...fromReel, ask: { question: "Anything surprise you this week?", answers: ["Yes, one thing", "Not really"] } })).toBe("");
   });
   it("counts the viewers who asked from the comments themselves", () => {
-    const out = checkIdea({ ...good, why: "He keeps DMing you.", sources: [{ kind: "memory", id: "m-1" }, { kind: "questions", id: "NEW1", take: "how it was made", questionIds: ["q1", "q2", "zz"] }] }, known, [], NOW);
+    const out = checkIdea({ ...good, why: "They keep DMing you.", sources: [{ kind: "memory", id: "m-1" }, { kind: "questions", id: "NEW1", take: "how it was made", questionIds: ["q1", "q2", "zz"] }] }, known, [], NOW);
     expect("idea" in out && sourceText(out.idea.sources[1])).toBe("2 viewers on @natgeo's reel asked about how it was made");
   });
 });
@@ -75,7 +75,7 @@ describe("no made-up facts, no copied words", () => {
   it("says something does well only when its numbers say so", () => {
     const quiet = [{ kind: "memory", id: "m-1" }, { kind: "reel", id: usual[0].code, take: "a list" }];
     expect(errorOf({ ...good, sources: quiet, why: "A list is a structure that is working for a creator you saved." })).toMatch(/no source's numbers say that/);
-    expect(errorOf({ ...good, sources: quiet, why: "A list keeps his DMs quick to follow." })).toBe("");
+    expect(errorOf({ ...good, sources: quiet, why: "A list keeps those DMs quick to follow." })).toBe("");
     expect(errorOf(good)).toBe("");
   });
   it("only the newest video is their last one", () => {
@@ -99,7 +99,7 @@ describe("no made-up facts, no copied words", () => {
 });
 
 describe("Home's cards", () => {
-  const many = ["Read Cheesy Carl's DMs out loud", "Answer Cheesy Carl on camera", "Film a bad pitch reply with props"].map((idea) => ({ idea, why: "He keeps DMing you.", sources: [{ kind: "memory", id: "m-1" }] }));
+  const many = ["Read Cheesy Carl's DMs out loud", "Answer Cheesy Carl on camera", "Film a bad pitch reply with props"].map((idea) => ({ idea, why: "They keep DMing you.", sources: [{ kind: "memory", id: "m-1" }] }));
   it("at most 3, newest first", () => {
     addIdeas(many.slice(0, 2), known, NOW);
     addIdeas([many[2], { ...many[0], idea: "A one-minute tour of the inbox" }], known, NOW + DAY);
@@ -168,5 +168,31 @@ describe("the nudge", () => {
   });
   it("nothing real, nothing said", () => {
     expect(nudgeFor({ now: NOW, reels: usual, state: empty }).nudge).toBeNull();
+  });
+});
+
+/** Prompt 29: each of these was in a real run on five made-up founders, and nobody had said it. */
+describe("what nobody told Cobble stays out", () => {
+  const groomer: Known = { ...known, memory: [
+    { id: "g-1", kind: "life", text: "A groomer in Leeds asked for text reminders, and you built them", said: "A groomer in Leeds emailed asking for text reminders so I built them.", at: NOW },
+    { id: "g-2", kind: "life", text: "You both still have day jobs", said: "we both still have day jobs", at: NOW },
+    { id: "g-3", kind: "life", text: "Your grandmother corrected the word for bread", said: "She corrected my word for bread.", at: NOW },
+  ], videos: [{ id: "v-1", name: "One email became a feature", text: "One email became a feature · format: before and after" }] };
+  const error = (raw: object) => { const out = checkIdea({ sources: [{ kind: "memory", id: "g-1" }], ...raw }, groomer, [], NOW); return "error" in out ? out.error : ""; };
+  const ask = { question: "Did they tell you how it went?", answers: ["Yes", "Not yet"] };
+
+  it("not what a past video held, left out or ended on", () => {
+    for (const why of ["Your last video only touched it; this one is all about one word.", "Your email-into-a-feature video ended at the build.", "The email video came first; this covers the part of the trip it didn't."]) {
+      expect(error({ idea: "The groomer in Leeds and the text reminders", why, sources: [{ kind: "memory", id: "g-1" }, { kind: "video", id: "v-1" }], ask }), why).toMatch(/past video/);
+    }
+  });
+  it("not whether somebody is he or she, unless they said so", () => {
+    expect(error({ idea: "The groomer in Leeds and the text reminders", why: "You built them because of one email.", ask: { ...ask, question: "Did she tell you how it went?" } })).toMatch(/“they”/);
+    expect(error({ idea: "The groomer in Leeds and the text reminders", why: "You built them because of one email.", ask })).toBe("");
+    expect(error({ idea: "The word for bread my grandmother corrected", why: "She corrected one word, and that is the video.", sources: [{ kind: "memory", id: "g-3" }] })).toBe("");
+  });
+  it("not when they work, or that it helped", () => {
+    expect(error({ idea: "A quiet look at the tool you build after work", why: "Day jobs plus a tool is real.", sources: [{ kind: "memory", id: "g-2" }], ask })).toMatch(/after work/);
+    expect(error({ idea: "What the text reminders did for the Leeds groomer", why: "You built them because of one email.", ask })).toMatch(/result/);
   });
 });

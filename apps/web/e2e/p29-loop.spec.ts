@@ -97,3 +97,57 @@ test("a voice from across the room comes out loud enough, without a button", asy
     rmSync(shoot.dir, { recursive: true, force: true });
   }
 });
+
+/**
+ *  3. No script: the first draft is what was said, in filming order. The person's own Claude puts it in order once, by
+ *     itself; a line nobody said does not survive it; a line comes out with one press, and Undo brings it back.
+ */
+test("no script: the draft is put in order once, nothing nobody said stays, and a line comes out with one press", async ({ page }) => {
+  test.setTimeout(240_000);
+  const shoot = makeShoot();
+  const port = await home(page);
+  const lines = ["I timed my last video at six hours.", "Nobody tells you how long editing takes.", "Everyone in Lisbon already pays me for this.", "Follow along for part two."];
+  const setup = await connect(page, port, [], [
+    { match: "Put what I said in a good order", commands: [
+      `call plan_set ${JSON.stringify({ lines: lines.map((text, i) => ({ role: i === 0 ? "hook" : i === 3 ? "end" : "line", text, layout: "face-close" })) })}`,
+      "say It opens on the six hours.",
+    ] },
+  ]);
+  try {
+    // The words are given, not transcribed: this is about the draft.
+    await page.evaluate(async (words) => {
+      const { getSourceTranscriptStore } = await import("/src/stores/source-transcript-store.ts" as string);
+      const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+      const give = () => {
+        const { entries } = getSourceTranscriptStore().getState();
+        for (const media of useProjectStore.getState().project.mediaLibrary.items as Array<{ id: string; name: string }>) {
+          if (media.name === "talking.mp4" && entries[media.id]?.mediaHash !== "test") getSourceTranscriptStore().setState({ entries: { ...entries, [media.id]: { status: "ready", mediaHash: "test", transcript: { words } } } });
+        }
+      };
+      useProjectStore.subscribe(give);
+      getSourceTranscriptStore().subscribe(give);
+    }, shoot.words);
+    await page.getByTestId("home-files").setInputFiles([shoot.talking, shoot.broll]);
+    await expect(page.getByTestId("nv-clip")).toHaveCount(2, { timeout: 120_000 });
+    await expect(page.getByTestId("nv-continue")).toBeEnabled({ timeout: 60_000 });
+    await page.getByTestId("nv-continue").click();
+    await expect(page.getByTestId("plan-screen")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByTestId("plan-tidied")).toContainText("It opens on the six hours.", { timeout: 60_000 });
+    const texts = () => page.evaluate(async () => {
+      const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+      return (useProjectStore.getState().project.videoPlan?.plan.lines ?? []).map((line: { text: string }) => line.text) as string[];
+    });
+    expect(await texts()).toEqual([lines[0], lines[1], lines[3]]);
+    await page.getByTestId("plan-remove-line").nth(1).click();
+    await expect(page.getByTestId("plan-taken")).toContainText(lines[1]);
+    expect(await texts()).toEqual([lines[0], lines[3]]);
+    await page.getByTestId("plan-taken-undo").click();
+    await expect.poll(texts).toEqual([lines[0], lines[1], lines[3]]);
+    // As it was filmed, again.
+    await page.getByTestId("plan-tidy-undo").click();
+    await expect.poll(async () => (await texts())[0]).toBe(lines[1]);
+  } finally {
+    await setup.companion.close();
+    rmSync(shoot.dir, { recursive: true, force: true });
+  }
+});
