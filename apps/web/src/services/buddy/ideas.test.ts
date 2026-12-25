@@ -33,6 +33,7 @@ describe("an idea always has a source", () => {
   it("keeps one that joins their life with what is working, and says where it came from from the facts", () => {
     const out = checkIdea(good, known, [], NOW);
     if ("error" in out) throw new Error(out.error);
+    expect(sourceText({ kind: "memory", id: "m-1", text: "Her teacher wants it for the class" }, undefined, NOW, "en")).toBe("You said her teacher wants it for the class");
     expect(out.idea.sources.map((source) => sourceText(source, undefined, NOW, "en"))).toEqual(["You said Cheesy Carl keeps DMing you", "@natgeo's reel from Tuesday did 4× their usual"]);
   });
   it("says of a reel only what was measured, never the shape somebody picked for it", () => {
