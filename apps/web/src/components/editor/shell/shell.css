@@ -638,7 +638,7 @@
 .editor-shell[data-layout="cards"] .workspace-track-header { background: var(--cb-panel); border-bottom-color: var(--cb-line); padding: 0 8px 0 10px; }
 .editor-shell[data-layout="cards"] .workspace-track-header[data-active="true"] { background: var(--cb-hover); }
 .editor-shell[data-layout="cards"] .workspace-track-name { font: 600 13px system-ui, -apple-system, sans-serif; color: var(--cb-text); }
-.editor-shell[data-layout="cards"] .workspace-track-badge:not([data-track-targeted="true"]) { display: none; }
+.editor-shell[data-layout="cards"]:not([data-extras]) .workspace-track-badge:not([data-track-targeted="true"]) { display: none; }
 .editor-shell[data-layout="cards"] .workspace-track-header .cb-track-btn { color: var(--cb-muted); }
 .editor-shell[data-layout="cards"] .workspace-track-header .cb-track-btn[data-on="true"] { color: var(--cb-text); }
 .editor-shell[data-layout="cards"] .workspace-track-header svg { width: 14px; height: 14px; }

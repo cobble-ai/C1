@@ -47,6 +47,13 @@ describe("the sound of a video as a WAV, in the browser", () => {
     expect(view.getUint32(40, true)).toBe(480 * 2 * 4);
   });
 
+  it("is as long as asked, with silence after the last sample", async () => {
+    decode.mockResolvedValue({ status: "ok", buffer: buffer([[0.5, 0.5], [0.5, 0.5]]) });
+    const view = new DataView(await (await extractAudioWav(file, 0, { minSeconds: 4 / 48_000 })).arrayBuffer());
+    expect(view.getUint32(40, true)).toBe(4 * 2 * 4);
+    expect(Array.from({ length: 4 }, (_, i) => view.getFloat32(44 + i * 8, true))).toEqual([0.5, 0.5, 0, 0]);
+  });
+
   it("leaves what the browser cannot decode to the other route, whose error says why", async () => {
     decode.mockResolvedValue({ status: "unsupported" });
     ffmpeg.mockRejectedValue(new Error("does not load the GPL FFmpeg build"));

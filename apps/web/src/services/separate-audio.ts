@@ -33,9 +33,11 @@ export async function extractAudioTracks(media: MediaItem): Promise<MediaItem[]>
   if (!bridge.isInitialized()) await initializeMediaBridge();
   const sources: MediaItem[] = [];
   const baseName = media.name.replace(/\.[^.]+$/, "");
+  // The separated clip keeps the picture's in and out points. A sound that stops before the picture would put them past
+  // the end of its file, and every later edit of that clip would be refused, so the sound is made as long as the video.
   // Extract sequentially to bound decoder memory use on long recordings.
   for (let index = 0; index < count; index++) {
-    const wav = await extractAudioWav(media.blob, index);
+    const wav = await extractAudioWav(media.blob, index, { minSeconds: media.metadata.duration });
     const file = new File([wav], `${baseName} - Audio ${index + 1}.wav`, {
       type: "audio/wav",
     });
