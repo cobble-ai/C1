@@ -51,6 +51,8 @@ test("an older bridge is still running: the page says so, then finds the new one
 
   const token = await page.evaluate(() => (window as unknown as { __openreelE2E: { bridgeToken: () => string } }).__openreelE2E.bridgeToken());
   expect(await bridge(token, origin)).not.toBe(older);
-  await page.getByTestId("hosted-connect").click();
-  await expect(status).toHaveAttribute("data-state", "paired", { timeout: 20_000 });
+  // The page also looks by itself, so it can be connected before the press.
+  await page.getByTestId("hosted-connect").click({ timeout: 3_000 }).catch(() => undefined);
+  // Once it's connected the setup steps aside, so ask the connection itself.
+  await expect.poll(() => page.evaluate(async () => (await import("/src/agent-bridge/client.ts" as string)).getBridgeSnapshot().status), { timeout: 20_000 }).toBe("paired");
 });
