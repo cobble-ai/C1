@@ -96,8 +96,12 @@ test.describe("Timeline interchange", () => {
     await openEditor(page);
     await splitIntoThree(page);
     const xml = await exportFile(page, ["Export timeline", "Timeline XML (Premiere/Resolve)"]);
-    // Pretend the sequence came from a machine with a different file.
-    const renamed = xml.text.replaceAll("three-scenes.mp4", "other-take.mp4");
+    // Pretend the sequence came from a machine with a different file: another name and, as files are also found by
+    // their length (interchange/model.ts, relink), another length.
+    const renamed = xml.text
+      .replaceAll("three-scenes.mp4", "other-take.mp4")
+      .replace(/(<file id="[^"]+">[\s\S]*?<duration>)(\d+)/g, (_, head: string, frames: string) => `${head}${Number(frames) + 60}`);
+    expect(renamed).not.toBe(xml.text.replaceAll("three-scenes.mp4", "other-take.mp4"));
     const tracksBefore = (await readState(page)).tracks.length;
 
     await importXml(page, "other.xml", renamed);

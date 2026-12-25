@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { FIXTURE_PATH } from "./global-setup";
-import { clipsOf, importInput, readState, seek, settle, showExtras } from "./helpers";
+import { addEditingTracks, clipsOf, importInput, readState, seek, settle, showExtras } from "./helpers";
 import { graphicState, hideMain, insertFromBrowse } from "./essential-graphics-lib";
 import { openBlank } from "./home-doors";
 
@@ -85,6 +85,8 @@ async function startAt1080(page: Page): Promise<void> {
   await openBlank(page);
   await page.locator(PROGRAM).waitFor({ timeout: 60_000 });
   expect(await settings(page)).toEqual({ width: 1920, height: 1080 });
+  // The title goes on Titles and the footage on Main, as an editor with those tracks would have it.
+  await addEditingTracks(page);
 }
 
 /** The first clip goes on the timeline: the canvas follows it, and the graphics are scaled with the frame. */
