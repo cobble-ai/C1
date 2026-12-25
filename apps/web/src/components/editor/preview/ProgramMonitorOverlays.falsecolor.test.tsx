@@ -12,12 +12,15 @@ describe("Program monitor false colour", () => {
   it("shows the IRE band overlay and legend only while toggled on", () => {
     render(<ProgramMonitorOverlays />);
     expect(screen.queryByTestId("false-color-overlay")).toBeNull();
-    fireEvent.click(screen.getByLabelText("Toggle false colour"));
+    // Nothing sits on the footage until it is turned on, in the preview's menu.
+    expect(screen.queryByLabelText("Toggle false colour")).toBeNull();
+    expect(screen.queryByTestId("dropped-frame-indicator")).toBeNull();
+    act(() => useColorMonitorStore.getState().setFalseColor(true));
     expect(screen.getByTestId("false-color-overlay")).toBeTruthy();
     expect(screen.getByText("Skin")).toBeTruthy();
     expect(screen.getByText("Clipped")).toBeTruthy();
     // driven from the store too (scopes panel, agent tools)
-    act(() => useColorMonitorStore.getState().setFalseColor(false));
+    fireEvent.click(screen.getByLabelText("Toggle false colour"));
     expect(screen.queryByTestId("false-color-overlay")).toBeNull();
   });
 });

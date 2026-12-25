@@ -44,6 +44,7 @@ const MOVED: Moved[] = [
   { was: ["spinbutton:Duration", "textbox:Prefix"], on: "editor-overlay", see: ["spinbutton:Duration", "textbox:Prefix"] },
   { was: ["button:Loop first 3s", "button:Export these"], on: "editor-versions", taps: ["button:More for versions"], see: ["button:Loop first 3s", "button:Export these"] },
   { was: ["button:Main · main"], on: "editor-versions", see: ["button:New from this", "version-picker"], why: "with one version there is nothing to switch to; the list is there from the second one" },
+  { was: ["button:Toggle false colour", "button:No dropped frames during this playback"], on: "editor-clip", taps: ["button:Preview options"], see: ["~false colour", "~show dropped frame indicator"], why: "off the footage, in the preview's menu (prompt 29)" },
   { was: ["check-undo", "check-fine"], on: "check-cut-plan", taps: ["check-more"], see: ["check-undo", "check-fine"] },
   { was: ["check-option-first"], on: "check-cut-plan", taps: ["check-more"], see: ["check-option-first"] },
 ];

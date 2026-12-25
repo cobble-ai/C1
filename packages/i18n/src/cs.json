@@ -9189,5 +9189,7 @@
   "Pick a clip for 1 line": "Vyberte klip pro 1 řádek",
   "Pick a clip for {count} lines": "Vyberte klip, řádků: {count}",
   "Better in a moment, when the lines are in order.": "Za chvíli to bude lepší, až budou řádky v pořadí.",
-  "Make it now": "Sestříhat hned"
+  "Make it now": "Sestříhat hned",
+  "Getting ready to listen. This can take 2 minutes.": "Připravuji se k poslechu. Může to trvat 2 minuty.",
+  "Draft it now": "Navrhnout hned"
 }

@@ -9189,5 +9189,7 @@
   "Pick a clip for 1 line": "1 satır için klip seç",
   "Pick a clip for {count} lines": "{count} satır için klip seç",
   "Better in a moment, when the lines are in order.": "Birazdan, satırlar sıraya girince daha iyi olacak.",
-  "Make it now": "Şimdi yap"
+  "Make it now": "Şimdi yap",
+  "Getting ready to listen. This can take 2 minutes.": "Dinlemeye hazırlanıyorum. 2 dakika sürebilir.",
+  "Draft it now": "Taslağı şimdi yap"
 }

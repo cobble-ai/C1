@@ -12,13 +12,16 @@ type Clip = Pick<MediaItem, "id" | "type" | "metadata" | "isPlaceholder">;
 
 const GIVEN_UP = new Set(["error", "offline"]);
 
-/** Seconds of sound heard so far, and in all. A clip that failed is not waited for, so it counts as done. */
+/** The listener takes a clip half a minute at a time, so a 5-second clip costs as much as a 30-second one. */
+const cost = (seconds: number) => Math.max(1, Math.ceil(seconds / 30)) * 30;
+
+/** Work done so far, and in all, in seconds of listening. A clip that failed is not waited for, so it counts as done. */
 export function soundHeard(items: readonly Clip[], entries: Entries): { heard: number; total: number } {
   let heard = 0;
   let total = 0;
   for (const item of items) {
     if (!hasSound(item as MediaItem)) continue;
-    const seconds = item.metadata.duration ?? 0;
+    const seconds = cost(item.metadata.duration ?? 0);
     const entry = entries[item.id];
     total += seconds;
     if (entry?.status === "ready" || GIVEN_UP.has(entry?.status ?? "")) heard += seconds;

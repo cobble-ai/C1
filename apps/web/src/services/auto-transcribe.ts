@@ -39,7 +39,7 @@ async function next(): Promise<void> {
   tried.add(media.id);
   try {
     const store = getSourceTranscriptStore().getState();
-    const entry = await store.refresh(media);
+    const entry = await store.refresh(media, { willTranscribe: true });
     if (entry.status === "none") await store.transcribe(media);
   } catch {
     // Reading the file failed before the store could record why: try it again later, at most twice more, so it does

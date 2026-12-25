@@ -9,6 +9,8 @@ import { masksForStabilizedFrame } from "./preview/stabilized-masks";
 import { usePhoneEditor } from "../../hooks/usePhoneEditor";
 import { useCompactEditor } from "../../hooks/useCompactEditor";
 import { showOpenReelExtras } from "../../cobble-extras";
+import { useDroppedFrameIndicatorPrefs } from "./preview/dropped-frame-indicator-state";
+import { useColorMonitorStore } from "../../stores/color-monitor-store";
 import { Camera, Grid2x2, Maximize2, MonitorPlay, MoreHorizontal } from "lucide-react";
 import { nextPreviewZoom, previewZoomLabel } from "./preview/preview-zoom";
 import { MobilePreviewTransport } from "./mobile/MobilePreviewTransport";
@@ -141,6 +143,7 @@ import {
   getActiveSubtitles,
   renderSubtitleToCanvas,
   setPreviewSequencePar,
+  setPreviewLayoutScale,
   getPreviewSequencePar,
   drawFrameWithTransform,
   drawFrameWithMasks,
@@ -1603,6 +1606,8 @@ export const Preview: React.FC = () => {
   const setPlaybackQuality = useUIStore((state) => state.setPlaybackQuality);
   const scopesVisible = useUIStore((state) => state.scopesVisible);
   const setScopesVisible = useUIStore((state) => state.setScopesVisible);
+  const falseColorOn = useColorMonitorStore((state) => state.falseColor);
+  const droppedFramesShown = useDroppedFrameIndicatorPrefs((state) => state.enabled);
   // Expose the program canvas to the scopes panel (plain assignment, no re-render).
   useEffect(() => {
     registerPreviewCanvas(canvasRef.current);
@@ -1621,6 +1626,7 @@ export const Preview: React.FC = () => {
       ),
     [settings.width, settings.height, playbackQuality, memoryPolicy.previewScale],
   );
+  setPreviewLayoutScale(previewRes.scale);
 
   const previewFrameSize = useMemo(
     () => fitPreviewFrame(videoAreaSize, { width: programWidth, height: settings.height }, zoomLevel, phone),
@@ -8873,6 +8879,8 @@ export const Preview: React.FC = () => {
               <DropdownMenuItem disabled={Boolean(playbackLockedReason) || exportState.isExporting || actualEndTime <= 0} onSelect={handleSkipForward}>{t("Skip forward 5s")}</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem checked={scopesVisible} onCheckedChange={setScopesVisible}>{t("Video scopes (Shift+S)")}</DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem checked={falseColorOn} onCheckedChange={useColorMonitorStore.getState().setFalseColor}>{t("False colour")}</DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem checked={droppedFramesShown} onCheckedChange={useDroppedFrameIndicatorPrefs.getState().setEnabled}>{t("Show dropped frame indicator")}</DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem checked={showSafeMargins} onCheckedChange={setShowSafeMargins}>{t("Title and action safe margins")}</DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem checked={showCompositionGrid} onCheckedChange={setShowCompositionGrid}>{t("Composition grid")}</DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem checked={canvasSnappingEnabled} onCheckedChange={(enabled) => { setCanvasSnappingEnabled(enabled); setCanvasSnapGuides({x:null,y:null}); }}>{t("Canvas snapping")}</DropdownMenuCheckboxItem>
