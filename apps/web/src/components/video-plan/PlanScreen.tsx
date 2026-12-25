@@ -273,22 +273,22 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
             {waiting > 0 && counts.matched === 0
               ? t("Listening… {done} of {total}", { done: transcribing.done, total: transcribing.total })
               : counts.needsYou + counts.missing === 0 ? t("Every line has a clip.")
-              : [counts.needsYou > 0 ? t("{count} to pick", { count: counts.needsYou }) : "", counts.missing > 0 ? t("{count} without a clip", { count: counts.missing }) : ""].filter(Boolean).join(" · ")}
+              : [counts.needsYou > 0 ? counts.needsYou === 1 ? t("Pick a clip for 1 line") : t("Pick a clip for {count} lines", { count: counts.needsYou }) : "", counts.missing > 0 ? t("{count} without a clip", { count: counts.missing }) : ""].filter(Boolean).join(" · ")}
           </span>
           <span className="ml-auto text-[13px] text-fg-2" data-testid="plan-cut-note">
             {withSpeech === 0
               ? t("One line needs a clip first.")
               : waiting > 0
                 ? t("Still listening to {count}.", { count: waiting })
-                : ""}
+                : tidying === "working" ? t("Better in a moment, when the lines are in order.") : ""}
           </span>
           {waiting > 0 ? (
             <button type="button" data-testid="plan-make-cut" disabled={withSpeech === 0} className="min-h-[44px] rounded-[8px] bg-brand-accent px-4 text-[14px] font-semibold text-brand-on-accent disabled:opacity-50" onClick={makeCut}>
               {t("Make it with what's ready")}
             </button>
           ) : (
-            <button type="button" data-testid="plan-make-cut" disabled={withSpeech === 0} className="min-h-[44px] rounded-[8px] bg-brand-accent px-4 text-[14px] font-semibold text-brand-on-accent disabled:opacity-50" onClick={makeCut}>
-              {t("Make the cut")}
+            <button type="button" data-testid="plan-make-cut" data-quiet={tidying === "working" || undefined} disabled={withSpeech === 0} className={`min-h-[44px] rounded-[8px] px-4 text-[14px] font-semibold disabled:opacity-50 ${tidying === "working" ? "border border-border hover:bg-hover" : "bg-brand-accent text-brand-on-accent"}`} onClick={makeCut}>
+              {tidying === "working" ? t("Make it now") : t("Make the cut")}
             </button>
           )}
         </footer>

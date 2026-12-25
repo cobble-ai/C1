@@ -8873,7 +8873,6 @@
   "Draft it": "Le rédiger",
   "No clip yet": "Pas encore de clip",
   "Every line has a clip.": "Chaque phrase a un clip.",
-  "{count} to pick": "{count} à choisir",
   "{count} without a clip": "{count} sans clip",
   "One line needs a clip first.": "Il faut d'abord un clip pour une phrase.",
   "Still listening to {count}.": "J'en écoute encore {count}.",
@@ -9186,5 +9185,9 @@
   "I'm making a lighter copy of this clip to play. Your export uses the original.": "Je prépare une copie plus légère de ce clip pour la lecture. Votre export utilise l’original.",
   "{seconds} seconds, no cuts.": "{seconds} secondes, aucune coupe.",
   "{seconds} seconds, 1 cut.": "{seconds} secondes, 1 coupe.",
-  "{seconds} seconds, {cuts} cuts.": "{seconds} secondes, {cuts} coupes."
+  "{seconds} seconds, {cuts} cuts.": "{seconds} secondes, {cuts} coupes.",
+  "Pick a clip for 1 line": "Choisissez un clip pour 1 ligne",
+  "Pick a clip for {count} lines": "Choisissez un clip pour {count} lignes",
+  "Better in a moment, when the lines are in order.": "Mieux dans un instant, quand les lignes seront en ordre.",
+  "Make it now": "Le monter maintenant"
 }

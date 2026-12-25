@@ -109,6 +109,7 @@ test("no script: the draft is put in order once, nothing nobody said stays, and 
   const lines = ["I timed my last video at six hours.", "Nobody tells you how long editing takes.", "Everyone in Lisbon already pays me for this.", "Follow along for part two."];
   const setup = await connect(page, port, [], [
     { match: "Put what I said in a good order", commands: [
+      "sleep 3000",
       `call plan_set ${JSON.stringify({ lines: lines.map((text, i) => ({ role: i === 0 ? "hook" : i === 3 ? "end" : "line", text, layout: "face-close" })) })}`,
       "say It opens on the six hours.",
     ] },
@@ -132,12 +133,17 @@ test("no script: the draft is put in order once, nothing nobody said stays, and 
     await expect(page.getByTestId("nv-continue")).toBeEnabled({ timeout: 60_000 });
     await page.getByTestId("nv-continue").click();
     await expect(page.getByTestId("plan-screen")).toBeVisible({ timeout: 60_000 });
+    // While the lines move, the cut can be made but isn't what to press.
+    const make = page.getByTestId("plan-make-cut");
+    await expect(make).toHaveAttribute("data-quiet", "true", { timeout: 60_000 });
+    await expect(make).toHaveText("Make it now");
     await expect(page.getByTestId("plan-tidied")).toContainText("It opens on the six hours.", { timeout: 60_000 });
     const texts = () => page.evaluate(async () => {
       const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
       return (useProjectStore.getState().project.videoPlan?.plan.lines ?? []).map((line: { text: string }) => line.text) as string[];
     });
     expect(await texts()).toEqual([lines[0], lines[1], lines[3]]);
+    await expect(make).toHaveText("Make the cut");
     await page.getByTestId("plan-remove-line").nth(1).click();
     await expect(page.getByTestId("plan-taken")).toContainText(lines[1]);
     expect(await texts()).toEqual([lines[0], lines[3]]);

@@ -8873,7 +8873,6 @@
   "Draft it": "Navrhnout",
   "No clip yet": "Zatím bez klipu",
   "Every line has a clip.": "Každá věta má klip.",
-  "{count} to pick": "Vybrat: {count}",
   "{count} without a clip": "Bez klipu: {count}",
   "One line needs a clip first.": "Nejdřív potřebuje klip aspoň jedna věta.",
   "Still listening to {count}.": "Ještě poslouchám: {count}.",
@@ -9186,5 +9185,9 @@
   "I'm making a lighter copy of this clip to play. Your export uses the original.": "Připravuji lehčí kopii tohoto klipu pro přehrávání. Export použije originál.",
   "{seconds} seconds, no cuts.": "{seconds} sekund, žádný střih.",
   "{seconds} seconds, 1 cut.": "{seconds} sekund, 1 střih.",
-  "{seconds} seconds, {cuts} cuts.": "{seconds} sekund, střihů: {cuts}."
+  "{seconds} seconds, {cuts} cuts.": "{seconds} sekund, střihů: {cuts}.",
+  "Pick a clip for 1 line": "Vyberte klip pro 1 řádek",
+  "Pick a clip for {count} lines": "Vyberte klip, řádků: {count}",
+  "Better in a moment, when the lines are in order.": "Za chvíli to bude lepší, až budou řádky v pořadí.",
+  "Make it now": "Sestříhat hned"
 }

@@ -28,7 +28,7 @@ Each time you open Cobble, copy its new command. Stuck? Connect later.
 
 1. Press **I've filmed it**, beside **Plan a video**. Drop in your clips, and your script if you have one.
 2. Cobble listens: a minute for each minute of video. The first time, it downloads 1.6 GB.
-3. Wait for the plan to stop changing. **1 to pick** means a line has two good clips.
+3. Wait for the plan to stop changing. If it asks you to pick a clip, that line has two good ones.
 4. Press **Make the cut**, then **Open the cut**.
 5. Tell Cobble what to change, then play it. **Check the cut** finds what's left.
 6. Press **Export**. Your clips never leave your computer.

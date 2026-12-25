@@ -8873,7 +8873,6 @@
   "Draft it": "Draft it",
   "No clip yet": "No clip yet",
   "Every line has a clip.": "Every line has a clip.",
-  "{count} to pick": "{count} to pick",
   "{count} without a clip": "{count} without a clip",
   "One line needs a clip first.": "One line needs a clip first.",
   "Still listening to {count}.": "Still listening to {count}.",
@@ -9186,5 +9185,9 @@
   "I'm making a lighter copy of this clip to play. Your export uses the original.": "I'm making a lighter copy of this clip to play. Your export uses the original.",
   "{seconds} seconds, no cuts.": "{seconds} seconds, no cuts.",
   "{seconds} seconds, 1 cut.": "{seconds} seconds, 1 cut.",
-  "{seconds} seconds, {cuts} cuts.": "{seconds} seconds, {cuts} cuts."
+  "{seconds} seconds, {cuts} cuts.": "{seconds} seconds, {cuts} cuts.",
+  "Pick a clip for 1 line": "Pick a clip for 1 line",
+  "Pick a clip for {count} lines": "Pick a clip for {count} lines",
+  "Better in a moment, when the lines are in order.": "Better in a moment, when the lines are in order.",
+  "Make it now": "Make it now"
 }
