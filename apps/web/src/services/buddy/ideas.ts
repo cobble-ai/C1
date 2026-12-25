@@ -251,6 +251,9 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
   // "Your last video" is the newest one, not whichever is cited (known.videos is newest first).
   const cited = sources.find((source) => source.kind === "video");
   if (/\b(?:last|latest|newest) (?:[\p{L}]+ )?(?:video|reel|one|build)\b/u.test(fold(shown)) && cited && cited.id !== known.videos[0]?.id) return { error: `“${known.videos[0]?.name}” is their last video, not “${"name" in cited ? cited.name : ""}”. Name the video, or leave “last” out.` };
+  // The card names the past video by itself. Anything else said about it is a guess: only its title is known.
+  const about = /\b(?:your|that|the)\s+(?:[\p{L}\p{N}'’“”"-]+\s+){0,7}?(?:videos?|reels?)\b/u.exec(fold(why));
+  if (about && sources.some((source) => source.kind === "video") && !sources.some((source) => source.kind === "questions")) return { error: `“${about[0]}”: the card already shows which past video it comes from, and you know only its title. In why, say what this new video shows, and don't describe or compare the old one.` };
   const allowed = new Set(says.flatMap((part) => numbersIn(part, true)));
   const bad = numbersIn(shown.replace(SHAPE, " ")).filter((n) => !allowed.has(n));
   if (bad.length) return { error: `The number ${bad[0]} is not in its sources. Leave it out.` };

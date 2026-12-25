@@ -74,7 +74,7 @@ export const buddyTools: BridgeTool[] = [
       action: z.enum(["list", "add", "dismiss"]).optional(),
       ideas: z.array(z.object({
         idea: z.string().min(8).max(140).describe("One line, at most 12 words: the video, in plain words. No invented fact about them."),
-        why: z.string().min(4).max(120).describe("One line to them (“you”, not “they”): why it might suit them, from the sources only."),
+        why: z.string().min(4).max(120).describe("One line to them (“you”, not “they”): why it might suit them, from the sources only. Not about their past videos: the card shows those, and only the titles are known. No he or she unless they said it."),
         sources: z.array(z.object({
           kind: z.enum(["memory", "video", "reel", "questions", "web"]),
           id: z.string().min(1).max(300).describe("memory: the line's id. video: the past video's id or exact name. reel and questions: the reel's code. web: the page's address from your search."),

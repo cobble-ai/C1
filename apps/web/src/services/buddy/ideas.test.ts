@@ -70,7 +70,7 @@ describe("no made-up facts, no copied words", () => {
   });
   it("lets the sources' own facts and a video's shape through", () => {
     expect(errorOf({ ...good, idea: "Cheesy Carl's DMs in 5 shots" })).toBe("");
-    expect(errorOf({ idea: "The one bug left from the 50 you fixed", why: "It carries on from your last video.", sources: [{ kind: "video", id: "I fixed 50 bugs live" }] })).toBe("");
+    expect(errorOf({ idea: "The one bug left from the 50 you fixed", why: "One bug is a whole story.", sources: [{ kind: "video", id: "I fixed 50 bugs live" }] })).toBe("");
   });
   it("says something does well only when its numbers say so", () => {
     const quiet = [{ kind: "memory", id: "m-1" }, { kind: "reel", id: usual[0].code, take: "a list" }];
@@ -80,7 +80,7 @@ describe("no made-up facts, no copied words", () => {
   });
   it("only the newest video is their last one", () => {
     const two = { ...known, videos: [{ id: "v-2", name: "The kettle", text: "The kettle" }, ...known.videos] };
-    const last = (id: string) => { const out = checkIdea({ ...good, why: "Your last video fits this too.", sources: [{ kind: "memory", id: "m-1" }, { kind: "video", id }] }, two, [], NOW); return "error" in out ? out.error : ""; };
+    const last = (id: string) => { const out = checkIdea({ ...good, idea: "A follow-up to your last video, with Cheesy Carl", why: "They keep DMing you.", sources: [{ kind: "memory", id: "m-1" }, { kind: "video", id }] }, two, [], NOW); return "error" in out ? out.error : ""; };
     expect(last("v-1")).toMatch(/“The kettle” is their last video/);
     expect(last("v-2")).toBe("");
   });
@@ -185,6 +185,12 @@ describe("what nobody told Cobble stays out", () => {
     for (const why of ["Your last video only touched it; this one is all about one word.", "Your email-into-a-feature video ended at the build.", "The email video came first; this covers the part of the trip it didn't."]) {
       expect(error({ idea: "The groomer in Leeds and the text reminders", why, sources: [{ kind: "memory", id: "g-1" }, { kind: "video", id: "v-1" }], ask }), why).toMatch(/past video/);
     }
+  });
+  it("not how this one compares with an old one: a title is all it knows", () => {
+    for (const why of ["It shows the app itself, which your last video, a 'why I started', did not.", "A quiet single shot is a different feel from your last two videos."]) {
+      expect(error({ idea: "The groomer in Leeds and the text reminders", why, sources: [{ kind: "memory", id: "g-1" }, { kind: "video", id: "v-1" }], ask }), why).toMatch(/past video|compare the old one/);
+    }
+    expect(error({ idea: "The groomer in Leeds and the text reminders", why: "One email is a whole story in one shot.", sources: [{ kind: "memory", id: "g-1" }, { kind: "video", id: "v-1" }], ask })).toBe("");
   });
   it("not whether somebody is he or she, unless they said so", () => {
     expect(error({ idea: "The groomer in Leeds and the text reminders", why: "You built them because of one email.", ask: { ...ask, question: "Did she tell you how it went?" } })).toMatch(/“they”/);
