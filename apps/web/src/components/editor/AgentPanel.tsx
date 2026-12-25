@@ -12,6 +12,7 @@ import { FixSteps, ProblemCard, RestartLine, useNotReady, WhyLine } from "../con
 import { claudeProblem, replyProblem } from "../../services/plain-errors";
 import { AgentBridgeChip } from "../../agent-bridge/AgentBridgeChip";
 import { requestMediaImport } from "../../services/import-request";
+import { useProjectStore } from "../../stores/project-store";
 import { useVersions } from "../../stores/versions-store";
 import { fullTime, relativeTime } from "../../video-plan/relative-time";
 import { useT } from "@openreel/i18n/react";
@@ -289,6 +290,9 @@ function Reply({ card, place, extras, cobble }: { card: RunCard; /** Cobble besi
   // "What changed" only when the timeline changed, and never on Plan (the script beside the chat shows its own).
   const timelineEdits = (card.edits ?? 0) > (card.scriptEdits ?? 0);
   const showChange = place !== "plan" && !live && !card.fromTerminal && timelineEdits && Boolean(card.changeWords) && card.changeWords !== "Nothing on the timeline changed.";
+  // The plan changed under a cut that was already made: whatever the reply says, the video is as it was.
+  const builtAt = useProjectStore((state) => state.project.videoPlan?.built?.at);
+  const planOnly = place !== "plan" && card.state === "done" && !card.fromTerminal && !card.undone && !timelineEdits && (card.scriptEdits ?? 0) > 0 && builtAt !== undefined && Number(builtAt) < (card.startedAt ?? 0);
   // They asked for a change and none was made: said plainly, whatever the reply says. 
   const nothingChanged = place !== "plan" && card.state === "done" && card.mode === "agent" && !card.fromTerminal && card.untouched && !card.edits && !card.undone && !card.plan && ASKS_CHANGE.test(card.prompt);
   // What stopped it, in plain words: its raw text (an API error, a sign-in line) is never shown.
@@ -328,6 +332,7 @@ function Reply({ card, place, extras, cobble }: { card: RunCard; /** Cobble besi
       {problem && <ProblemCard card={card} problem={problem} />}
 
       {nothingChanged && <p className="cb-said" data-testid="agent-card-nothing">{t("Nothing on the timeline changed.")}</p>}
+      {planOnly && <p className="cb-said" data-testid="agent-card-plan-only">{t("Only the plan changed. The video is the same.")}</p>}
       {showChange && (
         // Its own words come first; what changed on the timeline is with the steps, one tap away.
         <div className={open || !result || card.undone || card.plan ? "cb-differs" : "sr-only"}>

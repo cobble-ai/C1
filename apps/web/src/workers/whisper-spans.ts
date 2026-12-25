@@ -26,32 +26,13 @@ export function timesLost(chunks: readonly Chunk[]): boolean {
   return chunks.length >= 4 && none > chunks.length / 2;
 }
 
-/** The middle of the quietest quarter second within `reach` of `near`: where one sentence stops and the next begins. */
-function pauseNear(samples: Float32Array, near: number, reach: number): number {
-  const window = 12;
-  const first = Math.max(0, Math.floor((near - reach) / FRAME));
-  const last = Math.min(Math.floor(samples.length / SAMPLE_RATE / FRAME) - window, Math.ceil((near + reach) / FRAME));
-  const hop = Math.round(FRAME * SAMPLE_RATE);
-  let best = near;
-  let quietest = Infinity;
-  for (let frame = first; frame <= last; frame += 1) {
-    let sum = 0;
-    for (let i = frame * hop; i < (frame + window) * hop; i += 1) sum += samples[i] * samples[i];
-    if (sum < quietest) { quietest = sum; best = (frame + window / 2) * FRAME; }
-  }
-  return best;
-}
-
 /** Quiet this long at a word's edge is a pause, not part of the word. */
 const EDGE_QUIET = 0.2;
 /** This far under the stretch's loud parts nobody is speaking, dB. */
 const QUIET_UNDER = 25;
 
-/**
- * A word said after a pause is often given the pause too: "But" from 53.3 to 54.3 s, said at 54.2 (prompt 29). Trimming
- * that pause then took the word out of the captions. Each word's edges move in to its own sound.
- */
-export function tightenWords(chunks: readonly Chunk[], start: number, end: number, samples: Float32Array): Chunk[] {
+/** Whether anything is heard in each 20 ms of a stretch, against its own loud parts. */
+function soundIn(start: number, end: number, samples: Float32Array): (frame: number) => boolean {
   const hop = Math.round(FRAME * SAMPLE_RATE);
   const first = Math.floor(start / FRAME);
   const levels: number[] = [];
@@ -60,9 +41,16 @@ export function tightenWords(chunks: readonly Chunk[], start: number, end: numbe
     for (let i = frame * hop; i < (frame + 1) * hop; i += 1) sum += samples[i] * samples[i];
     levels.push(10 * Math.log10(sum / hop + 1e-12));
   }
-  if (!levels.length) return [...chunks];
-  const loud = [...levels].sort((a, b) => a - b)[Math.floor(levels.length * 0.9)];
-  const heard = (frame: number) => levels[frame - first] > loud - QUIET_UNDER;
+  const loud = [...levels].sort((a, b) => a - b)[Math.floor(levels.length * 0.9)] ?? 0;
+  return (frame) => (levels[frame - first] ?? -Infinity) > loud - QUIET_UNDER;
+}
+
+/**
+ * A word said after a pause is often given the pause too: "But" from 53.3 to 54.3 s, said at 54.2 (prompt 29). Trimming
+ * that pause then took the word out of the captions. Each word's edges move in to its own sound.
+ */
+export function tightenWords(chunks: readonly Chunk[], start: number, end: number, samples: Float32Array): Chunk[] {
+  const heard = soundIn(start, end, samples);
   return chunks.map((chunk) => {
     const [from, to] = chunk.timestamp;
     if (from === null || to === null || to - from < EDGE_QUIET * 2) return chunk;
@@ -77,30 +65,47 @@ export function tightenWords(chunks: readonly Chunk[], start: number, end: numbe
   });
 }
 
-/** Words without times, laid over their stretch by their length, each sentence kept between the pauses around it. */
+/** Words without times, laid over the sound of their stretch by their length: none sits in a pause, and a sentence ends at one when one is near. */
 export function spreadWords(chunks: readonly Chunk[], start: number, end: number, samples: Float32Array): Chunk[] {
+  const heard = soundIn(start, end, samples);
+  const parts: Array<{ from: number; to: number }> = [];
+  for (let frame = Math.floor(start / FRAME); frame * FRAME < end; frame += 1) {
+    if (!heard(frame)) continue;
+    const last = parts[parts.length - 1];
+    if (last && frame * FRAME - last.to < EDGE_QUIET) last.to = (frame + 1) * FRAME;
+    else parts.push({ from: frame * FRAME, to: (frame + 1) * FRAME });
+  }
+  if (!parts.length) parts.push({ from: start, to: end });
+  // Seconds of sound before the end of each part: the clock the words are laid on.
+  let sound = 0;
+  const ends = parts.map((part) => (sound += part.to - part.from));
+  const at = (seconds: number, asStart: boolean): number => {
+    const k = Math.max(0, ends.findIndex((until) => (asStart ? seconds < until - 1e-6 : seconds <= until + 1e-6)));
+    return Math.min(end, Math.max(start, parts[k].to - (ends[k] - Math.min(seconds, ends[k]))));
+  };
   const size = (chunk: Chunk) => chunk.text.trim().length + 1;
   const total = chunks.reduce((sum, chunk) => sum + size(chunk), 0);
-  const sentences: Chunk[][] = [[]];
-  chunks.forEach((chunk, i) => {
-    sentences[sentences.length - 1].push(chunk);
-    if (/[.!?…]["')\]”’]*$/.test(chunk.text.trim()) && i < chunks.length - 1) sentences.push([]);
-  });
   const out: Chunk[] = [];
-  let from = start;
+  let sentence: Chunk[] = [];
+  let from = 0;
   let said = 0;
-  sentences.forEach((sentence, i) => {
-    const length = sentence.reduce((sum, chunk) => sum + size(chunk), 0);
-    said += length;
-    const guess = start + ((end - start) * said) / total;
-    const to = i === sentences.length - 1 ? end : Math.max(from + 0.1, Math.min(end, pauseNear(samples, guess, Math.min(1.5, (guess - from) / 2))));
-    let at = from;
-    for (const chunk of sentence) {
-      const next = Math.min(to, at + ((to - from) * size(chunk)) / length);
-      out.push({ text: chunk.text, timestamp: [at, next] });
-      at = next;
+  chunks.forEach((chunk, i) => {
+    sentence.push(chunk);
+    said += size(chunk);
+    const last = i === chunks.length - 1;
+    if (!last && !/[.!?…]["')\]”’]*$/.test(chunk.text.trim())) return;
+    const guess = (sound * said) / total;
+    const pause = ends.filter((until) => until > from + 0.1 && Math.abs(until - guess) < Math.min(1.5, (guess - from) / 2)).sort((a, b) => Math.abs(a - guess) - Math.abs(b - guess))[0];
+    const to = last ? sound : pause ?? guess;
+    const length = sentence.reduce((sum, word) => sum + size(word), 0);
+    let clock = from;
+    for (const word of sentence) {
+      const next = clock + ((to - from) * size(word)) / length;
+      out.push({ text: word.text, timestamp: [at(clock, true), at(next, false)] });
+      clock = next;
     }
     from = to;
+    sentence = [];
   });
   return out;
 }

@@ -9180,7 +9180,6 @@
   "Found a bridge that belongs to another tab": "Pont d’un autre onglet trouvé",
   "Pressed Connect: no bridge answered": "Connectez cliqué : aucun pont n’a répondu",
   "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "Ce clip est trop lourd pour s’afficher avec les autres, il est donc masqué ici. Il reste dans votre export.",
-  "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.": "Ce clip est trop lourd pour s’afficher avec les autres. Je prépare une copie plus légère pour le montage. L’export utilise l’original.",
   "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "Ce clip est trop lourd pour s’afficher avec les autres, il est donc masqué ici. Appuyez sur Maj+P pour utiliser des copies plus légères.",
   "Needs Node.js 22 or newer.": "Il faut Node.js 22 ou plus récent.",
   "{who} {did}. To borrow: {take}": "{who} {did}. À emprunter : {take}",
@@ -9195,5 +9194,7 @@
   "words on the picture": "des mots sur l’image",
   "hands at work, close up": "des mains au travail, en gros plan",
   "a tour of one place": "la visite d’un lieu",
-  "two people talking": "deux personnes qui parlent"
+  "two people talking": "deux personnes qui parlent",
+  "Only the plan changed. The video is the same.": "Seul le plan a changé. La vidéo est la même.",
+  "I'm making a lighter copy of this clip to play. Your export uses the original.": "Je prépare une copie plus légère de ce clip pour la lecture. Votre export utilise l’original."
 }

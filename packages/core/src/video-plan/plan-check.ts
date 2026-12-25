@@ -164,6 +164,20 @@ function wordsUnder(clip: Clip, words: readonly TimedWord[]): TimedWord[] {
   });
 }
 
+/**
+ * Whether a clip nobody tied to the line plays its words: put in by hand, or by Claude, with another tool (prompt 29:
+ * "Missing" stood beside a line the person had just heard).
+ */
+function heardElsewhere(tracks: readonly Track[], line: PlanLine, words: CheckOptions["words"]): boolean {
+  const said = normaliseText(line.text);
+  if (!said.length) return false;
+  return tracks.some((track) => !track.hidden && !track.muted && track.clips.some((clip) => {
+    if (planTagOf(clip) || clip.volume === 0) return false;
+    const heard = wordsUnder(clip, words?.[clip.mediaId] ?? []);
+    return heard.length > 0 && (bestCoverage(said, normaliseWords(heard))?.coverage ?? 0) >= COMPLETE_COVERAGE;
+  }));
+}
+
 const overlapShare = (a: { from: number; to: number }, b: { from: number; to: number }) => {
   const overlap = Math.min(a.to, b.to) - Math.max(a.from, b.from);
   const shorter = Math.min(a.to - a.from, b.to - b.from);
@@ -217,6 +231,7 @@ export function compareCutToPlan(
     // Prompt 27: a graphic made for this line is its picture. With nothing to say, the line is done.
     const made = (project.codeOverlays ?? []).find((overlay) => overlay.made?.lineId === line.id);
     if (!list.length && made && !line.text.trim()) continue;
+    if (!list.length && heardElsewhere(tracks, line, options.words)) continue;
     if (!list.length) {
       // Prompt 29: the line was matched to a clip and that clip is not in the cut, so somebody took it out on purpose.
       const left = !made && matchOf.get(line.id)?.speech !== undefined;
@@ -430,7 +445,8 @@ export function lineChecks(project: Project, plan: VideoPlan, items: readonly Ch
   return plan.lines.map((line, index) => {
     const mine = items.filter((item) => item.lineId === line.id && LINE_KINDS.has(item.kind) && item.state === "open");
     const list = tagged.get(line.id) ?? [];
-    const mark: LineMark = !list.length ? "none" : mine.length ? "differs" : "match";
+    // With no clip of its own the line is missing only when the check says so: it may be a graphic, or said by a clip put in by hand.
+    const mark: LineMark = !list.length ? (items.some((item) => item.lineId === line.id && item.kind === "missing") ? "none" : "match") : mine.length ? "differs" : "match";
     return {
       lineId: line.id,
       label: labels[index],

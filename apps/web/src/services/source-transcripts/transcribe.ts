@@ -47,6 +47,12 @@ export function wordChunksToCues(chunks: readonly WorkerChunk[], duration: numbe
     const previousEnd = words[words.length - 1]?.endTime ?? 0;
     const startTime = Math.min(limit, Math.max(0, chunk.timestamp?.[0] ?? previousEnd));
     const endTime = Math.min(limit, Math.max(startTime, chunk.timestamp?.[1] ?? startTime + 0.2));
+    // "co" and "-founder" are one word: apart, a caption began with "-founder have been".
+    const before = words[words.length - 1];
+    if (before && /^-\p{L}/u.test(text) && /\p{L}$/u.test(before.text)) {
+      words[words.length - 1] = { ...before, text: before.text + text, endTime: Math.max(before.endTime, endTime) };
+      continue;
+    }
     words.push({ text, startTime, endTime });
   }
   const cues: Subtitle[] = [];

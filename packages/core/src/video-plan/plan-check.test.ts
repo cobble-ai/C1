@@ -110,6 +110,19 @@ describe("compareCutToPlan", () => {
     expect(lines[1].start).toBeCloseTo(lines[0].end!, 3);
   });
 
+  it("a line put in by hand is not missing: its words are heard", () => {
+    const by = (from: number, to: number, more: object = {}) => {
+      const project = makeProject();
+      (project.timeline.tracks[0].clips as unknown as object[]).push({ id: "hand", mediaId: "talk", trackId: "t-main", startTime: 0, duration: to - from, inPoint: from, outPoint: to, volume: 1, ...more });
+      const items = compareCutToPlan(project, plan(), [], [], [], { words: WORDS, kinds: KINDS });
+      return { missing: items.filter((item) => item.kind === "missing").map((item) => item.lineId), marks: lineChecks(project, plan(), items).map((line) => line.mark) };
+    };
+    expect(by(15.8, 18.4)).toEqual({ missing: ["L1", "L2", "L4", "L5"], marks: ["none", "none", "match", "none", "none"] });
+    // Only the start of it, or with its sound off: still missing.
+    expect(by(15.8, 16.6).missing).toContain("L3");
+    expect(by(15.8, 18.4, { volume: 0 }).missing).toContain("L3");
+  });
+
   it("missing: deleting a line's clips leaves it with no clip", async () => {
     const { project } = await built();
     removeClips(project, new Set(clipsOf(project, "L3").map((clip) => clip.id)));

@@ -62,7 +62,7 @@ export const DECODER_LIMIT_MESSAGE =
   "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.";
 
 export const DECODER_PROXY_QUEUED_MESSAGE =
-  "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.";
+  "I'm making a lighter copy of this clip to play. Your export uses the original.";
 
 export const DECODER_PROXIES_OFF_MESSAGE =
   "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.";

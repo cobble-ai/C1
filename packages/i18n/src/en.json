@@ -9180,7 +9180,6 @@
   "Found a bridge that belongs to another tab": "Found a bridge that belongs to another tab",
   "Pressed Connect: no bridge answered": "Pressed Connect: no bridge answered",
   "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.",
-  "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.": "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.",
   "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.",
   "Needs Node.js 22 or newer.": "Needs Node.js 22 or newer.",
   "{who} {did}. To borrow: {take}": "{who} {did}. To borrow: {take}",
@@ -9195,5 +9194,7 @@
   "words on the picture": "words on the picture",
   "hands at work, close up": "hands at work, close up",
   "a tour of one place": "a tour of one place",
-  "two people talking": "two people talking"
+  "two people talking": "two people talking",
+  "Only the plan changed. The video is the same.": "Only the plan changed. The video is the same.",
+  "I'm making a lighter copy of this clip to play. Your export uses the original.": "I'm making a lighter copy of this clip to play. Your export uses the original."
 }
