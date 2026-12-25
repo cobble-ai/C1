@@ -260,7 +260,7 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
                 >
                   {t("Download {file}", { file: BRIDGE_FILE })}
                 </a>
-                <p>{t("Needs Node.js 22.")} <a className="text-fg underline underline-offset-4" href={NODE_URL} target="_blank" rel="noreferrer">{t("Get Node.js")}</a></p>
+                <p>{t("Needs Node.js 22 or newer.")} <a className="text-fg underline underline-offset-4" href={NODE_URL} target="_blank" rel="noreferrer">{t("Get Node.js")}</a></p>
                 {sha && <details><summary className="min-h-[32px] cursor-pointer">{t("Check the file")}</summary><p className="break-all font-mono text-[13px]" data-testid="hosted-sha">SHA-256 {sha}</p></details>}
               </>
             )}

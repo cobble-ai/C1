@@ -1,39 +1,38 @@
 # Cobble: getting set up
 
-About 10 minutes, once. You need a Mac or Windows computer, **Chrome or Edge**, and a paid Claude plan (Pro or Max).
+10 minutes, once. You need a Mac or Windows computer, **Chrome or Edge**, and a paid Claude plan.
 
 ## 1. Install two things
 
-- **Node.js:** get the LTS installer from <https://nodejs.org/en/download> and click through it.
+- **Node.js** (22 or newer): <https://nodejs.org/en/download>
 - **Claude Code:** open Terminal (⌘ Space, type Terminal) and paste
   `curl -fsSL https://claude.ai/install.sh | bash`
   On Windows, open PowerShell and paste `irm https://claude.ai/install.ps1 | iex`
 
-Then type `claude`, press Enter and sign in. Type `/exit` when it's done.
+Then type `claude`, press Enter, sign in, and type `/exit`.
 
 ## 2. Open Cobble
 
-Open your link in Chrome or Edge. Type your email, then the code you're sent. Press **Start** and answer the three short questions.
+Open your link. Type your email, then the code you're sent. Press **Start**. You can skip any question.
 
 ## 3. Wake Cobble up
 
-Cobble thinks with your own Claude, on your own computer. It never sees your Claude login.
+Cobble thinks with your own Claude, on your own computer.
 
 1. Press **I have it**, then **Download cobble-bridge.mjs**.
-2. Press **Copy**, paste into Terminal or PowerShell, and press Enter. **Keep that window open.**
-3. Back in Chrome, press **Connect**. If Chrome asks to reach your computer, press **Allow**.
+2. Copy the command, paste it in Terminal or PowerShell, press Enter. **Keep that window open.**
+3. Back in the browser, press **Connect**, then **Allow** if you're asked.
 
-It says **I'm awake**. Next time you open Cobble, it shows a new command to paste.
+You get a new command each time you open Cobble. Stuck? Skip it, make your cut, connect later.
 
 ## 4. Make a video
 
-1. On Home, press **I've filmed it** and drop your clips in. Paste a script if you have one.
-2. The first time, Cobble downloads what it needs to hear your clips (1.6 GB, once).
-3. Check the plan, then press **Make the cut**.
-4. Tell Cobble what to change, in the chat. Then press **Export**.
-
-Your clips never leave your computer.
+1. On Home, press **I've filmed it**. Drop in your clips, and your script if you have one.
+2. Cobble listens to them: about a minute for each minute of video. The first time, it also downloads 1.6 GB.
+3. Check the plan, press **Make the cut**, then **Open the cut**.
+4. Tell Cobble what to change, in the chat. **Check the cut** finds what's left.
+5. Press **Export**. Your clips never leave your computer.
 
 ## If something goes wrong
 
-Press **Something wrong?** in the menu at the top right. It writes a short report without your clips, script or names. Check it, copy it, and send it to us.
+Press **Something wrong?** (on Home in the top right menu, in the editor under Help). Copy the report and send it to us. It has none of your clips, script or names.

@@ -9181,5 +9181,6 @@
   "Pressed Connect: no bridge answered": "Stisknuto Připojit: žádný most neodpověděl",
   "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "Tento klip je příliš náročný na zobrazení s ostatními, proto je tu skrytý. Ve vašem exportu zůstane.",
   "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.": "Tento klip je příliš náročný na zobrazení s ostatními. Připravuji lehčí kopii pro střih. Export použije originál.",
-  "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "Tento klip je příliš náročný na zobrazení s ostatními, proto je tu skrytý. Stisknutím Shift+P použijete lehčí kopie."
+  "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "Tento klip je příliš náročný na zobrazení s ostatními, proto je tu skrytý. Stisknutím Shift+P použijete lehčí kopie.",
+  "Needs Node.js 22 or newer.": "Je potřeba Node.js 22 nebo novější."
 }

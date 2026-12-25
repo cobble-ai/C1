@@ -9181,5 +9181,6 @@
   "Pressed Connect: no bridge answered": "已按“连接”：没有桥接程序响应",
   "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "这段素材太大，无法和其他素材一起显示，所以这里先隐藏。导出时仍会包含它。",
   "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.": "这段素材太大，无法和其他素材一起显示。我正在制作较小的副本供剪辑使用。导出仍使用原文件。",
-  "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "这段素材太大，无法和其他素材一起显示，所以这里先隐藏。按 Shift+P 使用较小的副本。"
+  "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "这段素材太大，无法和其他素材一起显示，所以这里先隐藏。按 Shift+P 使用较小的副本。",
+  "Needs Node.js 22 or newer.": "需要 Node.js 22 或更高版本。"
 }

@@ -9181,5 +9181,6 @@
   "Pressed Connect: no bridge answered": "Đã nhấn Kết nối: không cầu nối nào trả lời",
   "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "Clip này quá nặng để hiện cùng các clip khác nên được ẩn ở đây. Bản xuất vẫn có clip này.",
   "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.": "Clip này quá nặng để hiện cùng các clip khác. Tôi đang tạo bản nhẹ hơn để dựng. Bản xuất dùng tệp gốc.",
-  "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "Clip này quá nặng để hiện cùng các clip khác nên được ẩn ở đây. Nhấn Shift+P để dùng bản nhẹ hơn."
+  "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "Clip này quá nặng để hiện cùng các clip khác nên được ẩn ở đây. Nhấn Shift+P để dùng bản nhẹ hơn.",
+  "Needs Node.js 22 or newer.": "Cần Node.js 22 trở lên."
 }

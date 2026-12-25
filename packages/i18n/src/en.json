@@ -9181,5 +9181,6 @@
   "Pressed Connect: no bridge answered": "Pressed Connect: no bridge answered",
   "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.": "This clip is too heavy to show with the others, so it's hidden here. Your export still has it.",
   "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.": "This clip is too heavy to show with the others. I'm making a lighter copy to edit with. Your export uses the original.",
-  "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies."
+  "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.": "This clip is too heavy to show with the others, so it's hidden here. Press Shift+P to use lighter copies.",
+  "Needs Node.js 22 or newer.": "Needs Node.js 22 or newer."
 }
