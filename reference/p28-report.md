@@ -66,4 +66,4 @@ The same walk checks both sizes for one main action, 13 px text, AA contrast, "C
 7. **Last fresh judges:** "Quick" and "Friendly", 13 pairs out of 13 for the new one. They disliked the crowded editor, "ready" with things left to fix, and two buttons that sound the same.
 8. **Real-agent runs:** 3 runs, 12 ideas: 0 made-up facts, 0 questions it already had the answer to. In the judges' runs outside those, it made up a feeling in one hook and two answers to one question.
 9. **NOT TESTED:** real people, real footage, Windows, Safari and Firefox, a screen reader by ear, Codex. **Limits broken:** 21 screens over the word limit and 32 with less than 40% fewer words, each with its reason in decision 20.
-10. **Draft pull request:** PR_LINK
+10. **Draft pull request:** https://github.com/cobble-ai/C1/pull/10
