@@ -115,7 +115,7 @@ function OneBox({ talk, starts, typing, setTyping, say }: HeadProps) {
       <StartBox starts={starts} reply={typing ? { ask: t("Tell Cobble"), send: say, close: () => setTyping(false) } : undefined}>
         <span className="cb-perch"><Cobble size={92} place="home" here={talk.here} /></span>
       </StartBox>
-      <div className="cb-one-talk" data-testid="cobble-line">
+      <div className="cb-one-talk" data-testid="cobble-line" data-beat={beat.kind}>
         <BeatWords beat={beat} reply={talk.reply} />
         {beat.kind === "idea" && <SourceChip idea={beat.idea} />}
         <BeatTaps beat={beat} behind={talk.behind} onType={() => setTyping(true)} />
@@ -302,7 +302,7 @@ export function HomePage({ saves, onOpen, onNew, onNewVideo, onAddClips, onPlanV
           {none}
           <ul className="cb-home-grid" data-slot>
             <li className="cb-slot" data-testid="next-video">
-              <div className="cb-slot-talk" data-testid="cobble-line">
+              <div className="cb-slot-talk" data-testid="cobble-line" data-beat={talk.beat.kind}>
                 <BeatWords beat={talk.beat} reply={talk.reply} />
                 {talk.beat.kind === "idea" && <SourceChip idea={talk.beat.idea} />}
                 <BeatTaps beat={talk.beat} behind={talk.behind} onType={() => setTyping(true)} />

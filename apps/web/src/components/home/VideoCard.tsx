@@ -5,7 +5,7 @@ import { useT } from "@openreel/i18n/react";
 import type { SavedProject } from "../../services/projects";
 import { NEXT_ACTION, NEXT_LABEL, STAGE_LABEL, type NextAction, type Stage } from "../../video-plan/project-stage";
 import { BuildCardLine } from "../video-plan/cut/BuildCardLine";
-import { useAway } from "./talk/TalkParts";
+import { useAway } from "../../hooks/use-away";
 
 export interface CardActions {
   open: (project: SavedProject) => void;
@@ -57,7 +57,7 @@ export function VideoCard({ project, stage, length, when, busy, locked, isOpen, 
         )}
         {deleting ? (
           <div className="cb-home-confirm" role="alertdialog" aria-label={t("Delete {name}?", { name: project.name })}>
-            <p>{t("Delete it for good? Your clips stay where they are.")}</p>
+            <p>{t("Delete it for good? Your clips stay.")}</p>
             <button type="button" data-testid="project-delete-confirm" className="cb-tap cb-home-danger" disabled={locked} onClick={() => void act.remove(project).then(() => setDeleting(false))}>{t("Delete")}</button>
             <button type="button" className="cb-tap" data-quiet autoFocus onClick={() => setDeleting(false)}>{t("Keep it")}</button>
           </div>

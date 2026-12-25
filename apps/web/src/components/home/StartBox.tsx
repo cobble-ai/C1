@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import { ArrowUp, Clapperboard, MoreHorizontal, X } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { heard } from "../../services/cobble-state";
-import { useAway } from "./talk/TalkParts";
+import { useAway } from "../../hooks/use-away";
 
 export interface Starts {
   locked: boolean;

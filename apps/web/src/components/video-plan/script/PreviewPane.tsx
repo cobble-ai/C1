@@ -324,7 +324,7 @@ function MatchPacing({ reelId }: { reelId: string }) {
         <ol className="cb-pv-proposals" data-testid="preview-proposals">
           {mine.proposals.map((p) => (
             <li key={p.id} data-testid="preview-proposal" data-status={p.status} data-proposal-id={p.id}>
-              <span><b>{p.title}</b><small>{p.why}</small></span>
+              <span title={p.why}><b>{p.title}</b><small className="sr-only">{p.why}</small></span>
               {p.status === "open" ? (
                 <span className="cb-pv-row-buttons">
                   <button type="button" className="cb-script-btn" data-testid="preview-accept" onClick={() => void acceptProposal(p.id).then((r) => { if (!r.ok && r.error) setError(r.error); })}>{t("Accept")}</button>

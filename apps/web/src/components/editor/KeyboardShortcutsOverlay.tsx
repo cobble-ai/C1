@@ -194,7 +194,7 @@ export const KeyboardShortcutsOverlay: React.FC<
                       setSearchQuery(event.target.value);
                     }}
                     placeholder={t("Search shortcuts...")}
-                    className="h-8 w-full rounded-[7px] border-border bg-bg-0 pl-8 text-[13px] placeholder:text-fg-2"
+                    className="h-8 w-full rounded-[7px] border-border bg-bg-0 pl-8 text-[13px] placeholder:text-fg"
                   />
                 </div>
               </div>

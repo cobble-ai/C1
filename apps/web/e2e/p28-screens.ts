@@ -337,7 +337,7 @@ const FIRST_RUN = group({
 const FRESH = group({
   id: "fresh", name: "A new person, no bridge running",
   setUp: async (ctx) => { await seedStorage(ctx.page, { profile: false }); await home(ctx); },
-  rest: async (ctx) => { await home(ctx); },
+  rest: async (ctx) => { await home(ctx); const keep = id(ctx.page, "project-delete-confirm").getByRole("button", { name: "Keep it" }); if (await keep.count()) await keep.first().click(); await ctx.page.keyboard.press("Escape"); },
 }, [
   { id: "home-fresh", name: "Home, nothing in it yet", open: async ({ page }) => { await expect(id(page, "home-agent")).toHaveAttribute("data-state", "not-connected", { timeout: 15_000 }); } },
   { id: "home-fresh-below", name: "Home, nothing in it yet, scrolled down", open: async ({ page }) => { await expect(id(page, "home-agent")).toHaveAttribute("data-state", "not-connected", { timeout: 15_000 }); await scrollEnd(page, "projects-page"); } },
@@ -771,7 +771,7 @@ const DONE = group({
     await act(page, ...UI, "openModal", "export");
     const dialog = page.getByRole("dialog").first();
     await expect(dialog).toBeVisible();
-    await id(page, "quick-export-card").getByRole("button").first().click();
+    await dialog.getByRole("button", { name: "Export Video" }).click();
     await expect.poll(() => page.evaluate(async () => { const s = (await import("/src/stores/ui-store.ts" as string)).useUIStore.getState().exportState; return s.isExporting && s.progress > 1; }), { timeout: 30_000, intervals: [50] }).toBe(true);
   }, timeout: 60_000 },
   { id: "done-first", name: "Done, the first video", open: async (ctx) => { await exported(ctx); await go(ctx.page, `#/project/${ctx.ids.project}/done`); await see(ctx.page, "done-ask"); }, timeout: 180_000 },
@@ -821,8 +821,8 @@ const HOSTED = group({
   tearDown: disconnect,
 }, [
   { id: "setup-waiting", name: "Setup, waiting for the bridge", open: async ({ page }) => { await expect(id(page, "hosted-status")).toHaveAttribute("data-step", "waiting"); } },
-  { id: "setup-not-found", name: "Setup, Connect pressed, no bridge found", open: async ({ page }) => { await id(page, "hosted-connect").click(); await page.waitForTimeout(2500); await id(page, "hosted-status").scrollIntoViewIfNeeded(); } },
-  { id: "setup-blocked", name: "Setup, Chrome blocks this site from the computer", open: async ({ page }) => { await page.evaluate(() => { (window as unknown as { __p28Loopback?: string }).__p28Loopback = "denied"; }); await id(page, "hosted-connect").click(); await expect(id(page, "hosted-status")).toHaveAttribute("data-permission", "denied"); await id(page, "hosted-status").scrollIntoViewIfNeeded(); } },
+  { id: "setup-not-found", name: "Setup, Connect pressed, no bridge found", open: async ({ page }) => { await id(page, "hosted-step-run").getByRole("button").first().click(); await id(page, "hosted-connect").click(); await page.waitForTimeout(2500); await id(page, "hosted-status").scrollIntoViewIfNeeded(); } },
+  { id: "setup-blocked", name: "Setup, Chrome blocks this site from the computer", open: async ({ page }) => { await page.evaluate(() => { (window as unknown as { __p28Loopback?: string }).__p28Loopback = "denied"; }); await id(page, "hosted-step-run").getByRole("button").first().click(); await id(page, "hosted-connect").click(); await expect(id(page, "hosted-status")).toHaveAttribute("data-permission", "denied"); await id(page, "hosted-status").scrollIntoViewIfNeeded(); } },
   { id: "setup-looking", name: "Setup, bridge running, looking for Claude Code", open: async (ctx) => { await connect(ctx, { agent: "none" }); await cliState(ctx.page, "checking"); await expect(id(ctx.page, "hosted-status")).toHaveAttribute("data-step", "looking"); } },
   { id: "setup-not-installed", name: "Setup, Claude Code not installed", open: async (ctx) => { if (!ctx.companion) await connect(ctx, { agent: "none" }); await cliState(ctx.page, "missing"); await expect(id(ctx.page, "hosted-status")).toHaveAttribute("data-step", "missing"); } },
   { id: "setup-signed-out", name: "Setup, Claude Code signed out", open: async (ctx) => { if (!ctx.companion) await connect(ctx, { agent: "none" }); await cliState(ctx.page, "signed-out"); await expect(id(ctx.page, "hosted-status")).toHaveAttribute("data-step", "signed-out"); } },

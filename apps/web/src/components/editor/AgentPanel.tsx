@@ -6,7 +6,7 @@ import {
 import type { AgentMode, AgentModelId } from "@openreel/agent-bridge/protocol";
 import { AGENT_MODELS } from "@openreel/agent-bridge";
 import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
-import { chatContext, installAgentPanel, openVersion, shortElapsed, summaryOf, usePanel, type PanelStep, type RunCard } from "../../agent-bridge/agent-panel";
+import { bridgeBehind, chatContext, installAgentPanel, openVersion, shortElapsed, summaryOf, usePanel, type PanelStep, type RunCard } from "../../agent-bridge/agent-panel";
 import { AgentBridgeChip } from "../../agent-bridge/AgentBridgeChip";
 import { requestMediaImport } from "../../services/import-request";
 import { useVersions } from "../../stores/versions-store";
@@ -421,10 +421,12 @@ function Turn({ card, attachmentView, place, extras, cobble }: { card: RunCard; 
 
 /** A message held for a stale bridge: the person's words, and the Restart line where the reply will go. */
 function WaitingTurn({ prompt }: { prompt: string }) {
+  const t = useT();
+  const restarting = usePanel((state) => (state.restart ?? "idle") !== "idle") || bridgeBehind();
   return (
     <li data-testid="agent-card-waiting" className="cb-turn">
       <div className="cb-turn-user"><p className="cb-msg-user">{prompt}</p></div>
-      <div className="cb-msg-agent"><RestartLine /></div>
+      <div className="cb-msg-agent">{restarting ? <RestartLine /> : <p className="cb-said" role="status">{t("One moment…")}</p>}</div>
     </li>
   );
 }
@@ -614,7 +616,7 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
                 <Icon aria-hidden />{t(words)}
               </button>
             ))}
-            {!moreStarts && <button type="button" className="cb-suggest" data-quiet data-testid="chat-suggest-more" onClick={() => setMoreStarts(true)}><ChevronDown aria-hidden />{t("More")}</button>}
+            {!moreStarts && <button type="button" className="cb-suggest" data-quiet data-testid="chat-suggest-more" aria-label={t("More")} title={t("More")} onClick={() => setMoreStarts(true)}><ChevronDown aria-hidden /></button>}
           </div>
         ) : (
           <ol ref={list} className="cb-thread">

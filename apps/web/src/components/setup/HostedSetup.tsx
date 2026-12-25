@@ -210,10 +210,10 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   let agentLine = t("Sign in there. Cobble never asks for your login.");
   let fixLine = "";
   if (step === "signed-out") {
-    agentLine = t("Claude Code isn't signed in. Open Terminal, type claude, press Enter and sign in. Then press Check again.");
+    agentLine = t("It isn't signed in. Paste this in Terminal and sign in.");
     fixLine = "claude";
   } else if (step === "missing") {
-    agentLine = t("Claude Code isn't installed. Paste this line in Terminal, sign in with claude, then press Check again.");
+    agentLine = t("It isn't here yet. Paste this in Terminal, then sign in with claude.");
     fixLine = CLAUDE_INSTALL_LINE;
   }
 
@@ -232,7 +232,7 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
                 <p data-testid="hosted-agent-line">{agentLine}</p>
                 {fixLine && <CopyLine testId="hosted-fix" text={fixLine} label={t("Copy")} />}
                 {(step === "missing" || step === "signed-out") && <Button type="button" variant="secondary" data-testid="hosted-check" onClick={() => checkCli()}>{t("Check again")}</Button>}
-                <a className="inline-flex min-h-[44px] items-center text-fg underline underline-offset-4" href={CLAUDE_CODE_INSTALL_URL} target="_blank" rel="noreferrer">{t("Claude Code install page")}</a>
+                {!fixLine && <a className="inline-flex min-h-[44px] items-center text-fg underline underline-offset-4" href={CLAUDE_CODE_INSTALL_URL} target="_blank" rel="noreferrer">{t("Claude Code install page")}</a>}
                 {step !== "missing" && step !== "signed-out" && <Button type="button" className="ml-4" data-testid="hosted-have-it" onClick={() => setPicked(downloadDone ? "run" : "download")}>{t("I have it")}</Button>}
               </>
             )}

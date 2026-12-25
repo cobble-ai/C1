@@ -796,4 +796,4 @@
 .cb-msg-agent .cb-reply-acts { opacity: 0; transition: opacity var(--dur-fast, 120ms) ease; }
 .cb-msg-agent:hover .cb-reply-acts, .cb-msg-agent:focus-within .cb-reply-acts { opacity: 1; }
 /* One thing at a time: while Check the cut is open, the chat's own openers wait behind it. */
-body:has([data-testid="cut-review-panel"]) .cb-starters { visibility: hidden; }
+body:has([data-testid="plan-check-panel"]) .cb-empty { visibility: hidden; }

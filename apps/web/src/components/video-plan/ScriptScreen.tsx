@@ -38,6 +38,7 @@ import { type DocApi } from "./script/ScriptDoc";
 import { ScriptDock, ScriptPage } from "./script/ScriptPanes";
 import { ScriptSidebar } from "./script/ScriptSidebar";
 import { ScriptStart } from "./script/ScriptStart";
+import { useAway } from "../../hooks/use-away";
 import { PathBar } from "./PathBar";
 import { installInstagram } from "../../services/instagram/install";
 
@@ -65,8 +66,9 @@ function ReadyToEdit({ lines, projectId }: { lines: readonly PlanLine[]; project
   const [asking, setAsking] = useState(false);
   const ready = readyToEditState(lines);
   const go = () => void flushAll().then(() => goAddClips(projectId));
+  const box = useAway<HTMLSpanElement>(asking, () => setAsking(false));
   return (
-    <span className="cb-s2-ready">
+    <span className="cb-s2-ready" ref={box}>
       <button type="button" className={ready.state === "ready" ? "cb-script-btn cb-main" : "cb-script-btn"} data-solid={ready.state === "ready" || undefined}
         data-testid="script-ready-edit" data-state={ready.state} aria-expanded={ready.state === "ready" ? undefined : asking}
         onClick={() => (ready.state === "ready" ? go() : setAsking((on) => !on))}>

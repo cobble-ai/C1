@@ -38,7 +38,7 @@ export function describeHolder(holder: ProjectLockHolder | null): string {
 }
 
 export function readOnlyMessage(holder: ProjectLockHolder | null = useProjectLockStore.getState().holder): string {
-  return `This project is open in ${describeHolder(holder)}, so it is read-only here.`;
+  return `Open in ${describeHolder(holder)}. Here you can only look.`;
 }
 
 /** The reason edits are refused, or null when the project is editable. */

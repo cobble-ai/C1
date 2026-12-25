@@ -199,7 +199,7 @@ function TrialSetView({ trial }: { trial: TrialSet }) {
         <h3 className="font-semibold">{t("What won")}</h3>
         {verdicts.map((verdict) => (
           <p key={verdict.variable}>
-            {verdict.sentence}
+            <span title={verdict.sentence}>{verdict.sentence.startsWith("No winner") ? t("Numbers still missing.") : verdict.sentence}</span>
             {verdict.warning && <span data-testid="trial-warning" className="block text-fg-2">{verdict.warning}</span>}
           </p>
         ))}
@@ -207,7 +207,7 @@ function TrialSetView({ trial }: { trial: TrialSet }) {
           <button type="button" className="cb-btn" disabled={!verdicts.some((verdict) => verdict.conclusive) || !!trial.savedAt} onClick={keep}>
             {trial.savedAt ? t("Saved to your style") : t("Save winners to my style")}
           </button>
-          <span className="text-ui-xs text-fg-2" data-testid="trial-next">{nextTestText()}</span>
+          <span className="text-ui-xs text-fg-2" data-testid="trial-next" title={nextTestText()}>{nextTestText().split(". ")[0]}</span>
         </div>
       </div>
     </section>

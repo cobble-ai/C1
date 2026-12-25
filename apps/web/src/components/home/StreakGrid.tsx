@@ -9,7 +9,7 @@ import { allExports, allJourneys } from "../../services/journey";
 import { dayKey, usePostedMarks } from "../../services/posted";
 import { GRID_WEEKS, gridTotals, streakGrid, weekStreak, type GridDay } from "../../services/streak";
 import { useJourneys } from "../../video-plan/stage-facts";
-import { useAway } from "./talk/TalkParts";
+import { useAway } from "../../hooks/use-away";
 import "./streak.css";
 
 type Translate = (source: string, vars?: Record<string, string | number>) => string;

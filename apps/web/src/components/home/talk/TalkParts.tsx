@@ -1,5 +1,5 @@
 /** The pieces of Cobble's line that all three Home versions share: the words, where an idea came from, and the taps. */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Film, Keyboard, Quote, Globe } from "lucide-react";
 import { useLanguage, useT } from "@openreel/i18n/react";
 import { creatorReels, useBuddy } from "../../../services/buddy/buddy-api";
@@ -8,23 +8,10 @@ import type { Idea, IdeaSource } from "../../../services/buddy/ideas";
 import { readNudge, writeNudge } from "../../../services/buddy/nudge";
 import { betterText, nudgeText, sourceText } from "../../../services/buddy/sources";
 import { answerBeat, askIdea, askMeSomething, isYou, moreLike, notThat, planBeat, skipBeat, useTalk, type Beat } from "../../../services/buddy/talk";
+import { useAway } from "../../../hooks/use-away";
 import { RestartLine } from "../../editor/AgentPanel";
 import { IgImage } from "../../editor/IgImage";
 import { openSetup } from "../ConnectionPill";
-
-/** Closes on Escape, or a press anywhere else. */
-export function useAway(open: boolean, close: () => void) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const press = (event: PointerEvent) => { if (!box.current?.contains(event.target as Node)) close(); };
-    const key = (event: KeyboardEvent) => { if (event.key === "Escape") { event.stopPropagation(); close(); } };
-    window.addEventListener("pointerdown", press, true);
-    window.addEventListener("keydown", key, true);
-    return () => { window.removeEventListener("pointerdown", press, true); window.removeEventListener("keydown", key, true); };
-  }, [open, close]);
-  return box;
-}
 
 function SourceMark({ source }: { source: IdeaSource }) {
   if (source.kind === "reel" || source.kind === "questions") {

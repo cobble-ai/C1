@@ -536,6 +536,11 @@ function recapOf(cards: readonly RunCard[]): string {
   return cards.filter((item) => !item.fromTerminal).map((item) => `The person asked:\n${item.prompt}\n\nYou answered: ${item.result ?? "(no answer)"}`).join("\n\n---\n\n");
 }
 
+/** Opening another video pairs again, which takes a moment. */
+const PAIR_AGAIN_MS = 20_000;
+let lastPaired = 0;
+const pairingAgain = () => getBridgeSnapshot().status !== "paired" && Date.now() - lastPaired < PAIR_AGAIN_MS;
+
 /** Send a held message once a fresh bridge is paired. */
 function flushWaiting(): void {
   const { waiting } = usePanel.getState();
@@ -593,7 +598,8 @@ export const usePanel = create<PanelState>((set, get) => ({
     if (!text) return false;
     if (get().running()) return false;
     // An older bridge would refuse the newest tools: hold the message, say so once, and send it when it is back.
-    if (bridgeBehind()) {
+    // The same for the moment another video takes to pair again: a message sent then waits instead of going nowhere.
+    if (bridgeBehind() || pairingAgain()) {
       set((state) => ({ waiting: { prompt: text, ...(options ? { options } : {}), ...(state.replacing ? { replacing: state.replacing } : {}) }, replacing: undefined }));
       return true;
     }
@@ -771,9 +777,15 @@ export function installAgentPanel(): void {
   };
   // The editor pairs as soon as the app opens, often on the projects page, before this panel exists. Then the
   // "paired" message below has already gone by, and without this the panel never learns an agent is there.
-  if (getBridgeSnapshot().status === "paired") greet();
+  if (getBridgeSnapshot().status === "paired") { lastPaired = Date.now(); greet(); }
   // A held message goes once a fresh bridge pairs (after Restart).
-  subscribeBridge(() => { if (usePanel.getState().waiting) flushWaiting(); });
+  let pairedNow = getBridgeSnapshot().status === "paired";
+  subscribeBridge(() => {
+    const paired = getBridgeSnapshot().status === "paired";
+    if (paired || pairedNow) lastPaired = Date.now();
+    pairedNow = paired;
+    if (usePanel.getState().waiting) flushWaiting();
+  });
   onCompanionControl((message) => {
     if (message.type === "paired") {
       greet();

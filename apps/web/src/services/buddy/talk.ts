@@ -11,7 +11,7 @@ import { useInstagramStore } from "../../stores/instagram-store";
 import { creatorReels, isSaved, markOwn, saveCreator, useBuddy } from "./buddy-api";
 import { canTalk, inspirationOf, talkRun } from "./buddy-run";
 import { answerAsk, keepAnswer, notForMe, planIdea } from "./idea-actions";
-import { allIdeas, claimsAbout, DOES_WELL, ideaById, SHAPE, skipIdeaAsk, waitingIdeas, type Idea } from "./ideas";
+import { allIdeas, claimsAbout, DOES_WELL, ideaById, laterIdea, SHAPE, skipIdeaAsk, waitingIdeas, type Idea } from "./ideas";
 import { readKnown, type KnownLine } from "./knows";
 import { saveLine } from "./memory";
 import type { Nudge } from "./nudge";
@@ -198,6 +198,8 @@ async function turn(ask: Ask, waiting: string): Promise<void> {
     const words = safeReply(outcome.said, lines, ask.kind === "typed" ? ask.text : ask.kind === "answer" ? ask.answer : "");
     reply(words || (fresh.length ? "How about this?" : "I don't have a good one from that. Tell me a bit more?"));
     for (const idea of fresh.slice(0, 1)) say("cobble", idea.idea);
+    // The one they liked is kept for tomorrow, so "Not that" to the new one doesn't bring it straight back.
+    if (ask.kind === "more" && fresh.length) laterIdea(ask.idea.id);
   } finally {
     useTalk.setState({ thinking: false });
   }
