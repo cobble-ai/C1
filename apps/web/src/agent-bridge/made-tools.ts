@@ -15,7 +15,7 @@ import {
   aloneFrames, changesFigures, drawnBox, givenFigures, lookOne, madeById, madeClips, measuredFacts, placeOfLine, readable, readMade, settingsFor, settledAt, shotsUnder, startParams, unprovenFigures, videoLook, TYPED,
 } from "./made-clips";
 import { choosePlace, clearNear, placeKeys, placeWords, withRegion, type Chosen } from "./made-place";
-import { dimsFace, freeStretches, roomNotes, standStill } from "./made-room";
+import { dimsFace, freeStretches, roomNotes, standStill, stillNote } from "./made-room";
 import { useMadePreviews } from "./made-previews";
 import { MADE_TOOLS } from "./made-tool-names";
 import { tasteForNow } from "../services/style/taste-lines";
@@ -145,6 +145,8 @@ async function run(description: string, actions: Action[]): Promise<string | und
 let count = 0;
 const newId = () => `made-${Date.now().toString(36)}-${(count += 1)}`;
 
+const wordCount = (texts: ReadonlyArray<{ text: string }>) => texts.flatMap((item) => item.text.trim().split(/\s+/)).filter(Boolean).length;
+
 /** What is on screen now, with what a viewer would trip over: a preview frame of the cut, or of the clip alone. */
 async function shown(overlay: CodeOverlay, project: Project, onTimeline: boolean, chosen: Chosen | null = null): Promise<{ images: Array<{ mimeType: string; data: string }>; notes: string[] }> {
   const reading = await readMade(overlay, project);
@@ -157,6 +159,8 @@ async function shown(overlay: CodeOverlay, project: Project, onTimeline: boolean
   if (onFace) notes.push(clear ? `The nearest clear place is ${placeWords(clear.place)}: pass it as place, unless the person asked for it to be there.` : "No place is clear of the face all that time: make it shorter, smaller, or start it at another moment.");
   if (onTimeline) {
     notes.push(...await roomNotes(overlay, project, reading));
+    const still = overlay.made?.lineId ? "" : stillNote(overlay, wordCount(reading.texts), tasteForNow(project).pace ?? 1, project);
+    if (still) notes.push(still);
     // The finished picture, and one frame of each other shot it runs over.
     const settled = overlay.start + settledAt(overlay.duration);
     const at = [settled, ...shotsUnder(project, overlay).filter((time) => Math.abs(time - settled) > 0.4)].slice(0, 3).sort((a, b) => a - b);
@@ -250,7 +254,7 @@ async function makeClip(input: Record<string, unknown>): Promise<AgentResult> {
   const reading = await readMade(overlay, project);
   if (reading.error) return fail(`Not done. It does not draw: ${reading.error}`);
   // Nobody chose a length: long enough to read twice, then.
-  const count = reading.texts.flatMap((item) => item.text.trim().split(/\s+/)).filter(Boolean).length;
+  const count = wordCount(reading.texts);
   if (num(input.duration) === undefined && !card) overlay.duration = Math.min(10, Math.max(duration, secondsToReadTwice(reading.texts), stillFor(count, pace) + TASTE.arrive * pace + TASTE.leave));
   // They chose one: the words still stand long enough to be read, unless they chose the speed too.
   else if (template && !lineId && !("speed" in checked.params)) Object.assign(overlay, standStill(overlay, count, pace, project));

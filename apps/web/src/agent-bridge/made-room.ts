@@ -89,6 +89,20 @@ export function standStill(overlay: CodeOverlay, words: number, pace: number, pr
   return { ...overlay, start: Math.round((overlay.start - sooner) * 100) / 100, duration: Math.round(duration * 100) / 100, params: { ...overlay.params, ...(quicker > speed ? { speed: quicker } : {}) } };
 }
 
+/** Words that still don't stand long enough, said at once and with where there is room, not after somebody has looked. */
+export function stillNote(overlay: CodeOverlay, words: number, pace: number, project: Project): string {
+  if (!words) return "";
+  const need = stillFor(words, pace);
+  const around = arriveSeconds(overlay) + TASTE.leave;
+  const still = Math.max(0, overlay.duration - around);
+  if (still >= need - 0.1) return "";
+  const told = `Its ${words === 1 ? "word stands" : "words stand"} still for ${secs(tenth(still))} and ${words === 1 ? "needs" : "need"} ${secs(need)}.`;
+  if (overlay.template === "highlight-box") return `${told} Leave its label out: a box needs none.`;
+  const length = Math.ceil((need + around) * 10) / 10;
+  const room = freeStart(project, { id: overlay.id, start: overlay.start, duration: length });
+  return `${told} ${room !== null ? `There is room for ${secs(length)} from ${secs(room)}.` : `There is no room for ${secs(length)} among the other graphics. Never cut another one short for it: use fewer words, or make it a card of its own after the last shot (start ${secs(cutEnd(project))}, place full, background solid).`}`;
+}
+
 /** The part of the frame a box round something marks. */
 const marked = (overlay: CodeOverlay, project: Project): Box | null => {
   const { width, height } = frameOf(project);
