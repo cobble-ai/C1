@@ -8,6 +8,7 @@ import { writeSession } from "../../../packages/agent-bridge/src/session-file";
 import { expectPaired, freePort, startCompanion } from "./cobble-bridge";
 import { FIXTURE_PATH } from "./global-setup";
 import { instagramStandIn, type StandIn } from "./ig-standin";
+import { openPlan } from "./home-doors";
 
 /**
  * Prompt 20 end to end, with a stand-in agent and (where it says) a stand-in Instagram behind the real bridge routes.
@@ -38,7 +39,7 @@ async function planAVideo(page: Page, port: number) {
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
+  await openPlan(page);
   await expect(page.getByTestId("script-start")).toBeVisible({ timeout: 60_000 });
 }
 
@@ -307,7 +308,7 @@ test("style pill: pick a style for this video, the agent is told with the next m
   });
   // A new video starts with the last pick.
   await page.goto("/");
-  await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
+  await openPlan(page);
   await expect(page.getByTestId("style-pill")).toHaveAccessibleName("Style: Fast cuts", { timeout: 60_000 });
 });
 

@@ -6,6 +6,7 @@ import { PairingGate } from "../../../packages/agent-bridge/src/pairing";
 import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
 import { freePort } from "./cobble-bridge";
 import { adoptManifestWords, planShoot, REPO } from "./plan-flow-lib";
+import { openPlan } from "./home-doors";
 
 /**
  * Prompt 13, part 7: the journey a first-time person takes, in a fresh browser profile with no agent connected.
@@ -120,23 +121,25 @@ test("first run: every screen skipped once", async ({ page }) => {
   await expect(page.getByTestId("setup-screen")).toHaveCount(0);
 });
 
-test("Home: one box, two ways in, the small entries behind …, no 'No projects yet'", async ({ page }) => {
+test("Home: one question, one box, the small entries behind +, no videos section without videos", async ({ page }) => {
   const port = await freePort();
   await fresh(page, port, false);
   await expect(page.getByTestId("projects-page")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("textbox", { name: "What are we making?" })).toBeVisible();
-  await expect(page.getByTestId("home-plan-video")).toHaveText("Plan a video");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What are we making?");
+  await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
   await expect(page.getByTestId("home-new-video")).toHaveText("I've filmed it");
   await page.getByTestId("home-more").click();
   await expect(page.getByTestId("home-new")).toHaveText("Blank editor");
-  await expect(page.getByTestId("home-sample")).toHaveText("Try the sample shoot");
+  await expect(page.getByTestId("home-sample")).toHaveText("Sample shoot");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("home-new")).toHaveCount(0);
-  await expect(page.getByTestId("home-empty")).toContainText("Your videos land here");
+  await expect(page.getByTestId("home-row")).toHaveCount(3);
+  await expect(page.getByText("Your videos")).toHaveCount(0);
   await expect(page.getByText(/No projects yet/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "New project", exact: true })).toHaveCount(0);
   await expect(page.getByTestId("home-agent")).toHaveAttribute("data-state", "not-connected", { timeout: 15_000 });
-  await expect(page.getByTestId("home-agent")).toHaveAccessibleName("Claude Code not connected");
+  await expect(page.getByTestId("home-connect")).toHaveText("Connect Claude");
   await shot(page, "05-home-empty");
 });
 
@@ -161,7 +164,7 @@ test("the whole journey with no agent: Plan a video → … → the end screen �
   await expect(page.getByTestId("projects-page")).toBeVisible({ timeout: 30_000 });
 
   // ---- Plan a video → Script --------------------------------------------------------------------------------------
-  await page.getByTestId("home-plan-video").click();
+  await openPlan(page);
   await expect(page.getByTestId("script-screen")).toBeVisible({ timeout: 30_000 });
   const firstId = await page.evaluate(() => (window as unknown as Hook).__openreelE2E.project.getState().project.id as string);
   const bar = page.getByTestId("path-bar");
@@ -275,15 +278,16 @@ test("the whole journey with no agent: Plan a video → … → the end screen �
 
   // ---- Home shows the right stage and button on both --------------------------------------------------------------
   await page.evaluate(() => { location.hash = "#/home"; });
-  await expect(page.getByTestId("project-card")).toHaveCount(2, { timeout: 30_000 });
-  const first = page.getByTestId("project-card").filter({ has: page.locator('[data-stage="exported"]') });
-  await expect(first.getByTestId("project-stage")).toHaveText("Exported");
-  await expect(first.getByTestId("project-next")).toHaveText("Plan the next");
-  await expect(first.getByTestId("project-next")).toHaveAccessibleName(/^Plan the next video: /);
-  const second = page.getByTestId("project-card").filter({ has: page.locator('[data-stage="planning"]') });
-  await expect(second.getByTestId("project-stage")).toHaveText("Planning");
-  await expect(second.getByTestId("project-next")).toHaveText("Script");
-  await expect(second.getByTestId("project-next")).toHaveAccessibleName(/^Continue the script: /);
+  await expect(page.getByTestId("project-card")).toHaveCount(1, { timeout: 30_000 });
+  const first = page.getByTestId("project-card").first();
+  await expect(first).toHaveAttribute("data-stage", "exported");
+  await expect(first.getByTestId("project-stage")).toHaveText("Done");
+  await first.getByTestId("project-more").click();
+  await expect(first.getByRole("menuitem", { name: "Plan the next video" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  // The second has nothing in it yet, so it is no card until it has.
+  await page.getByRole("button", { name: "1 empty draft" }).click();
+  await expect(page.getByTestId("empty-drafts").getByTestId("project-card")).toContainText("Nothing in it yet");
   await shot(page, "15-home-two-videos");
   // Settings > Export my numbers is a small JSON file.
   await page.getByTestId("profile-menu").click();
@@ -306,13 +310,13 @@ test("a returning person: no first run, and Home shows their videos", async ({ p
   await expect(page.getByTestId("projects-page")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("first-run")).toHaveCount(0);
   await expect(page.getByTestId("profile-menu")).toHaveAccessibleName("Sam's menu");
-  await page.getByTestId("home-plan-video").click();
+  await openPlan(page);
   await expect(page.getByTestId("script-screen")).toBeVisible({ timeout: 30_000 });
   await page.evaluate(async () => { await (window as unknown as Hook).__openreelE2E.project.getState().forceSave(); });
   await page.goto(`/?welcome&bridgePort=${port}#/home`);
   await expect(page.getByTestId("first-run")).toHaveCount(0);
-  await expect(page.getByTestId("project-card")).toHaveCount(1, { timeout: 30_000 });
-  await expect(page.getByTestId("project-stage")).toHaveText("Planning");
+  await expect(page.getByTestId("videos-empty")).toHaveText("1 empty draft", { timeout: 30_000 });
+  await expect(page.getByTestId("project-card")).toHaveCount(0);
 });
 
 test("the connection pill: every state, by driving the bridge into it", async ({ page }) => {

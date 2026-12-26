@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { closeKnows, connect as start, fresh, home, jsonLines, older, openKnows } from "./buddy-kit";
+import { openPlan } from "./home-doors";
 
 /**
  * Prompt 26: the ideas buddy, end to end, with a stand-in agent (the real connector and tools) and a stand-in
@@ -22,9 +23,9 @@ const PLAYBOOK = [
     commands: [
       "call memory_read {}", 'call study_reel {"id":"$reelId0"}', `call study_reel {"id":"$reelId0","breakdown":${breakdown}}`,
       `call ideas ${JSON.stringify({ action: "add", ideas: [
-        { idea: "Read Cheesy Carl's DMs out loud, one card each", sources: [{ kind: "memory", id: "$memId" }, { kind: "reel", id: "$reel0", take: "a list, one thing at a time" }] },
-        { idea: "One small thing from this week, told in three shots", sources: [{ kind: "questions", id: "$reel0", take: "how it was made", questionIds: ["$question0", "$question1"] }], ask: { question: "Did anything surprise you this week?", answers: ["Someone paid", "A bug came back", "Not really"] } },
-        { idea: "How you quit and got 900 users", sources: [{ kind: "memory", id: "$memId" }] },
+        { idea: "Read Cheesy Carl's DMs out loud, one card each", name: "Cheesy Carl's DMs", sources: [{ kind: "memory", id: "$memId" }, { kind: "reel", id: "$reel0", take: "a list, one thing at a time" }], ask: { question: "What did Carl say this time?" } },
+        { idea: "One small thing from this week, told in three shots", sources: [{ kind: "questions", id: "$reel0", take: "how it was made", questionIds: ["$question0", "$question1"] }], ask: { question: "What surprised you this week?" } },
+        { idea: "How you quit and got 900 users", sources: [{ kind: "memory", id: "$memId" }], ask: { question: "What happened next?" } },
       ] })}`,
       "say Two ideas are on Home.",
     ],
@@ -56,7 +57,7 @@ test("1. a saved creator's 2 new reels become ideas with sources on Home, and Pl
   // Something they said before, and a video a while ago.
   await page.evaluate((at) => localStorage.setItem("cobble-memory", JSON.stringify({ lines: [{ id: "m-abc123-zz99", kind: "life", text: "Cheesy Carl keeps DMing you", said: "Cheesy Carl keeps DMing me", from: { where: "chat", project: "Fifty bugs" }, at }], gone: [], videos: {} })), NOW - 9 * DAY);
   await page.reload();
-  await expect(page.getByTestId("cobble-says")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("home-question")).toBeVisible({ timeout: 60_000 });
   // The first look and the days after it, before today: the creator's usual builds up, 5 reels a day.
   const setup = await connect(page, port, [...older]);
   try {
@@ -79,14 +80,12 @@ test("1. a saved creator's 2 new reels become ideas with sources on Home, and Pl
     await shot(page, "creators", "knows-screen");
     await closeKnows(page);
 
-    // Home says one idea, with where it came from behind one tap.
-    const words = page.getByTestId("idea-words");
-    await expect(words).toHaveText("Read Cheesy Carl's DMs out loud, one card each", { timeout: 300_000 });
+    // The rows on Home stay as they are under the person's hands; “New ones” says there are more.
+    await expect(page.getByTestId("rows-new")).toHaveAttribute("data-fresh", "true", { timeout: 300_000 });
     console.log(`P26 check to ideas ${Math.round((Date.now() - pressed) / 1000)} s`);
-    await expect(page.getByTestId("idea-source")).toHaveCount(0);
-    await page.getByTestId("idea-source-chip").click();
-    await expect(page.getByTestId("idea-source")).toHaveText(["You said Cheesy Carl keeps DMing you", /^@reefcity's reel from \w+ did 4× their usual/]);
-    await page.keyboard.press("Escape");
+    await page.getByTestId("rows-new").click();
+    const row = page.getByTestId("home-row").filter({ hasText: "What did Carl say this time?" });
+    await expect(row).toContainText("You mentioned them");
     // The third one made a fact up, and was refused.
     expect(jsonLines(setup.results).filter((line) => line.tool === "ideas").at(-1)?.text).toMatch(/Not kept: “How you quit and got 900 users”/);
     // What the run was given holds no words of the creator's caption, and it had six tools at most.
@@ -95,13 +94,18 @@ test("1. a saved creator's 2 new reels become ideas with sources on Home, and Pl
     expect(run.argv).toContain("WebSearch");
     await shot(page, "home-ideas");
     // The other idea waits its turn in the chat; the first is planned from Home.
-    await page.getByTestId("idea-plan").click();
+    await row.getByTestId("row-ask").click();
+    await expect(page.getByTestId("home-question")).toHaveText("What did Carl say this time?");
+    await page.getByTestId("home-words").fill("He wants the logo bigger");
+    await page.getByTestId("home-words").press("Enter");
     await expect(page.getByTestId("stage-strip")).toHaveAttribute("data-stage", "angle", { timeout: 60_000 });
     await expect(page.getByTestId("agent-panel")).toContainText("Read Cheesy Carl's DMs out loud, one card each");
     await expect(page.getByTestId("angle-card")).toHaveCount(3, { timeout: 60_000 });
     const planned = jsonLines(setup.log).at(-1)!.prompt;
     expect(planned).toContain("a starting point, not their words and not a fact about them");
     expect(planned).toContain("You said Cheesy Carl keeps DMing you");
+    expect(planned).toContain("What did Carl say this time? He wants the logo bigger");
+    expect(planned).toContain("Never ask it again.");
     await shot(page, "plan-this");
 
     // "any ideas?" in Plan: the one still waiting, with the same source.
@@ -119,7 +123,7 @@ test("2. what they say is saved with Undo, shows in What Cobble knows, and a del
   const port = await home(page);
   const setup = await connect(page, port, [...older]);
   try {
-    await page.getByTestId("home-plan-video").click();
+    await openPlan(page);
     await expect(page.getByTestId("script-start")).toBeVisible({ timeout: 60_000 });
     const box = page.getByTestId("script-start").locator("textarea");
     await box.fill("I left my job in March and my doctor said to rest");
@@ -140,7 +144,7 @@ test("2. what they say is saved with Undo, shows in What Cobble knows, and a del
     await expect(lines.first()).toContainText("You left your job in March");
     // Where it came from is one tap away.
     await lines.first().getByRole("button").first().click();
-    await expect(lines.first().getByTestId("knows-from")).toContainText("You said it in “Untitled video”");
+    await expect(lines.first().getByTestId("knows-from")).toContainText("You said it in “I left my job”");
     await shot(page, "what-cobble-knows");
     await lines.first().getByTestId("knows-delete").click();
     await expect(page.getByTestId("knows-empty")).toBeVisible();

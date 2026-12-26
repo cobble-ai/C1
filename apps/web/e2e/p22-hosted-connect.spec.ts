@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openEditor } from "./helpers";
+import { openPlan } from "./home-doors";
 
 /**
  * Prompt 22, part A1: on a hosted address, every way a person can start connecting leads to the same hosted setup
@@ -80,7 +81,7 @@ test("Set up Cobble, Home's pill, the agent panel's chip and the Script header a
   await closeSetup(page);
 
   // The Script screen's header chip (the start box points at it: "Connect Claude Code (top right)").
-  await page.getByTestId("home-plan-video").click();
+  await openPlan(page);
   const header = page.locator(".cb-s2-conn").getByTestId("agent-connect");
   await expect(header).toBeVisible({ timeout: 30_000 });
   const box = await header.boundingBox();

@@ -20,7 +20,7 @@ Cobble talks like a calm, capable editor friend: short, specific, a little warm,
 - **V14 Prefer** a picture, a number or a face to a sentence. If one of them already says it, cut the sentence.
 - **V17 Never** set a command as the biggest words on a screen. A heading that asks the person for something is a question ("What are we making?"). Orders, ideas and suggestions stay at body size.
 - **V15 Always** a back and forth: Cobble says one short thing, the person taps or types, Cobble answers what they said. Never a page of cards to work through.
-- **V16** Words on a screen at rest, not counting the person's own: Home 40 at most plus its three questions, any other screen 60 at most.
+- **V16** Words on a screen at rest, not counting the person's own: Home 40 at most plus its three questions and what's next on each video, any other screen 60 at most.
 
 ## Patterns
 

@@ -27,7 +27,7 @@ export async function home(page: Page): Promise<number> {
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(`/?bridgePort=${port}`);
-  await expect(page.getByTestId("cobble-says")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("home-question")).toBeVisible({ timeout: 60_000 });
   return port;
 }
 

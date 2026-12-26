@@ -67,17 +67,31 @@ function fromSource(source: IdeaSource, question: string): RowFrom {
   }
 }
 
+/** “You left your job in March” → “you left your job”: something they did, short enough to ask about. */
+function whatTheyDid(text: string): string | null {
+  const did = /^you (?:left|quit|shipped|launched|released|built|moved|started|finished|lost|won|sold|met|made|broke|fixed|hired|deleted|rewrote|cancelled)\b[^,.;:!?]*/i.exec(text.trim())?.[0]
+    .replace(/\s+(?:in|on|at|last|this|around|by|since|over|for|yesterday|today)\b.*$/i, "").trim();
+  return did && did.split(/\s+/).length >= 3 && did.split(/\s+/).length <= 5 ? did.charAt(0).toLowerCase() + did.slice(1) : null;
+}
+
 /** Questions Cobble can ask by itself from what it knows, before any idea is made: about someone they named, or a video they made. */
 export function lifeRows(lines: readonly KnownLine[], t: (source: string, vars?: Record<string, string>) => string = plain): Row[] {
   const rows: Row[] = [];
   for (const line of lines) {
     if (line.kind === "life") {
       const name = firstNameIn(line.said ?? line.text) ?? firstNameIn(line.text);
-      if (!name || sensitiveKind(line.text)) continue;
+      if (sensitiveKind(line.text)) continue;
+      const because = sourceText({ kind: "memory", id: line.id, text: line.text, at: line.at });
+      if (!name) {
+        const did = whatTheyDid(line.text);
+        if (did) rows.push({ key: `since:${line.id}`, question: t("What changed after {what}?", { what: did }), taps: [], from: { kind: "said" }, mark: "chat", life: true, own: true, because });
+        continue;
+      }
       const question = t("What did {name} say this time?", { name });
       // Only of somebody who says things: “Carl keeps writing to you”.
       const says = /\b(says?|said|tells?|told|writes?|wrote|writing|email\w*|messag\w*|dms?|dming|texts?|texted|asks?|asked|calls?|called me|rings?|comments?|replie[sd])\b/i.test(`${line.text} ${line.said ?? ""}`);
-      rows.push({ key: `said:${line.id}`, question: says ? question : t("What's new with {name}?", { name }), taps: [], from: { kind: "person" }, mark: "chat", life: true, own: true, because: sourceText({ kind: "memory", id: line.id, text: line.text, at: line.at }) });
+      rows.push({ key: `said:${line.id}`, question: says ? question : t("What's new with {name}?", { name }), taps: [], from: { kind: "person" }, mark: "chat", life: true, own: true, because });
+      rows.push({ key: `show:${line.id}`, question: t("What would you show {name} first?", { name }), taps: [], from: { kind: "person" }, mark: "eye", life: true, own: true, because });
     } else if (line.kind === "video" && line.from && line.from.split(" ").length <= 4) {
       const question = t("What happened after “{name}”?", { name: line.from });
       if (question.split(" ").length <= 8) rows.push({ key: `after:${line.id}`, question, taps: [], from: { kind: "video" }, mark: "eye", life: true, own: true });
@@ -217,7 +231,8 @@ export async function moreRows(shown: readonly Row[]): Promise<void> {
   noteShown(shown);
   for (const row of shown) if (row.idea) laterIdea(row.idea.id);
   useRowRun.setState({ problem: "" });
-  if (useRowRun.getState().thinking || canTalk() !== "ready" || waitingIdeas().length >= ROWS) return;
+  // Some they haven't seen are there already: those first.
+  if (useRowRun.getState().thinking || canTalk() !== "ready" || waitingIdeas().length) return;
   useRowRun.setState({ thinking: true });
   try {
     const lines = await readKnown();

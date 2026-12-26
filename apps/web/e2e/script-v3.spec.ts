@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { AgentRuns } from "../../../packages/agent-bridge/src/agent-runs";
 import { writeSession } from "../../../packages/agent-bridge/src/session-file";
 import { expectPaired, freePort, startCompanion } from "./cobble-bridge";
+import { openPlan } from "./home-doors";
 
 /**
  * Prompt 18: script like a creator does, end to end with a stand-in agent (the fake CLI with a playbook; nothing real
@@ -62,7 +63,7 @@ async function planAVideo(page: Page, port: number) {
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
+  await openPlan(page);
   await expect(page.getByTestId("script-start")).toBeVisible({ timeout: 60_000 });
 }
 

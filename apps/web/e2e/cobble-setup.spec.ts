@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openEditor, readState } from "./helpers";
-import { videoMenu } from "./home-doors";
+import { backToEditor, videoMenu } from "./home-doors";
 
 /** Setting Cobble up, and coming back the next day. */
 
@@ -69,7 +69,7 @@ test("the projects page opens on launch, and a project can be opened, renamed, d
   await first.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByTestId("project-delete-confirm").click();
   await expect(cards).toHaveCount(1);
-  await page.getByRole("button", { name: "Close videos" }).click();
+  await backToEditor(page);
 
   // The copy does not need the deleted original's media.
   await comeBack(page);

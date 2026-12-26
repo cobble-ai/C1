@@ -61,8 +61,16 @@ describe("dealing", () => {
     expect(rows.filter((row) => row.life)).toHaveLength(1);
   });
   it("only asks what somebody said when they are known to say things", () => {
-    expect(lifeRows([CARL]).map((row) => row.question)).toEqual(["What did Carl say this time?"]);
-    expect(lifeRows([life("m2", "you share a flat with Carl", "I share a flat with Carl")]).map((row) => row.question)).toEqual(["What's new with Carl?"]);
+    expect(lifeRows([CARL]).map((row) => row.question)).toEqual(["What did Carl say this time?", "What would you show Carl first?"]);
+    expect(lifeRows([life("m2", "you share a flat with Carl", "I share a flat with Carl")]).map((row) => row.question)).toEqual(["What's new with Carl?", "What would you show Carl first?"]);
+  });
+  it("asks after something they did, and leaves out what is too long or too private", () => {
+    const row = (text: string) => lifeRows([life("m3", text)]).map((one) => one.question);
+    expect(row("you left your job in March")).toEqual(["What changed after you left your job?"]);
+    expect(row("you're building the app alone")).toEqual([]);
+    expect(row("you left your husband in March")).toEqual([]);
+    expect(row("you rewrote the whole onboarding flow three times and hate it")).toEqual([]);
+    for (const text of ["you left your job in March", "you shipped the app"]) for (const one of row(text)) expect(shapeProblem(one), one).toBeNull();
   });
   it("never shows two that ask the same, a command, or one they said no to", () => {
     const rows = dealRows(facts({ ideas: [idea("a", "What broke this week?"), idea("b", "Film the 3 am email")] }));

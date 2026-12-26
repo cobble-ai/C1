@@ -7,6 +7,7 @@ import { AgentRuns } from "../../../packages/agent-bridge/src/agent-runs";
 import { writeSession } from "../../../packages/agent-bridge/src/session-file";
 import { expectPaired, freePort, startCompanion, type Companion } from "./cobble-bridge";
 import { openEditor } from "./helpers";
+import { openPlan } from "./home-doors";
 
 /**
  * Prompt 24: the chat, working properly, end to end with a stand-in agent (fake-agent.mjs speaks Claude Code's
@@ -90,7 +91,7 @@ async function planScreen(page: Page, options: { stamp?: string; plan?: boolean 
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
+  await openPlan(page);
   await expect(page.getByTestId("script-start")).toBeVisible({ timeout: 60_000 });
   const setup = await connect(page, port, options);
   if (options.plan !== false) {

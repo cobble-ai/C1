@@ -105,7 +105,8 @@ test("the second video: streak, I posted it, faster than the last, and the last 
   await page.evaluate(() => localStorage.removeItem("cobble-journey"));
   await page.reload();
   await expect(page.getByTestId("project-card")).toHaveCount(3, { timeout: 30_000 });
-  await expect(page.getByTestId("streak-open")).toHaveCount(0);
+  await page.getByTestId("profile-menu").click();
+  await expect(page.getByTestId("menu-agent")).toBeVisible();
   await expect(page.getByTestId("streak-grid")).toHaveCount(0);
 
   // ---- Home: the grid and the streak in weeks ----------------------------------------------------------------------
@@ -119,9 +120,8 @@ test("the second video: streak, I posted it, faster than the last, and the last 
     }]))));
   }, { ids, videos: VIDEOS as unknown as { ago: number[]; seconds: number }[] });
   await page.reload();
-  // Twelve weeks as dots, whose name is the streak; the sixteen weeks of days are one tap in.
-  await expect(page.getByTestId("streak-open")).toHaveAccessibleName("3 weeks in a row", { timeout: 30_000 });
-  await page.getByTestId("streak-open").click();
+  // The sixteen weeks of days are in the account menu.
+  await page.getByTestId("profile-menu").click({ timeout: 30_000 });
   const grid = page.getByTestId("streak-grid");
   await expect(grid).toBeVisible({ timeout: 30_000 });
   // Exports this week, last week and the week before: three weeks in a row.
@@ -163,9 +163,8 @@ test("the second video: streak, I posted it, faster than the last, and the last 
   // Settings > Export my numbers carries it.
   await page.getByTestId("done-home").click();
   await expect(page.getByTestId("projects-page")).toBeVisible({ timeout: 30_000 });
-  await page.getByTestId("streak-open").click();
-  await expect(page.getByTestId("streak-grid").locator('[data-today="true"]')).toHaveAttribute("data-level", "posted");
   await page.getByTestId("profile-menu").click();
+  await expect(page.getByTestId("streak-grid").locator('[data-today="true"]')).toHaveAttribute("data-level", "posted");
   await page.getByTestId("menu-settings").click();
   const download = page.waitForEvent("download");
   await page.getByTestId("settings-export-numbers").click();

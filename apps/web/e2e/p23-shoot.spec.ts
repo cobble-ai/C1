@@ -9,6 +9,7 @@ import { writeSession } from "../../../packages/agent-bridge/src/session-file";
 import { expectPaired, freePort, startCompanion, type Companion } from "./cobble-bridge";
 import { GPU_ARGS } from "./env";
 import { buildCut, makeShoot, openShoot } from "./plan-shoot";
+import { openPlan } from "./home-doors";
 
 /**
  * Prompt 23, end to end with the stand-in agent (fake-agent.mjs calls the real tools through the real connector):
@@ -124,7 +125,7 @@ async function planned(page: Page, playbook: unknown[] = [], trackOnly = false):
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
+  await openPlan(page);
   await expect(page.getByTestId("script-start")).toBeVisible({ timeout: 60_000 });
   const setup = await connect(page, port, playbook);
   const mcp = setup.companion.mcp("claude-code");

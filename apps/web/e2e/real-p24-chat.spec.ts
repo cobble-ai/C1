@@ -10,6 +10,7 @@ import { PairingGate } from "../../../packages/agent-bridge/src/pairing";
 import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
 import { freePort, readBridgeToken } from "./cobble-bridge";
 import { countChat } from "./p24-counts";
+import { openPlan } from "./home-doors";
 
 /**
  * Prompt 24's real-agent proof: Peter's exact message on a fresh project, the person's installed, signed-in `claude`
@@ -91,7 +92,7 @@ test("Peter's message, from a fresh project to the end of the shots stage", asyn
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
+  await openPlan(page);
   await expect(page.getByTestId("script-start")).toBeVisible({ timeout: 60_000 });
   const token = await readBridgeToken(page, 60_000);
   const gate = new PairingGate();

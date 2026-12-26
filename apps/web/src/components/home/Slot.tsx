@@ -2,7 +2,7 @@
  * What stands around Home's box (prompt 30): the one big question above it, and under it either the rows to answer or,
  * after a tap on one, its kinds of answer and how that reel went.
  */
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { Eye, Film, MessageSquare, Sun, User, Wrench, X, Zap, type LucideIcon } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { inspirationOf } from "../../services/buddy/buddy-run";
@@ -48,32 +48,29 @@ export function fromWords(from: RowFrom, t: (source: string, vars?: Record<strin
   }
 }
 
-/** A double click on ✕ must not land on the row that just took its place. */
-const SETTLE_MS = 600;
+/** The second press of a double click must not land on what just took the first one's place. */
+const once = (work: () => void) => (event: MouseEvent) => { if (event.detail < 2) work(); };
 
 export function Rows({ home, locked, onAsk }: { home: HomeRows; locked: boolean; onAsk: (row: Row) => void }) {
   const t = useT();
-  const changed = useRef(0);
-  const settled = () => Date.now() - changed.current > SETTLE_MS;
-  const change = (work: () => void) => () => { if (!settled()) return; changed.current = Date.now(); work(); };
   return (
     <section className="cb-rows" aria-labelledby="home-stuck" data-testid="home-rows">
       <div className="cb-rows-top">
         <h2 id="home-stuck" className="cb-lab">{t("Stuck? Answer one of these")}</h2>
         <span role="status" className="cb-lab" data-testid="rows-status">{home.thinking ? t("Thinking of more…") : home.problem && t(home.problem)}</span>
-        <button type="button" className="cb-tap" data-quiet data-fresh={home.fresh || undefined} data-testid="rows-new" onClick={change(home.newOnes)}>{t("New ones")}</button>
+        <button type="button" className="cb-tap" data-quiet data-fresh={home.fresh || undefined} data-testid="rows-new" onClick={once(home.newOnes)}>{t("New ones")}</button>
       </div>
       <ul>
         {home.rows.map((row, index) => {
           const Mark = MARKS[row.mark];
           return (
             <li key={index} className="cb-asks" data-testid="home-row" data-key={row.key} data-life={row.life || undefined}>
-              <button type="button" className="cb-asks-ask" data-testid="row-ask" disabled={locked} onClick={() => { if (settled()) onAsk(row); }}>
+              <button type="button" className="cb-asks-ask" data-testid="row-ask" disabled={locked} onClick={once(() => onAsk(row))}>
                 <IgImage url={row.from?.kind === "reel" ? row.from.thumb : undefined} className="cb-asks-pic">{row.from?.kind === "reel" || row.from?.kind === "video" ? <Film /> : <Mark />}</IgImage>
                 <span className="cb-asks-words" data-testid="row-question">{row.question}</span>
                 <small data-own>{fromWords(row.from, t)}</small>
               </button>
-              <button type="button" className="cb-round cb-asks-no" data-testid="row-no" aria-label={t("Not this one: {question}", { question: row.question })} title={t("Not this one")} onClick={change(() => home.no(row))}><X aria-hidden /></button>
+              <button type="button" className="cb-round cb-asks-no" data-testid="row-no" aria-label={t("Not this one: {question}", { question: row.question })} title={t("Not this one")} onClick={once(() => home.no(row))}><X aria-hidden /></button>
             </li>
           );
         })}

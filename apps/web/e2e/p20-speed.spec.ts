@@ -1,6 +1,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { freePort } from "./cobble-bridge";
+import { openPlan } from "./home-doors";
 
 /**
  * Prompt 20, part 8: where the time goes when a reel is studied, measured in the browser on this computer. Not part
@@ -19,7 +20,7 @@ test("study speed: a 30 s reel, model cold then warm", async ({ page }) => {
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(`/?bridgePort=${await freePort()}`);
-  await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
+  await openPlan(page);
   await page.getByTestId("script-start-inspiration").click();
   const pane = page.getByTestId("ig-pane");
   for (const round of [1, 2]) {

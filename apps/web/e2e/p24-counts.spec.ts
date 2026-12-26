@@ -7,6 +7,7 @@ import { AgentRuns } from "../../../packages/agent-bridge/src/agent-runs";
 import { writeSession } from "../../../packages/agent-bridge/src/session-file";
 import { expectPaired, freePort, startCompanion } from "./cobble-bridge";
 import { countChat } from "./p24-counts";
+import { openPlan } from "./home-doors";
 
 /**
  * Prompt 24's before/after count with the stand-in agent, so both sides see the same run: Peter's message on a fresh
@@ -47,7 +48,7 @@ test(`the chat when Peter's first run ends (${SIDE})`, async ({ page }) => {
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
+  await openPlan(page);
   await expect(page.getByTestId("script-start")).toBeVisible({ timeout: 60_000 });
   const companion = await startCompanion(page, port);
   const sessionFile = join(work, "session.json");
