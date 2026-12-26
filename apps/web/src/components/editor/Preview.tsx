@@ -210,6 +210,8 @@ import {
   interpretedDisplaySize,
   channelMapNeedsWideSource,
   resolveClipChannelMap,
+  asideSpans,
+  captionsAside,
 } from "@openreel/core";
 import {
   ByteBudgetCache,
@@ -1533,8 +1535,12 @@ export const Preview: React.FC = () => {
   // Get subtitles from project timeline
   const allSubtitles = useMemo(() => {
     // Hidden tracks (a translation not chosen for the picture) are not drawn.
-    return (project.timeline.subtitles || []).filter((cue) => !cue.hidden);
-  }, [project.timeline.subtitles]);
+    const cues = (project.timeline.subtitles || []).filter((cue) => !cue.hidden);
+    if (!cues.length) return cues;
+    // Captions step aside while a title or a graphic with words is up, as in the export (captions-aside.ts).
+    const shown = new Set(project.timeline.tracks.filter((track) => !track.hidden).map((track) => track.id));
+    return [...captionsAside(cues, asideSpans(project.codeOverlays, allTextClips.filter((clip) => shown.has(clip.trackId))))];
+  }, [project.timeline.subtitles, project.timeline.tracks, project.codeOverlays, allTextClips]);
 
   const updateClipTransform = useProjectStore(
     (state) => state.updateClipTransform,

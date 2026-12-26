@@ -1,3 +1,4 @@
+import { asideSpans, captionsAside } from "../captions/captions-aside";
 import { beginHdrScopeFrame, clearHdrScopeFrame, publishHdrScopeFrame } from "./hdr-scope-feed";
 import {
   displayLayoutWidth,
@@ -1002,7 +1003,7 @@ export class VideoEngine {
     const activeShapeClips = this.getActiveShapeClips(timeline, time);
     const activeSVGClips = this.getActiveSVGClips(timeline, time);
     const activeStickerClips = this.getActiveStickerClips(timeline, time);
-    const activeSubtitles = this.getActiveSubtitles(timeline, time);
+    const activeSubtitles = this.getActiveSubtitles(timeline, time, project.codeOverlays);
 
 
     const allRenderableTracks = getVisibleTrackRenderOrder(timeline.tracks);
@@ -2570,14 +2571,13 @@ export class VideoEngine {
     drawOverlayLayerWithBlend(ctx, textLayerCanvas, textClip, width, height);
   }
 
-  private getActiveTextClips(timeline: Timeline, time: number): TextClip[] {
-    const allTextClips = timeline.ownOverlays?.textClips ?? titleEngine.getAllTextClips();
-    const visibleTrackIds = new Set(
-      timeline.tracks.filter((track) => !track.hidden).map((track) => track.id),
-    );
+  private shownTextClips(timeline: Timeline): TextClip[] {
+    const visibleTrackIds = new Set(timeline.tracks.filter((track) => !track.hidden).map((track) => track.id));
+    return (timeline.ownOverlays?.textClips ?? titleEngine.getAllTextClips()).filter((clip) => visibleTrackIds.has(clip.trackId));
+  }
 
-    return allTextClips.filter((clip) => {
-      if (!visibleTrackIds.has(clip.trackId)) return false;
+  private getActiveTextClips(timeline: Timeline, time: number): TextClip[] {
+    return this.shownTextClips(timeline).filter((clip) => {
       const clipEnd = clip.startTime + clip.duration;
       return time >= clip.startTime && time < clipEnd;
     });
@@ -2844,8 +2844,10 @@ export class VideoEngine {
     }
   }
 
-  private getActiveSubtitles(timeline: Timeline, time: number): Subtitle[] {
-    const subtitles = timeline.subtitles || [];
+  private getActiveSubtitles(timeline: Timeline, time: number, codeOverlays: Project["codeOverlays"] = []): Subtitle[] {
+    if (!timeline.subtitles?.length) return [];
+    // One thing to read at a time: they stop while a title or a graphic with words is up.
+    const subtitles = captionsAside(timeline.subtitles, asideSpans(codeOverlays, this.shownTextClips(timeline)));
     return subtitles.filter((sub) => {
       // Hidden cues (e.g. the other language of a translation) stay out of the picture on every path.
       return !sub.hidden && time >= sub.startTime && time < sub.endTime;

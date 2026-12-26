@@ -58,10 +58,10 @@ export function momentsOver(project: Project, start: number, end: number): numbe
   });
 }
 
-interface Shown { readonly clip: Clip; readonly media: MediaItem; readonly transform: Transform; readonly source: LayoutSize; readonly time: number; readonly above: readonly Box[]; readonly talking: boolean }
+export interface Shown { readonly clip: Clip; readonly media: MediaItem; readonly transform: Transform; readonly source: LayoutSize; readonly time: number; readonly above: readonly Box[]; readonly talking: boolean }
 
 /** The clips on screen at a moment, each with what covers it. */
-function shownAt(project: Project, at: number, canvas: LayoutSize, talking: (id: string) => boolean): Shown[] {
+export function shownAt(project: Project, at: number, canvas: LayoutSize, talking: (id: string) => boolean): Shown[] {
   const out: Shown[] = [];
   const above: Box[] = [];
   // Top first: track index 0 draws on top.

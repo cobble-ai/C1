@@ -18,8 +18,14 @@ export function padFace(face: Box): Box {
   return { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
 }
 
-/** A head as facesAt gives it. `likely`: the detector was not sure. */
-export interface Head extends Box { readonly likely?: true }
+/** How much of the whole head is above the top of the footage: 0.15 is the hair, 0.3 is the forehead. */
+export const headAbove = (face: Box): number => {
+  const over = face.h * FACE_PAD.up - face.y;
+  return over > 0 ? Math.min(1, over / (face.h * (1 + FACE_PAD.up + FACE_PAD.down))) : 0;
+};
+
+/** A head as facesAt gives it. `likely`: the detector was not sure. `above`: the share of it past the footage's top edge. */
+export interface Head extends Box { readonly likely?: true; readonly above?: number; readonly light?: number }
 
 export function overlap(a: Box, b: Box): number {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);

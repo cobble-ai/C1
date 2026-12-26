@@ -292,6 +292,7 @@ export type {
   CaptionParseResult,
   CaptionTrackSummary,
 } from "./captions/caption-formats";
+export { asideSpans, captionsAside, madeHasWords, type AsideSpan } from "./captions/captions-aside";
 export { parseTtml, isTtmlContent } from "./captions/ttml";
 export { importCaptionFile, exportCaptionFileAsync, isCaptionFileName, looksLikeTranscriptJson, CAPTION_IMPORT_EXTENSIONS } from "./captions/caption-import";
 export type { CaptionFileImport, CaptionFileFormat } from "./captions/caption-import";
@@ -517,3 +518,4 @@ export {
 } from "./editing/clip-groups";
 export * from "./video-plan";
 export * from "./cut-review";
+export * from "./taste";

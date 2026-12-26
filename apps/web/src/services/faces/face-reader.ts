@@ -4,8 +4,8 @@
  * between them while the video plays. When it can't be done here the answer is null, and nobody waits long for it.
  */
 import type { MediaItem } from "@openreel/core";
-import { padFace, SURE, type Head } from "./face-boxes";
-import type { FaceReply, FaceRequest, FoundFace } from "./face-protocol";
+import { headAbove, padFace, SURE, type Head } from "./face-boxes";
+import type { FaceReply, FaceRequest, FoundFace, Glance } from "./face-protocol";
 
 type WorkerLike = Pick<Worker, "postMessage" | "terminate" | "addEventListener">;
 type Unnumbered<T> = T extends unknown ? Omit<T, "id"> : never;
@@ -27,7 +27,9 @@ let worker: WorkerLike | null = null;
 let idle: ReturnType<typeof setTimeout> | undefined;
 let count = 0;
 const waiting = new Map<number, (reply: FaceReply | null) => void>();
-interface Kept { readonly key: string; readonly blob: Blob; readonly at: Map<number, FoundFace[] | null> }
+interface Seen { readonly faces?: FoundFace[] | null; readonly glance?: Glance }
+interface Kept { readonly key: string; readonly blob: Blob; readonly at: Map<number, Seen> }
+interface Want { readonly glance?: boolean; readonly faces?: boolean }
 /** By file, then by tenth of a second. The blob is checked: a relinked file is looked at again. */
 const known = new Map<string, Kept>();
 const spent = { samples: 0, ms: 0, detectMs: 0 };
@@ -78,15 +80,16 @@ function ask(message: Unnumbered<FaceRequest>, transfer: Transferable[] = []): P
 
 let line: Promise<unknown> = Promise.resolve();
 
-async function look(media: Footage, times: number[], { key, at }: Kept): Promise<void> {
+async function look(media: Footage, times: number[], { key, at }: Kept, want: Want): Promise<void> {
+  const keep = ({ faces, glance }: FaceReply["frames"][number], time: number) => at.set(faceTime(time), { ...at.get(faceTime(time)), ...(want.faces === false && faces !== null ? {} : { faces }), ...(glance ? { glance } : {}) });
   let own = false;
   for (let i = 0; i < times.length; i += HELPING) {
     if (i && playing()) await new Promise((resolve) => setTimeout(resolve, BREATHER_MS));
     const some = times.slice(i, i + HELPING);
-    const reply = own ? null : await ask({ type: "file", key, blob: media.blob!, image: media.type === "image", times: some });
+    const reply = own ? null : await ask({ type: "file", key, blob: media.blob!, image: media.type === "image", times: some, ...want });
     if (reply && !reply.error) {
       spent.samples += reply.frames.length; spent.ms += reply.ms; spent.detectMs += reply.detectMs;
-      for (const frame of reply.frames) at.set(faceTime(frame.time), frame.faces);
+      for (const frame of reply.frames) keep(frame, frame.time);
       continue;
     }
     if (!reply && !own) return;
@@ -96,26 +99,44 @@ async function look(media: Footage, times: number[], { key, at }: Kept): Promise
     for (const time of some) {
       const bitmap = await decode(media as MediaItem, time).catch(() => null);
       if (!bitmap) return;
-      const one = await ask({ type: "picture", bitmap, time }, [bitmap]);
+      const one = await ask({ type: "picture", bitmap, time, ...want }, [bitmap]);
       if (!one || one.error) return;
       spent.samples += 1; spent.ms += one.ms; spent.detectMs += one.detectMs;
-      at.set(faceTime(time), one.frames[0]?.faces ?? null);
+      keep(one.frames[0] ?? { time, faces: null }, time);
     }
   }
 }
 
-/** The heads in a file at these seconds, hair and chin included, each 0 to 1 of the footage. Null where it could not be told. */
-export async function facesAt(media: Footage, times: readonly number[]): Promise<Map<number, Head[] | null>> {
+const headOf = (face: FoundFace): Head => {
+  const above = headAbove(face);
+  return { ...padFace(face), ...(face.score < SURE ? { likely: true as const } : {}), ...(above > 0 ? { above } : {}), ...(face.light === undefined ? {} : { light: face.light }) };
+};
+
+async function see(media: Footage, times: readonly number[], want: Want): Promise<Map<number, Seen>> {
   const wanted = [...new Set(times.map(faceTime))].map((time) => (media.type === "image" ? 0 : time)).sort((a, b) => a - b);
-  if (!media.blob || media.type === "audio") return new Map(times.map((time) => [faceTime(time), null]));
+  if (!media.blob || media.type === "audio") return new Map();
   let kept = known.get(media.id);
   if (!kept || kept.blob !== media.blob) known.set(media.id, kept = { key: `${media.id}#${(count += 1)}`, blob: media.blob, at: new Map() });
   const mine = kept;
   const turn = line.then(async () => {
-    const missing = [...new Set(wanted)].filter((time) => !mine.at.has(time));
-    if (missing.length) await look(media, missing, mine);
+    const has = (seen: Seen | undefined) => !!seen && (seen.faces === null || ((want.faces === false || seen.faces !== undefined) && (!want.glance || !!seen.glance)));
+    const missing = [...new Set(wanted)].filter((time) => !has(mine.at.get(time)));
+    if (missing.length) await look(media, missing, mine, want);
   });
   line = turn.catch(() => undefined);
   await turn.catch(() => undefined);
-  return new Map(times.map((time) => [faceTime(time), mine.at.get(media.type === "image" ? 0 : faceTime(time))?.map((face): Head => (face.score < SURE ? { ...padFace(face), likely: true } : padFace(face))) ?? null]));
+  return new Map(times.map((time) => [faceTime(time), mine.at.get(media.type === "image" ? 0 : faceTime(time)) ?? {}]));
+}
+
+/** The heads in a file at these seconds, hair and chin included, each 0 to 1 of the footage. Null where it could not be told. */
+export async function facesAt(media: Footage, times: readonly number[]): Promise<Map<number, Head[] | null>> {
+  const seen = await see(media, times, {});
+  return new Map(times.map((time) => [faceTime(time), seen.get(faceTime(time))?.faces?.map(headOf) ?? null]));
+}
+
+export interface Look { readonly heads: Head[] | null; readonly glance: Glance | null }
+/** As facesAt, with how bright each picture and face is and what a camera move is measured from. `faces: false` leaves the faces out, which is much quicker. */
+export async function looksAt(media: Footage, times: readonly number[], options: { faces?: boolean } = {}): Promise<Map<number, Look>> {
+  const seen = await see(media, times, { glance: true, ...(options.faces === false ? { faces: false } : {}) });
+  return new Map(times.map((time) => { const one = seen.get(faceTime(time)); return [faceTime(time), { heads: one?.faces?.map(headOf) ?? null, glance: one?.glance ?? null }]; }));
 }

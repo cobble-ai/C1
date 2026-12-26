@@ -12,7 +12,7 @@ import { PLAN_LINE_META_KEY } from "@openreel/core";
 import { wasDeleted } from "./buddy/memory";
 import { hashWord } from "./buddy/words";
 
-export type NoteKind = "trim-start" | "trim-end" | "keep-pauses" | "broll-part" | "caption-words" | "said";
+export type NoteKind = "trim-start" | "trim-end" | "keep-pauses" | "broll-part" | "caption-words" | "taste" | "said";
 
 export interface StyleNote {
   readonly id: string;
@@ -111,6 +111,17 @@ export function noteSaid(message: string, now = Date.now()): StyleNote | null {
   write({ ...stored, notes: [...stored.notes.filter((item) => item.id !== id), note] });
   return note;
 }
+
+/** "Always" after a correction: a note at once (prompt 31). `against`: the ones it contradicts, which go. */
+export function addTasteNote(value: string, text: string, projectId: string, against: readonly string[] = [], now = Date.now()): StyleNote {
+  const stored = read();
+  const id = patternId("taste", value);
+  const note: StyleNote = { id, kind: "taste", text, value, said: true, seen: 1, projects: [projectId], at: now };
+  const gone = new Set([id, ...against.map((other) => patternId("taste", other))]);
+  write({ notes: [...stored.notes.filter((item) => !gone.has(item.id)), note], dropped: stored.dropped.filter((key) => key !== dropKey(id)) });
+  return note;
+}
+export const tasteNotes = (): StyleNote[] => read().notes.filter((note) => note.kind === "taste").sort((a, b) => a.at - b.at);
 
 /** The person deleted a note in Your style: gone, and that pattern is not learned again. */
 export function deleteStyleNote(id: string): void {
