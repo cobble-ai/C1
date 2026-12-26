@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GLANCE, type Glance } from "../services/faces/face-protocol";
-import { differs, moved, shake, SHAKY } from "./glances";
+import { calmStart, differs, litOf, moved, shake, SHAKY } from "./glances";
 
 /** A drawn scene seen through a small window, moved by a few shares of the frame. */
 function scene(seed: number, dx = 0, dy = 0, light = 0): Glance {
@@ -24,5 +24,19 @@ describe("glances", () => {
     const shaking = Array.from({ length: 6 }, (_, i) => [scene(1), scene(1, i % 2 ? 0.05 : -0.05, 0.04)] as const);
     expect(shake(still)).toBeLessThan(SHAKY);
     expect(shake(shaking)).toBeGreaterThan(SHAKY);
+  });
+  it("starts a picture where it stays calm, near where it was asked for", () => {
+    // Somebody jumps up at 4 to 5, and sits still from 6 on.
+    const steps = Array.from({ length: 40 }, (_, i) => ({ at: i * 0.25, changed: i * 0.25 >= 4 && i * 0.25 < 5 ? 0.12 : 0.005 }));
+    expect(calmStart(steps, 1, 2, 0, 10)).toBe(1);
+    expect(calmStart(steps, 3.5, 2, 0, 10)).toBeCloseTo(2, 0);
+    // Restless all the way through: nowhere is better, so it stays where it was asked for.
+    expect(calmStart(steps.map((step) => ({ ...step, changed: 0.1 })), 3.5, 2, 0, 10)).toBe(3.5);
+    expect(calmStart([], 3.5, 2, 0, 10)).toBe(3.5);
+  });
+  it("tells one lamp in a dark room from a dark room", () => {
+    const lamp = { grid: Uint8Array.from({ length: GLANCE * GLANCE }, (_, i) => (i % 5 === 0 ? 90 : 5)) }, dark = { grid: new Uint8Array(GLANCE * GLANCE).fill(20) };
+    expect(litOf(lamp)).toBeGreaterThan(0.3);
+    expect(litOf(dark)).toBeLessThan(0.1);
   });
 });

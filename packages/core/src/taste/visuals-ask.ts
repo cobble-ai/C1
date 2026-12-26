@@ -48,6 +48,9 @@ export function visualsText(facts: AskFacts): string {
   const wants = [
     facts.taste ?? "",
     style.noBroll ? "They want to be on screen the whole time: no pictures at all." : style.broll !== undefined ? `Pictures cover about ${Math.round(style.broll * 100)}% of the video.` : "",
+    !style.noBroll && style.broll !== undefined && style.broll < TASTE.broll.least ? "Where the speaker can't be seen and a line needs a picture, take one for the whole line, with them in it." : "",
+    !style.noBroll && style.broll !== undefined && style.broll >= TASTE.broll.most ? "Show things more than the speaker: hands, screens, places, on every line that has a fitting one." : "",
+    style.stillShot !== undefined && style.stillShot < TASTE.stillShot ? `The picture changes about every ${r1(Math.max(TASTE.brollSeconds, style.stillShot * 0.7))} seconds, so a long line gets two or three different ones.` : "",
     style.noPush ? "No push on any line." : "",
   ].filter(Boolean).join(" ");
   const log = Object.values(facts.shots).map((item) => logText({ ...item, mediaId: clips.get(item.mediaId)! }, facts.talking.has(item.mediaId) ? "(talking to the camera)" : "", facts.talking.has(item.mediaId)));
@@ -113,7 +116,7 @@ export function withVisualPictures(matches: readonly LineMatch[], lines: readonl
 /** What to say when the first answer can't be built or shows too little. Empty when it is fine. */
 export function visualsAgain(plan: VisualPlan, facts: AskFacts): string {
   const { lines } = names(facts);
-  const problems = checkVisuals(plan, facts).filter((problem) => problem.stops || problem.kind === "little" || problem.kind === "much" || problem.kind === "twice" || problem.kind === "unseen" || problem.kind === "bare");
+  const problems = checkVisuals(plan, facts).filter((problem) => problem.stops || problem.kind === "little" || problem.kind === "much" || problem.kind === "twice" || problem.kind === "unseen" || problem.kind === "bare" || (problem.kind === "still" && facts.style?.stillShot !== undefined && facts.style.stillShot < TASTE.stillShot));
   return problems.map((problem) => `- ${problem.lineId ? `${lines.get(problem.lineId)}: ` : ""}${problem.text.replace(/^Line \d+: /, "")}`).join("\n");
 }
 

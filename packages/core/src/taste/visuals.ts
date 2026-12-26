@@ -84,6 +84,8 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
   const saidFrom = (line: PlanLine, index: number, second: number) => (starts[index] ?? 0) + second - (facts.words[line.id]?.[0]?.start ?? 0);
   let covered = 0, total = 0, unseen = 0;
   const everywhere = new Set(facts.lines.flatMap((line) => numbersIn(line.text)));
+  /** Their own rhythm is quicker than one picture a line. */
+  const quick = style.stillShot !== undefined && style.stillShot < TASTE.stillShot;
   const footage = Object.values(facts.shots).some((log) => !facts.talking.has(log.mediaId) && log.moments.some((moment) => !moment.trouble?.length && !moment.speaker));
   facts.lines.forEach((line, index) => {
     const words = facts.words[line.id] ?? [];
@@ -114,8 +116,10 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
       if (!part.asked && numbers.length && !numbers.some((one) => here.includes(one)) && (here.length || numbers.some((one) => everywhere.has(one)))) add("reads", `${log.name} at ${secs(part.at)} reads “${moment!.words}”, and that isn't the number being said. Take another picture, or the face.`);
       const last = used[used.length - 1];
       // The same clip again with nothing between is the same picture going on: no cut anybody sees.
-      const goesOn = last?.mediaId === part.mediaId && !log.still && momentAt(log, last.from) === moment && last.until >= saidFrom(line, index, words[said.first].start) - TASTE.brollSeconds * 0.5;
-      if (goesOn) add("twice", `${log.name} is up right before this already, so it is one long shot. Take another clip, or the face.`, false);
+      const lastMoment = last?.mediaId === part.mediaId ? momentAt(log, last.from) : undefined;
+      // Another moment of it from the same distance is the same picture with a jump in it.
+      const goesOn = last?.mediaId === part.mediaId && !log.still && (lastMoment === moment || (lastMoment?.size === moment?.size && !moment?.moves && !lastMoment?.moves)) && last.until >= saidFrom(line, index, words[said.first].start) - TASTE.brollSeconds * 0.5;
+      if (goesOn) add("twice", `${log.name} is up right before this already, so it looks like one long shot. Take another clip, or the face.`, false);
       const twice = !goesOn && used.find((item) => item.mediaId === part.mediaId && !log.still && Math.min(item.to, part.at + need) - Math.max(item.from, part.at) > 0.2);
       if (twice) add("twice", `line ${twice.line} already shows that part of ${log.name}. Take another moment.`, false);
       used.push({ mediaId: part.mediaId, from: part.at, to: part.at + need, line: index + 1, until: saidFrom(line, index, words[said.first].start) + need });
@@ -130,18 +134,19 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
     if (PICTURE_LAYOUTS.has(line.layout) && line.layout !== "face-top-screen-bottom" && footage && !style.noBroll && visual?.pictures.length && Math.min(hidden, shown) < length - 0.8) {
       out.push({ lineId: line.id, kind: "bare", text: `${name}: it shows a picture on all its words, ${secs(length)}, and yours last ${secs(Math.min(hidden, shown))}. Give it another one for the rest, or a longer moment.` });
     }
-    if (length && !visual?.held && !visual?.push && style.noPush) {
+    if (length && !visual?.held && !visual?.push && (style.noPush || quick)) {
       const edges = [words[0].start, ...cover.flat().sort((a, b) => a - b), words[words.length - 1].end];
       const longest = Math.max(...edges.slice(1).map((edge, i) => edge - edges[i]));
-      if (longest > longestStill(style) + 0.25 && facts.talking.size) out.push({ lineId: line.id, kind: "still", text: `${name}: one shot for ${secs(longest)}. Show something on part of it.` });
+      if (longest > longestStill(style) + 0.25 && facts.talking.size) out.push({ lineId: line.id, kind: "still", text: `${name}: one shot for ${secs(longest)}. ${quick && visual?.pictures.length ? "They like it to change more often: give it two or three different pictures, each on its own words." : "Show something on part of it."}` });
     }
   });
   if (total > 6 && footage && !style.noBroll) {
     const share = covered / total;
-    const least = style.broll !== undefined ? style.broll * 0.6 : TASTE.broll.least;
+    // Lines nobody can see the speaker in are covered anyway; who likes a lot of it gets it on the others too.
+    const least = style.broll === undefined ? TASTE.broll.least : style.broll < TASTE.broll.most ? style.broll * 0.6 : Math.max(style.broll * 0.6, Math.min(0.9, unseen / total + (1 - unseen / total) * style.broll * 0.7));
     // A line whose speaker can't be seen is better covered, however many there are.
     const most = Math.max(style.broll !== undefined ? Math.max(style.broll * 1.6, style.broll + 0.15) : TASTE.broll.most, Math.min(0.85, unseen / total + 0.25));
-    if (share < least) out.push({ kind: "little", text: `Pictures cover ${Math.round(share * 100)}% of the video. With this footage about ${Math.round((style.broll ?? TASTE.broll.good) * 100)}% is right. Show what is being said on one more line.` });
+    if (share < least) out.push({ kind: "little", text: `Pictures cover ${Math.round(share * 100)}% of the video. With this footage about ${Math.round(Math.max(style.broll ?? TASTE.broll.good, least) * 100)}% is right. Show what is being said on one more line.` });
     else if (share > most) out.push({ kind: "much", text: `Pictures cover ${Math.round(share * 100)}% of the video, so the speaker is hardly seen. Take one away.` });
   }
   return out;

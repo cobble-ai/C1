@@ -55,6 +55,11 @@ describe("the measured judge", () => {
     expect([...new Set(kinds(planted))]).toEqual([kind]);
   });
 
+  it("lets a dark room be dark where a lamp shines on what matters, but not a dark face", () => {
+    expect(kinds(withShot(1, { light: 0.05, lit: 0.3 }))).toEqual([]);
+    expect(kinds(withShot(1, { light: 0.05, lit: 0.12 }))).toEqual(["dark"]);
+    expect(kinds(withShot(0, { light: 0.05, lit: 0.3 }))).toEqual(["dark"]);
+  });
   it("holds its tongue about what the person asked for, but not about what nobody can read", () => {
     expect(kinds({ texts: [text({ kind: "chart", values: 2, start: 5.5, end: 9.9, asked: true })], captions: [] })).toEqual([]);
     expect(kinds({ texts: [text({ end: 8.2, asked: true })], captions: [] })).toEqual(["short"]);

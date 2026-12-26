@@ -53,6 +53,22 @@ describe("asking what is seen", () => {
   });
 });
 
+describe("their own taste in the asking", () => {
+  it("asks for one long picture with them in it, or for many of things", () => {
+    expect(visualsText(facts({ style: { broll: 0.15 } }))).toContain("with them in it");
+    const many = visualsText(facts({ style: { broll: 0.6, stillShot: 3 } }));
+    expect(many).toContain("Show things more than the speaker");
+    expect(many).toContain("about every 2.1 seconds");
+    expect(visualsText(facts())).not.toContain("What this person likes");
+  });
+  it("sends a slow plan back when they like it quick, and not otherwise", () => {
+    const one = { "line-a": { pictures: [{ words: lines[0].text, mediaId: "media-roof", at: 0 }] } };
+    const slow = { "line-a": say(lines[0].text, 0.6), "line-b": say(lines[1].text) };
+    expect(visualsAgain(one, facts({ words: slow, style: { stillShot: 2.5 } }))).toContain("two or three different pictures");
+    expect(visualsAgain(one, facts({ words: slow }))).not.toContain("two or three different pictures");
+  });
+});
+
 describe("a line that shows a picture", () => {
   const match = (more: Partial<LineMatch> = {}): LineMatch => ({ lineId: "line-b", status: "missing", confidence: 0, candidates: [], pictureStatus: "needs-pick", ...more }) as LineMatch;
   const own = [line("line-b", "The birds ate them", { layout: "broll-over-voice" })];
@@ -75,6 +91,10 @@ describe("the shot log", () => {
     expect(troubleOf({ light: 0.02, shake: 0.05, head: undefined }, true, 0.02, 0.4)).toEqual(["dark", "no-face", "cut-off", "shaky"]);
     expect(troubleOf({ light: 0.4, faceLight: 0.05, shake: 0, head }, true, 0.02)).toEqual(["dark"]);
     expect(troubleOf({ light: 0.4, shake: 0 }, false, 0.02)).toEqual([]);
+    // A desk under one lamp is not a dark picture; a face in the dark beside a lamp is.
+    expect(troubleOf({ light: 0.06, lit: 0.3, shake: 0 }, false, 0.02)).toEqual([]);
+    expect(troubleOf({ light: 0.06, lit: 0.12, shake: 0 }, false, 0.02)).toEqual(["dark"]);
+    expect(troubleOf({ light: 0.06, lit: 0.3, shake: 0, head }, true, 0.02)).toEqual(["dark"]);
   });
   it("marks footage filmed the other way round, unless what it is about fits the slice", () => {
     const wide = { width: 3840, height: 2160 }, tall = { width: 1080, height: 1920 };

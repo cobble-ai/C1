@@ -17,8 +17,11 @@ export const TASTE = {
   brollSeconds: 1.2,
   /** The whole head, hair and chin, as shares of the frame's height, in a shot of someone talking. */
   face: { least: 0.18, most: 0.42, good: 0.3, highest: 0.2, lowest: 0.45, line: 0.33, headroom: 0.02 },
-  /** How bright, 0 to 1. Below it a phone in daylight shows a shape, not a face. */
-  dark: { picture: 0.1, face: 0.16 },
+  /**
+   * How bright, 0 to 1. Below it a phone in daylight shows a shape, not a face. `lit`: the brightest fifth of a dark
+   * picture; a desk in the light of one lamp is not too dark to see.
+   */
+  dark: { picture: 0.1, face: 0.16, lit: 0.22 },
   /** How far a shot may be enlarged past its own pixels before it looks soft. */
   enlarge: 1.15,
   /** Seconds for a drawn thing to arrive and to leave. */

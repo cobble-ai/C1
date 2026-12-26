@@ -29,6 +29,24 @@ export const NEW_THING = 0.08;
 /** And this much, and it is the camera that went somewhere, not somebody in front of it. */
 export const CAMERA_WENT = 0.35;
 
+/** How bright the brightest fifth of a picture is, 0 to 1: what a lamp shines on in a dark room. */
+export const litOf = (glance: Pick<Glance, "grid">): number => { const all = [...glance.grid].sort((a, b) => b - a); return Math.round((mean(all.slice(0, Math.max(1, Math.round(all.length / 5)))) / 255) * 1000) / 1000; };
+
+/** More of the picture than this changes in a quarter of a second: somebody jumps up, or shifts about. Typing and writing change less. */
+export const RESTLESS = 0.02;
+/**
+ * Where in a stretch to start so that the picture is calm for as long as it is up. `steps`: how much changed from each
+ * second to the next look. The place asked for wins unless another is really calmer, and a near one beats a far one.
+ */
+export function calmStart(steps: ReadonlyArray<{ readonly at: number; readonly changed: number }>, at: number, seconds: number, from: number, to: number): number {
+  const restless = (start: number) => steps.reduce((sum, step) => sum + (step.at >= start - 0.05 && step.at < start + seconds - 0.05 ? Math.max(0, step.changed - RESTLESS) : 0), 0);
+  const now = restless(at);
+  if (now < 0.01) return at;
+  const cost = (start: number) => restless(start) + Math.abs(start - at) * 0.001;
+  const best = steps.map((step) => step.at).filter((start) => start >= from && start + seconds <= to + 0.01).sort((a, b) => cost(a) - cost(b))[0];
+  return best !== undefined && restless(best) < now * 0.5 ? best : at;
+}
+
 /** The picture at the end of a shot is not the one it began with: the camera went somewhere. */
 export const moved = (a: Glance, b: Glance): boolean => apart(a, b) > 0.09;
 

@@ -6,7 +6,7 @@
 import { clipKindOf, momentAt, troubleOf, type MediaItem, type Project, type SeenHead, type ShotLog, type ShotMoment } from "@openreel/core";
 import { create } from "zustand";
 import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
-import { apart, CAMERA_WENT, changed, moved, NEW_THING, shake, SHAKY } from "../../cut-review/glances";
+import { apart, CAMERA_WENT, changed, litOf, moved, NEW_THING, shake, SHAKY } from "../../cut-review/glances";
 import { getSourceTranscriptStore } from "../../stores/source-transcript-store";
 import { useProjectStore } from "../../stores/project-store";
 import { hasSound } from "../auto-transcribe";
@@ -20,8 +20,10 @@ export interface KeptLog extends Omit<ShotLog, "moments"> { readonly moments: re
 
 const MOST_SAMPLES = 60;
 const MOST_MOMENTS = 6;
+/** One picture says little about a longer moment than this: what somebody is doing in it has changed by then. */
+const LONG_MOMENT = 20;
 const PAIRS = 8;
-const KEY = "cobble-shots-5";
+const KEY = "cobble-shots-6";
 const KEEP = 300;
 
 type Kept = Record<string, KeptLog>;
@@ -67,6 +69,11 @@ export function splitMoments(samples: ReadonlyArray<{ time: number; look: Look }
     const lengths = edges.slice(1).map((edge, i) => ({ i: i + 1, seconds: (edges[i + 2] ?? seconds) - edge }));
     edges.splice(lengths.sort((a, b) => a.seconds - b.seconds)[0].i, 1);
   }
+  for (let i = 0; i < edges.length && edges.length < MOST_MOMENTS; i += 1) {
+    const length = (edges[i + 1] ?? seconds) - edges[i];
+    const parts = Math.min(Math.ceil(length / LONG_MOMENT), MOST_MOMENTS - edges.length + 1);
+    if (parts > 1) { edges.splice(i + 1, 0, ...Array.from({ length: parts - 1 }, (_, k) => Math.round(edges[i] + (length * (k + 1)) / parts))); i += parts - 1; }
+  }
   return edges.map((start, i) => ({ start: r3(start), end: r3(edges[i + 1] ?? seconds) }));
 }
 
@@ -90,8 +97,9 @@ export async function measureClip(media: MediaItem): Promise<KeptLog | null> {
     const seen = headOver(some.map(({ time, look }) => [time, look] as const));
     const glances = pairs.filter((time) => time >= start && time < end).flatMap((time) => { const [a, b] = [looks.get(time)?.glance, after.get(faceTime(time + 0.2))?.glance]; return a && b ? [[a, b] as const] : []; });
     const [a, b] = [some[0].look.glance!, some[some.length - 1].look.glance!];
+    const lits = some.map(({ look }) => litOf(look.glance!)).sort((p, q) => p - q);
     return {
-      start, end, light: seen?.light ?? some[0].look.glance!.light, shake: shake(glances),
+      start, end, light: seen?.light ?? some[0].look.glance!.light, lit: lits[Math.floor(lits.length / 2)], shake: shake(glances),
       ...(seen?.head ? { head: { x: r3(seen.head.x), y: r3(seen.head.y), w: r3(seen.head.w), h: r3(seen.head.h) }, cut: r3(seen.cut ?? 0) } : {}),
       ...(seen?.faceLight === undefined ? {} : { faceLight: r3(seen.faceLight) }), ...(moved(a, b) && changed(a, b) > CAMERA_WENT ? { moves: true } : {}),
     };

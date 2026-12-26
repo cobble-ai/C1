@@ -38,6 +38,11 @@ describe("the moments of a clip", () => {
     expect(moments[1].start).toBeCloseTo(4.2);
   });
   it("doesn't split off a second at the end", () => expect(splitMoments(over([1, 1, 1, 1, 1, 7]), 3)).toHaveLength(1));
+  it("looks more than once at a long moment", () => {
+    const long = splitMoments(Array.from({ length: 60 }, (_, i) => ({ time: i, look: look(1) })), 60);
+    expect(long).toEqual([{ start: 0, end: 20 }, { start: 20, end: 40 }, { start: 40, end: 60 }]);
+    expect(splitMoments(Array.from({ length: 60 }, (_, i) => ({ time: i * 5, look: look(1) })), 300)).toHaveLength(6);
+  });
   it("looks at one picture of somebody talking, and at every moment of the rest", () => {
     const log = { still: false, seconds: 60, moments: Array.from({ length: 6 }, (_, i) => ({ start: i * 10, end: i * 10 + (i === 2 ? 2 : 10), light: 0.4, shake: 0 })) } as unknown as KeptLog;
     expect(picturesOf(log, true)).toHaveLength(1);

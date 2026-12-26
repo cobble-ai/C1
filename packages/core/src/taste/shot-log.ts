@@ -24,6 +24,8 @@ export interface ShotMoment {
   /** The largest head, hair and chin included, 0 to 1 of the footage. */
   readonly head?: TasteBox;
   readonly light: number;
+  /** How bright its brightest fifth is. */
+  readonly lit?: number;
   readonly faceLight?: number;
   /** The average camera shake between two pictures, as a share of the frame. */
   readonly shake: number;
@@ -45,9 +47,9 @@ export interface ShotLog {
 }
 
 /** What is wrong with a moment, in the order a viewer would mind. */
-export function troubleOf(moment: Pick<ShotMoment, "light" | "faceLight" | "shake" | "head">, talking: boolean, shaky: number, headCut = 0): ShotTrouble[] {
+export function troubleOf(moment: Pick<ShotMoment, "light" | "lit" | "faceLight" | "shake" | "head">, talking: boolean, shaky: number, headCut = 0): ShotTrouble[] {
   return [
-    ...(moment.light < TASTE.dark.picture || (talking && moment.faceLight !== undefined && moment.faceLight < TASTE.dark.face) ? ["dark" as const] : []),
+    ...((moment.light < TASTE.dark.picture && (talking || (moment.lit ?? 0) < TASTE.dark.lit)) || (talking && moment.faceLight !== undefined && moment.faceLight < TASTE.dark.face) ? ["dark" as const] : []),
     ...(talking && !moment.head ? ["no-face" as const] : []),
     ...(headCut > 0.15 ? ["cut-off" as const] : []),
     ...(talking && moment.head && moment.head.h > TASTE.face.most * 1.3 ? ["too-close" as const] : []),

@@ -46,6 +46,8 @@ export interface TasteShot {
   readonly headCut?: number;
   /** Mean brightness, 0 to 1: the picture, and the face. */
   readonly light?: number;
+  /** How bright the brightest fifth of it is. */
+  readonly lit?: number;
   readonly faceLight?: number;
   /** A slow push, a pan, or anything else that really changes the picture. */
   readonly moves?: boolean;
@@ -238,7 +240,7 @@ export function measureTaste(input: TasteInput): TasteReport {
       if (faults.length) add(`face-${faults[0]}`, key, shot.start, shot.end, `${FACE_WORDS[faults[0]]}.`, "Frame it on the face.", { detail: `the head is ${Math.round(shot.face.h * 100)}% of the height, its middle ${Math.round((shot.face.y + shot.face.h / 2) * 100)}% down`, top: faults[0] === "cut" });
     }
     if (shot.own && shot.noFace) add("face-gone", key, shot.start, shot.end, "Somebody is talking here and their face can't be seen.", "Use a shot that shows the face, or cover it with what is being talked about.");
-    const dark = shot.faceLight !== undefined && shot.speaker && shot.faceLight < TASTE.dark.face ? "face" : shot.light !== undefined && shot.light < TASTE.dark.picture && !(shot.inside && length < 1.5) ? "picture" : null;
+    const dark = shot.faceLight !== undefined && shot.speaker && shot.faceLight < TASTE.dark.face ? "face" : shot.light !== undefined && shot.light < TASTE.dark.picture && (shot.speaker || (shot.lit ?? 0) < TASTE.dark.lit) && !(shot.inside && length < 1.5) ? "picture" : null;
     if (dark) add("dark", key, shot.start, shot.end, dark === "face" ? "The face is too dark to see." : "The shot is too dark to see.", "Use a brighter shot, or lift the shadows a little.", { top: shot.start < 0.5, number: { value: Math.round((dark === "face" ? shot.faceLight! : shot.light!) * 100) / 100, unit: "", target: dark === "face" ? TASTE.dark.face : TASTE.dark.picture }, params: { what: dark } });
     if (shot.enlarged !== undefined && shot.enlarged > TASTE.enlarge + 0.02) add("enlarged", key, shot.start, shot.end, `This shot is blown up to ${round1(shot.enlarged)} times its own size, so it looks soft.`, "Show more of it.", { number: { value: Math.round(shot.enlarged * 100) / 100, unit: "×", target: TASTE.enlarge }, params: { times: Math.round(shot.enlarged * 100) / 100 } });
     // Rule 11: two shots of the same person, the same size and place, look like a mistake.

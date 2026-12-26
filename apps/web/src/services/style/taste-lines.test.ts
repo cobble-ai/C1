@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { deleteStyleNote, forgetStyleNotes, tasteNotes } from "../style-notes";
 import { closeSmallAsk, offerSmallAsk, useSmallAsk, wasAsked } from "../../stores/small-ask-store";
+import { useInspirationStore } from "../../stores/inspiration-store";
 import { keepTaste, setTasteHere, tasteAlways, tasteForNow, tasteHere, tasteWords } from "./taste-lines";
 
 const project = (id: string) => ({ id }) as Parameters<typeof tasteForNow>[0];
@@ -23,6 +24,13 @@ describe("a correction that sticks", () => {
     expect(tasteForNow(project("one"))).toMatchObject({ noText: true, graphicWords: 0 });
     expect(tasteForNow(project("two"))).toEqual({});
     expect(tasteAlways()).toEqual([]);
+  });
+  it("takes a reel's rhythm once its pacing was asked for, also when the plan needs no change", () => {
+    useInspirationStore.setState({ items: [{ id: "reel", card: { cutsPerMinute: 40, broll: 0.7 } }] as never });
+    const matched = (proposals: Array<{ status: string }>) => tasteForNow({ id: "one", videoPlan: { pacing: { reelId: "reel", proposals } } } as never);
+    expect(matched([])).toEqual({ stillShot: 2.4, broll: 0.7 });
+    expect(matched([{ status: "accepted" }, { status: "declined" }])).toEqual({ stillShot: 2.4, broll: 0.7 });
+    expect(matched([{ status: "open" }])).toEqual({});
   });
   it("the newest wins over what it contradicts, and this video over always", () => {
     keepTaste("slower", "one");

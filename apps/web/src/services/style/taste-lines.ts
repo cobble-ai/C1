@@ -18,7 +18,7 @@ export const TASTE_LINES: Readonly<Record<TasteKey, { readonly text: string; rea
   "no-text": { text: "You want no text on screen besides captions.", change: { noText: true, graphicWords: 0 } },
   calmer: { text: "You like calm pictures: few zooms, and small ones.", change: { stillShot: 5.5 } },
   "no-push": { text: "You want no zooms.", change: { noPush: true, stillShot: 7 } },
-  "more-broll": { text: "You like a lot of B-roll.", change: { broll: 0.5 }, against: ["less-broll", "no-broll"] },
+  "more-broll": { text: "You like a lot of B-roll.", change: { broll: 0.6, stillShot: 3 }, against: ["less-broll", "no-broll"] },
   "less-broll": { text: "You like to be on screen most of the time.", change: { broll: 0.15 }, against: ["more-broll", "no-broll"] },
   "no-broll": { text: "You want to be on screen the whole time.", change: { noBroll: true, broll: 0, stillShot: 6 }, against: ["more-broll", "less-broll"] },
 };
@@ -67,7 +67,8 @@ export function tasteForNow(project: Pick<Project, "id" | "videoPlan">): TasteFo
 /** A studied reel's own rhythm, when the person took its pacing for this video ("Match its pacing"). */
 function reelTaste(project: Pick<Project, "videoPlan">): TasteFor {
   const pacing = project.videoPlan?.pacing;
-  if (!pacing?.proposals.some((item) => item.status === "accepted")) return {};
+  // Nothing to change in the plan is not nothing to match: the shots still follow its rhythm.
+  if (!pacing || (pacing.proposals.length && !pacing.proposals.some((item) => item.status === "accepted"))) return {};
   const card = useInspirationStore.getState().items.find((item) => item.id === pacing.reelId)?.card;
   return card ? { ...(card.cutsPerMinute > 0 ? { stillShot: shotFrom(card.cutsPerMinute, 2) } : {}), ...(card.broll === null ? {} : { broll: card.broll }) } : {};
 }

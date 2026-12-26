@@ -70,6 +70,11 @@ describe("dressing the cut", () => {
     const grade = (seen: Partial<SeenHead>) => dressLines([FIRST], {}, facts({ seen: () => ({ ...HEAD, ...seen }) })).lines[0].clips[0].colorGrading;
     expect(grade({ light: 0.28, faceLight: 0.28 })).toBeTruthy();
     expect(grade({ light: 0.45, faceLight: 0.22 })).toBeUndefined();
+    const lamp = dressLines([FIRST], plan("tomatoes on the roof"), facts({ shots: { roof: log("roof", { light: 0.06, lit: 0.25 }) } })).lines[0].clips.find((item) => item.metadata?.planPart === "visual")!;
+    const curve = lamp.colorGrading!.curves!.rgb;
+    // What the lamp shines on comes up; the dark round it hardly does.
+    expect(curve[2].y).toBeLessThan(0.18);
+    expect(curve[3].y).toBeGreaterThan(0.24);
   });
   it("shows somebody who is small in a picture from closer by, with what they are doing", () => {
     const small = { head: { x: 0.44, y: 0.4, w: 0.12, h: 0.08 }, focus: { x: 0.6, y: 0.6 } };
@@ -136,6 +141,10 @@ describe("the check before the cut", () => {
     const shots = { roof: log("roof"), short: { ...log("short"), moments: [{ ...log("short").moments[0], end: 1.2 }, { ...log("short").moments[0], start: 1.2, trouble: ["dark"] as never }] }, long: { ...log("long"), moments: [{ ...log("long").moments[0], end: 1.2 }, { ...log("long").moments[0], start: 1.2 }] } };
     const kinds = (visuals: VisualPlan) => check(visuals, { lines: two, words, shots });
     expect(kinds({ a: { pictures: [{ words: "every single spring", mediaId: "roof", at: 0 }] }, b: { pictures: [{ words: "Last year the birds ate them", mediaId: "roof", at: 6 }] } })).toEqual(["twice"]);
+    // Another moment from the same distance is a jump in the same picture; from another one it is a cut.
+    const jump = (size: "wide" | "close") => check({ a: { pictures: [{ words: "every single spring", mediaId: "long", at: 0 }] }, b: { pictures: [{ words: "Last year the birds ate them", mediaId: "long", at: 6 }] } }, { lines: two, words, shots: { long: { ...log("long"), moments: [{ ...log("long").moments[0], end: 5, size: "wide" }, { ...log("long").moments[0], start: 5, size }] } } });
+    expect(jump("wide")).toEqual(["twice"]);
+    expect(jump("close")).toEqual([]);
     expect(kinds({ b: { pictures: [{ words: "Last year the birds ate them", mediaId: "short", at: 0 }] } })).toEqual(["bare"]);
     expect(kinds({ b: { pictures: [{ words: "Last year the birds ate them", mediaId: "long", at: 0 }] } })).toEqual([]);
     expect(kinds({ b: { pictures: [{ words: "Last year the birds ate them", mediaId: "roof", at: 6 }] } })).toEqual([]);

@@ -3,10 +3,12 @@
  * Claude proposes it from the shot log in one blind run; the checks in core send it back once, and what still can't be
  * built is left out. Without Claude the cut is only framed, and shows what the plan itself asked for.
  */
-import { buildableVisuals, fitted, momentAt, planText, problemsText, readVisuals, visualsAgain, visualsKey, visualsText, withVisualPictures, type AskedVisuals, type AskFacts, type LineMatch, type PhraseWord, type Project, type ProjectVideoPlan, type SeenHead, type ShotLog, type TasteFor, type VisualPlan } from "@openreel/core";
+import { buildableVisuals, findPhrase, fitted, momentAt, planText, problemsText, readVisuals, visualsAgain, visualsKey, visualsText, withVisualPictures, type AskedVisuals, type AskFacts, type LineMatch, type PhraseWord, type Project, type ProjectVideoPlan, type SeenHead, type ShotLog, type TasteFor, TASTE, type VisualPlan } from "@openreel/core";
 import { create } from "zustand";
+import { calmStart, changed } from "../../cut-review/glances";
 import { getSourceTranscriptStore } from "../../stores/source-transcript-store";
 import { useProjectStore } from "../../stores/project-store";
+import { faceTime, looksAt } from "../faces/face-reader";
 import { tasteForNow, tasteWords } from "../style/taste-lines";
 import { claudeHere, headsOver, isTalking, readyShots, shotLogs } from "./shot-log";
 
@@ -60,7 +62,7 @@ export function proposeVisuals(project: Project): Promise<VisualState | null> {
   const key = `${project.id}:${visualsKey(facts)}`;
   const known = answers.get(key);
   if (known) return known;
-  const work = propose(facts, (state) => soFar.set(key, state)).catch((error: unknown) => { console.warn("[cobble] no visual plan:", error); return null; }).finally(() => useVisualRun.setState({ asking: false }));
+  const work = propose(project, facts, (state) => soFar.set(key, state)).catch((error: unknown) => { console.warn("[cobble] no visual plan:", error); return null; }).finally(() => useVisualRun.setState({ asking: false }));
   answers.set(key, work);
   // An answer that never came is asked for again next time.
   void work.then((answer) => { if (!answer) answers.delete(key); });
@@ -68,6 +70,39 @@ export function proposeVisuals(project: Project): Promise<VisualState | null> {
 }
 
 const stateOf = (asked: AskedVisuals, facts: AskFacts): VisualState => ({ key: visualsKey(facts), lines: { ...buildableVisuals(asked.plan, facts), ...facts.kept }, ...(asked.missing.length ? { missing: asked.missing } : {}) });
+
+/** How far from the second Claude named a calmer start may be, and how often the picture is looked at to find one. */
+const CALM = { away: 8, every: 0.3 };
+/**
+ * Claude picks a second from one picture of a moment. What happens round it, somebody jumping up or sitting down, only
+ * shows when it moves: each picture starts where the same moment is calm for as long as it is up.
+ */
+async function calmly(state: VisualState, facts: AskFacts, project: Project): Promise<VisualState> {
+  const lines: Record<string, VisualPlan[string]> = { ...state.lines };
+  const taken: Array<{ mediaId: string; from: number; to: number }> = [];
+  for (const [lineId, visual] of Object.entries(lines)) {
+    const pictures = [];
+    for (const part of visual.pictures) {
+      const log = facts.shots[part.mediaId], moment = momentAt(log, part.at), media = project.mediaLibrary.items.find((item) => item.id === part.mediaId);
+      const words = facts.words[lineId] ?? [], said = findPhrase(words, part.words);
+      const seconds = Math.max(TASTE.brollSeconds, said ? words[said.last].end - words[said.first].start : 0) + 0.2;
+      let at = part.at;
+      if (media && moment && !log.still && !part.asked && visual.by !== "person") {
+        const from = Math.max(moment.start, part.at - CALM.away), to = Math.min(moment.end, part.at + seconds + CALM.away);
+        const times = Array.from({ length: Math.max(0, Math.floor((to - from) / CALM.every) + 1) }, (_, i) => faceTime(from + i * CALM.every)).filter((time) => time < log.seconds);
+        const looks = await looksAt(media, times, { faces: false }).catch(() => null);
+        const steps = looks ? times.slice(1).flatMap((time, i) => { const [a, b] = [looks.get(times[i])?.glance, looks.get(time)?.glance]; return a && b ? [{ at: times[i], changed: changed(a, b) }] : []; }) : [];
+        const calm = calmStart(steps, at, seconds, from, to);
+        // Never the same seconds twice.
+        if (!taken.some((one) => one.mediaId === part.mediaId && Math.min(one.to, calm + seconds) - Math.max(one.from, calm) > 0.2)) at = calm;
+      }
+      taken.push({ mediaId: part.mediaId, from: at, to: at + seconds });
+      pictures.push(at === part.at ? part : { ...part, at });
+    }
+    lines[lineId] = { ...visual, pictures };
+  }
+  return { ...state, lines };
+}
 
 /**
  * The plan that is in the cut, thought about once more with what was measured in the finished picture. Null when there
@@ -80,12 +115,12 @@ export async function reviseVisuals(project: Project, problems: ReadonlyArray<{ 
   const from = performance.now();
   const answer = readVisuals(await askBlind("visuals", againText(facts, planText(now.lines, facts), problemsText(problems, facts), "The cut was made with your plan and measured. This is still wrong")).catch(() => ""), facts);
   useVisualRun.setState(({ spentMs, runs }) => ({ runs: runs + 1, spentMs: spentMs + performance.now() - from }));
-  return answer && stateOf({ plan: answer.plan, missing: now.missing ?? answer.missing }, facts);
+  return answer && calmly(stateOf({ plan: answer.plan, missing: now.missing ?? answer.missing }, facts), facts, project);
 }
 const againText = (facts: AskFacts, plan: string, problems: string, says = "Your first plan had these problems") =>
   `${visualsText(facts)}\n\n${says}:\n${problems}\n\nThe plan:\n${plan}\n\nAnswer again with the whole plan, these put right and the rest as it is. Where nothing fits, leave the face.`;
 
-async function propose(facts: AskFacts, early: (state: VisualState) => void): Promise<VisualState | null> {
+async function propose(project: Project, facts: AskFacts, early: (state: VisualState) => void): Promise<VisualState | null> {
   if (!(await claudeHere())) return null;
   const { askBlind } = await import("../../cut-review/first-watch-run");
   const from = performance.now();
@@ -101,7 +136,7 @@ async function propose(facts: AskFacts, early: (state: VisualState) => void): Pr
     if (second && visualsAgain(second.plan, facts).split("\n").length <= again.split("\n").length) best = { plan: second.plan, missing: second.missing.length ? second.missing : first.missing };
   }
   useVisualRun.setState(({ spentMs }) => ({ spentMs: spentMs + performance.now() - from }));
-  return stateOf(best, facts);
+  return calmly(stateOf(best, facts), facts, project);
 }
 
 /* ---- For the cut builder ---- */

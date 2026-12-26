@@ -176,6 +176,7 @@ export async function tasteInput(project: Project): Promise<TasteInput> {
     const cut = place ? Math.max(place.cut, ...largest.map(({ time, head }) => headInFrame(head, transformAt(top.clip, (samples.find((sample) => sample.time === time)?.at ?? middle) - top.clip.startTime), top.source, canvas).cut).sort((a, b) => a - b).slice(0, Math.ceil(largest.length / 2))) : 0;
     const frame = drawn.frames.find((item) => Math.abs(item.time - middle) < 0.01)?.canvas;
     const light = frame ? brightness(frame) : samples.find((sample) => sample.look?.glance)?.look?.glance?.light;
+    const lit = frame ? brightest(frame) : undefined;
     const faceLight = frame && place ? brightness(frame, core(place.box)) : pick?.head.light;
     const voice = !under && (top.clip.volume > 0.001 || !clipsHeard(project, middle, top.clip.id)) && (spoken || talking(top.media.id));
     const cue = top.clip.metadata?.planWordAt;
@@ -183,7 +184,7 @@ export async function tasteInput(project: Project): Promise<TasteInput> {
     const better = !!under && !!momentAt(logs[under.clip.mediaId], sourceTime(under.clip, middle))?.trouble?.some((one) => one !== "shaky");
     return {
       start, end, speaker: (talking(top.media.id) || spoken) && !!pick && spoken, own: voice, face: place?.box ?? null, headCut: cut, moves: shot.moves,
-      ...(light === undefined ? {} : { light }), ...(faceLight === undefined ? {} : { faceLight }), enlarged: enlargedBy(transformAt(top.clip, middle - top.clip.startTime), top.source, canvas),
+      ...(light === undefined ? {} : { light }), ...(lit === undefined ? {} : { lit }), ...(faceLight === undefined ? {} : { faceLight }), enlarged: enlargedBy(transformAt(top.clip, middle - top.clip.startTime), top.source, canvas),
       source: top.media.id, ...(shot.inside ? { inside: true } : {}), ...(voice && (gone || (!pick && chosen[top.media.id]?.kind === "talking")) ? { noFace: true } : {}), ...(top.clip.metadata?.held ? { held: true } : {}), ...(better ? { better: true } : {}), ...(typeof cue === "number" ? { wordAt: top.clip.startTime + cue } : {}),
     };
   });
@@ -202,6 +203,18 @@ export async function tasteInput(project: Project): Promise<TasteInput> {
 /** The face without its hair: what has to be bright enough to see. */
 const core = (head: TasteBox): TasteBox => ({ x: head.x + head.w * 0.2, y: head.y + head.h * 0.3, w: head.w * 0.6, h: head.h * 0.5 });
 const clipsHeard = (project: Project, at: number, but: string) => project.timeline.tracks.some((track) => !track.muted && track.clips.some((clip) => clip.id !== but && clip.volume > 0.001 && clip.startTime <= at && clip.startTime + clip.duration > at));
+
+/** How bright the brightest fifth of a drawn frame is. */
+function brightest(canvas: HTMLCanvasElement): number | undefined {
+  if (canvas.width < 2 || canvas.height < 2) return undefined;
+  const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+  const count = new Uint32Array(256);
+  for (let i = 0; i < data.length; i += 16) count[Math.round(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2])] += 1;
+  let left = Math.ceil(data.length / 16 / 5), sum = 0;
+  const all = left;
+  for (let value = 255; value >= 0 && left > 0; value -= 1) { const take = Math.min(left, count[value]); sum += take * value; left -= take; }
+  return Math.round((sum / all / 255) * 1000) / 1000;
+}
 
 function brightness(canvas: HTMLCanvasElement, part: TasteBox = { x: 0, y: 0, w: 1, h: 1 }): number | undefined {
   const x = Math.max(0, Math.floor(part.x * canvas.width)), y = Math.max(0, Math.floor(part.y * canvas.height));
