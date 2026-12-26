@@ -15,7 +15,7 @@ What was decided without asking, and why. Cobble's taste itself is in `docs/tast
 
 **What is seen**
 - **Your own Claude chooses B-roll by what it shows.** It looks at one small picture of every moment of every clip, all in one go, once per clip, and only once there's a plan. Faces, light and shake are measured on your computer.
-- **A new moment starts when the camera goes somewhere, or when somebody walks in or sits down.** A moment longer than 20 seconds is looked at more than once. Six moments a clip at most.
+- **A new moment starts when the camera goes somewhere, or when somebody walks in or sits down.** A moment longer than 10 seconds is looked at more than once. Six moments a clip at most.
 - **Clips of you talking are looked at where the cut uses them,** because that's where it matters whether your head is in the picture.
 - **A dark room with a lamp on is fine as a picture.** What the lamp shines on counts, not the average.
 - **Claude picks the moment, the computer picks the second.** Each picture starts where the same moment is calm for as long as it's up.
@@ -35,6 +35,32 @@ What was decided without asking, and why. Cobble's taste itself is in `docs/tast
 **Taste that sticks**
 - **"Always" is a line in your style notes,** with the others: read it, edit it, delete it in What Cobble knows. "Just this video" stays with the video.
 - **Easy shots:** every line of a script gets one thing to film that takes a minute, on the shot list.
+- **A person always comes first.** While Cobble took its second look at a cut, pressing Enter did nothing. Now the look stops and their message goes. Found by the 12 asks.
+- **After a new title or number, the pictures under it are left alone.** Cobble had started to change the zoom of a clip nobody mentioned.
+- **A made clip's words stand still long enough by themselves,** up to 0.3 s earlier and at most 2.5 times quicker. When they still can't, the tool says so at once and says where there's room.
+- **In a dark room the lit part fills the frame,** inside the clip's own pixels.
+- **No word lies across a pause.** The listener sometimes gave a word a second of silence, and the cut kept it.
+
+**The exam, every attempt**
+
+| | Rows found | A, B, reels (made, out of 5) | What was changed |
+|---|---|---|---|
+| 1 | A's; B's answer was cut off | A 2 | Longer answers allowed |
+| 2 | B weak on rows 5 and 6 | A 2, B 2 | B's shots weren't measured: fixed |
+| 3 | 8 of 8 | A 2, B 2; reels cut off | Answers for long videos |
+| 4 | not asked again | reels 3, 4, 4 | Nothing |
+| 5, today's judge | 8 of 8 | A 2, B 2; reels 4, 3 | Nothing |
+
+- **Attempt 5 had two of the three reels.** The Mac restarted and lost the files, and the day's 5 reels were used up. The limit is Cobble's own, so it was kept.
+- **It says "after fixes" for A and B, never "yes".** That was taken as "not to be posted as it is".
+
+**The rounds**
+- **Five, the most allowed.** Two things kept coming back after each: dark pictures of a desk, and the app that is talked about and never shown. The first is mostly your lamp. The second needs a screen recording.
+- **"A lot of B-roll" and "paced like a reel" gave the same video.** Two different asks, the same pictures: the script is 10 seconds long and there are three usable clips. One file was kept.
+
+**The Mac**
+- **It restarted at 19:21 and emptied the temporary folder.** Scripts and jobs were put back from the session's own record, and round 4 was run again.
+- **The disk filled up because every run kept a browser profile with your clips in it.** Each run now deletes its own, and nothing starts under 20 GB free.
 
 **How it was tested**
 - **`docs/taste/` is in git.** Everything made from your footage stays out of it, in `~/Movies/Prelaunch/_cobble-test/p31/`.
@@ -42,3 +68,5 @@ What was decided without asking, and why. Cobble's taste itself is in `docs/tast
 - **C is made from the Prelaunch clips A and B don't use,** plus two screen recordings. The external drive wasn't mounted.
 - **Three ways to make A, set the way a person would:** "You like to be on screen most of the time" and "no zooms"; "You like a lot of B-roll"; and the pacing of a studied reel.
 - **The three good reels** came through Cobble's own logged-out feature: 1 profile and 3 reels of the day's 10 and 5. Their words and pictures aren't in the repo.
+- **The 12 asks were run five times,** 60 asks in all, with fixes in between. Only the last run is in the report's line 8.
+- **Seen and left alone:** exports come out far larger than the 14,000 kbit/s asked for. That was so before this prompt.

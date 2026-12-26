@@ -15,7 +15,7 @@ How the videos Cobble makes should look, and how it judges them. The playbook th
 2. **One thing to read at a time.** Captions stop while a title or a graphic with words is up. A title never says something different from what is being said.
 3. **At most 4 words in a graphic,** on top of its number. No chart for two numbers.
 4. **Never give it away.** Nothing appears before the word that brings it in. The most important picture or number lands on its own word, alone.
-5. **Time to take it in.** Anything with words is fully still for at least 1.5 s, and at least 0.4 s a word.
+5. **Time to take it in.** Anything with words is fully still for at least 1.5 s, and at least 0.4 s a word. A clip that is too short stays up longer where it hides nothing, then arrives quicker.
 
 ## Pictures
 
@@ -26,7 +26,7 @@ How the videos Cobble makes should look, and how it judges them. The playbook th
 ## Framing
 
 9. **The face sits in the upper third,** a quarter to a third of the frame's height in a normal talking shot, with a little space above the hair. Never cut off the top of a head or the eyes by accident. Never blow a clip up past its own pixels.
-10. **Don't use a shot that can't be seen.** Too dark, cut off or shaky loses to a better one. If it's the only one, lift the shadows a little, or say so. A desk under one lamp in a dark room can be seen; a face against a bright window can't.
+10. **Don't use a shot that can't be seen.** Too dark, cut off or shaky loses to a better one. If it's the only one, lift the shadows a little, or say so. A desk under one lamp in a dark room can be seen, and is framed on its lit part; a face against a bright window can't.
 11. **Neighbouring shots differ** in size or subject, so a cut looks meant. Two moments of one clip from the same place look like one shot with a jump in it.
 12. **A picture is calm while it's up.** It starts where nobody is jumping up, sitting down or switching the camera off. Somebody in it is large enough to be seen on a phone.
 
@@ -59,7 +59,7 @@ Starting points from Peter's notes on two real videos, and from [cooked.](learne
 
 1. **It is measured, in code,** every time Cobble makes one, before it says it's ready.
 2. **Someone fresh watches it:** an agent with the pictures, the words said and the sound's numbers, and no plan. It first says what each shot shows and what it understood. Then it answers this page as a checklist, each fault with its time.
-3. **Two rounds of fixing at most.** Then the person sees it.
+3. **Two rounds of fixing at most.** Then the person sees it. What they say meanwhile comes first: the fixing stops. After a change to a title or a graphic, only titles and graphics are looked at.
 
 It never predicts views, and it never blocks an export.
 
