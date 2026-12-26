@@ -5,13 +5,13 @@
  * Pure: the same clips, faces and plan give the same cut. A picture or a split the plan asked for stays where it is.
  */
 import type { Clip, Keyframe, Transform } from "../types/timeline";
-import { DEFAULT_TONE } from "../video/color-grading-defaults";
+import { DEFAULT_CURVES } from "../video/color-grading-defaults";
 import type { LayoutPoint, LayoutSize } from "../video-plan/plan-layouts";
 import type { LayoutId } from "../video-plan/plan-types";
 import { frameHead, frameSubject, pushRoom, sizeOf, slowPush, type ShotSize } from "./framing";
 import type { TasteBox } from "./measure";
 import { longestStill, TASTE, type TasteFor } from "./rules";
-import { momentAt, type ShotLog } from "./shot-log";
+import { momentAt, type ShotLog, type ShotMoment } from "./shot-log";
 import { findPhrase, type LineVisual, type PhraseWord, type PicturePart, type VisualPlan } from "./visuals";
 
 export interface DressLine {
@@ -95,12 +95,21 @@ function breath(words: readonly PhraseWord[], from: number, to: number, most: nu
   return gaps.sort((a, b) => a.cost - b.cost)[0]?.at ?? middle;
 }
 
-/** Shadows lifted a little, for a shot that is too dark to see and has nothing better to take its place. */
-export const LIFTED: NonNullable<Clip["colorGrading"]> = { pipelineVersion: 2, tone: { ...DEFAULT_TONE, exposure: 0.3, shadows: 0.45, blacks: 0.15 } };
+/**
+ * A shot too dark to see, brightened: the dark end comes up so that the face (or the picture) is about as bright as it
+ * should be, and what is bright already, a window behind, hardly changes. Never so far that the noise shows.
+ */
+export function lifted(light: number, target: number): NonNullable<Clip["colorGrading"]> {
+  const power = Math.min(1, Math.max(0.5, Math.log(target) / Math.log(Math.min(0.9, Math.max(0.02, light)))));
+  return { pipelineVersion: 2, curves: { ...DEFAULT_CURVES, rgb: [0, 0.04, 0.1, 0.2, 0.35, 0.6, 1].map((x) => ({ x, y: Math.round(x ** power * 1000) / 1000 })) } };
+}
+/** The lift a seen stretch needs. */
+const liftFor = (seen: SeenHead) => (seen.faceLight !== undefined && seen.faceLight < TASTE.dark.face ? lifted(seen.faceLight, 0.27) : lifted(seen.light ?? TASTE.dark.picture, 0.24));
 const isDark = (seen: SeenHead | undefined) => !!seen && ((seen.faceLight !== undefined && seen.faceLight < TASTE.dark.face) || (seen.light !== undefined && seen.light < TASTE.dark.picture));
 
 /** Why nobody could see the speaker in a stretch; null when they can. */
-export const unseen = (seen: SeenHead): "dark" | "cut-off" | "no-face" | null => (!seen.head ? "no-face" : (seen.cut ?? 0) > 0.15 ? "cut-off" : isDark(seen) ? "dark" : null);
+export const unseen = (seen: SeenHead): "dark" | "cut-off" | "no-face" | "too-close" | null =>
+  (!seen.head ? "no-face" : (seen.cut ?? 0) > 0.15 ? "cut-off" : isDark(seen) ? "dark" : seen.head.h > TASTE.face.most * 1.3 ? "too-close" : null);
 
 /** One slow push over one or more clips that follow each other: the first eases in, the last eases out. */
 function pushOver(clips: Clip[], facts: DressFacts, by: number, towards: LayoutPoint): Clip[] {
@@ -141,20 +150,22 @@ export function dressLines(lines: readonly DressLine[], visuals: VisualPlan, fac
     const outPoint = Math.min(room, inPoint + length);
     if (outPoint - inPoint < 0.3) return null;
     const moment = momentAt(log, inPoint);
-    const transform = framePicture(size, moment?.focus, moment?.head);
+    const transform = framePicture(size, moment);
     const clip = {
       id: facts.newId(`pc-${line.lineId}-visual`), mediaId: window.part.mediaId, trackId: facts.pictureTrackId, startTime: round(window.start), duration: round(outPoint - inPoint), inPoint: round(inPoint), outPoint: round(outPoint),
       effects: [], audioEffects: [], transform, volume: 0, keyframes: [],
       metadata: { planLineId: line.lineId, planLayout: line.layout, planPart: "visual", planWordAt: round(window.wordAt - window.start), ...(window.part.asked ? { asked: true } : {}) },
-      ...(moment?.trouble?.includes("dark") ? { colorGrading: LIFTED } : {}),
+      ...(moment?.trouble?.includes("dark") ? { colorGrading: lifted(moment.light, 0.24) } : {}),
     } as unknown as Clip;
     added.push({ lineId: line.lineId, part: window.part, clipId: clip.id, start: window.start, end: window.end });
     return alive(clip, size, moment?.moves, moment?.focus);
   };
-  const framePicture = (size: LayoutSize, focus?: LayoutPoint, head?: TasteBox): Transform => {
+  const framePicture = (size: LayoutSize & { still?: boolean }, moment?: ShotMoment): Transform => {
+    const { focus, head, part, moves } = moment ?? {};
     // Somebody in it: keep their head in the picture, at the size it was filmed.
     if (head && head.h > 0.08) return frameHead(head, size, canvas, 0.01).transform;
-    return frameSubject(size, canvas, focus);
+    // Where the camera moves, what it is about does too: the whole picture then.
+    return frameSubject(size, canvas, focus, moves ? undefined : part, { push: style.noPush ? 0 : TASTE.push.by });
   };
   /** A picture that would stand still gets a slow push: a photo always, footage when it is long. */
   const alive = (clip: Clip, size: LayoutSize & { still?: boolean }, moves?: boolean, focus?: LayoutPoint): Clip => {
@@ -175,8 +186,8 @@ export function dressLines(lines: readonly DressLine[], visuals: VisualPlan, fac
         const size = sizes[clip.mediaId];
         if (part(clip) !== "picture" || !size?.width || line.layout === "face-top-screen-bottom") return clip;
         const moment = momentAt(shots[clip.mediaId], clip.inPoint);
-        const framed = moment?.focus || moment?.head ? { ...clip, transform: framePicture(size, moment.focus, moment.head) } : clip;
-        return alive(moment?.trouble?.includes("dark") ? { ...framed, colorGrading: LIFTED } : framed, size, moment?.moves, moment?.focus);
+        const framed = moment?.focus || moment?.head ? { ...clip, transform: framePicture(size, moment) } : clip;
+        return alive(moment?.trouble?.includes("dark") ? { ...framed, colorGrading: lifted(moment.light, 0.24) } : framed, size, moment?.moves, moment?.focus);
       })] };
     }
 
@@ -224,7 +235,7 @@ export function dressLines(lines: readonly DressLine[], visuals: VisualPlan, fac
         transform = framed.transform;
         towards = { x: Math.min(0.8, Math.max(0.2, framed.head.x + framed.head.w / 2)), y: Math.min(0.6, Math.max(0.2, framed.head.y + framed.head.h / 2)) };
       }
-      const grade = isDark(seen) && !mine[0].colorGrading ? { colorGrading: LIFTED } : {};
+      const grade = seen && isDark(seen) && !mine[0].colorGrading ? { colorGrading: liftFor(seen) } : {};
       let clips = mine.map((clip) => ({ ...clip, ...grade, transform: structuredClone(transform), metadata: { ...clip.metadata, ...(framed ? { planFramed: true, planFace: "measured" } : {}), ...(visual?.held ? { held: true } : {}) } }) as Clip);
       const by = size?.width ? Math.min(TASTE.push.by, pushRoom(transform, size, canvas)) : 0;
       if (push && by >= 0.03) clips = pushOver(clips, facts, by, towards);

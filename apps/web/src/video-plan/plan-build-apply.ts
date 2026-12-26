@@ -278,11 +278,11 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
     : stored;
   // What is seen on every line is decided before anything is placed (prompt 31).
   report({ stage: "look" });
-  const { dress, visuals } = await dressFor({ ...project, videoPlan: planNow }, options.lineId ? { lineId: options.lineId } : {});
+  const { dress, visuals, matches } = await dressFor({ ...project, videoPlan: planNow }, options.lineId ? { lineId: options.lineId } : {});
   if (!store().hasOpenProject || store().project.id !== projectId) return failed("Another project was opened, so the build stopped. Open this project and build again.");
   const { values, fromStyle } = styleValues();
   const cards = placeholderTimeline(planNow.plan, currentSpeakingRate(), planNow.radio);
-  const result = buildCutFromPlan(project, planNow.plan, planNow.matches, fromStyle ? { pauseSeconds: values.pauseSeconds } : null, {
+  const result = buildCutFromPlan(project, planNow.plan, matches, fromStyle ? { pauseSeconds: values.pauseSeconds } : null, {
     words: wordsFor(project, planNow),
     kinds: Object.fromEntries(Object.entries(planNow.mediaKinds ?? {}).map(([id, tagged]) => [id, tagged.kind])),
     decisions: options.decisions ?? planNow.decisions,
@@ -317,7 +317,10 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
     return true;
   };
   try {
-    const before = relayout ? [planAction("plan/setLayout", { lineId: relayout.lineId, layout: relayout.layout })] : [];
+    const before = [
+      ...(relayout ? [planAction("plan/setLayout", { lineId: relayout.lineId, layout: relayout.layout })] : []),
+      ...(matches !== planNow.matches && visuals ? [planAction("plan/setMatch", { matches, replaceAll: true })] : []),
+    ];
     if ((await run(before)) && (await run(result.prelude))) {
       for (let index = 0; index < result.lineActions.length; index += 1) {
         report({ stage: "layouts", lineIndex: index + 1 });

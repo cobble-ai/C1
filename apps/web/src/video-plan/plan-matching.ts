@@ -13,6 +13,7 @@ import {
   clipKindOf,
   matchPlan,
   normaliseText,
+  withVisualPictures,
   type ClipKind,
   type LineMatch,
   type MatchClip,
@@ -24,6 +25,7 @@ import { useProjectStore } from "../stores/project-store";
 import { getSourceTranscriptStore, type SourceTranscriptEntry } from "../stores/source-transcript-store";
 import { hasSound } from "../services/auto-transcribe";
 import { findStart, knownStart, onStartsChanged } from "../services/clip-picture";
+import { shotLogs } from "../services/shots/shot-log";
 
 /** Transcription states that are still on their way to words. */
 const WAITING = new Set(["idle", "checking", "queued", "transcribing"]);
@@ -136,7 +138,8 @@ export function computeMatches(onlyLineIds?: readonly string[]): LineMatch[] | n
   const fresh = state.plan.lines.filter((l) => !known.has(l.id)).map((l) => l.id);
   const asked = onlyLineIds ? [...onlyLineIds, ...fresh] : state.plan.lines.map((l) => l.id);
   const only = [...new Set(asked)].filter((id) => !held.has(id) || !known.has(id));
-  return matchPlan({ lines: state.plan.lines, clips, previous: state.matches, onlyLineIds: only }).matches;
+  const { matches } = matchPlan({ lines: state.plan.lines, clips, previous: state.matches, onlyLineIds: only });
+  return state.visuals ? withVisualPictures(matches, state.plan.lines, state.visuals.lines, shotLogs(project)) : matches;
 }
 
 let stop: (() => void) | null = null;

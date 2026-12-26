@@ -5,7 +5,7 @@
  */
 import { normaliseText, normaliseWords, wordSimilarity } from "../video-plan/plan-match-normalise";
 import type { PlanLine } from "../video-plan/plan-types";
-import { momentAt, type ShotLog } from "./shot-log";
+import { momentAt, type ShotLog, type ShotTrouble } from "./shot-log";
 import { longestStill, TASTE, type TasteFor } from "./rules";
 import type { ShotSize } from "./framing";
 
@@ -58,10 +58,12 @@ export interface VisualFacts {
   /** Clips where somebody talks to the camera. */
   readonly talking: ReadonlySet<string>;
   readonly style?: TasteFor;
+  /** What is wrong with each line's own shot of the speaker, when something is. */
+  readonly trouble?: Readonly<Record<string, readonly ShotTrouble[]>>;
 }
 export interface VisualProblem {
   readonly lineId?: string;
-  readonly kind: "no-clip" | "past-end" | "words" | "short" | "talking" | "trouble" | "twice" | "still" | "little" | "much" | "not-wanted";
+  readonly kind: "no-clip" | "past-end" | "words" | "short" | "talking" | "trouble" | "twice" | "still" | "little" | "much" | "not-wanted" | "unseen";
   /** In plain words, for whoever made the plan. */
   readonly text: string;
   /** It can't be built like this; the rest are advice. */
@@ -75,7 +77,8 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
   const { style = {} } = facts;
   const out: VisualProblem[] = [];
   const used: Array<{ mediaId: string; from: number; to: number; line: number }> = [];
-  let covered = 0, total = 0;
+  let covered = 0, total = 0, unseen = 0;
+  const footage = Object.values(facts.shots).some((log) => !facts.talking.has(log.mediaId) && log.moments.some((moment) => !moment.trouble?.length && !moment.speaker));
   facts.lines.forEach((line, index) => {
     const words = facts.words[line.id] ?? [];
     const length = words.length ? words[words.length - 1].end - words[0].start : 0;
@@ -105,17 +108,20 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
       hidden += Math.min(need, length);
     }
     covered += Math.min(hidden, length);
+    const bad = facts.trouble?.[line.id]?.filter((trouble) => trouble !== "shaky") ?? [];
+    if (bad.length) unseen += length;
+    if (bad.length && footage && !style.noBroll && length >= TASTE.brollSeconds * 0.8 && hidden < length * 0.5) out.push({ lineId: line.id, kind: "unseen", text: `${name}: nobody can see the speaker in it (${bad.join(", ")}). Put a picture on most of it: whatever in the log comes nearest to its words, or to what the video is about.` });
     if (length && !visual?.held && !visual?.push && style.noPush) {
       const edges = [words[0].start, ...cover.flat().sort((a, b) => a - b), words[words.length - 1].end];
       const longest = Math.max(...edges.slice(1).map((edge, i) => edge - edges[i]));
       if (longest > longestStill(style) + 0.25 && facts.talking.size) out.push({ lineId: line.id, kind: "still", text: `${name}: one shot for ${secs(longest)}. Show something on part of it.` });
     }
   });
-  const footage = Object.values(facts.shots).some((log) => !facts.talking.has(log.mediaId) && log.moments.some((moment) => !moment.trouble?.length && !moment.speaker));
   if (total > 6 && footage && !style.noBroll) {
     const share = covered / total;
     const least = style.broll !== undefined ? style.broll * 0.6 : TASTE.broll.least;
-    const most = style.broll !== undefined ? Math.max(style.broll * 1.6, style.broll + 0.15) : TASTE.broll.most;
+    // A line whose speaker can't be seen is better covered, however many there are.
+    const most = Math.max(style.broll !== undefined ? Math.max(style.broll * 1.6, style.broll + 0.15) : TASTE.broll.most, Math.min(0.85, unseen / total + 0.25));
     if (share < least) out.push({ kind: "little", text: `Pictures cover ${Math.round(share * 100)}% of the video. With this footage about ${Math.round((style.broll ?? TASTE.broll.good) * 100)}% is right. Show what is being said on one more line.` });
     else if (share > most) out.push({ kind: "much", text: `Pictures cover ${Math.round(share * 100)}% of the video, so the speaker is hardly seen. Take one away.` });
   }

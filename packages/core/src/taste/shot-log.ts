@@ -6,7 +6,7 @@
 import type { TasteBox } from "./measure";
 import { TASTE } from "./rules";
 
-export type ShotTrouble = "dark" | "shaky" | "cut-off" | "no-face";
+export type ShotTrouble = "dark" | "shaky" | "cut-off" | "no-face" | "too-close";
 export interface ShotMoment {
   readonly start: number;
   readonly end: number;
@@ -19,6 +19,8 @@ export interface ShotMoment {
   readonly words?: string;
   /** The middle of what the shot is about, 0 to 1 of the footage. */
   readonly focus?: { readonly x: number; readonly y: number };
+  /** How much of the footage's width that takes. */
+  readonly part?: number;
   /** The largest head, hair and chin included, 0 to 1 of the footage. */
   readonly head?: TasteBox;
   readonly light: number;
@@ -48,6 +50,7 @@ export function troubleOf(moment: Pick<ShotMoment, "light" | "faceLight" | "shak
     ...(moment.light < TASTE.dark.picture || (talking && moment.faceLight !== undefined && moment.faceLight < TASTE.dark.face) ? ["dark" as const] : []),
     ...(talking && !moment.head ? ["no-face" as const] : []),
     ...(headCut > 0.15 ? ["cut-off" as const] : []),
+    ...(talking && moment.head && moment.head.h > TASTE.face.most * 1.3 ? ["too-close" as const] : []),
     ...(moment.shake > shaky ? ["shaky" as const] : []),
   ];
 }
@@ -56,7 +59,9 @@ export const momentAt = (log: ShotLog | undefined, seconds: number): ShotMoment 
   log?.moments.find((moment) => seconds >= moment.start - 0.01 && seconds < moment.end + 0.01) ?? log?.moments[log.moments.length - 1];
 
 /** One clip as lines of text: what an agent reads to choose from. */
-export function logText(log: ShotLog, kind?: string): string {
+export function logText(log: ShotLog, kind?: string, talking = false): string {
+  // Somebody talking to the camera is one shot to choose by: the words choose the place in it.
+  if (talking && log.moments.length > 1) return logText({ ...log, moments: [{ ...(log.moments.find((moment) => moment.shows) ?? log.moments[0]), start: 0, end: log.seconds }] }, kind);
   const head = `${log.mediaId} "${log.name}" ${kind ?? ""} ${log.still ? "a photo" : `${Math.round(log.seconds * 10) / 10} s`}, ${log.width}×${log.height}`.replace(/\s+/g, " ");
   return [head, ...log.moments.map((moment) => {
     const facts = [

@@ -576,7 +576,7 @@ export function buildCutFromPlan(
         candidates = [candidates[better], ...candidates.filter((_, i) => i !== better)];
         autoChanges.push({
           id: `ac-${line.id}-better-clip`, lineId: line.id, kind: "better-clip", status: "open", undo: { lineId: line.id, override: { firstClip: true } }, params: { line: label, why: wrong },
-          text: `${lineName(label)}: another clip is used, because ${wrong === "dark" ? "the face is too dark to see" : wrong === "cut-off" ? "the head is cut off" : "the face can't be seen"} in the first one.`,
+          text: `${lineName(label)}: another clip is used, because ${wrong === "dark" ? "the face is too dark to see" : wrong === "cut-off" ? "the head is cut off" : wrong === "too-close" ? "the face fills the whole picture" : "the face can't be seen"} in the first one.`,
         });
       }
     }

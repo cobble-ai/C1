@@ -5,6 +5,7 @@
  */
 import { clipKindOf, momentAt, troubleOf, type MediaItem, type Project, type SeenHead, type ShotLog, type ShotMoment } from "@openreel/core";
 import { create } from "zustand";
+import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
 import { moved, shake, SHAKY, apart } from "../../cut-review/glances";
 import { getSourceTranscriptStore } from "../../stores/source-transcript-store";
 import { useProjectStore } from "../../stores/project-store";
@@ -170,11 +171,20 @@ export function readShown(raw: string): Map<string, Partial<KeptMoment>> {
       shows: item.shows.trim().slice(0, 160), speaker: item.speaker === true,
       ...(["close", "medium", "wide"].includes(item.size as string) ? { size: item.size as ShotMoment["size"] } : {}),
       ...(typeof item.words === "string" && item.words.trim() ? { words: item.words.trim().slice(0, 80) } : {}),
-      ...(x !== undefined && y !== undefined ? { focus: { x, y } } : {}),
+      ...(x !== undefined && y !== undefined ? { focus: { x, y } } : {}), ...(share(item.part) ? { part: share(item.part) } : {}),
       ...(["good", "cut", "dark"].includes(item.head as string) ? { said: item.head as KeptMoment["said"] } : {}),
     });
   }
   return out;
+}
+
+/** Claude was here since the page opened: a screen change drops the connection for a moment, which is worth waiting for. */
+let met = false;
+/** Whether Claude can be asked something now. */
+export async function claudeHere(): Promise<boolean> {
+  const { watchBlocked } = await import("../../cut-review/first-watch-run");
+  for (let waited = 0; met && watchBlocked() && waited < 5000; waited += 200) await new Promise((resolve) => setTimeout(resolve, 200));
+  return !watchBlocked();
 }
 
 const asked = new Set<string>();
@@ -183,13 +193,13 @@ let describing: Promise<void> | null = null;
 /** Claude looks at every clip that has no words yet, all in one go. Quietly does nothing without Claude. */
 export function describeShots(project: Project = useProjectStore.getState().project, options: { again?: boolean } = {}): Promise<void> {
   if (describing) return describing;
-  describing = describe(project, options.again ?? false).catch(() => undefined).finally(() => { describing = null; useShots.setState({ describing: false }); });
+  describing = describe(project, options.again ?? false).catch((error: unknown) => { console.warn("[cobble] the clips were not looked at:", error); }).finally(() => { describing = null; useShots.setState({ describing: false }); });
   return describing;
 }
 
 async function describe(project: Project, again: boolean): Promise<void> {
-  const { askBlind, watchBlocked } = await import("../../cut-review/first-watch-run");
-  if (watchBlocked()) return;
+  if (!(await claudeHere())) return;
+  const { askBlind } = await import("../../cut-review/first-watch-run");
   const waiting = footage(project).filter((media) => { const key = fileKey(media), log = memory()[key]; return log && !log.described && (again || !asked.has(key)); });
   if (!waiting.length) return;
   useShots.setState({ describing: true });
@@ -282,6 +292,9 @@ let started = false;
 export function startShotLog(): void {
   if (started) return;
   started = true;
+  const meet = () => { met ||= getBridgeSnapshot().status === "paired"; };
+  meet();
+  subscribeBridge(meet);
   let timer: ReturnType<typeof setTimeout> | undefined, last: unknown[] = [];
   const run = async () => {
     const { project, hasOpenProject } = useProjectStore.getState();

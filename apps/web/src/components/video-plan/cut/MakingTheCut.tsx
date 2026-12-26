@@ -9,7 +9,8 @@ import { useT } from "@openreel/i18n/react";
 import { lineLabels, type ClipSpan, type PlanDecision } from "@openreel/core";
 import { useProjectStore } from "../../../stores/project-store";
 import { useRouter } from "../../../hooks/use-router";
-import { usePanel } from "../../../agent-bridge/agent-panel";
+import { installAgentPanel, usePanel } from "../../../agent-bridge/agent-panel";
+import { startAgentBridge } from "../../../agent-bridge/client";
 import { useVideoPlan } from "../../../video-plan/plan-commands";
 import { answerDecision, estimateSeconds, isBuilding, runCutBuild, useCutBuild, type BuildProgress } from "../../../video-plan/plan-build-apply";
 import { errorText, lineName, optionText, questionText, stageRows } from "./cut-words";
@@ -158,6 +159,9 @@ export const MakingTheCut: React.FC = () => {
   const [skipped, setSkipped] = useState<string[]>([]);
   const [sent, setSent] = useState(false);
   const [confirmAgain, setConfirmAgain] = useState(false);
+
+  // Claude helps choose what is seen, so the connection holds here too.
+  useEffect(() => { installAgentPanel(); return startAgentBridge(); }, []);
 
   // A plan that was never built is built as the screen opens; a built one asks first, so hand edits are not lost.
   useEffect(() => {

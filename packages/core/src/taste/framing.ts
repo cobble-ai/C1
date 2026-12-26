@@ -58,9 +58,15 @@ export function frameHead(head: TasteBox, source: LayoutSize, frame: LayoutSize,
   return { transform, head: { x: (head.x - left) / width, y: (head.y - top) / height, w: head.w / width, h: head.h / height }, enlarged: frame.height / (height * source.height) };
 }
 
-/** Fills the frame with a picture that has no talking head in it, as much of it as fits, round the thing it is about. */
-export const frameSubject = (source: LayoutSize, frame: LayoutSize, focus: LayoutPoint = { x: 0.5, y: 0.5 }): Transform =>
-  fillRect(source, { x: 0, y: 0, width: frame.width, height: frame.height }, frame, focus, 1);
+/**
+ * Fills the frame with a picture that has no talking head in it, round the thing it is about. When that thing is small
+ * and it is known how small (`part` of the footage's width), closer, so a phone shows it; never past the footage's pixels.
+ */
+export function frameSubject(source: LayoutSize, frame: LayoutSize, focus: LayoutPoint = { x: 0.5, y: 0.5 }, part?: number, options: { push?: number } = {}): Transform {
+  const { w, most } = room(source, frame, 1 + (options.push ?? 0));
+  const zoom = part && part > 0.02 ? clamp((0.6 * w) / part, 1, Math.min(2, most)) : 1;
+  return fillRect(source, { x: 0, y: 0, width: frame.width, height: frame.height }, frame, focus, zoom);
+}
 
 /** How much closer a clip may still go before the picture gets soft: 0.08 is a full slow push. */
 export function pushRoom(transform: Transform, source: LayoutSize, frame: LayoutSize): number {

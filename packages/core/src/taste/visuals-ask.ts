@@ -3,19 +3,19 @@
  * own taste in; the answer read, checked and turned back into ids. Pure: whoever is asked is the app's business.
  */
 import { normaliseText } from "../video-plan/plan-match-normalise";
-import { PICTURE_LAYOUTS } from "../video-plan/plan-types";
+import { PICTURE_LAYOUTS, type LineMatch, type PlanLine } from "../video-plan/plan-types";
 import { SHOT_SIZES, type ShotSize } from "./framing";
 import { TASTE } from "./rules";
-import { logText, type ShotTrouble } from "./shot-log";
+import { logText, momentAt, type ShotLog } from "./shot-log";
 import { checkVisuals, type LineVisual, type MissingPicture, type VisualFacts, type VisualPlan } from "./visuals";
 
 export interface AskFacts extends VisualFacts {
-  /** What is wrong with each line's own shot of the speaker, when something is. */
-  readonly trouble?: Readonly<Record<string, readonly ShotTrouble[]>>;
   /** What the person said they like, in their terms. */
   readonly taste?: string;
   /** The first cut or a later one of the same video: what is already decided for some lines. */
   readonly kept?: VisualPlan;
+  /** Lines whose picture the person picked themselves. */
+  readonly chosen?: ReadonlySet<string>;
 }
 
 /** Short names for ids, so they are copied right. */
@@ -34,7 +34,7 @@ export function visualsText(facts: AskFacts): string {
     const said = words.map((word) => `${word.text}@${r1(at + word.start - first)}`).join(" ");
     at += words.length ? words[words.length - 1].end - first : 0;
     const extra = [
-      PICTURE_LAYOUTS.has(line.layout) && line.layout !== "face-top-screen-bottom" ? "already shows its own picture all along: give it none" : "",
+      !PICTURE_LAYOUTS.has(line.layout) ? "" : facts.chosen?.has(line.id) ? "they picked its picture themselves: give it none" : `must show a picture on all its words${line.layout === "face-top-screen-bottom" ? ", under the speaker" : ""}: give it exactly one, the best there is`,
       line.shotNote ? `their note for the shot: ${line.shotNote}` : "",
       facts.trouble?.[line.id]?.length ? `the speaker's own shot is TROUBLE: ${facts.trouble[line.id].join(", ")}` : "",
       facts.kept?.[line.id] ? `already decided: ${facts.kept[line.id].pictures.map((part) => `${clips.get(part.mediaId) ?? "a clip"} on “${part.words}”`).join(", ") || "the face"}` : "",
@@ -47,7 +47,7 @@ export function visualsText(facts: AskFacts): string {
     style.noBroll ? "They want to be on screen the whole time: no pictures at all." : style.broll !== undefined ? `Pictures cover about ${Math.round(style.broll * 100)}% of the video.` : "",
     style.noPush ? "No push on any line." : "",
   ].filter(Boolean).join(" ");
-  const log = Object.values(facts.shots).map((item) => logText({ ...item, mediaId: clips.get(item.mediaId)! }, facts.talking.has(item.mediaId) ? "(talking to the camera)" : ""));
+  const log = Object.values(facts.shots).map((item) => logText({ ...item, mediaId: clips.get(item.mediaId)! }, facts.talking.has(item.mediaId) ? "(talking to the camera)" : "", facts.talking.has(item.mediaId)));
   return [
     `The script, ${r1(at)} seconds in all. After each word is the second it is said at.`, ...script,
     ...(wants ? ["", `What this person likes: ${wants}`] : []),
@@ -86,10 +86,26 @@ export function readVisuals(raw: string, facts: AskFacts): AskedVisuals | null {
   return { plan, missing };
 }
 
+/**
+ * A line laid out with a picture gets the one the visual plan chose by what it shows, unless the person picked one.
+ * The matcher only knows words, and nobody says "blackboard" in a silent clip.
+ */
+export function withVisualPictures(matches: readonly LineMatch[], lines: readonly PlanLine[], visuals: VisualPlan, shots: Readonly<Record<string, ShotLog>>): LineMatch[] {
+  const layouts = new Map(lines.map((line) => [line.id, line.layout]));
+  return matches.map((match) => {
+    const part = visuals[match.lineId]?.pictures[0];
+    const log = part && shots[part.mediaId];
+    if (!part || !log || match.pictureChosenBy === "person" || !PICTURE_LAYOUTS.has(layouts.get(match.lineId)!)) return match;
+    const moment = momentAt(log, part.at);
+    const end = log.still ? part.at + 60 : Math.max(Math.min(log.seconds, part.at + 1), moment?.end ?? log.seconds);
+    return { ...match, picture: { mediaId: part.mediaId, sourceIn: part.at, sourceOut: end, score: 1 }, pictureStatus: "matched", ...(match.speech || match.candidates.length ? {} : { status: "matched" as const, confidence: 1 }) };
+  });
+}
+
 /** What to say when the first answer can't be built or shows too little. Empty when it is fine. */
 export function visualsAgain(plan: VisualPlan, facts: AskFacts): string {
   const { lines } = names(facts);
-  const problems = checkVisuals(plan, facts).filter((problem) => problem.stops || problem.kind === "little" || problem.kind === "much" || problem.kind === "twice");
+  const problems = checkVisuals(plan, facts).filter((problem) => problem.stops || problem.kind === "little" || problem.kind === "much" || problem.kind === "twice" || problem.kind === "unseen");
   return problems.map((problem) => `- ${problem.lineId ? `${lines.get(problem.lineId)}: ` : ""}${problem.text.replace(/^Line \d+: /, "")}`).join("\n");
 }
 

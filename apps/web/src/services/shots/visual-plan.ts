@@ -3,12 +3,12 @@
  * Claude proposes it from the shot log in one blind run; the checks in core send it back once, and what still can't be
  * built is left out. Without Claude the cut is only framed, and shows what the plan itself asked for.
  */
-import { buildableVisuals, momentAt, readVisuals, visualsAgain, visualsKey, visualsText, type AskFacts, type PhraseWord, type Project, type ProjectVideoPlan, type SeenHead, type ShotLog, type TasteFor, type VisualPlan } from "@openreel/core";
+import { buildableVisuals, momentAt, readVisuals, visualsAgain, visualsKey, visualsText, withVisualPictures, type AskFacts, type LineMatch, type PhraseWord, type Project, type ProjectVideoPlan, type SeenHead, type ShotLog, type TasteFor, type VisualPlan } from "@openreel/core";
 import { create } from "zustand";
 import { getSourceTranscriptStore } from "../../stores/source-transcript-store";
 import { useProjectStore } from "../../stores/project-store";
 import { tasteForNow, tasteWords } from "../style/taste-lines";
-import { headsOver, isTalking, readyShots, shotLogs } from "./shot-log";
+import { claudeHere, headsOver, isTalking, readyShots, shotLogs } from "./shot-log";
 
 export type VisualState = NonNullable<ProjectVideoPlan["visuals"]>;
 
@@ -21,7 +21,14 @@ export function lineWords(state: ProjectVideoPlan): Record<string, PhraseWord[]>
   return Object.fromEntries(state.plan.lines.map((line) => {
     const span = state.matches.find((match) => match.lineId === line.id)?.speech;
     const heard = span ? (entries[span.mediaId]?.transcript?.words ?? []).filter((word) => word.end > span.sourceIn + 0.02 && word.start < span.sourceOut - 0.02) : [];
-    if (heard.length) return [line.id, heard.map(({ text, start, end }) => ({ text, start: start - heard[0].start, end: end - heard[0].start }))];
+    if (heard.length) {
+      // The cut takes the long pauses out, so they are out here too.
+      let gone = heard[0].start;
+      return [line.id, heard.map(({ text, start, end }, i) => {
+        gone += i ? Math.max(0, start - heard[i - 1].end - 0.4) : 0;
+        return { text, start: start - gone, end: end - gone };
+      })];
+    }
     return [line.id, line.text.split(/\s+/).filter(Boolean).map((text, i) => ({ text, start: i / RATE, end: (i + 0.9) / RATE }))];
   }));
 }
@@ -36,7 +43,7 @@ export function visualFacts(project: Project, shots: Readonly<Record<string, Sho
     return moment?.trouble?.length ? [[match.lineId, moment.trouble]] : [];
   }));
   const kept = Object.fromEntries(Object.entries(state.visuals?.lines ?? {}).filter(([id, visual]) => state.plan.lines.some((line) => line.id === id) && (visual.by === "person" || visual.pictures.some((part) => part.asked))));
-  return { lines: state.plan.lines, words: lineWords(state), shots, talking, style: tasteForNow(project), trouble, taste: tasteWords(project.id), kept };
+  return { lines: state.plan.lines, words: lineWords(state), shots, talking, style: tasteForNow(project), trouble, taste: tasteWords(project.id), kept, chosen: new Set(state.matches.filter((match) => match.pictureChosenBy === "person").map((match) => match.lineId)) };
 }
 
 export const useVisualRun = create<{ asking: boolean; spentMs: number; runs: number }>(() => ({ asking: false, spentMs: 0, runs: 0 }));
@@ -50,7 +57,7 @@ export function proposeVisuals(project: Project): Promise<VisualState | null> {
   const key = `${project.id}:${visualsKey(facts)}`;
   const known = answers.get(key);
   if (known) return known;
-  const work = propose(facts).catch(() => null).finally(() => useVisualRun.setState({ asking: false }));
+  const work = propose(facts).catch((error: unknown) => { console.warn("[cobble] no visual plan:", error); return null; }).finally(() => useVisualRun.setState({ asking: false }));
   answers.set(key, work);
   // An answer that never came is asked for again next time.
   void work.then((answer) => { if (!answer) answers.delete(key); });
@@ -58,8 +65,8 @@ export function proposeVisuals(project: Project): Promise<VisualState | null> {
 }
 
 async function propose(facts: AskFacts): Promise<VisualState | null> {
-  const { askBlind, watchBlocked } = await import("../../cut-review/first-watch-run");
-  if (watchBlocked()) return null;
+  if (!(await claudeHere())) return null;
+  const { askBlind } = await import("../../cut-review/first-watch-run");
   const from = performance.now();
   useVisualRun.setState(({ runs }) => ({ asking: true, runs: runs + 1 }));
   const text = visualsText(facts);
@@ -82,7 +89,7 @@ export interface Dress { readonly shots: Readonly<Record<string, ShotLog>>; read
 const PATIENCE_MS = 100_000;
 
 /** What the cut is dressed with, looked up or asked for now. `lineId`: one line is rebuilt, so nobody is asked anything. */
-export async function dressFor(project: Project, options: { lineId?: string } = {}): Promise<{ dress: Dress; visuals?: VisualState }> {
+export async function dressFor(project: Project, options: { lineId?: string } = {}): Promise<{ dress: Dress; matches: readonly LineMatch[]; visuals?: VisualState }> {
   const state = project.videoPlan!;
   const until = Date.now() + PATIENCE_MS;
   const left = () => Math.max(0, until - Date.now());
@@ -98,7 +105,8 @@ export async function dressFor(project: Project, options: { lineId?: string } = 
   const lines = state.matches.filter((match) => !options.lineId || match.lineId === options.lineId);
   const spans = lines.flatMap((match) => [match.speech, ...match.candidates.slice(0, 3)]).flatMap((span) => (span ? [{ mediaId: span.mediaId, from: span.sourceIn, to: span.sourceOut }] : []));
   const seen = await headsOver(project, spans);
-  return { dress: { shots, style: tasteForNow(project), seen, visuals: visuals?.lines ?? {} }, ...(visuals && visuals !== stored ? { visuals } : {}) };
+  const matches = visuals && !options.lineId ? withVisualPictures(state.matches, state.plan.lines, visuals.lines, shots) : state.matches;
+  return { matches, dress: { shots, style: tasteForNow(project), seen, visuals: visuals?.lines ?? {} }, ...(visuals && visuals !== stored ? { visuals } : {}) };
 }
 
 /* ---- Ahead of time ---- */
