@@ -9,7 +9,7 @@
 | **Tomorrow my app launches** | 12.2 s | −14.3 LUFS | Yes | The first shot is nearly a silhouette, and it never says what the app is |
 | **I'm 16 and I'm launching my second app tomorrow** | 13.5 s | −14.3 LUFS | After one fix | The picture under line 2 shows them looking at the camera while the voice goes on |
 
-The first pass, before the fixes: it ended mid-sentence, had a 1.1 s hole, used shots of an empty room, and came out at −23 LUFS.
+Before the fixes, the first pass ended mid-sentence, had a 1.1 s hole and came out at −23 LUFS.
 
 ## What broke on real footage, all fixed
 
@@ -72,8 +72,23 @@ All of these are fixed, with tests, except watching a change being rebuilt. The 
 
 ## Checks
 
-@@CHECKS@@
+- **PASS at the final code:** app units 4275 (7 skipped), core units 7582 (33 skipped), bridge units 243 (1 skipped), the bundled bridge 27 (2 not tested), types, translations, production build.
+- **Whole browser set, once: 977 tests, 881 passed, 25 failed, 71 skipped.** Three copies at a time, 2.4 hours. After it, only the ideas code, tests and documents changed.
+- **The 25 again, alone: 23 pass.** Eight of them needed the test itself brought up to date. The others had run out of time on a busy Mac.
+- **Two still fail, the same on prompt 28's code:** the Light theme changes nothing, and one sound mix no longer matches a reference recording. I didn't find out when that sound changed.
+- **Seen once, cause not found:** the editor opened with no picture for a minute, on a busy Mac. It didn't happen in 13 more tries.
+- **The 71 skipped** need a switch: the hosted build, real footage, a real Claude, a download, screenshots. The ten for the hosted build pass when run with it. I didn't run the others again.
+- **GitHub's "Bridge on Windows" check fails** on prompt 28 with the same eight tests as on `main`. Seven are about listening, so that isn't proven on Windows.
 
 ## Summary
 
-@@SUMMARY@@
+1. **Why I stopped:** every part is done. About 8½ hours of the 9.
+2. **Two real videos:** I'd post the first as it is, and the second after swapping one shot. Weakest: a dark first shot that never says what the app is, and a shot where they look at the camera while the voice goes on.
+3. **What broke on real footage:** lips out of step, words cut in half, captions growing over the face, a quiet voice, a plan that never drafted itself, and B-roll showing the wrong clip. All fixed, each with a test on made-up clips.
+4. **Speed on real clips:** 23 clips added in 23 s, heard in 58 to 115 s, a five-line cut in 4 s, 12 s of video exported in 17 s.
+5. **Faces:** MediaPipe, Apache-2.0. Wrong in 2 of 16 clips, both dark side views. The 12 asks: 11 right the first time, up from 6.
+6. **Made-up facts:** 0 of 93 claims in the last five runs, on Sonnet 5.5. It took eleven rounds, and a strict reader could still count one.
+7. **Whole browser set:** 881 passed, 25 failed, 71 skipped. Run alone, 23 of the 25 pass. The other two fail the same way on prompt 28.
+8. **A stranger's first cut:** 13.5 minutes before, 7.5 after.
+9. **NOT TESTED:** real founders, Windows, real Safari, Firefox and phones, a disk that is really full, a real plan limit or sign-out, Codex, translations read by a native speaker. **What a founder could still hit, worst first:** a change plays in pieces while it's being built; B-roll always starts where Cobble chose; nothing warns that a shot is too dark; an added screen recording keeps its own sound; a sideways clip gets black bars unless you ask; listening is slower in the browser than with `pnpm cobble`; the editor is still a wall of icons; Light mode changes nothing; now and then an idea assumes something you didn't say.
+10. **Draft pull request:** @@PR@@
