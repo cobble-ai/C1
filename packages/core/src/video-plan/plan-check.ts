@@ -377,6 +377,8 @@ export function compareCutToPlan(
     if (change.lineId && !lineIds.has(change.lineId)) continue;
     const label = change.lineId ? labelOf.get(change.lineId) : undefined;
     const list = change.lineId ? tagged.get(change.lineId) ?? [] : [];
+    // The picture it tells about has been taken out since: there is nothing to undo.
+    if (change.kind === "broll-added" && !list.some(({ clip }) => clip.metadata?.planPart === "picture")) continue;
     items.push({
       id: `auto-change:${change.id}`,
       kind: "auto-change",

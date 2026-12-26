@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 31
+
+See [reference/p31-report.md](reference/p31-report.md): taste. Cobble plans what's seen on every line, checks its own work, and a judge that doesn't know the plan found all 8 faults in the two old videos. A fresh judge would post the new A after small fixes, and the new B only with more. Decisions in [reference/p31-decisions.md](reference/p31-decisions.md).
+
 ## Prompt 30
 
 See [reference/p30-report.md](reference/p30-report.md): one Home that's obvious. One slot asks, one box answers, and ideas are questions of 8 words at most. Five fresh looks out of five said what to do. Decisions in [reference/p30-decisions.md](reference/p30-decisions.md).

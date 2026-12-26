@@ -39,6 +39,8 @@ What was decided without asking, and why. Cobble's taste itself is in `docs/tast
 - **After a new title or number, the pictures under it are left alone.** Cobble had started to change the zoom of a clip nobody mentioned.
 - **A made clip's words stand still long enough by themselves,** up to 0.3 s earlier and at most 2.5 times quicker. When they still can't, the tool says so at once and says where there's room.
 - **In a dark room the lit part fills the frame,** inside the clip's own pixels.
+- **Captions may get up to 20% smaller, all of them together,** when no height keeps them off every face at their own size. A size you ask for stays.
+- **A face filmed very low, in a clip with few pixels, is left as you filmed it.** Lifting it part of the way only made it soft and took the captions' room.
 - **No word lies across a pause.** The listener sometimes gave a word a second of silence, and the cut kept it.
 
 **The exam, every attempt**
@@ -49,14 +51,25 @@ What was decided without asking, and why. Cobble's taste itself is in `docs/tast
 | 2 | B weak on rows 5 and 6 | A 2, B 2 | B's shots weren't measured: fixed |
 | 3 | 8 of 8 | A 2, B 2; reels cut off | Answers for long videos |
 | 4 | not asked again | reels 3, 4, 4 | Nothing |
-| 5, today's judge | 8 of 8 | A 2, B 2; reels 4, 3 | Nothing |
+| 5, today's judge | 8 of 8 | A 2, B 2; reels 4, 3, 4 | Nothing |
 
-- **Attempt 5 had two of the three reels.** The Mac restarted and lost the files, and the day's 5 reels were used up. The limit is Cobble's own, so it was kept.
+- **The third reel in attempt 5 was judged after midnight.** The Mac restarted and lost the files, and the day's 5 reels were used up. The limit is Cobble's own, so it was kept.
 - **It says "after fixes" for A and B, never "yes".** That was taken as "not to be posted as it is".
 
 **The rounds**
 - **Five, the most allowed.** Two things kept coming back after each: dark pictures of a desk, and the app that is talked about and never shown. The first is mostly your lamp. The second needs a screen recording.
 - **"A lot of B-roll" and "paced like a reel" gave the same video.** Two different asks, the same pictures: the script is 10 seconds long and there are three usable clips. One file was kept.
+
+**Three people who had never seen it** (stand-ins played by Claude, with nine of your clips)
+- **The first one had no Claude, and that was my test's fault,** not Cobble's. So two more were sent, the last one after the fixes. For that one, play worked to the end after a change.
+- **Five things are fixed:**
+  - Play stayed black, with the time standing still. Opening one 4K clip made the memory look full, the preview got smaller and started again, and so on without end. It's older than this prompt.
+  - Taking a silent shot out took the speaker's captions with it, when the shot had words of its own.
+  - Check the cut asked twice about a clip Cobble had swapped, once to keep it and once to undo it, and one of the buttons did nothing.
+  - Check the cut kept asking about a picture that had already been taken out.
+  - Captions sat on a low face in a small clip. An older test found this one.
+- **Three are left as they are,** and are in the report: captions don't move when you delete a clip by hand and close the gap, one shot can come back many times when you give it few clips, and Check the cut has a lot of cards.
+- **These fixes came after the last videos were made.** The videos are from the version before them. Captions there were already off every face.
 
 **The Mac**
 - **It restarted at 19:21 and emptied the temporary folder.** Scripts and jobs were put back from the session's own record, and round 4 was run again.
@@ -67,6 +80,6 @@ What was decided without asking, and why. Cobble's taste itself is in `docs/tast
 - **The words of the 23 clips were heard once by Cobble,** and given back to it for the repeat runs. One full run listened for real, for the times in the report.
 - **C is made from the Prelaunch clips A and B don't use,** plus two screen recordings. The external drive wasn't mounted.
 - **Three ways to make A, set the way a person would:** "You like to be on screen most of the time" and "no zooms"; "You like a lot of B-roll"; and the pacing of a studied reel.
-- **The three good reels** came through Cobble's own logged-out feature: 1 profile and 3 reels of the day's 10 and 5. Their words and pictures aren't in the repo.
+- **The three good reels** came through Cobble's own logged-out feature: never more than the day's 10 profiles and 5 reels. Their words and pictures aren't in the repo.
 - **The 12 asks were run five times,** 60 asks in all, with fixes in between. Only the last run is in the report's line 8.
 - **Seen and left alone:** exports come out far larger than the 14,000 kbit/s asked for. That was so before this prompt.

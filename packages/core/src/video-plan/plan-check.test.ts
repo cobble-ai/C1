@@ -214,6 +214,16 @@ describe("compareCutToPlan", () => {
     expect(order[0]).toMatchObject({ plan: "After line 2.", cut: "After the hook." });
   });
 
+  it("a picture Cobble added is asked about only while it's in the cut", async () => {
+    const { project } = await built();
+    const shown = clipsOf(project, "L3").find((clip) => clip.metadata?.planPart === "picture")!;
+    const added: AutoChange = { id: "ac-L3-broll", lineId: "L3", kind: "broll-added", status: "open", text: "" };
+    const asked = () => check(project, { autoChanges: [added] }).some((item) => item.autoChangeId === added.id);
+    expect(asked()).toBe(true);
+    removeClips(project, new Set([shown.id]));
+    expect(asked()).toBe(false);
+  });
+
   it("auto-changes and open decisions are listed, each once, with their options", async () => {
     const { project, result } = await built();
     const items = check(project, { autoChanges: result.autoChanges });
