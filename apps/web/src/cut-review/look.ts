@@ -18,7 +18,7 @@ import { shownAt, transformAt, type Shown } from "../services/faces/faces-over";
 import { shotLogs } from "../services/shots/shot-log";
 import { tasteForNow } from "../services/style/taste-lines";
 import { contentSeconds } from "./sound";
-import { differs, moved } from "./glances";
+import { differs, litOf, moved } from "./glances";
 
 /** The part of a head's box in the frame, 0 to 1 of it, running past the edge when it does. */
 export function headInFrame(head: Head, transform: Transform, source: LayoutSize, canvas: LayoutSize): { box: TasteBox; cut: number } {
@@ -175,8 +175,10 @@ export async function tasteInput(project: Project): Promise<TasteInput> {
     const place = pick && !gone ? headInFrame(pick.head, transformAt(top.clip, at - top.clip.startTime), top.source, canvas) : null;
     const cut = place ? Math.max(place.cut, ...largest.map(({ time, head }) => headInFrame(head, transformAt(top.clip, (samples.find((sample) => sample.time === time)?.at ?? middle) - top.clip.startTime), top.source, canvas).cut).sort((a, b) => a - b).slice(0, Math.ceil(largest.length / 2))) : 0;
     const frame = drawn.frames.find((item) => Math.abs(item.time - middle) < 0.01)?.canvas;
-    const light = frame ? brightness(frame) : samples.find((sample) => sample.look?.glance)?.look?.glance?.light;
-    const lit = frame ? brightest(frame) : undefined;
+    // Without the drawn frame, the footage says it; one that was brightened can't be told from the footage.
+    const glance = top.clip.colorGrading ? undefined : samples.find((sample) => sample.look?.glance)?.look?.glance;
+    const light = frame ? brightness(frame) : glance?.light;
+    const lit = frame ? brightest(frame) : glance ? litOf(glance) : undefined;
     const faceLight = frame && place ? brightness(frame, core(place.box)) : pick?.head.light;
     const voice = !under && (top.clip.volume > 0.001 || !clipsHeard(project, middle, top.clip.id)) && (spoken || talking(top.media.id));
     const cue = top.clip.metadata?.planWordAt;

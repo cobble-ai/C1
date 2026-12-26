@@ -5,7 +5,7 @@ import { dressLines, pictureWindows, readsItself, unseen, type DressFacts, type 
 import type { ShotLog } from "./shot-log";
 import type { PlanLine } from "../video-plan/plan-types";
 import { longestStill, TASTE } from "./rules";
-import { checkVisuals, findPhrase, type VisualPlan } from "./visuals";
+import { checkVisuals, coverUnseen, findPhrase, type VisualPlan } from "./visuals";
 
 const say = (text: string, from: number, each = 0.35) => text.split(" ").map((word, i) => ({ text: word, start: from + i * each, end: from + (i + 1) * each - 0.03 }));
 const clip = (id: string, mediaId: string, startTime: number, duration: number, inPoint = 0): Clip => ({
@@ -153,6 +153,19 @@ describe("the check before the cut", () => {
     const two = (first: string, second: string) => check({ a: { pictures: [{ words: first, mediaId: "roof", at: 0 }, { words: second, mediaId: "wall", at: 0 }] } }, { shots: { roof: log("roof"), wall: log("wall") } });
     expect(two("We plant", "tomatoes on the roof")).toEqual(["tight"]);
     expect(two("We plant tomatoes on", "roof every single spring")).toEqual([]);
+  });
+  it("puts something from the rest of the video over a speaker nobody can see, when Claude left it", () => {
+    const own = [{ id: "a", text: "We plant tomatoes", layout: "face-full" }, { id: "b", text: "The birds ate them", layout: "face-full" }, { id: "c", text: "See you next spring", layout: "face-full" }] as PlanLine[];
+    const words = { a: say(own[0].text, 0), b: say(own[1].text, 1.2), c: say(own[2].text, 2.8) };
+    const facts = { lines: own, words, shots: { roof: log("roof"), wall: log("wall"), dark: log("dark", { trouble: ["dark"] }), cam: log("cam", { speaker: true }) }, talking: new Set(["cam"]), trouble: { c: ["cut-off" as const] } };
+    const made: VisualPlan = { a: { pictures: [{ words: "tomatoes", mediaId: "roof", at: 2 }] }, b: { pictures: [{ words: "birds ate them", mediaId: "wall", at: 0 }] }, c: { pictures: [] } };
+    const part = coverUnseen(made, facts).c.pictures[0];
+    // Not the clip right before it, and not the same seconds again.
+    expect(part.mediaId).toBe("roof");
+    expect(Math.abs(part.at - 2)).toBeGreaterThan(1.1);
+    expect(coverUnseen(made, { ...facts, trouble: {} })).toEqual(made);
+    expect(coverUnseen(made, { ...facts, style: { noBroll: true } })).toEqual(made);
+    expect(coverUnseen({ ...made, c: { pictures: [], by: "person" } }, facts).c.pictures).toEqual([]);
   });
   it("stops a number to read that isn't the one being said", () => {
     const own = [{ id: "a", text: "We had 40 plants last year", layout: "face-full" }, { id: "b", text: "Now we have 900", layout: "face-full" }];

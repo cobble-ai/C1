@@ -94,6 +94,8 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
     total += length;
     const visual = plan[line.id];
     const name = `Line ${index + 1}`;
+    const bad = facts.trouble?.[line.id]?.filter((trouble) => trouble !== "shaky") ?? [];
+    const orFace = bad.length ? "" : ", or the face";
     let hidden = 0, shown = 0;
     const cover: Array<[number, number]> = [];
     for (const part of visual?.pictures ?? []) {
@@ -109,17 +111,17 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
       if (length < TASTE.brollSeconds) add("short", `the whole line is only ${secs(length)}, too short for a picture of ${TASTE.brollSeconds} s.`, false);
       const moment = momentAt(log, part.at);
       if (!part.asked && (moment?.speaker || (facts.talking.has(part.mediaId) && moment?.speaker !== false))) add("talking", `${log.name} shows somebody talking to the camera there. Their mouth would say other words.`);
-      if (!part.asked && moment?.trouble?.some((trouble) => trouble !== "no-face")) add("trouble", `${log.name} at ${secs(part.at)} is ${moment.trouble.filter((trouble) => trouble !== "no-face").join(" and ")}. Use a better one, or the face.`);
+      if (!part.asked && moment?.trouble?.some((trouble) => trouble !== "no-face")) add("trouble", `${log.name} at ${secs(part.at)} is ${moment.trouble.filter((trouble) => trouble !== "no-face").join(" and ")}. Use a better one${orFace}.`);
       // A number to read that isn't the one being said: two numbers at once, or the point given away.
       const numbers = numbersIn(moment?.words);
       const here = numbersIn(words.slice(said.first, said.last + 1).map((word) => word.text).join(" "));
-      if (!part.asked && numbers.length && !numbers.some((one) => here.includes(one)) && (here.length || numbers.some((one) => everywhere.has(one)))) add("reads", `${log.name} at ${secs(part.at)} reads “${moment!.words}”, and that isn't the number being said. Take another picture, or the face.`);
+      if (!part.asked && numbers.length && !numbers.some((one) => here.includes(one)) && (here.length || numbers.some((one) => everywhere.has(one)))) add("reads", `${log.name} at ${secs(part.at)} reads “${moment!.words}”, and that isn't the number being said. Take another picture${orFace}.`);
       const last = used[used.length - 1];
       // The same clip again with nothing between is the same picture going on: no cut anybody sees.
       const lastMoment = last?.mediaId === part.mediaId ? momentAt(log, last.from) : undefined;
       // Another moment of it from the same distance is the same picture with a jump in it.
-      const goesOn = last?.mediaId === part.mediaId && !log.still && (lastMoment === moment || (lastMoment?.size === moment?.size && !moment?.moves && !lastMoment?.moves)) && last.until >= saidFrom(line, index, words[said.first].start) - TASTE.brollSeconds * 0.5;
-      if (goesOn) add("twice", `${log.name} is up right before this already, so it looks like one long shot. Take another clip, or the face.`, false);
+      const goesOn = last?.mediaId === part.mediaId && !log.still && (lastMoment === moment || lastMoment?.size === moment?.size) && last.until >= saidFrom(line, index, words[said.first].start) - TASTE.brollSeconds * 0.5;
+      if (goesOn) add("twice", `${log.name} is up right before this already, so it looks like one long shot. Take another clip${orFace}.`, false);
       const twice = !goesOn && used.find((item) => item.mediaId === part.mediaId && !log.still && Math.min(item.to, part.at + need) - Math.max(item.from, part.at) > 0.2);
       if (twice) add("twice", `line ${twice.line} already shows that part of ${log.name}. Take another moment.`, false);
       used.push({ mediaId: part.mediaId, from: part.at, to: part.at + need, line: index + 1, until: saidFrom(line, index, words[said.first].start) + need });
@@ -133,7 +135,6 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
     const tight = spots.length > 1 ? spots.find((spot, i) => (spots[i + 1]?.at ?? end) - (i ? spot.at : words[0].start) < TASTE.brollSeconds - 0.15) : undefined;
     if (tight) out.push({ lineId: line.id, kind: "tight", text: `${name}: the picture on “${tight.part.words}” would be up for ${secs((spots[spots.indexOf(tight) + 1]?.at ?? end) - (spots[0] === tight ? words[0].start : tight.at))} before the next one or the end of the line, and it needs ${TASTE.brollSeconds} s. Give it more of the line's words, and leave out the one that fits less.` });
     covered += Math.min(hidden, length);
-    const bad = facts.trouble?.[line.id]?.filter((trouble) => trouble !== "shaky") ?? [];
     if (bad.length) unseen += length;
     if (bad.length && footage && !style.noBroll && length >= 0.8 && hidden < length * 0.5) out.push({ lineId: line.id, kind: "unseen", text: `${name}: nobody can see the speaker in it (${bad.join(", ")}). Put a picture on most of it: whatever in the log comes nearest to its words, or to what the video is about.` });
     if (PICTURE_LAYOUTS.has(line.layout) && line.layout !== "face-top-screen-bottom" && footage && !style.noBroll && visual?.pictures.length && Math.min(hidden, shown) < length - 0.8) {
@@ -154,6 +155,35 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
     if (share < least) out.push({ kind: "little", text: `Pictures cover ${Math.round(share * 100)}% of the video. With this footage about ${Math.round(Math.max(style.broll ?? TASTE.broll.good, least) * 100)}% is right. Show what is being said on one more line.` });
     else if (share > most) out.push({ kind: "much", text: `Pictures cover ${Math.round(share * 100)}% of the video, so the speaker is hardly seen. Take one away.` });
   }
+  return out;
+}
+
+/**
+ * A line nobody can see the speaker in and nothing is shown on, after all the asking: something from the rest of the
+ * video goes there, another clip than the ones beside it. A hidden face with a picture beats half a face.
+ */
+export function coverUnseen(plan: VisualPlan, facts: VisualFacts): VisualPlan {
+  if (facts.style?.noBroll) return plan;
+  const out: Record<string, LineVisual> = { ...plan };
+  facts.lines.forEach((line, index) => {
+    const words = facts.words[line.id] ?? [], own = out[line.id];
+    const length = words.length ? words[words.length - 1].end - words[0].start : 0;
+    const bad = facts.trouble?.[line.id]?.some((trouble) => trouble !== "shaky");
+    if (!bad || length < 0.8 || own?.pictures.length || own?.by === "person") return;
+    const beside = new Set([out[facts.lines[index - 1]?.id]?.pictures.at(-1)?.mediaId, out[facts.lines[index + 1]?.id]?.pictures[0]?.mediaId]);
+    const used = Object.values(out).flatMap((visual) => visual.pictures);
+    const need = Math.max(length, TASTE.brollSeconds);
+    const free = Object.values(facts.shots).flatMap((log) => (facts.talking.has(log.mediaId) || beside.has(log.mediaId) ? [] : log.moments.flatMap((moment) => {
+      if (moment.trouble?.length || moment.speaker || !moment.shows) return [];
+      const taken = used.filter((part) => part.mediaId === log.mediaId).map((part) => part.at);
+      const at = [moment.seenAt ?? moment.start, moment.start, ...taken.map((from) => from + need + 1.5)].find((from) => from >= moment.start && from + need <= moment.end + 0.01 && taken.every((other) => Math.abs(other - from) >= need));
+      const part: PicturePart = { words: words.map((word) => word.text).join(" "), mediaId: log.mediaId, at: at ?? 0 };
+      if (at === undefined || checkVisuals({ [line.id]: { pictures: [part] } }, facts).some((problem) => problem.lineId === line.id && problem.stops)) return [];
+      return [{ part, worth: (taken.length ? 2 : 0) + (moment.head ? 1 : 0) }];
+    })));
+    const best = free.sort((a, b) => b.worth - a.worth)[0];
+    if (best) out[line.id] = { ...own, by: own?.by ?? "cobble", pictures: [best.part] };
+  });
   return out;
 }
 

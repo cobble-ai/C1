@@ -3,7 +3,7 @@
  * Claude proposes it from the shot log in one blind run; the checks in core send it back once, and what still can't be
  * built is left out. Without Claude the cut is only framed, and shows what the plan itself asked for.
  */
-import { buildableVisuals, findPhrase, fitted, momentAt, planText, problemsText, readVisuals, visualsAgain, visualsKey, visualsText, withVisualPictures, type AskedVisuals, type AskFacts, type LineMatch, type PhraseWord, type Project, type ProjectVideoPlan, type SeenHead, type ShotLog, type TasteFor, TASTE, type VisualPlan } from "@openreel/core";
+import { buildableVisuals, coverUnseen, findPhrase, fitted, momentAt, planText, problemsText, readVisuals, visualsAgain, visualsKey, visualsText, withVisualPictures, type AskedVisuals, type AskFacts, type LineMatch, type PhraseWord, type Project, type ProjectVideoPlan, type SeenHead, type ShotLog, type TasteFor, TASTE, type VisualPlan } from "@openreel/core";
 import { create } from "zustand";
 import { calmStart, changed, SMALL_STEP } from "../../cut-review/glances";
 import { getSourceTranscriptStore } from "../../stores/source-transcript-store";
@@ -69,7 +69,7 @@ export function proposeVisuals(project: Project): Promise<VisualState | null> {
   return work;
 }
 
-const stateOf = (asked: AskedVisuals, facts: AskFacts): VisualState => ({ key: visualsKey(facts), lines: { ...buildableVisuals(asked.plan, facts), ...facts.kept }, ...(asked.missing.length ? { missing: asked.missing } : {}) });
+const stateOf = (asked: AskedVisuals, facts: AskFacts): VisualState => ({ key: visualsKey(facts), lines: coverUnseen({ ...buildableVisuals(asked.plan, facts), ...facts.kept }, facts), ...(asked.missing.length ? { missing: asked.missing } : {}) });
 
 /** How far from the second Claude named a calmer start may be, and how often the picture is looked at to find one. */
 const CALM = { away: 6, every: 0.4 };
@@ -120,7 +120,7 @@ export async function reviseVisuals(project: Project, problems: ReadonlyArray<{ 
   return answer && calmly(stateOf({ plan: answer.plan, missing: now.missing ?? answer.missing }, facts), facts, project);
 }
 const againText = (facts: AskFacts, plan: string, problems: string, says = "Your first plan had these problems") =>
-  `${visualsText(facts)}\n\n${says}:\n${problems}\n\nThe plan:\n${plan}\n\nAnswer again with the whole plan, these put right and the rest as it is. Where nothing fits, leave the face.`;
+  `${visualsText(facts)}\n\n${says}:\n${problems}\n\nThe plan:\n${plan}\n\nAnswer again with the whole plan, these put right and the rest as it is. Where nothing fits, leave the face, unless it is marked TROUBLE.`;
 
 async function propose(project: Project, facts: AskFacts, early: (state: VisualState) => void): Promise<VisualState | null> {
   if (!(await claudeHere())) return null;
