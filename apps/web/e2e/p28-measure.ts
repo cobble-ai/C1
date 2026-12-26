@@ -15,8 +15,9 @@ import type { Page } from "@playwright/test";
 export const OWN: readonly string[] = [
   "[data-own]", // the redesign's own mark
   // Names of videos and clips
-  ".cb-home-name", // Home: a video's name on its card
-  ".cb-home-rename", // Home: the name being changed
+  '[data-testid="row-question"]', // Home: the three questions to answer, beside its 40 words (V16)
+  '[data-testid="project-name"]', // Home: a video's name on its card
+  '[data-testid="project-stage"]', // Home: what to do next on each of their videos, as many as there are (V16)
   '[data-testid="plan-project-name"]', // Check the plan: the video's name
   '[data-testid="script-title"]', // Plan: the video's name in the top bar
   '[data-testid="script-page-title"]', // Doc view: the video's name on the page

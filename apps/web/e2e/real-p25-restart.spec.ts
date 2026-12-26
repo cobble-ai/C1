@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { freePort } from "./cobble-bridge";
+import { openPlan } from "./home-doors";
 
 /**
  * Prompt 25, part 0: `pnpm cobble` for real, started from OLD code, with the code updated under it while it runs.
@@ -38,7 +39,7 @@ async function planChat(page: Page, port: number) {
     await page.getByTestId("first-run-start").click();
     await page.getByTestId("first-run-skip-all").click();
   }
-  await page.getByTestId("home-plan-video").click({ timeout: 90_000 });
+  await openPlan(page);
   await expect(page.getByTestId("script-start-input")).toBeEnabled({ timeout: 60_000 });
 }
 const panel = (page: Page) => page.getByTestId("agent-panel");

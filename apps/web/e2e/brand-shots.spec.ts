@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { openFinding, showAllFindings } from "./check-kit";
 import { freePort } from "./cobble-bridge";
-import { openSample } from "./home-doors";
+import { openPlan, openSample } from "./home-doors";
 
 /**
  * Prompt 15 (brand v2): screenshots of every main view, the same before and after the restyle. Not a pass/fail check on
@@ -97,7 +97,7 @@ test("first run, Home empty, the script with its chat, settings", async ({ page 
   await page.getByTestId("first-run-later").click();
   await page.getByTestId("first-run-skip").click();
   await expect(page.getByTestId("first-run")).toHaveCount(0);
-  await expect(page.getByTestId("home-empty")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("home-row").first()).toBeVisible({ timeout: 30_000 });
   await shot(page, "04-home-empty");
   await page.setViewportSize({ width: 1280, height: 800 });
   await shot(page, "04b-home-empty-1280");
@@ -107,7 +107,7 @@ test("first run, Home empty, the script with its chat, settings", async ({ page 
   await expect(page.getByTestId("settings-sheet")).toBeVisible();
   await shot(page, "14-settings");
   await page.keyboard.press("Escape");
-  await page.getByTestId("home-plan-video").click();
+  await openPlan(page);
   await expect(page.getByTestId("script-screen")).toBeVisible({ timeout: 30_000 });
   if (await page.getByTestId("script-write-myself").isVisible().catch(() => false)) await page.getByTestId("script-write-myself").click();
   await page.getByTestId("script-text").first().click();

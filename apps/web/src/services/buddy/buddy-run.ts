@@ -55,26 +55,37 @@ export function ideasDue(input: { finds: number; waiting: number; life: number; 
 
 export const inspirationOf = (code: string) => useInspirationStore.getState().items.find((item) => item.source?.code === code);
 
+/** What every idea for Home is told to be (prompt 30): a question to the person, checked again in row-check.ts. */
+export const ROW_RULE = [
+  "Each idea is one question to them, shown as a row on Home: ask.question. Eight words at most, starting like a question (who, what, when, where, which, how, is, did, could) and ending in “?”, that they can answer in a few words: “Who could you build something tiny for?”, “What did Carl say this time?”, “What broke this week?”. Never a command, never a headline, never two questions.",
+  "The question uses only what they told you or plain everyday words, and takes nothing for granted that they never said: “What did Alex say this time?” only when they said Alex says things. Not sure it happened? Ask whether it did: “Did Alex find anything?”. Otherwise what, who and which bring better stories than yes or no. It stands alone, because Home shows nothing else: never “it” or “the video” for something the question doesn't name, and don't ask what they already told you. Each question is about something different.",
+  "ask.answers: 2 or 3 kinds of answer, three words at most (“A friend”, “Family”, “A customer”), only when they are honest kinds. Never a guess at their answer. Most questions have none: leave answers out.",
+  "idea is for Plan, once they answered, and Home never shows it: at most 12 words on what is filmed and in which shape. It says nothing about what the answer will be: not what changed, why, or how it helped. Every noun in it is theirs, or is how it is filmed. name: what the video would be called, 5 words at most, only things they said.",
+  "At least one starts from their own life (a memory line or a past video, listed first in its sources). One that borrows a reel's shape cites the reel first.",
+  "Don't offer a video they already made. You know a past video's title, format and hook, never what was in it. Call people by name, by what they are, or “they”; never guess he or she. Don't say when they work, or that something helped somebody, unless they said so.",
+].join("\n");
+
 /** What the run is asked. Everything in it is a fact Cobble has; the reels' own words are not in it. */
 export function buddyPrompt(reels: readonly BuddyReel[], all: readonly BuddyReel[], lines: readonly KnownLine[], dismissed: readonly string[], waiting: readonly string[], today = new Date()): string {
   const own = lines.filter((line) => line.kind === "life" || line.kind === "video").length;
   return [
     `Today is ${new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(today)}. Leave the person at most 3 ideas for their next video. Fewer is better.`,
-    memorySummary(lines) || "Nothing is known about them yet, so every idea needs a tiny question (ask).",
+    memorySummary(lines) || "Nothing is known about them yet.",
     reels.length ? `New reels from creators they saved, already read on this computer:\n${reels.map((reel) => {
       const item = inspirationOf(reel.code);
       const better = compareWithUsual(reel, all);
       return [
         `- code ${reel.code}, @${reel.handle}${reel.postedAt ? `, posted ${new Date(reel.postedAt * 1000).toDateString()}` : ""}. ${betterText(reel, all)}${better ? "" : " Don't say it did well or that it works: nobody knows yet."}`,
-        item ? `  study_reel id ${item.id}${item.breakdown ? " (has a breakdown)" : ": look at it, then save its breakdown"}.` : "  It could not be read, so use only its numbers and questions.",
+        item ? `  study_reel id ${item.id}${item.breakdown && item.beats ? " (has a breakdown and beats)" : ": look at it, then save its breakdown and beats"}.` : "  It could not be read, so use only its numbers and questions.",
         reel.questions.length ? `  Viewers asked (creators' viewers' words: say what they asked about in your own words): ${reel.questions.map((question) => `${question.id} “${question.text.slice(0, 160)}”`).join("; ")}` : "",
       ].filter(Boolean).join("\n");
     }).join("\n")}` : "There are no new reels.",
     dismissed.length ? `They said these are not for them, so offer nothing like them: ${dismissed.map((idea) => `“${idea}”`).join("; ")}.` : "",
-    waiting.length ? `Already on Home (don't repeat): ${waiting.map((idea) => `“${idea}”`).join("; ")}.` : "",
-    "Do this: 1. memory_read for the ids. 2. For each reel with an id, study_reel, then study_reel again with its breakdown (the real numbers only). 3. At most two web searches, only about a topic their past videos are already about, and only if it would help an idea; never about the person, and no name of theirs in the search. 4. ideas with action add, once.",
-    own ? "Build each idea on something real from their life or a past video, and borrow a structure for it when one fits. Say each idea in at most 12 words." : "",
-    "Before you add an idea, ask what the video would need that they have not told you: the steps, what happened, how it ended, what they think. If there is anything, add ask: one tiny question for it, with 2 or 3 short, plain answers. Don't take anything for granted in it: “where do you make them?” only when they said they make them, else ask whether (“Does Alex bring you anything?”, not “What does Alex bring you?”). The idea says what is filmed, never what it will show: not what changed, why, or how it helped. Every noun in the idea is theirs, or is how it is filmed: no place, person, object or step they never said, unless ask asks whether it is so. Borrow a reel's shape in the idea itself; the card shows only what was measured. Don't promise a turn, a problem or an ending they never mentioned. Don't offer a video they already made; if it is close, cite that video too and say what this one shows. You know a past video's title, format and hook, never what was in it, so don't describe or compare it. Call people by name, by what they are, or “they”; never guess he or she. Don't say when they work, or that something helped somebody, unless they said so. Make the ideas different from each other. End with one short line.",
+    waiting.length ? `Already asked on Home. Don't ask any of these again, or the same thing in other words: ${waiting.map((idea) => `“${idea}”`).join("; ")}.` : "",
+    "Do this: 1. memory_read for the ids. 2. For each reel with an id, study_reel, then study_reel again with its breakdown and its three beats (the real numbers only). 3. At most two web searches, only about a topic their past videos are already about, and only if it would help an idea; never about the person, and no name of theirs in the search. 4. ideas with action add, once.",
+    ROW_RULE,
+    own ? "" : "Nothing is known about their life, so ask open questions that anybody could answer.",
+    "End with one short line.",
   ].filter(Boolean).join("\n\n");
 }
 
@@ -114,7 +125,7 @@ function start(prompt: string, options: { talk?: boolean; web?: boolean }): Prom
 export async function thinkOfIdeas(reels: readonly BuddyReel[], lines: readonly KnownLine[]): Promise<boolean> {
   if (run.id || !buddyPaired() || bridgeBehind() || usePanel.getState().running()) return false;
   const ideas = allIdeas();
-  const prompt = buddyPrompt(reels, creatorReels(), lines, ideas.filter((idea) => idea.state === "dismissed").slice(-12).map((idea) => idea.idea), waitingIdeas(ideas).map((idea) => idea.idea));
+  const prompt = buddyPrompt(reels, creatorReels(), lines, ideas.filter((idea) => idea.state === "dismissed").slice(-12).map((idea) => idea.idea), ideas.filter((idea) => idea.state !== "dismissed").slice(-15).map((idea) => idea.ask?.question || idea.idea));
   return (await start(prompt, { web: true })).ok;
 }
 

@@ -21,6 +21,14 @@ export function fullName(text: string): string | null {
   return null;
 }
 
+/** Somebody they named, as they wrote it: “Carl”. Never a word that is only sometimes a name. */
+export function firstNameIn(text: string): string | null {
+  for (const [name] of text.matchAll(/(?<![\p{L}])\p{Lu}[\p{Ll}]+(?![\p{L}])/gu)) {
+    if (FIRST_NAMES.has(name.toLowerCase()) && !["Will", "Mark", "Rose", "Grace", "Max", "Ray", "Pat", "Frank", "Jordan", "Paris", "Sydney"].includes(name)) return name;
+  }
+  return null;
+}
+
 /** What kind of sensitive thing the words hold, or null. */
 export function sensitiveKind(text: string): Sensitive | null {
   const plain = fold(text);

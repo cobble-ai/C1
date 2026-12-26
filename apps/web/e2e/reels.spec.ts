@@ -8,6 +8,7 @@ import { writeSession } from "../../../packages/agent-bridge/src/session-file";
 import { expectPaired, freePort, startCompanion } from "./cobble-bridge";
 import { FIXTURE_PATH } from "./global-setup";
 import { instagramStandIn, type StandIn } from "./ig-standin";
+import { openPlan } from "./home-doors";
 
 /**
  * Prompt 19: Instagram in the Script screen, end to end, with a stand-in bridge (the bridge's real Instagram client and
@@ -39,7 +40,7 @@ async function planAVideo(page: Page, port: number) {
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
+  await openPlan(page);
   await expect(page.getByTestId("script-start")).toBeVisible({ timeout: 60_000 });
 }
 

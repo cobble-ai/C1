@@ -1,4 +1,4 @@
-import type { Project } from "@openreel/core";
+import type { Project, ProjectVideoPlan } from "@openreel/core";
 import { getProjectPreview, type ProjectPreview } from "./project-preview-cache";
 
 interface AutoSaveConfig {
@@ -22,10 +22,20 @@ export interface PlanSummary {
   timelineClips?: number;
   /** The format chosen in the brief, e.g. "Storytime" (prompt 21's "Last video" line; absent when none is chosen). */
   format?: string;
+  /** What it is about, for a card with nothing filmed yet: its hook, else the angle or the story (prompt 30). */
+  words?: string;
+}
+
+/** The hook of a plan with nothing filmed yet, else what they said it is about. */
+function planWords(plan: ProjectVideoPlan["plan"] | undefined): string {
+  const hook = plan?.lines.find((line) => line.role === "hook" && line.text.trim()) ?? plan?.lines.find((line) => line.text.trim());
+  const words = hook?.text ?? plan?.brief?.hook?.text ?? plan?.brief?.angle?.text ?? plan?.brief?.story?.text ?? "";
+  return words.replace(/\s+/g, " ").trim().slice(0, 140);
 }
 
 export function summarisePlan(project: Pick<Project, "videoPlan" | "mediaLibrary"> & { timeline?: Pick<Project["timeline"], "tracks"> }): PlanSummary {
   const clips = (project.timeline?.tracks ?? []).flatMap((track) => track.clips ?? []);
+  const words = planWords(project.videoPlan?.plan);
   return {
     lines: project.videoPlan?.plan.lines.length ?? 0,
     clips: project.mediaLibrary.items.length,
@@ -33,6 +43,7 @@ export function summarisePlan(project: Pick<Project, "videoPlan" | "mediaLibrary
     tagged: clips.filter((clip) => typeof (clip as { metadata?: Record<string, unknown> }).metadata?.planLineId === "string").length,
     timelineClips: clips.length,
     ...(project.videoPlan?.plan.brief?.format?.text ? { format: project.videoPlan.plan.brief.format.text } : {}),
+    ...(words ? { words } : {}),
   };
 }
 
@@ -531,6 +542,22 @@ export class AutoSaveManager {
     await this.initialize();
     await this.clearProjectSaves(projectId);
     await this.saveRecord({ id: `${projectId}-slot-0`, projectId, projectName: name, timestamp, slot: 0, data, ...(preview ? { preview } : {}), ...(plan ? { plan } : {}) });
+  }
+
+  /**
+   * Fill in what a saved project was missing (a name, a picture, what it is about), in every copy it has. Not an edit: the
+   * dates, the copies and everything else in them stay as they were.
+   */
+  async patchSaves(projectId: string, patch: { name?: string; thumbnailUrl?: string; words?: string; plan?: PlanSummary }): Promise<void> {
+    await this.initialize();
+    for (const save of (await this.getAllSaves()).filter((one) => one.projectId === projectId)) {
+      await this.saveRecord({
+        ...save,
+        ...(patch.name ? { projectName: patch.name, data: JSON.stringify({ ...(JSON.parse(save.data) as Project), name: patch.name }) } : {}),
+        ...(patch.thumbnailUrl ? { preview: { duration: 0, modifiedAt: 0, ...save.preview, thumbnailUrl: patch.thumbnailUrl } } : {}),
+        ...(patch.words || patch.plan ? { plan: { lines: 0, clips: 0, ...patch.plan, ...save.plan, ...(patch.words ? { words: patch.words } : {}) } } : {}),
+      });
+    }
   }
 
   async getMostRecentSave(projectId: string): Promise<AutoSaveMetadata | null> {

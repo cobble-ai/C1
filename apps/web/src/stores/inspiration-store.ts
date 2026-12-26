@@ -26,6 +26,8 @@ export interface InspirationItem {
   transcript?: string;
   /** Claude's breakdown, from study_reel. Missing until an agent wrote it. */
   breakdown?: ReelBreakdown;
+  /** How it went, in three short beats (prompt 30): “Their problem”, “You build it”, “Their face”. From the agent that saw its frames. */
+  beats?: ReelBeat[];
   /** Whether the downloaded video is still in the bridge's data folder. */
   videoKept?: boolean;
 }
@@ -48,6 +50,9 @@ export interface ReelSource {
   /** Cuts seen, for the breakdown's numbers. */
   cutTimes?: number[];
 }
+
+/** One beat of a studied reel: when it starts, and what it is in three words at most. */
+export interface ReelBeat { at: number; what: string }
 
 /** Claude's breakdown of a studied reel: every field a short line in plain words. whyItWorked is a guess. */
 export interface ReelBreakdown {
@@ -75,7 +80,7 @@ interface InspirationState {
   remove: (id: string) => void;
   /** A reel being studied from Instagram: one item per reel; studying it again reuses the item. */
   addStudied: (source: ReelSource) => InspirationItem;
-  setStudied: (id: string, fields: Partial<Pick<InspirationItem, "transcript" | "breakdown" | "videoKept" | "source">>) => void;
+  setStudied: (id: string, fields: Partial<Pick<InspirationItem, "transcript" | "breakdown" | "beats" | "videoKept" | "source">>) => void;
 }
 
 const LIMIT = 200;

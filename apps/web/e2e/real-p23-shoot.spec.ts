@@ -9,6 +9,7 @@ import { startBridgeHttp } from "../../../packages/agent-bridge/src/http";
 import { PairingGate } from "../../../packages/agent-bridge/src/pairing";
 import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
 import { freePort, readBridgeToken } from "./cobble-bridge";
+import { openPlan } from "./home-doors";
 
 /**
  * Prompt 23's real-agent proof (adapted from prompt 24's runner): Video 1's story on a fresh project, the person's own
@@ -149,7 +150,7 @@ test("Video 1's story through See it as a video and Compare", async ({ page }) =
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
+  await openPlan(page);
   await expect(page.getByTestId("script-start")).toBeVisible({ timeout: 60_000 });
   const token = await readBridgeToken(page, 60_000);
   const gate = new PairingGate();

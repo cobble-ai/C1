@@ -13,7 +13,7 @@ import { GROUPS, freePort, shoot, type Ctx } from "./p28-screens";
 interface Place { on: string; tap?: string; see: string }
 const EARLIER = JSON.parse(readFileSync(new URL("./p28-actions.json", import.meta.url), "utf8")) as Record<string, { name: string; was: string[]; now?: Place }>;
 
-interface Moved { was: string[]; on: string; /** Pressed first, in order: a data-testid or "role:name". */ taps?: string[]; files?: string; fill?: [string, string]; see: string[]; why?: string }
+interface Moved { was: string[]; on: string; /** Pressed first, in order: a data-testid or "role:name". */ taps?: string[]; files?: string; fill?: [string, string]; /** What the pointer is on. */ hover?: string; see: string[]; why?: string }
 const MOVED: Moved[] = [
   { was: ["first-run-make-talking", "first-run-make-build-in-public", "first-run-make-tutorials", "first-run-make-vlogs"], on: "first-run-about", taps: ["first-run-skip"], see: ["first-run-make-talking", "first-run-make-build-in-public", "first-run-make-tutorials", "first-run-make-vlogs"], why: "one question at a time" },
   { was: ["first-run-cadence-most-days", "first-run-cadence-few-a-week", "first-run-cadence-weekly", "first-run-cadence-less-often"], on: "first-run-about", taps: ["first-run-skip", "first-run-skip"], see: ["first-run-cadence-most-days", "first-run-cadence-few-a-week", "first-run-cadence-weekly", "first-run-cadence-less-often"], why: "the third question" },
@@ -28,8 +28,8 @@ const MOVED: Moved[] = [
   { was: ["plan-layout"], on: "tour-plan", see: ["plan-layout"] },
   { was: ["script-layout"], on: "plan-script", see: ["script-layout"] },
   { was: ["button:Skip, keep the recommended one"], on: "cut-question", see: ["button:Skip"] },
-  { was: ["button:Close this line", "idea-not-for-me"], on: "home", see: ["idea-not"], why: "\"Not that\"" },
-  { was: ["idea-answer"], on: "home", taps: ["idea-plan"], see: ["talk-answer"], why: "asked after \"Plan it\"" },
+  { was: ["button:Close this line", "idea-not-for-me"], on: "home", hover: "home-row", see: ["row-no"], why: "\"Not this one\", on the row (prompt 30)" },
+  { was: ["idea-answer"], on: "home", taps: ["row-ask"], see: ["slot-tap"], why: "a row is the question, its answers are under the box (prompt 30)" },
   { was: ["preview-voice", "preview-read-rest", "preview-export-draft", "preview-compare"], on: "plan-preview", taps: ["preview-more"], see: ["preview-voice", "preview-read-rest", "preview-export-draft", "preview-compare"] },
   { was: ["button:Open your whole style"], on: "plan-your-style", see: ["button:How you cut"] },
   { was: ["button:Build again"], on: "cut-again", see: ["button:Cut again"] },
@@ -86,8 +86,8 @@ async function press(page: Page, what: string): Promise<void> {
 
 for (const group of GROUPS) {
   const spots = group.screens.flatMap((screen) => {
-    const moved = MOVED.filter((one) => one.on === screen.id).map((one) => ({ screen, taps: one.taps ?? [], see: one.see.map((key) => ({ see: key, name: "" })), files: one.files, fill: one.fill }));
-    const plain = moved.filter((one) => !one.taps.length && !one.files && !one.fill);
+    const moved = MOVED.filter((one) => one.on === screen.id).map((one) => ({ screen, taps: one.taps ?? [], see: one.see.map((key) => ({ see: key, name: "" })), files: one.files, fill: one.fill, hover: one.hover }));
+    const plain = moved.filter((one) => !one.taps.length && !one.files && !one.fill && !one.hover);
     const here = Object.values(EARLIER).filter((one) => one.now?.on === screen.id);
     const byTap = new Map<string, Array<{ see: string; name: string }>>();
     for (const one of here) byTap.set(one.now!.tap ?? "", [...(byTap.get(one.now!.tap ?? "") ?? []), { see: one.now!.see, name: one.name }]);
@@ -95,8 +95,8 @@ for (const group of GROUPS) {
     const rest = [...(byTap.get("") ?? []), ...plain.flatMap((one) => one.see)];
     byTap.delete("");
     return [
-      ...(rest.length ? [{ screen, taps: [], see: rest, files: undefined, fill: undefined }] : []),
-      ...[...byTap].map(([tap, see]) => ({ screen, taps: [tap], see, files: undefined, fill: undefined })),
+      ...(rest.length ? [{ screen, taps: [], see: rest, files: undefined, fill: undefined, hover: undefined }] : []),
+      ...[...byTap].map(([tap, see]) => ({ screen, taps: [tap], see, files: undefined, fill: undefined, hover: undefined })),
       ...moved.filter((one) => !plain.includes(one)),
     ];
   });
@@ -132,6 +132,7 @@ for (const group of GROUPS) {
           at = spot.taps.length || spot.fill || spot.files ? "?" : spot.screen.id;
           for (const tap of spot.taps) await press(page, tap);
           if (spot.fill) await page.getByTestId(spot.fill[0]).fill(spot.fill[1]);
+          if (spot.hover) await page.getByTestId(spot.hover).first().hover();
           if (spot.files) await page.getByTestId(spot.files).setInputFiles({ name: "mine.mp4", mimeType: "video/mp4", buffer: Buffer.from("not really a video") });
           let there = await offered(page);
           missing = spot.see.filter((one) => !has(there, one.see, one.name)).map((one) => one.see);

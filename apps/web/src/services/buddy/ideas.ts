@@ -5,6 +5,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { REEL_SHAPES, compareWithUsual, knownReels, type BuddyReel } from "@openreel/agent-bridge/buddy-types";
+import { rowProblem } from "./row-check";
 import { allWords, contentWords, fold, isNonAnswer, numbersIn, overlap, sharedRun, stem } from "./words";
 
 /** Where an idea came from, as facts; the words on the card are made from them (sources.ts), never by the agent. */
@@ -15,11 +16,13 @@ export type IdeaSource =
   | { kind: "questions"; id: string; handle: string; url: string; count: number; about: string }
   | { kind: "web"; id: string; host: string; about: string };
 
-export interface IdeaAsk { question: string; answers: string[]; answered?: string; /** They skipped it: not asked again. */ skipped?: boolean }
+export interface IdeaAsk { question: string; /** Kinds of answer to tap, or none. */ answers: string[]; answered?: string; /** They skipped it: not asked again. */ skipped?: boolean }
 
 export interface Idea {
   id: string;
   idea: string;
+  /** What the video would be called, 5 words at most (prompt 30). */
+  name?: string;
   sources: IdeaSource[];
   ask?: IdeaAsk;
   at: number;
@@ -68,8 +71,8 @@ export const allIdeas = (): Idea[] => read();
 export const ideaById = (id: string): Idea | undefined => read().find((idea) => idea.id === id);
 
 /** The cards for Home: open ones (and later ones whose time came), newest first, at most 3. */
-export function waitingIdeas(ideas: readonly Idea[] = read(), now = Date.now()): Idea[] {
-  return ideas.filter((idea) => idea.state === "open" || (idea.state === "later" && (idea.until ?? 0) <= now)).sort((a, b) => b.at - a.at).slice(0, MAX_IDEAS);
+export function waitingIdeas(ideas: readonly Idea[] = read(), now = Date.now(), count = MAX_IDEAS): Idea[] {
+  return ideas.filter((idea) => idea.state === "open" || (idea.state === "later" && (idea.until ?? 0) <= now)).sort((a, b) => b.at - a.at).slice(0, count);
 }
 
 const change = (id: string, patch: Partial<Idea>) => write(read().map((idea) => (idea.id === id ? { ...idea, ...patch } : idea)));
@@ -109,7 +112,7 @@ export interface Known {
   about: string;
 }
 
-interface RawIdea { idea?: unknown; sources?: unknown; ask?: unknown }
+interface RawIdea { idea?: unknown; name?: unknown; sources?: unknown; ask?: unknown }
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
 /** What "your …" may name without a source: the video itself and everyday things, never a fact about them. */
@@ -162,6 +165,10 @@ export function wordsNobodySaid(idea: string, said: Iterable<string>, ask?: { qu
 
 /** Verbs a question may use without taking anything for granted. */
 const ASKABLE = new Set("do think want like use say show start see feel mean remember notice work have need call tell get keep love miss learn plan know go call find look hear hope wish prefer enjoy choose pick spend decide record film post talk share".split(" ").map(stem));
+/** Things that happen to everybody. */
+const ANY_WEEK = /^what(?:'s| is| has|'ve| have)?(?: you)? (?:broke|happened|changed|surprised|annoyed|went (?:wrong|well|right|better)|made you|took|stuck|new|different|next)\b/;
+/** Somebody who says things: “Carl keeps DMing me”. */
+export const SAYS_THINGS = /\b(says?|said|tells?|told|writes?|wrote|writing|email\w*|messag\w*|dms?|dming|texts?|texted|asks?|asked|asking|calls?|called me|rings?|comments?|replie[sd])\b/i;
 const WH = /\b(?:where|when|how|why|what|which|who)\b/;
 /**
  * “Where do you make your candles?” takes it for granted that they make them, and “What does Alex bring you?” that Alex
@@ -180,6 +187,16 @@ export function takesForGranted(question: string, answers: readonly string[], li
   const does = /^(?:do|did) you (?:(?:two|both|usually|first|still|really|ever|always) )*([\p{L}]+)/u.exec(asked)?.[1];
   if (does && !ASKABLE.has(stem(does)) && !new Set(allWords(fold(life)).map(stem)).has(stem(does))) return `“${does}” takes it for granted that they do that, and they never said so. Ask with an answer that says no (“I don't ${does} them”), or use their own word.`;
   if (!WH.test(asked)) return null;
+  // “Who could you build something tiny for?” takes nothing for granted, and “What broke this week?” only that a week went by.
+  if (/\b(?:who|what|where|when|how|which|why)\b(?: \S+){0,2}? (?:could|would|should|might)\b/.test(asked) || ANY_WEEK.test(asked)) return null;
+  // “What did Carl say this time?” only when they said Carl keeps writing. What somebody thinks or wants can always be asked.
+  const third = /^(?:what|when|where|how) (?:did|does|do|would) ([\p{L}'’-]+(?: [\p{L}'’-]+)?) (say|think|want|ask|need|mean|write|call)\b/u.exec(asked);
+  if (third && allWords(third[1]).every((word) => new Set(allWords(fold(life))).has(word) || ["the", "your"].includes(word))) {
+    if (!/^(?:say|ask|write|call)$/.test(third[2])) return null;
+    const who = allWords(third[1]).filter((word) => !["the", "your"].includes(word));
+    if (life.split(" . ").some((line) => who.every((word) => allWords(line).includes(word)) && SAYS_THINGS.test(line))) return null;
+    return `They never said ${third[1]} said anything. Ask whether (“Did ${third[1]} find anything?”), or what ${third[1]} thinks.`;
+  }
   const verb = /\b(?:where|when|how|why|what|which|who)\b[^?]*?\b(?:do|did|would|will|can|could|should) you (?:(?:two|both|usually|first|still|really) )*([\p{L}]+)/u.exec(asked)?.[1];
   if (verb && (ASKABLE.has(stem(verb)) || new Set(allWords(fold(life)).map(stem)).has(stem(verb)))) return null;
   return "The question takes something for granted that they never said. Ask whether (“Did…?”, “Is there…?”), or give an answer that says no.";
@@ -286,7 +303,7 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
     const { question, answers } = raw.ask as { question?: unknown; answers?: unknown };
     const q = text(question, 120);
     const options = (Array.isArray(answers) ? answers : []).map((answer) => text(answer, 40)).filter(Boolean).slice(0, 3);
-    if (!q || options.length < 2) return { error: "ask needs one short question and 2 or 3 short answers to tap." };
+    if (!q || options.length === 1) return { error: "ask needs one short question, and 2 or 3 kinds of answer to tap or none." };
     if (allWords(q).length > 14) return { error: "The question is too long. Keep it to 12 words." };
     // “Did you make the farmer's map?” with “Not yet” says they will. A plain no is true either way (prompt 29).
     const denies = options.some((answer) => /\b(?:no|none|never|nothing|nobody|don't|didn't|isn't|not doing)\b/.test(fold(answer)));
@@ -343,17 +360,21 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
   if (like) return { error: `“${like.idea}” is nearly the same idea and was already offered. Leave this one out.` };
   // Last: the messages above say more about what is wrong.
   if (strange.length) return { error: `${strange.map((word) => `“${word}”`).join(", ")}: they never said that. Use their own words and how it is filmed, or ask whether it is so in ask (“Is there a …?”, with an answer that says no).` };
-  return { idea: { id: `idea-${now.toString(36)}-${Math.random().toString(36).slice(2, 6)}`, idea, sources, ...(ask ? { ask } : {}), at: now, state: "open" } };
+  const name = text(raw.name, 60).replace(/[.!…]+$/, "");
+  // A name that says something they didn't is no name: the video is called by the idea's own words then.
+  const named = name && name.split(" ").length <= 5 && !wordsNobodySaid(name, [...theirs, ...contentWords(idea)], ask).length && !claimsAbout(name).some((verb) => !lifeWords.has(verb));
+  return { idea: { id: `idea-${now.toString(36)}-${Math.random().toString(36).slice(2, 6)}`, idea, ...(named ? { name } : {}), sources, ...(ask ? { ask } : {}), at: now, state: "open" } };
 }
 
-/** Check and keep up to 3 ideas; the newest 3 show, older open ones make room. */
-export function addIdeas(raw: readonly unknown[], known: Known, now = Date.now()): { added: Idea[]; refused: Array<{ idea: string; error: string }> } {
+/** Check and keep up to 3 ideas; the newest 3 show, older open ones make room. `rows`: for Home, where each one is a question to the person (rows.ts). */
+export function addIdeas(raw: readonly unknown[], known: Known, now = Date.now(), rows = false): { added: Idea[]; refused: Array<{ idea: string; error: string }> } {
   const added: Idea[] = [];
   const refused: Array<{ idea: string; error: string }> = [];
   for (const [index, item] of raw.slice(0, MAX_IDEAS).entries()) {
     const entry = (typeof item === "object" && item ? item : {}) as RawIdea;
     // The first one listed is the newest, so it stands first.
-    const checked = checkIdea(entry, known, [...read(), ...added], now - index);
+    const asked = rows ? rowProblem(entry.ask, known, [...read(), ...added]) : null;
+    const checked = asked ? { error: asked } : checkIdea(entry, known, [...read(), ...added], now - index);
     if ("error" in checked) refused.push({ idea: text(entry.idea, 60), error: checked.error });
     else added.push(checked.idea);
   }

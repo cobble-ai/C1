@@ -14,14 +14,14 @@ The look comes from what is really happening, from one place in the code, so eve
 
 | State | When it is true | Look |
 |---|---|---|
-| idle | Connected, nothing going on | `neutral` |
+| idle | Connected, nothing going on. On Home it is awake without a connection too: it can still ask and start a video | `neutral` |
 | listening | The person is typing or speaking to it, or dragging clips over | `interested` brows, eyes toward the box |
 | thinking | A message was sent and no step has started | `neutral`, eyes up |
 | working | A step is running: editing, reading, building, exporting | `focused` |
 | needs you | It asked something and waits | `interested` |
 | done | It finished, until the next thing happens (4 s at most in Tool) | `wow` on Moments; `happy` in Tool |
 | stuck | A run failed, stopped early, or an export broke | `focused` with a flat mouth, no joke |
-| asleep | The bridge is off | `sleepy` |
+| asleep | The bridge is off, anywhere but Home | `sleepy` |
 
 ## Moods
 
