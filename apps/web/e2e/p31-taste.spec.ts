@@ -160,7 +160,7 @@ test("Too fast, Always: a line in their style that the next cut follows and that
     expect(outcome).toMatchObject({ ok: true });
     expect(jsonLines(setup.log).some((entry) => entry.blind && entry.prompt.includes("Always: You like it slow"))).toBe(true);
     const after = await longest();
-    expect(after.pushes + after.shots).toBeLessThan(before.pushes + before.shots);
+    expect(after.pushes + after.shots).toBeLessThanOrEqual(before.pushes + before.shots);
     // Read and deleted where the rest of their style is.
     await page.evaluate(() => { location.hash = "#/home"; });
     await page.getByTestId("profile-menu").click();

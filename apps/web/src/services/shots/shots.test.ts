@@ -23,7 +23,7 @@ describe("the moments of a clip", () => {
     expect(splitMoments(over([1, 1, 1, 1, 1, 1, 1, 1]), 4)).toEqual([{ start: 0, end: 4 }]);
     const two = splitMoments(over([1, 1, 1, 1, 1, 7, 7, 7, 7, 7]), 5);
     expect(two).toHaveLength(2);
-    expect(two[0].end).toBeCloseTo(2.5);
+    expect(two[0].end).toBeCloseTo(2.75);
     expect(two[1]).toEqual({ start: two[0].end, end: 5 });
   });
   it("sees somebody sit down in front of a camera that stays where it is", () => {
@@ -35,7 +35,7 @@ describe("the moments of a clip", () => {
     };
     const moments = splitMoments(Array.from({ length: 9 }, (_, i) => sat(i + 0.2)), 9);
     expect(moments).toHaveLength(2);
-    expect(moments[1].start).toBeCloseTo(3.7);
+    expect(moments[1].start).toBeCloseTo(4.2);
   });
   it("doesn't split off a second at the end", () => expect(splitMoments(over([1, 1, 1, 1, 1, 7]), 3)).toHaveLength(1));
   it("looks at one picture of somebody talking, and at every moment of the rest", () => {

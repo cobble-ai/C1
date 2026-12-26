@@ -14,8 +14,9 @@ import { contentSeconds } from "./sound";
 export const ROUNDS = 2;
 export interface Span { readonly start: number; readonly end: number }
 
-/** Everything that is seen, by id: where it is and how it looks. */
-function seenThings(project: Project): Map<string, Span & { look: string }> {
+type Things = ReadonlyMap<string, Span & { look: string }>;
+/** Everything that is seen, by id: where it is and how it looks. Taken down at the time: an edit changes the same project, so keeping the project keeps nothing. */
+export function seenThings(project: Project): Things {
   const out = new Map<string, Span & { look: string }>();
   const put = (id: string, start: number, seconds: number, look: unknown) => out.set(id, { start, end: start + seconds, look: JSON.stringify(look) });
   for (const track of project.timeline.tracks) if (track.type !== "audio") for (const clip of track.clips) put(clip.id, clip.startTime, clip.duration, [clip.mediaId, clip.inPoint, clip.outPoint, clip.transform, clip.keyframes ?? [], clip.effects ?? []]);
@@ -25,8 +26,8 @@ function seenThings(project: Project): Map<string, Span & { look: string }> {
 }
 
 /** The stretches of the video that don't look the way they did. */
-export function changedSpans(before: Project, after: Project): Span[] {
-  const [old, now] = [seenThings(before), seenThings(after)];
+export function changedSpans(before: Project | Things, after: Project): Span[] {
+  const [old, now] = ["timeline" in before ? seenThings(before) : before, seenThings(after)];
   const spans: Span[] = [];
   for (const [id, thing] of now) {
     const was = old.get(id);
@@ -71,7 +72,7 @@ let busy = false;
 /** Whether a second look is being taken right now: tests wait for it. */
 export const looking = (): boolean => busy;
 
-const before = new Map<string, Project>();
+const before = new Map<string, { projectId: string; things: Things }>();
 /** Follows the chat: each run that changed the picture is looked at when it ends. */
 export function installAutoLook(): void {
   if (installed) return;
@@ -81,7 +82,7 @@ export function installAutoLook(): void {
     for (const card of state.cards) {
       const was = previous.cards.find((item) => item.id === card.id);
       const live = card.state === "starting" || card.state === "running";
-      if (live && !was) before.set(card.id, useProjectStore.getState().project);
+      if (live && !was) { const { project } = useProjectStore.getState(); before.set(card.id, { projectId: project.id, things: seenThings(project) }); }
       if (!live && was && (was.state === "starting" || was.state === "running")) {
         const start = before.get(card.id);
         before.delete(card.id);
@@ -91,16 +92,16 @@ export function installAutoLook(): void {
   });
 }
 
-async function lookAfter(card: RunCard, start: Project): Promise<void> {
+async function lookAfter(card: RunCard, start: { projectId: string; things: Things }): Promise<void> {
   const project = useProjectStore.getState().project;
   const seconds = contentSeconds(project);
-  if (project.id !== start.id || card.versionId !== useVersions.getState().set.currentId || !(seconds > 0) || measured.get(project.id) === stampOf(project)) return;
+  if (project.id !== start.projectId || card.versionId !== useVersions.getState().set.currentId || !(seconds > 0) || measured.get(project.id) === stampOf(project)) return;
   // The rounds since the person last said something.
   const { cards } = usePanel.getState();
   let rounds = 0;
   for (let i = cards.findIndex((item) => item.id === card.id); i >= 0 && cards[i].auto; i -= 1) rounds += 1;
   if (rounds >= ROUNDS) return;
-  const spans = changedSpans(start, project);
+  const spans = changedSpans(start.things, project);
   if (!spans.length) return;
   busy = true;
   try {

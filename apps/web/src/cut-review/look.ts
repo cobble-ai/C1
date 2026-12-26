@@ -58,7 +58,8 @@ function pieces(project: Project, canvas: LayoutSize, talking: (id: string) => b
     const under = shown.find((item) => item !== top && item.talking) ?? null;
     const last = out[out.length - 1];
     // A trimmed pause in the same shot is one shot to a viewer; half a second or more is a jump.
-    const runsOn = last?.top && top && last.top.media.id === top.media.id && same(last.top.transform, top.transform) && Math.abs(top.clip.inPoint - (last.top.clip.inPoint + (start - last.top.clip.startTime) * (last.top.clip.speed || 1))) < 0.5;
+    const goesOnAt = (clip: Clip) => clip.inPoint + (start - clip.startTime) * (clip.speed || 1);
+    const runsOn = last?.top && top && last.top.media.id === top.media.id && same(last.top.transform, top.transform) && Math.abs(goesOnAt(top.clip) - goesOnAt(last.top.clip)) < 0.5;
     if (runsOn) out[out.length - 1] = { ...last, end };
     else out.push({ start, end, top, under });
   }

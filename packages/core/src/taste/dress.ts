@@ -138,11 +138,12 @@ function withKeys(transform: Transform, keys: readonly Keyframe[]): Transform {
   return { ...transform, scale: { x: last("scale.x", transform.scale.x), y: last("scale.y", transform.scale.y) }, position: { x: last("position.x", transform.position.x), y: last("position.y", transform.position.y) } };
 }
 
-/** Whether what is said over a picture can be read in it: a caption would only say it twice. */
+/** Whether what is said over a picture can be read in it, its number above all: a caption would only say it twice. */
 export function readsItself(written: string | undefined, said: readonly PhraseWord[]): boolean {
   if (!written) return false;
   const there = new Set(normaliseText(written)), words = normaliseText(said.map((word) => word.text).join(" "));
-  return there.size > 0 && words.length > 0 && words.filter((word) => there.has(word)).length >= words.length * 0.75;
+  const number = words.some((word) => /^\d/.test(word) && there.has(word));
+  return there.size > 0 && words.length > 0 && words.filter((word) => there.has(word)).length >= words.length * (number ? 0.5 : 0.75);
 }
 
 export const FACE_LAYOUTS: ReadonlySet<LayoutId> = new Set<LayoutId>(["face-full", "face-close", "custom"]);

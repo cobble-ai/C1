@@ -165,7 +165,9 @@ test("make a video from real clips", async ({ baseURL }) => {
       const { project } = useProjectStore.getState();
       const names = new Map(project.mediaLibrary.items.map((item: { id: string; name: string }) => [item.id, item.name]));
       const { numbers, findings, input } = await measureLook(project);
+      const { facesOver } = await import("/src/services/faces/faces-over.ts" as string);
       return {
+        captions: input.captions, cues: project.timeline.subtitles?.map((cue: { cueSettings?: unknown }) => cue.cueSettings), faces: await facesOver(project, 0, input.seconds),
         numbers, findings: findings.map((item: { at: number; end?: number; text: string }) => `${item.at}-${item.end ?? ""} ${item.text}`), shots: input.shots, texts: input.texts,
         visuals: project.videoPlan?.visuals, matches: project.videoPlan?.matches, autoChanges: project.videoPlan?.autoChanges.map((item: { text: string }) => item.text), settings: project.settings,
         clips: project.timeline.tracks.flatMap((track: { name: string; clips: Array<Record<string, never>> }) => track.clips.map((clip) => ({ track: track.name, file: names.get(clip.mediaId), at: clip.startTime, seconds: clip.duration, from: clip.inPoint, transform: clip.transform, keys: (clip.keyframes as unknown[])?.length, grade: Boolean(clip.colorGrading), part: (clip.metadata as Record<string, unknown> | undefined)?.planPart }))),

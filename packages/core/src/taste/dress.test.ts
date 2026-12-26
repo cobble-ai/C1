@@ -76,7 +76,7 @@ describe("dressing the cut", () => {
   });
   it("lets words that can be read in the footage be read there, and not twice", () => {
     const said = (text: string) => say(text, 0);
-    expect([readsItself("1000 Users", said("a thousand users.")), readsItself("1000 Users", said("we never got a thousand users at all")), readsItself(undefined, said("users")), readsItself("OPEN", said("open"))]).toEqual([true, false, false, true]);
+    expect([readsItself("1000 Users", said("a thousand users.")), readsItself("1000 Users", said("we never got a thousand users at all")), readsItself(undefined, said("users")), readsItself("OPEN", said("open")), readsItself("1000", said("a thousand users")), readsItself("USERS", said("a thousand users"))]).toEqual([true, false, false, true, true, false]);
     const shown = dressLines([FIRST], plan("tomatoes on the roof"), facts({ shots: { roof: log("roof", { words: "Tomatoes on the roof" }) } })).lines[0].clips.find((item) => item.metadata?.planPart === "visual")!;
     expect(shown.metadata?.planReads).toBe(true);
   });

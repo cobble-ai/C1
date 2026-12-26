@@ -52,7 +52,8 @@ export function splitMoments(samples: ReadonlyArray<{ time: number; look: Look }
   for (let i = 1; i < samples.length; i += 1) {
     const [before, now] = [samples[i - 1].look.glance, samples[i].look.glance];
     if (!first || !before || !now) { first ??= now; continue; }
-    const at = (samples[i - 1].time + samples[i].time) / 2;
+    // From the picture on which it is there: half-way it is still sitting down.
+    const at = samples[i].time;
     // It left the picture it began with, and has arrived: this one is like the next one.
     const next = samples[i + 1]?.look.glance;
     const other = (moved(first, now) && (!next || apart(now, next) < apart(first, now))) || (changed(first, now) > NEW_THING && (!next || changed(now, next) < changed(first, now) * 0.7));

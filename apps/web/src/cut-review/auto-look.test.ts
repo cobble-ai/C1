@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Finding, Project } from "@openreel/core";
 import { bridgeTools } from "../../../../packages/agent-bridge/src/tools";
 import { LOOK_EDITS, LOOK_TOOLS } from "../agent-bridge/look-tool-names";
-import { causedBy, changedSpans, lookAgain } from "./auto-look";
+import { causedBy, changedSpans, lookAgain, seenThings } from "./auto-look";
 
 const clip = (id: string, startTime: number, duration: number, more = {}) => ({ id, mediaId: "m", startTime, duration, inPoint: startTime, outPoint: startTime + duration, transform: {}, ...more });
 const project = (clips: unknown[], more = {}) => ({ id: "p", timeline: { tracks: [{ id: "v", type: "video", clips }, { id: "a", type: "audio", clips: [clip("music", 0, 60)] }] }, ...more }) as unknown as Project;
@@ -15,6 +15,12 @@ describe("what a change touched", () => {
   it("is the clip that was reframed, and the title that was added, joined when they meet", () => {
     const after = project([clip("a", 0, 4), clip("b", 4, 4, { transform: { scale: 2 } }), clip("c", 8, 4)], { codeOverlays: [{ id: "t", start: 7, duration: 3, params: { text: "Day 1" } }] });
     expect(changedSpans(before, after)).toEqual([{ start: 4, end: 10 }]);
+  });
+  it("is seen when the edit was made in the very same project", () => {
+    const same = project([clip("a", 0, 4)]) as unknown as { codeOverlays?: unknown[] };
+    const was = seenThings(same as never);
+    same.codeOverlays = [{ id: "t", start: 1, duration: 1, params: { text: "Day 1" } }];
+    expect(changedSpans(was, same as never)).toEqual([{ start: 1, end: 2 }]);
   });
   it("isn't a clip that only moved along, or the music", () => {
     expect(changedSpans(before, project([clip("b", 0, 4, { inPoint: 4, outPoint: 8 }), clip("c", 4, 4, { inPoint: 8, outPoint: 12 })]))).toEqual([]);
