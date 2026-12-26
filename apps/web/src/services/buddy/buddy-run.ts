@@ -58,7 +58,7 @@ export const inspirationOf = (code: string) => useInspirationStore.getState().it
 /** What every idea for Home is told to be (prompt 30): a question to the person, checked again in row-check.ts. */
 export const ROW_RULE = [
   "Each idea is one question to them, shown as a row on Home: ask.question. Eight words at most, starting like a question (who, what, when, where, which, how, is, did, could) and ending in “?”, that they can answer in a few words: “Who could you build something tiny for?”, “What did Carl say this time?”, “What broke this week?”. Never a command, never a headline, never two questions.",
-  "The question uses only what they told you or plain everyday words, and takes nothing for granted that they never said: “What did Alex say this time?” only when they said Alex says things. Each question is about something different.",
+  "The question uses only what they told you or plain everyday words, and takes nothing for granted that they never said: “What did Alex say this time?” only when they said Alex says things. Not sure it happened? Ask whether it did: “Did Alex find anything?”. Each question is about something different.",
   "ask.answers: 2 or 3 kinds of answer, three words at most (“A friend”, “Family”, “A customer”), only when they are honest kinds. Never a guess at their answer. Most questions have none: leave answers out.",
   "idea is for Plan, once they answered, and Home never shows it: at most 12 words on what is filmed and in which shape. It says nothing about what the answer will be: not what changed, why, or how it helped. Every noun in it is theirs, or is how it is filmed. name: what the video would be called, 5 words at most, only things they said.",
   "At least one starts from their own life (a memory line or a past video, listed first in its sources). One that borrows a reel's shape cites the reel first.",
@@ -81,7 +81,7 @@ export function buddyPrompt(reels: readonly BuddyReel[], all: readonly BuddyReel
       ].filter(Boolean).join("\n");
     }).join("\n")}` : "There are no new reels.",
     dismissed.length ? `They said these are not for them, so offer nothing like them: ${dismissed.map((idea) => `“${idea}”`).join("; ")}.` : "",
-    waiting.length ? `Already on Home (don't repeat): ${waiting.map((idea) => `“${idea}”`).join("; ")}.` : "",
+    waiting.length ? `Already asked on Home. Don't ask any of these again, or the same thing in other words: ${waiting.map((idea) => `“${idea}”`).join("; ")}.` : "",
     "Do this: 1. memory_read for the ids. 2. For each reel with an id, study_reel, then study_reel again with its breakdown and its three beats (the real numbers only). 3. At most two web searches, only about a topic their past videos are already about, and only if it would help an idea; never about the person, and no name of theirs in the search. 4. ideas with action add, once.",
     ROW_RULE,
     own ? "" : "Nothing is known about their life, so ask open questions that anybody could answer.",
@@ -125,7 +125,7 @@ function start(prompt: string, options: { talk?: boolean; web?: boolean }): Prom
 export async function thinkOfIdeas(reels: readonly BuddyReel[], lines: readonly KnownLine[]): Promise<boolean> {
   if (run.id || !buddyPaired() || bridgeBehind() || usePanel.getState().running()) return false;
   const ideas = allIdeas();
-  const prompt = buddyPrompt(reels, creatorReels(), lines, ideas.filter((idea) => idea.state === "dismissed").slice(-12).map((idea) => idea.idea), waitingIdeas(ideas).map((idea) => idea.idea));
+  const prompt = buddyPrompt(reels, creatorReels(), lines, ideas.filter((idea) => idea.state === "dismissed").slice(-12).map((idea) => idea.idea), ideas.filter((idea) => idea.state !== "dismissed").slice(-15).map((idea) => idea.ask?.question || idea.idea));
   return (await start(prompt, { web: true })).ok;
 }
 

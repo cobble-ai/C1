@@ -326,7 +326,7 @@ test("the connection pill: every state, by driving the bridge into it", async ({
   const pill = page.getByTestId("home-agent");
   // No bridge on the port: not connected, with Connect, and it stays so through the quiet retries.
   await expect(pill).toHaveAttribute("data-state", "not-connected", { timeout: 15_000 });
-  await expect(pill).toHaveAccessibleName("Claude Code not connected");
+  await expect(pill.getByRole("status")).toHaveText("Claude not connected");
   await expect(pill.getByTestId("home-connect")).toBeVisible();
   for (let i = 0; i < 6; i += 1) {
     await page.waitForTimeout(500);
@@ -351,8 +351,9 @@ test("the connection pill: every state, by driving the bridge into it", async ({
     await shot(page, "17-pill-connecting");
     say("ready");
     await expect(pill).toHaveAttribute("data-state", "connected");
-    await expect(pill).toHaveAccessibleName("Claude Code connected");
-    await expect(pill).toHaveText("Claude");
+    // Prompt 30: fine is only said to a screen reader. There is no button, nothing to do.
+    await expect(pill.getByRole("status")).toHaveText("Claude connected");
+    await expect(pill.getByRole("button")).toHaveCount(0);
     await shot(page, "18-pill-connected");
     say("signed-out");
     await expect(pill).toHaveAttribute("data-state", "not-connected");

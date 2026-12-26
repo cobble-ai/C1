@@ -78,15 +78,14 @@ test("a long brief and three follow-ups are one conversation, through a reload; 
     expect(new Set(sessions).size).toBe(4);
 
     // A reload: the chat comes back, and the next follow-up continues the same session.
-    const projectName = await page.evaluate(async () => {
+    await page.evaluate(async () => {
       const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
       await useProjectStore.getState().saveProject?.();
-      return useProjectStore.getState().project.name as string;
     });
     await page.waitForTimeout(1500);
     await page.reload();
-    // The app comes back to the projects; the person opens the same one again.
-    await openVideo(page, projectName);
+    // The app comes back to the projects; the person opens the same one again. Home has named it from its clip by now.
+    await openVideo(page, "");
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     // A reloaded page shows a new pairing token; pnpm cobble's companion picks it up from the session file.
     await companion.close();

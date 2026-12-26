@@ -17,7 +17,12 @@ export async function videoMenu(page: Page, name: string, item: "Open" | "Rename
 }
 /** Opens a video from Home, whatever its next step is. */
 export async function openVideo(page: Page, name: string): Promise<void> {
-  await page.getByTestId("project-card").filter({ hasText: name }).first().waitFor({ timeout: 60_000 });
+  const card = page.getByTestId("project-card").filter({ hasText: name }).first();
+  const drafts = page.getByTestId("videos-empty");
+  await card.or(drafts).first().waitFor({ timeout: 60_000 });
+  // A video with nothing in it is behind "1 empty draft".
+  if (!(await card.isVisible())) await drafts.click();
+  await card.waitFor();
   await videoMenu(page, name, "Open");
 }
 /** Back to the video that is open: in the account menu (prompt 30). */
