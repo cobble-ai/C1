@@ -224,7 +224,7 @@ import {
   subscribeMediaMemoryBudget,
   type MediaMemoryBudget,
 } from "@openreel/core";
-import { useMemoryPolicy } from "../../hooks/use-memory-policy";
+import { useMemoryPolicy, useSteadyPreviewScale } from "../../hooks/use-memory-policy";
 import { FrameDecodeTimeoutError, withDecodeDeadline } from "./preview/decode-deadline";
 import { isLookaheadStale, planLookahead, PLAYBACK_LOOKAHEAD_S } from "./preview/playback-lookahead";
 import { recordPlaybackEvent, startFrameWatchdog, tracePlaybackLoopGap, tracePlaybackStage } from "./preview/playback-watchdog";
@@ -1622,6 +1622,7 @@ export const Preview: React.FC = () => {
   useEffect(() => () => registerPreviewCanvas(null), []);
   // Under memory pressure the governor lowers the preview resolution (export is unaffected).
   const memoryPolicy = useMemoryPolicy();
+  const memoryScale = useSteadyPreviewScale(memoryPolicy.previewScale, useTimelineStore((state) => state.playbackState === "playing"));
   const previewRes = useMemo(
     () =>
       computePreviewResolution(
@@ -1629,9 +1630,9 @@ export const Preview: React.FC = () => {
         settings.height,
         PREVIEW_MAX_DIMENSION *
           previewQualityScale(playbackQuality, settings.width, settings.height) *
-          memoryPolicy.previewScale,
+          memoryScale,
       ),
-    [settings.width, settings.height, playbackQuality, memoryPolicy.previewScale],
+    [settings.width, settings.height, playbackQuality, memoryScale],
   );
   setPreviewLayoutScale(previewRes.scale);
 

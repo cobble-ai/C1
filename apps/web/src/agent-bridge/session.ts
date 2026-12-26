@@ -229,10 +229,12 @@ async function runGrouped(description: string, actions: Action[], ...stages: Arr
   return error;
 }
 
-/** Clips whose media has a transcript: the ones captions are made from. */
-function speechClips(project: Project): SpeechClip[] {
+/** Clips whose media has a transcript: the ones captions are made from. The heard ones first: the words under a silent shot are the speaker's, not the shot's. */
+export function speechClips(project: Project): SpeechClip[] {
   const entries = getSourceTranscriptStore().getState().entries;
-  return project.timeline.tracks.flatMap((track) => track.clips)
+  const silent = (track: Project["timeline"]["tracks"][number], clip: { volume?: number }) => Number(Boolean(track.muted) || clip.volume === 0);
+  return project.timeline.tracks.flatMap((track) => track.clips.map((clip) => ({ clip, silent: silent(track, clip) })))
+    .sort((a, b) => a.silent - b.silent).map(({ clip }) => clip)
     .filter((clip) => (entries[clip.mediaId]?.transcript?.words?.length ?? 0) > 0)
     .map((clip) => ({ id: clip.id, mediaId: clip.mediaId, start: clip.startTime, duration: clip.duration, inPoint: clip.inPoint, speed: clip.speed ?? 1 }));
 }

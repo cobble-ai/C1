@@ -300,7 +300,10 @@ export function compareCutToPlan(
         const fromCobble = !personAnswered && match.candidates.some((c) => c.mediaId === used.mediaId && overlapShare({ from: used.inPoint, to: used.outPoint }, { from: c.sourceIn, to: c.sourceOut }) > 0.5);
         const signature = `clip:${used.mediaId}:${round(used.inPoint, 2)}`;
         const id = `clip:${line.id}`;
-        items.push({
+        // Taken because nobody could see the face in the first one: its own card says so and takes it back. A second one
+        // here said the opposite, and its button re-cut the line with the same clip again.
+        const said = fromCobble && autoChanges.some((change) => change.kind === "better-clip" && change.lineId === line.id && change.status !== "undone");
+        if (!said) items.push({
           ...base,
           ...range,
           id,

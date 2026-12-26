@@ -296,3 +296,58 @@ test("B-roll over a clip plays when there is room for one heavy clip only", asyn
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+/**
+ * Prompt 31, found by a stranger on 4K clips: opening the one decoder a video needs was enough to call memory high, the
+ * preview got smaller and started again, closing it called memory fine, and so on, a thousand times a second. The
+ * picture was black and the time stood still.
+ */
+test("a video plays when its own decoder is what makes memory high", async ({ page }) => {
+  test.setTimeout(240_000);
+  const dir = mkdtempSync(join(tmpdir(), "p31-play-"));
+  const clip = join(dir, "red.mp4");
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "color=c=red:s=2160x3840:r=30:d=4", "-pix_fmt", "yuv420p", clip]);
+  try {
+    await openEditor(page, clip);
+    const failed = await page.evaluate(async () => {
+      const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+      const { useTimelineStore } = await import("/src/stores/timeline-store.ts" as string);
+      const store = useProjectStore.getState();
+      const project = () => useProjectStore.getState().project;
+      await store.updateSettings({ width: 1080, height: 1920 });
+      if (!project().timeline.tracks.some((track: { clips: unknown[] }) => track.clips.length)) {
+        const added = await store.addClip(project().timeline.tracks.find((track: { type: string }) => track.type === "video").id, project().mediaLibrary.items[0].id, 0);
+        if (!added.success) return JSON.stringify(added);
+      }
+      // B-roll over the end of it, as a cut has: the frame loop draws the layers itself then.
+      await store.addTrack("video", 0, { name: "B-roll" });
+      const over = await store.addClip(project().timeline.tracks.find((track: { type: string }) => track.type === "video").id, project().mediaLibrary.items[0].id, 3);
+      useTimelineStore.getState().setPlayheadPosition(0);
+      return over.success ? "" : JSON.stringify(over);
+    });
+    expect(failed).toBe("");
+    await page.waitForTimeout(1500);
+    const seen = await page.evaluate(async () => {
+      const { useTimelineStore } = await import("/src/stores/timeline-store.ts" as string);
+      const { getMemoryGovernor } = await import("/@id/@openreel/core" as string);
+      const { getPlaybackEvents } = await import("/src/components/editor/preview/playback-watchdog.ts" as string);
+      const governor = getMemoryGovernor();
+      const alone = governor.reading.usageBytes, one = 2160 * 3840 * 120;
+      // Fine without the clip's decoder, high with it.
+      governor.setLimitBytes(Math.sqrt((alone / 0.45) * ((alone + one) / 0.7)));
+      const levels = [governor.policy.pressure];
+      useTimelineStore.getState().play();
+      const until = performance.now() + 12_000;
+      while (performance.now() < until && useTimelineStore.getState().playheadPosition < 2) await new Promise((done) => setTimeout(done, 50));
+      levels.push(governor.policy.pressure);
+      const at = useTimelineStore.getState().playheadPosition as number;
+      useTimelineStore.getState().pause();
+      return { at, levels, starts: (getPlaybackEvents() as Array<{ kind: string }>).filter(({ kind }) => kind === "multi-start").length };
+    });
+    expect(seen.levels, JSON.stringify(seen)).toEqual(["normal", expect.stringMatching(/elevated|critical/)]);
+    expect(seen.at, JSON.stringify(seen)).toBeGreaterThanOrEqual(2);
+    expect(seen.starts, JSON.stringify(seen)).toBeLessThanOrEqual(3);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

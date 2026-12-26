@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { connect, home, jsonLines } from "./buddy-kit";
+import { buildCut, makeShoot, openShoot } from "./plan-shoot";
 
 /**
  * Prompt 31, with a stand-in agent and the sample's drawn footage (nobody real): what is in the clips is looked at, what
@@ -205,5 +206,35 @@ test("a missing screen recording is added from the question and goes on its word
   } finally {
     await setup.companion.close();
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/** A stranger asked for the B-roll to go and lost 18 of 21 captions with it: a shot of a blackboard has its own words too. */
+test("taking a silent shot out leaves the speaker's captions, even when the shot has words of its own", async ({ page }) => {
+  test.setTimeout(300_000);
+  const shoot = makeShoot();
+  try {
+    await openShoot(page, shoot);
+    await buildCut(page);
+    const seen = await page.evaluate(async () => {
+      const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+      const { getSourceTranscriptStore } = await import("/src/stores/source-transcript-store.ts" as string);
+      const { handleTool } = await import("/src/agent-bridge/session.ts" as string);
+      const project = () => useProjectStore.getState().project;
+      type Clip = { id: string; mediaId: string; volume?: number; startTime: number; duration: number; metadata?: { planPart?: string } };
+      const silent = (project().timeline.tracks.flatMap((track: { clips: Clip[] }) => track.clips) as Clip[]).filter((clip) => clip.volume === 0);
+      const words = Array.from({ length: 60 }, (_, i) => ({ text: "word", start: i / 2, end: i / 2 + 0.4 }));
+      for (const { mediaId } of silent) getSourceTranscriptStore().setState((state: { entries: object }) => ({ entries: { ...state.entries, [mediaId]: { status: "ready", mediaHash: "test", transcript: { words } } } }));
+      const cues = () => (project().timeline.subtitles as Array<{ text: string; startTime: number }>).map((cue) => `${cue.startTime.toFixed(2)} ${cue.text}`);
+      const before = cues();
+      const { text, isError } = await handleTool("edit_delete", { clipIds: silent.map((clip) => clip.id) });
+      return { silent: silent.length, before, after: cues(), text, isError: Boolean(isError) };
+    });
+    expect(seen.isError, seen.text).toBe(false);
+    expect(seen.silent).toBeGreaterThan(0);
+    expect(seen.before.length).toBeGreaterThan(5);
+    expect(seen.after).toEqual(seen.before);
+  } finally {
+    rmSync(shoot.dir, { recursive: true, force: true });
   }
 });

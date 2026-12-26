@@ -161,6 +161,12 @@ describe("compareCutToPlan", () => {
     expect(item.plan).toMatch(/^talk\.mov at 9\.7 s$/);
     expect(item.cut).toMatch(/^talk\.mov at 5\.\d+ s$/);
 
+    // Taken because the face couldn't be seen in the first: that change has its own card, and this one would say the opposite.
+    const swapped: AutoChange = { id: "ac-L2-better-clip", lineId: "L2", kind: "better-clip", status: "open", text: "" };
+    expect(check(project, { autoChanges: [swapped] }).filter((i) => i.lineId === "L2").map((i) => i.kind)).toEqual(["auto-change"]);
+    expect(check(project, { autoChanges: [{ ...swapped, status: "fine" }] }).some((i) => i.id === "clip:L2")).toBe(false);
+    expect(check(project, { autoChanges: [{ ...swapped, status: "undone" }] }).some((i) => i.id === "clip:L2")).toBe(true);
+
     // The person drops another clip's stretch on line 5 by hand (a swap): info only, not counted.
     const { project: p2 } = await built();
     const end = clipsOf(p2, "L5")[0] as { inPoint: number; outPoint: number; duration: number };
