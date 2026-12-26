@@ -484,6 +484,7 @@ function onRunEvent(id: string, event: RunEvent): void {
     usePanel.setState({ carry: event.text.trim() });
   }
   if (event.kind === "end" && event.signedOut) usePanel.setState((state) => ({ cli: state.cli ? { ...state.cli, state: "signed-out" } : state.cli }));
+  if (event.kind === "end" && usePanel.getState().waiting) flushWaiting();
 }
 
 /**
@@ -622,11 +623,15 @@ export const usePanel = create<PanelState>((set, get) => ({
   send: (prompt, options) => {
     const text = prompt.trim();
     if (!text) return false;
-    if (get().running()) return false;
+    const live = get().running();
+    // Cobble's own second look never makes a person wait: it stops, and what they said goes as soon as it has.
+    const giveWay = Boolean(live?.auto && !options?.auto);
+    if (live && !giveWay) return false;
     // An older bridge would refuse the newest tools: hold the message, say so once, and send it when it is back.
     // The same for the moment another video takes to pair again: a message sent then waits instead of going nowhere.
-    if (bridgeBehind() || pairingAgain()) {
+    if (giveWay || bridgeBehind() || pairingAgain()) {
       set((state) => ({ waiting: { prompt: text, ...(options ? { options } : {}), ...(state.replacing ? { replacing: state.replacing } : {}) }, replacing: undefined }));
+      if (live) get().stop(live.id);
       return true;
     }
     // Every request in a chat continues that chat's session; New chat starts a fresh one.

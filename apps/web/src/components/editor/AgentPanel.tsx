@@ -531,7 +531,7 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
   useEffect(() => { if (ready) setTried(false); }, [ready]);
   const send = (words: string) => {
     if (!ready) setTried(true);
-    if (!ready || running) return false;
+    if (!ready || (running && !running.auto)) return false;
     const prompt = attached.length ? `${words.trim()}\n\n${translateNow("Attached media, now in the project's media: {names}", { names: attached.join(", ") })}` : words;
     if (!panel.send(prompt)) return false;
     noteTheirWords(prompt);
@@ -640,7 +640,8 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
           <ContextRing />
           <span className="cb-sp" />
           {composerExtra}
-          {running ? (
+          {/* Cobble's own second look gives way to a message, so there is a Send as soon as there is one. */}
+          {running && !(running.auto && text.trim()) ? (
             <button type="button" data-testid="agent-panel-stop" className="cb-send" aria-label={t("Stop")} title={t("Stop")} onClick={() => panel.stop(running.id)}><Square aria-hidden /></button>
           ) : (
             <button type="button" data-testid="agent-panel-send" aria-label={t("Send")} title={t("Send")} disabled={!text.trim()} className="cb-send" onClick={submit}><ArrowUp aria-hidden /></button>

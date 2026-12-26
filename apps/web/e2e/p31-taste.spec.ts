@@ -30,6 +30,9 @@ const PLAYBOOK = [
   { blind: true, match: "This is still wrong", commands: say(RIGHT) },
   { blind: true, match: "You like it slow", commands: say(RIGHT) },
   { blind: true, match: "^The script, ", commands: say(WRONG) },
+  { match: "Cobble measured the cut after your change[\\s\\S]*Another", commands: ["sleep 90000", "say Nobody waits for this."] },
+  { match: "(^|Now:\\n)one more title$", commands: ['call make_clip {"template":"title-card","settings":{"text":"Another one that keeps on going for a very long time"},"start":0.3,"duration":1}', "say There's another."] },
+  { match: "(^|Now:\\n)are you there$", commands: ["say I'm here."] },
   { match: "Cobble measured the cut after your change", commands: ["call make_templates {}", 'call edit_made_clip {"id":"$madeId","remove":true}', "say The title was gone before anyone could read it, so I took it out."] },
   { match: "(^|Now:\\n)put a title on it$", commands: ['call make_clip {"template":"title-card","settings":{"text":"This one keeps on going for a very long time"},"start":0.3,"duration":1}', "say There's a title now."] },
   { match: "(^|Now:\\n)too fast$", commands: ['call ask_to_keep {"about":"slower"}', "say Slower now."] },
@@ -130,6 +133,12 @@ test("clips, a shot log, a plan that is checked, a cut that follows it, and a la
     // It is right now, so nobody is asked again.
     await page.waitForTimeout(4_000);
     expect((await cards(page)).filter((card) => card.auto)).toHaveLength(1);
+    // What somebody says while Cobble takes its own second look isn't kept waiting: the look stops and theirs goes.
+    await send(page, "one more title");
+    await expect.poll(async () => (await cards(page)).at(-1), { timeout: 60_000 }).toEqual({ state: "running", auto: true });
+    await send(page, "are you there");
+    await expect(page.getByTestId("agent-panel")).toContainText("I'm here.", { timeout: 20_000 });
+    expect((await cards(page)).slice(-2)).toEqual([{ state: "stopped", auto: true }, { state: "done", auto: false }]);
   } finally {
     await setup.companion.close();
   }

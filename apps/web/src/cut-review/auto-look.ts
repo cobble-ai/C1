@@ -41,6 +41,16 @@ export function changedSpans(before: Project | Things, after: Project): Span[] {
   }, []);
 }
 
+/** Whether only words and graphics were changed. Then the pictures under them are nobody's business. */
+export function onlyWords(before: Project | Things, after: Project): boolean {
+  const old = "timeline" in before ? seenThings(before) : before;
+  const clips = new Set(after.timeline.tracks.flatMap((track) => track.clips.map((clip) => clip.id)));
+  return ![...seenThings(after)].some(([id, thing]) => clips.has(id) && old.get(id)?.look !== thing.look);
+}
+/** What is about a title, a graphic or a caption, not about the picture. */
+const ABOUT_WORDS = /^(made-|taste-(captions-under|chart|early|graphic-words|short|title-differs|two-texts|unsafe)$)/;
+export const aboutWords = (finding: Pick<Finding, "kind">): boolean => ABOUT_WORDS.test(finding.kind);
+
 /** What is wrong inside what changed. What is said about the whole video counts only when most of it is new. */
 export function causedBy(findings: readonly Finding[], spans: readonly Span[], seconds: number): Finding[] {
   const share = spans.reduce((sum, span) => sum + Math.min(seconds, span.end) - Math.min(seconds, span.start), 0) / Math.max(0.001, seconds);
@@ -103,10 +113,11 @@ async function lookAfter(card: RunCard, start: { projectId: string; things: Thin
   if (rounds >= ROUNDS) return;
   const spans = changedSpans(start.things, project);
   if (!spans.length) return;
+  const words = onlyWords(start.things, project);
   busy = true;
   try {
     const look = await measureLook(project);
-    const findings = fewer(causedBy([...look.findings, ...look.made].filter((finding) => insideVideo(finding, seconds)), spans, seconds)).slice(0, 6);
+    const findings = fewer(causedBy([...look.findings, ...look.made].filter((finding) => insideVideo(finding, seconds) && (!words || aboutWords(finding))), spans, seconds)).slice(0, 6);
     noteMeasured(project, findings);
     // Somebody went on working, or asked for the next thing: that comes first.
     const now = usePanel.getState();
