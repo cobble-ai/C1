@@ -96,7 +96,7 @@ async function textsOf(project: Project, canvas: LayoutSize): Promise<TasteText[
     const values = chart ? (Array.isArray(overlay.params?.points) ? overlay.params.points.length : 0) : undefined;
     out.push({
       id: overlay.id, kind: chart ? "chart" : overlay.template === "title-card" || overlay.template === "end-card" ? "title" : "graphic", text, start: overlay.start, end: overlay.start + overlay.duration,
-      arrive: (chart ? 0.9 : TASTE.arrive) / speed, leave: TASTE.leave, ...(values === undefined ? {} : { values }), ...(overlay.made?.asked ? { asked: true } : {}),
+      arrive: (chart ? 1.1 : overlay.template === "big-number" ? Math.max(TASTE.arrive, Number(overlay.params?.countSeconds) || 0) : TASTE.arrive) / speed, leave: TASTE.leave, ...(values === undefined ? {} : { values }), ...(overlay.made?.asked ? { asked: true } : {}),
       ...(box ? { box: { x: box.x / canvas.width, y: box.y / canvas.height, w: box.w / canvas.width, h: box.h / canvas.height } } : {}),
     });
   }

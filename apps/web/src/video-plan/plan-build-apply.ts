@@ -13,7 +13,6 @@ import {
   stillToFilmLengths,
   readLayoutFromTracks,
   SOUND_TARGET,
-  SUBTITLE_STYLE_PRESETS,
   summarizeAutoChanges,
   type Action,
   type AutoChange,
@@ -29,7 +28,7 @@ import { useProjectStore } from "../stores/project-store";
 import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 import { activeStyle } from "../stores/style-store";
 import { keepCaptionsOffFaces, placedByHand } from "../services/faces/caption-clear";
-import { captionLook } from "../services/style/style-apply";
+import { CAPTION_BASE, captionLook } from "../services/style/style-apply";
 import { DEFAULT_STYLE, type StyleValues } from "../services/style/style-profile";
 import { cuesFromPlacedWords } from "../agent-bridge/caption-cues";
 import { madeLengths, placeMade } from "./made-lines";
@@ -145,7 +144,7 @@ const KEPT_PAUSE = 2;
 
 /** Caption cues for words already on the timeline, in the style's look (the playbook's defaults without one). */
 export function captionCues(words: readonly PlanWord[], project: Project, values: StyleValues, base?: Subtitle["style"]): Subtitle[] {
-  const look = captionLook(values, project.settings.height, base ?? SUBTITLE_STYLE_PRESETS.default, project.settings.height > project.settings.width);
+  const look = captionLook(values, project.settings.height, base ?? CAPTION_BASE, project.settings.height > project.settings.width);
   return cuesFromPlacedWords(words, values.wordsPerCaption).map((cue) => ({ id: crypto.randomUUID(), ...cue, style: look }));
 }
 

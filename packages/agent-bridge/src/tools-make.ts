@@ -32,10 +32,11 @@ export const makeTools: BridgeTool[] = [
     name: "make_clip",
     title: "Make a clip",
     description:
-      "Make a graphic and put it on the timeline: a title, a number, a chart, a list, a box round part of the picture, or anything else that can be drawn. Use this for every new graphic. " +
+      "Make a graphic and put it on the timeline: a title, a number, a chart, a list, a box round part of the picture, or anything else that can be drawn. Use this for every graphic the person asks for. By yourself, draw something only when the idea can't be filmed or found in their footage (shot_log) and is clearer drawn; no chart for two numbers. " +
+      "Start it on the word that says it, never before; at most 4 words on top of a number; captions stop while it is up. " +
       "Prefer a template; write your own only when none fits (code, name and fields; it comes back as a preview first, and a second call with previewId adds it). It takes the video's own font and colours unless you pass others. " +
       "Figures come only from the person or from Cobble's own measurements, and the editor checks: if one is missing, ask with ask_tiny_question, never invent one or fill in points between. " +
-      "It returns a frame. Look at it before you say it is done: text large, short, on screen long enough to read twice, and never over the speaker's face unless asked. Where the face is gets measured in the footage, all the time the clip is on screen: the reply says where the clip went, when that was only a guess (no face was found), and, for a place you gave that is on a face, the nearest clear one. For a full-screen card pass place full and background solid. One undo.",
+      "It returns a frame. Look at it before you say it is done: text large, short, still long enough to read (1.5 s at least, 0.4 s a word), and never over the speaker's face unless asked. Where the face is gets measured in the footage, all the time the clip is on screen: the reply says where the clip went, when that was only a guess (no face was found), and, for a place you gave that is on a face, the nearest clear one. For a full-screen card pass place full and background solid. One undo.",
     readOnly: false,
     destructive: false,
     inputSchema: z.object({
@@ -51,6 +52,7 @@ export const makeTools: BridgeTool[] = [
       code: z.string().optional().describe("Your own: function (t, params, size, kit) returning an SVG. See make_templates for the kit."),
       fields,
       previewId: z.string().optional().describe("Add a clip you previewed, by the id the preview gave."),
+      asked: z.boolean().optional().describe("True when the person asked for this very graphic: Cobble's checks then leave it alone."),
     }),
   },
   {

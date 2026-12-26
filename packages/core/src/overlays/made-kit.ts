@@ -67,6 +67,8 @@ export const MADE_KIT_SOURCE = String.raw`function makeKit(t, params, size, info
   function esc(text) { return String(text).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function linear(start, length) { return clamp((clock - start) / Math.max(1e-6, length), 0, 1); }
   function ease(start, length) { return 1 - Math.pow(1 - linear(start, length), 3); }
+  /** Half a second to come in and settle, and nothing after it. */
+  function arrive(start) { return ease(start || 0, 0.5); }
   function charWidth(c) {
     var known = info.widths[c];
     if (known !== undefined) return known;
@@ -154,9 +156,9 @@ export const MADE_KIT_SOURCE = String.raw`function makeKit(t, params, size, info
   /** The finished frame. bounds is what was drawn, so a card fits it; a clip over footage fades out at its end. */
   function svg(body, bounds, options) {
     var o = options || {};
-    var last = background === "solid" || o.stay ? 1 : clamp(left / 0.2, 0, 1);
+    var last = background === "solid" || o.stay ? 1 : clamp(left / 0.35, 0, 1);
     var alpha = clamp(num(params.opacity, 1), 0, 1);
-    var back = "", shown = o.enter === undefined ? linear(0, 0.15) : o.enter;
+    var back = "", shown = o.enter === undefined ? arrive(0) : o.enter;
     var backColor = params.backgroundColor || "#101010";
     if (background === "solid") back = rect(0, 0, W, H, { fill: backColor });
     else if (background === "card" && bounds) back = rect(bounds.x - pad, bounds.y - pad, bounds.w + 2 * pad, bounds.h + 2 * pad, { fill: backColor, opacity: 0.86 * shown, radius: 28 * u });
@@ -166,12 +168,12 @@ export const MADE_KIT_SOURCE = String.raw`function makeKit(t, params, size, info
   }
   return {
     W: W, H: H, u: u, tall: tall, t: clock, duration: duration, left: left, color: color, accent: accent, align: align, background: background, box: box, inner: inner,
-    num: num, clamp: clamp, esc: esc, linear: linear, ease: ease, width: width, wrap: wrap, fit: fit, text: text, lines: lines, rect: rect, format: format, decimalsOf: decimalsOf, points: points, topOf: topOf, svg: svg
+    num: num, clamp: clamp, esc: esc, linear: linear, ease: ease, arrive: arrive, width: width, wrap: wrap, fit: fit, text: text, lines: lines, rect: rect, format: format, decimalsOf: decimalsOf, points: points, topOf: topOf, svg: svg
   };
 }`;
 
 /** Said to an agent that writes its own made clip. Kept beside the source so the two change together. */
 export const MADE_KIT_GUIDE = `function (t, params, size, kit) returns kit.svg(body, bounds, options), an SVG the size of the frame.
 kit: W, H, u (1/1080 of the frame's short side: multiply sizes by it), tall (true for vertical), t (seconds times the speed setting), duration, left (seconds to the end), color, accent, align, inner { x, y, w, h } (where to draw, from the place setting).
-kit.linear(start, seconds) and kit.ease(start, seconds): 0 to 1. kit.fit(text, w, h, mostPx, leastPx) → { px, lines, step, height, width }: the largest size that fits. kit.lines(fitted, area, y, { color, light, opacity, align, each: function (i) { return { opacity, dy } } }). kit.text(x, y, px, body, { color, opacity, anchor: "start"|"middle"|"end", light }). kit.rect(x, y, w, h, { fill, opacity, radius, stroke, strokeWidth }). kit.format(number, decimals). kit.num(value, fallback). kit.points(["Jan: 200"]) → [{ label, value }]. kit.width(text, px). kit.topOf(height) → the y to start from, by where the clip sits. kit.esc(text) for text in SVG you write by hand.
-Any SVG shape works as body. Every setting the person may change must be read from params and named in fields. Nothing else reaches the code: no network, no page, no project, no real clock.`;
+kit.arrive(start): 0 to 1 in half a second, how everything comes in. kit.linear(start, seconds) and kit.ease(start, seconds): 0 to 1, for something that really grows or moves. kit.fit(text, w, h, mostPx, leastPx) → { px, lines, step, height, width }: the largest size that fits. kit.lines(fitted, area, y, { color, light, opacity, align, each: function (i) { return { opacity, dy } } }). kit.text(x, y, px, body, { color, opacity, anchor: "start"|"middle"|"end", light }). kit.rect(x, y, w, h, { fill, opacity, radius, stroke, strokeWidth }). kit.format(number, decimals). kit.num(value, fallback). kit.points(["Jan: 200"]) → [{ label, value }]. kit.width(text, px). kit.topOf(height) → the y to start from, by where the clip sits. kit.esc(text) for text in SVG you write by hand.
+Calm and quiet: one thing moves at a time, nothing bounces, spins, shakes or flies in, no box behind it, no icons or emoji. Any SVG shape works as body. Every setting the person may change must be read from params and named in fields. Nothing else reaches the code: no network, no page, no project, no real clock.`;

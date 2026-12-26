@@ -49,7 +49,7 @@ import { placedTranscriptWords } from "./placed-words";
 import { cutWords, markFirstCut } from "./style-cut";
 import { markCut, readStyle, updateStyle } from "./style-tools";
 import { keepCaptionsOffFaces } from "../services/faces/caption-clear";
-import { captionLook, pauseCuts } from "../services/style/style-apply";
+import { CAPTION_BASE, captionLook, pauseCuts } from "../services/style/style-apply";
 import { colourName, KEY_LABEL } from "../services/style/style-profile";
 import { activeStyle, findStyle, useStyleStore } from "../stores/style-store";
 import { renderInSandbox } from "./overlay-sandbox";
@@ -798,7 +798,7 @@ async function applyStyle(input: Record<string, unknown>): Promise<AgentResult> 
   }
   const height = project.settings.height;
   // In the style's place, unless that is on somebody's face there (prompt 29).
-  const { cues: styled, moved } = await keepCaptionsOffFaces(project, next.map((cue) => ({ ...cue, style: captionLook(values, height, cue.style ?? SUBTITLE_STYLE_PRESETS.default, project.settings.height > project.settings.width) })));
+  const { cues: styled, moved } = await keepCaptionsOffFaces(project, next.map((cue) => ({ ...cue, style: captionLook(values, height, cue.style ?? CAPTION_BASE, project.settings.height > project.settings.width) })));
   const look = styled[0]?.style;
   const before = viewFrom(project);
   const result = await editChecked("Apply style", [action("subtitle/setAll", { subtitles: styled })], [

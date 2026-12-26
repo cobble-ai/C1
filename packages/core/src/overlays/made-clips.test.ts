@@ -52,7 +52,24 @@ describe("made clip templates", () => {
       expect(at[2], `${id} at ${second}`).toBe(at[0]);
     }
     // Slower is the same movement later.
-    expect(draw("big-number", 1, { ...GOOD["big-number"], speed: 0.5 })).not.toBe(draw("big-number", 1, GOOD["big-number"]));
+    const counting = { ...GOOD["big-number"], countSeconds: 1.2 };
+    expect(draw("big-number", 1, { ...counting, speed: 0.5 })).not.toBe(draw("big-number", 1, counting));
+  });
+
+  it("are quiet: half a second to come in, then still, with nothing behind the words, and no accent bar", () => {
+    for (const { id, params } of MADE_TEMPLATES) {
+      expect(params.font, id).toBe("Geist");
+      if (id !== "end-card") expect(params.background, id).toBe("none");
+    }
+    // What there is to read doesn't move once it is in; only what was asked to move does.
+    for (const id of ["title-card", "lower-third", "big-number", "quote", "highlight-box"]) {
+      expect(draw(id, 0.25, GOOD[id]), id).not.toBe(draw(id, 0.5, GOOD[id]));
+      expect(draw(id, 0.5, GOOD[id]), id).toBe(draw(id, 2, GOOD[id]));
+    }
+    expect(words(draw("big-number", 0.1, GOOD["big-number"]))).toMatch(/1,160/);
+    expect(draw("lower-third", 1, GOOD["lower-third"])).not.toMatch(/<rect/);
+    // Bars, lines, lists, quotes and progress are only made when somebody asks.
+    expect(MADE_TEMPLATES.filter((item) => item.asked).map((item) => item.id)).toEqual(["bar-chart", "line-chart", "building-list", "quote", "progress"]);
   });
 
   it("stand odd input: very long text, nothing, zero, below zero, markup, and ten points", () => {

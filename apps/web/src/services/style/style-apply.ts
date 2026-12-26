@@ -1,7 +1,10 @@
 /** Turning a style's values into what the timeline needs: a caption look, and the pauses to cut. Pure, so it can be tested. */
-import { PHONE_SAFE, type SubtitleStyle } from "@openreel/core";
+import { PHONE_SAFE, SUBTITLE_STYLE_PRESETS, TASTE_FACE, type SubtitleStyle } from "@openreel/core";
 import type { StyleValues } from "./style-profile";
 
+
+/** The captions Cobble makes from nothing: its own quiet face, and the look a style gives them. */
+export const CAPTION_BASE: SubtitleStyle = { ...SUBTITLE_STYLE_PRESETS.default, fontFamily: TASTE_FACE };
 
 /** The size in pixels of a caption that is `percent` of the picture height. Never smaller than the smallest the editor allows. */
 export function captionPixels(percent: number, frameHeight: number): number {
