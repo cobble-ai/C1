@@ -3,7 +3,7 @@ import type { Clip } from "../types/timeline";
 import { DEFAULT_LAYOUT_TRANSFORM } from "../video-plan/plan-layouts";
 import { dressLines, pictureWindows, unseen, type DressFacts, type DressLine, type SeenHead } from "./dress";
 import type { ShotLog } from "./shot-log";
-import { TASTE } from "./rules";
+import { longestStill, TASTE } from "./rules";
 import { checkVisuals, findPhrase, type VisualPlan } from "./visuals";
 
 const say = (text: string, from: number, each = 0.35) => text.split(" ").map((word, i) => ({ text: word, start: from + i * each, end: from + (i + 1) * each - 0.03 }));
@@ -52,7 +52,8 @@ describe("dressing the cut", () => {
     const long = line("a", "We plant tomatoes on the roof every single spring, and then we wait for them to come up", 0, 6);
     expect(dressLines([long], {}, facts()).lines[0].clips[0].keyframes.length).toBeGreaterThan(0);
     const cut = dressLines([long], {}, facts({ style: { noPush: true } })).lines[0].clips;
-    expect(cut.length).toBe(2);
+    expect(cut.length).toBeGreaterThanOrEqual(2);
+    expect(Math.max(...cut.map((item) => item.duration))).toBeLessThanOrEqual(longestStill({ noPush: true }) + 0.25);
     expect(cut.every((item) => !item.keyframes.length)).toBe(true);
     expect(cut[0].transform.crop).not.toEqual(cut[1].transform.crop);
     const held = dressLines([long], { a: { pictures: [], held: true } }, facts()).lines[0].clips;

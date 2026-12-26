@@ -86,7 +86,7 @@ export interface StageRow {
   readonly state: "done" | "now" | "later";
 }
 
-const ORDER = ["match", "pick", "layouts", "captions", "check"] as const;
+const ORDER = ["match", "pick", "look", "layouts", "captions", "check"] as const;
 
 /** The five stages with ticks, worded for where the build is. */
 export function stageRows(t: T, progress: BuildProgress): StageRow[] {
@@ -102,13 +102,14 @@ export function stageRows(t: T, progress: BuildProgress): StageRow[] {
         : t("Kept the best clip for each line, cut the pauses"),
       state: state(1),
     },
+    { key: "look", text: t("Chose what to show on each line"), state: state(2) },
     {
       key: "layouts",
       text: progress.stage === "layouts" && progress.lineIndex > 0 ? t("Building layouts (line {k} of {n})", { k: String(progress.lineIndex), n: String(n) }) : t("Building layouts"),
-      state: state(2),
+      state: state(3),
     },
-    { key: "captions", text: t("Captions in your style"), state: state(3) },
-    { key: "check", text: t("Checking the cut against your plan"), state: state(4) },
+    { key: "captions", text: t("Captions in your style"), state: state(4) },
+    { key: "check", text: t("Checking the cut against your plan"), state: state(5) },
   ];
 }
 

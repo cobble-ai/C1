@@ -35,9 +35,10 @@ import { cuesFromPlacedWords } from "../agent-bridge/caption-cues";
 import { madeLengths, placeMade } from "./made-lines";
 import { planAction } from "./plan-commands";
 import { currentSpeakingRate } from "./speaking-rate-store";
+import { dressFor } from "../services/shots/visual-plan";
 
-export type BuildStage = "match" | "pick" | "layouts" | "captions" | "check";
-export const BUILD_STAGES: readonly BuildStage[] = ["match", "pick", "layouts", "captions", "check"];
+export type BuildStage = "match" | "pick" | "look" | "layouts" | "captions" | "check";
+export const BUILD_STAGES: readonly BuildStage[] = ["match", "pick", "look", "layouts", "captions", "check"];
 
 export interface BuildProgress {
   readonly projectId: string;
@@ -84,12 +85,13 @@ export const useCutBuild = create<BuildStore>((set) => ({
 /** Seconds left, from how long each stage took so far: a rough estimate for the screen. */
 export function estimateSeconds(progress: BuildProgress, now: number): number | null {
   if (progress.stage === "done" || progress.stage === "failed") return 0;
-  if (progress.waitingFor) return null;
+  // How long somebody else takes to answer can't be told from the stages before.
+  if (progress.waitingFor || progress.stage === "look") return null;
   const elapsed = Math.max(0, (now - progress.startedAt) / 1000);
   const step = BUILD_STAGES.indexOf(progress.stage as BuildStage);
   // Laying out a line is most of the work; the other stages are about one line's worth each.
-  const total = progress.lineCount + 4;
-  const done = step < 2 ? step : step === 2 ? 2 + Math.max(0, progress.lineIndex - 1) : progress.lineCount + step - 1;
+  const total = progress.lineCount + 5;
+  const done = step < 3 ? step : step === 3 ? 3 + Math.max(0, progress.lineIndex - 1) : progress.lineCount + step - 1;
   if (done <= 0) return Math.max(1, Math.round(total * 0.2));
   return Math.max(1, Math.round((elapsed / done) * (total - done)));
 }
@@ -274,6 +276,10 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
   const planNow: ProjectVideoPlan = relayout
     ? { ...stored, plan: { ...stored.plan, lines: stored.plan.lines.map((line) => (line.id === relayout.lineId ? { ...line, layout: relayout.layout, layoutSuggested: undefined } : line)) } }
     : stored;
+  // What is seen on every line is decided before anything is placed (prompt 31).
+  report({ stage: "look" });
+  const { dress, visuals } = await dressFor({ ...project, videoPlan: planNow }, options.lineId ? { lineId: options.lineId } : {});
+  if (!store().hasOpenProject || store().project.id !== projectId) return failed("Another project was opened, so the build stopped. Open this project and build again.");
   const { values, fromStyle } = styleValues();
   const cards = placeholderTimeline(planNow.plan, currentSpeakingRate(), planNow.radio);
   const result = buildCutFromPlan(project, planNow.plan, planNow.matches, fromStyle ? { pauseSeconds: values.pauseSeconds } : null, {
@@ -288,6 +294,7 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
     // no clip yet keeps its card's length, marked "Still to film".
     // Prompt 27: so does a line whose graphic is made; the graphic fills it.
     stillToFilm: planNow.preview ? stillToFilmLengths(cards) : madeLengths(planNow, cards.cards),
+    dress,
   });
   if (result.error) return failed(result.error);
   await tick();
@@ -336,7 +343,7 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
       await run([
         planAction("subtitle/setAll", { subtitles }),
         planAction("plan/setDecision", { decisions: result.decisions }),
-        planAction("plan/setState", { patch: { autoChanges: result.autoChanges, built: options.lineId ? { at: result.built.at, lines: { ...(planNow.built?.lines ?? {}), ...pick(result.built.lines, options.lineId) } } : result.built } }),
+        planAction("plan/setState", { patch: { autoChanges: result.autoChanges, ...(visuals ? { visuals } : {}), built: options.lineId ? { at: result.built.at, lines: { ...(planNow.built?.lines ?? {}), ...pick(result.built.lines, options.lineId) } } : result.built } }),
       ]);
       if (!error) await run(await levelVoices(store().project, options.lineId));
     }

@@ -1,0 +1,98 @@
+/**
+ * Asking for a visual plan (prompt 31): the script with the second each word is said at, the shot log and the person's
+ * own taste in; the answer read, checked and turned back into ids. Pure: whoever is asked is the app's business.
+ */
+import { normaliseText } from "../video-plan/plan-match-normalise";
+import { PICTURE_LAYOUTS } from "../video-plan/plan-types";
+import { SHOT_SIZES, type ShotSize } from "./framing";
+import { TASTE } from "./rules";
+import { logText, type ShotTrouble } from "./shot-log";
+import { checkVisuals, type LineVisual, type MissingPicture, type VisualFacts, type VisualPlan } from "./visuals";
+
+export interface AskFacts extends VisualFacts {
+  /** What is wrong with each line's own shot of the speaker, when something is. */
+  readonly trouble?: Readonly<Record<string, readonly ShotTrouble[]>>;
+  /** What the person said they like, in their terms. */
+  readonly taste?: string;
+  /** The first cut or a later one of the same video: what is already decided for some lines. */
+  readonly kept?: VisualPlan;
+}
+
+/** Short names for ids, so they are copied right. */
+const names = (facts: AskFacts) => ({
+  lines: new Map(facts.lines.map((line, i) => [line.id, `l${i + 1}`])),
+  clips: new Map(Object.keys(facts.shots).map((id, i) => [id, `c${i + 1}`])),
+});
+const r1 = (value: number) => Math.round(value * 10) / 10;
+
+export function visualsText(facts: AskFacts): string {
+  const { lines, clips } = names(facts);
+  let at = 0;
+  const script = facts.lines.map((line) => {
+    const words = facts.words[line.id] ?? [];
+    const first = words[0]?.start ?? 0;
+    const said = words.map((word) => `${word.text}@${r1(at + word.start - first)}`).join(" ");
+    at += words.length ? words[words.length - 1].end - first : 0;
+    const extra = [
+      PICTURE_LAYOUTS.has(line.layout) && line.layout !== "face-top-screen-bottom" ? "already shows its own picture all along: give it none" : "",
+      line.shotNote ? `their note for the shot: ${line.shotNote}` : "",
+      facts.trouble?.[line.id]?.length ? `the speaker's own shot is TROUBLE: ${facts.trouble[line.id].join(", ")}` : "",
+      facts.kept?.[line.id] ? `already decided: ${facts.kept[line.id].pictures.map((part) => `${clips.get(part.mediaId) ?? "a clip"} on “${part.words}”`).join(", ") || "the face"}` : "",
+    ].filter(Boolean).join("; ");
+    return `${lines.get(line.id)}: ${line.text.trim()}\n  said: ${said || "not filmed yet"}${extra ? `\n  ${extra}` : ""}`;
+  });
+  const { style = {} } = facts;
+  const wants = [
+    facts.taste ?? "",
+    style.noBroll ? "They want to be on screen the whole time: no pictures at all." : style.broll !== undefined ? `Pictures cover about ${Math.round(style.broll * 100)}% of the video.` : "",
+    style.noPush ? "No push on any line." : "",
+  ].filter(Boolean).join(" ");
+  const log = Object.values(facts.shots).map((item) => logText({ ...item, mediaId: clips.get(item.mediaId)! }, facts.talking.has(item.mediaId) ? "(talking to the camera)" : ""));
+  return [
+    `The script, ${r1(at)} seconds in all. After each word is the second it is said at.`, ...script,
+    ...(wants ? ["", `What this person likes: ${wants}`] : []),
+    "", "The footage:", ...log,
+  ].join("\n");
+}
+
+export interface AskedVisuals { readonly plan: VisualPlan; readonly missing: readonly MissingPicture[] }
+
+/** The answer, in real ids. Anything that isn't one of the lines or clips is left out. Null when it can't be read. */
+export function readVisuals(raw: string, facts: AskFacts): AskedVisuals | null {
+  const { lines, clips } = names(facts);
+  const back = (map: ReadonlyMap<string, string>, name: unknown) => { const key = String(name ?? "").trim().toLowerCase(); return [...map].find(([id, short]) => short === key || id.toLowerCase() === key)?.[0]; };
+  let parsed: { lines?: unknown; missing?: unknown };
+  try { parsed = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)) as typeof parsed; } catch { return null; }
+  if (!Array.isArray(parsed.lines)) return null;
+  const plan: Record<string, LineVisual> = {};
+  for (const item of parsed.lines as Array<Record<string, unknown>>) {
+    const lineId = back(lines, item?.line);
+    if (!lineId) continue;
+    const pictures = (Array.isArray(item.pictures) ? item.pictures as Array<Record<string, unknown>> : []).flatMap((part) => {
+      const mediaId = back(clips, part?.clip);
+      const at = Number(part?.at);
+      return mediaId && typeof part.words === "string" && part.words.trim() ? [{ words: part.words.trim(), mediaId, at: Number.isFinite(at) && at > 0 ? at : 0, ...(typeof part.why === "string" && part.why.trim() ? { why: part.why.trim().slice(0, 160) } : {}) }] : [];
+    });
+    plan[lineId] = { pictures: pictures.slice(0, 3), by: "claude", ...(SHOT_SIZES.includes(item.framing as ShotSize) ? { framing: item.framing as ShotSize } : {}), ...(item.push === true ? { push: true } : {}), ...(item.held === true ? { held: true } : {}) };
+  }
+  const missing = (Array.isArray(parsed.missing) ? parsed.missing as Array<Record<string, unknown>> : []).flatMap((item): MissingPicture[] => {
+    const lineId = back(lines, item?.line);
+    const what = typeof item?.what === "string" ? item.what.trim().replace(/[.?!]+$/, "") : "";
+    return lineId && what && what.length <= 60 ? [{ lineId, what, kind: item.kind === "screen" ? "screen" : "clip" }] : [];
+  }).slice(0, 2);
+  // At most two pushes: the ones on the lines that matter, not everywhere.
+  let pushes = 0;
+  for (const line of facts.lines) if (plan[line.id]?.push && (pushes += 1) > 2) plan[line.id] = { ...plan[line.id], push: undefined };
+  return { plan, missing };
+}
+
+/** What to say when the first answer can't be built or shows too little. Empty when it is fine. */
+export function visualsAgain(plan: VisualPlan, facts: AskFacts): string {
+  const { lines } = names(facts);
+  const problems = checkVisuals(plan, facts).filter((problem) => problem.stops || problem.kind === "little" || problem.kind === "much" || problem.kind === "twice");
+  return problems.map((problem) => `- ${problem.lineId ? `${lines.get(problem.lineId)}: ` : ""}${problem.text.replace(/^Line \d+: /, "")}`).join("\n");
+}
+
+/** What a visual plan was made for: another script, other clips or another taste, and it is made again. */
+export const visualsKey = (facts: Pick<AskFacts, "lines" | "shots" | "style">): string =>
+  JSON.stringify([facts.lines.map((line) => [line.id, normaliseText(line.text).join(" "), line.layout, line.shotNote ?? ""]), Object.keys(facts.shots).sort(), facts.style ?? {}, TASTE.broll.good]);

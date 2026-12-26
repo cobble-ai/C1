@@ -80,8 +80,14 @@ export function watchBlocked(): string | null {
   return null;
 }
 
-/** One blind run: its answer, or an error in plain words. */
+let queue: Promise<unknown> = Promise.resolve();
+/** One blind run: its answer, or an error in plain words. The bridge does one at a time, so they wait their turn here. */
 export function askBlind(task: BlindTask, text: string, images: WatchImage[] = [], signal?: AbortSignal): Promise<string> {
+  const turn = queue.then(() => (signal?.aborted ? Promise.reject(new DOMException("Stopped", "AbortError")) : runBlind(task, text, images, signal)));
+  queue = turn.catch(() => undefined);
+  return turn;
+}
+function runBlind(task: BlindTask, text: string, images: WatchImage[] = [], signal?: AbortSignal): Promise<string> {
   const blocked = watchBlocked();
   if (blocked) return Promise.reject(new Error(blocked));
   const runId = `blind-${crypto.randomUUID()}`;

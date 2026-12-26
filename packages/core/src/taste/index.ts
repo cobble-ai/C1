@@ -4,3 +4,4 @@ export * from "./shot-log";
 export * from "./framing";
 export * from "./visuals";
 export * from "./dress";
+export * from "./visuals-ask";

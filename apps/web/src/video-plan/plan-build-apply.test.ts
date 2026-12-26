@@ -40,17 +40,17 @@ describe("the screen's words", () => {
   it("ticks the stages in order and says which line is being laid out", () => {
     const progress: BuildProgress = { projectId: "p", stage: "layouts", lineCount: 6, lineIndex: 3, startedAt: 0 };
     const rows = stageRows(plain, progress);
-    expect(rows.map((row) => row.state)).toEqual(["done", "done", "now", "later", "later"]);
+    expect(rows.map((row) => row.state)).toEqual(["done", "done", "done", "now", "later", "later"]);
     expect(rows[0].text).toBe("Matched clips to your 6 lines");
-    expect(rows[2].text).toBe("Building layouts (line 3 of 6)");
+    expect(rows[3].text).toBe("Building layouts (line 3 of 6)");
     expect(cardLine(plain, progress)).toBe("Making the cut, line 3 of 6");
     expect(stageRows(plain, { ...progress, stage: "done" }).every((row) => row.state === "done")).toBe(true);
     expect(stageRows(plain, { ...progress, stage: "pick", waitingFor: 2 })[1].text).toBe("Waiting for 2 clips to finish transcribing");
   });
   it("estimates the time left from the time each step took", () => {
     const progress: BuildProgress = { projectId: "p", stage: "layouts", lineCount: 6, lineIndex: 4, startedAt: 0 };
-    // 5 of 10 steps in 5 s: about 5 s left.
-    expect(estimateSeconds(progress, 5_000)).toBe(5);
+    // 6 of 11 steps in 6 s: about 5 s left.
+    expect(estimateSeconds(progress, 6_000)).toBe(5);
     expect(estimateSeconds({ ...progress, stage: "done" }, 9_000)).toBe(0);
     expect(estimateSeconds({ ...progress, stage: "pick", waitingFor: 1 }, 9_000)).toBeNull();
   });
