@@ -26,14 +26,15 @@ interface Job { name: string; clips: string; words: string; plan: string; asks?:
 type Heard = Array<{ text: string; start: number; end: number }>;
 const outside = (path: string) => { const inside = relative(resolve(REPO), resolve(path)); return inside.startsWith("..") || isAbsolute(inside); };
 
-const adopt = (page: Page, words: Record<string, Heard>) => page.evaluate(async (all) => {
-  const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+/** The words were heard outside the repo, so the run doesn't wait on the browser's own listening: asked for a clip's words, the app gets them at once. */
+const knowWords = (page: Page, words: Record<string, Heard>) => page.evaluate(async (all) => {
   const { getSourceTranscriptStore } = await import("/src/stores/source-transcript-store.ts" as string);
-  for (const item of useProjectStore.getState().project.mediaLibrary.items) {
-    const list = all[item.name];
-    if (!list || getSourceTranscriptStore().getState().entries[item.id]?.status === "ready") continue;
-    await getSourceTranscriptStore().getState().adopt(item, list.length ? [{ id: `cue-${item.id}`, text: list.map((w) => w.text).join(" "), startTime: list[0].start, endTime: list[list.length - 1].end, words: list.map((w) => ({ text: w.text, startTime: w.start, endTime: w.end })) }] : [], "whisper.cpp");
-  }
+  const store = getSourceTranscriptStore();
+  const give = async (item: { id: string; name: string }) => {
+    const list = all[item.name] ?? [];
+    return store.getState().adopt(item, list.length ? [{ id: `cue-${item.id}`, text: list.map((w) => w.text).join(" "), startTime: list[0].start, endTime: list[list.length - 1].end, words: list.map((w) => ({ text: w.text, startTime: w.start, endTime: w.end })) }] : [], "whisper.cpp");
+  };
+  store.setState({ transcribe: give });
 }, words);
 
 test("make a video from real clips", async ({ baseURL }) => {
@@ -90,13 +91,12 @@ test("make a video from real clips", async ({ baseURL }) => {
     await page.evaluate(async (model) => { const { usePanel } = await import("/src/agent-bridge/agent-panel.ts" as string); usePanel.getState().setModel(model); }, MODEL);
 
     console.log("blocked:", await page.evaluate(async () => (await import("/src/cut-review/first-watch-run.ts" as string)).watchBlocked()));
+    await knowWords(page, words);
     const t0 = Date.now();
     await page.getByTestId("home-new-video").click();
     await page.getByTestId("nv-files").setInputFiles(files);
-    // The words go in as each clip arrives, before the app starts to listen to it.
-    await expect.poll(async () => { await adopt(page, words); return page.evaluate(async () => (await import("/src/stores/project-store.ts" as string)).useProjectStore.getState().project.mediaLibrary.items.length); }, { timeout: 10 * 60_000, intervals: [400] }).toBe(files.length);
+    await expect.poll(async () => page.evaluate(async () => (await import("/src/stores/project-store.ts" as string)).useProjectStore.getState().project.mediaLibrary.items.length), { timeout: 10 * 60_000, intervals: [400] }).toBe(files.length);
     result.importSeconds = (Date.now() - t0) / 1000;
-    await adopt(page, words);
     await expect.poll(async () => (await page.getByTestId("nv-clip-status").allTextContents()).filter((s) => /Transcrib(ing)|Waiting|Getting ready/.test(s)).length, { timeout: 120_000 }).toBe(0);
     await page.getByTestId("nv-paste").fill(job.plan);
     const t1 = Date.now();
