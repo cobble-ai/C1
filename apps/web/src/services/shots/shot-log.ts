@@ -23,7 +23,7 @@ const MOST_MOMENTS = 6;
 /** One picture says little about a longer moment than this: what somebody is doing in it has changed by then. */
 const LONG_MOMENT = 20;
 const PAIRS = 8;
-const KEY = "cobble-shots-6";
+const KEY = "cobble-shots-7";
 const KEEP = 300;
 
 type Kept = Record<string, KeptLog>;
@@ -227,12 +227,12 @@ async function describe(project: Project, again: boolean): Promise<void> {
   if (!waiting.length) return;
   useShots.setState({ describing: true });
   const from = performance.now();
-  const wanted: Array<{ id: string; key: string; moment: number; picture: ImageBitmap }> = [];
+  const wanted: Array<{ id: string; key: string; moment: number; time: number; picture: ImageBitmap }> = [];
   for (const [index, { media, key, pictures }] of waiting.entries()) {
     pictures.forEach(({ moment }) => asked.add(`${key}|${moment}`));
     if (wanted.length + pictures.length > MOST_PICTURES) break;
     const seen = await picturesAt(media, pictures.map(({ time }) => time));
-    seen.forEach(({ picture }, i) => pictures[i] && wanted.push({ id: `${index + 1}${"abcdefgh"[i]}`, key, moment: pictures[i].moment, picture }));
+    seen.forEach(({ picture }, i) => pictures[i] && wanted.push({ id: `${index + 1}${"abcdefgh"[i]}`, key, moment: pictures[i].moment, time: pictures[i].time, picture }));
   }
   if (!wanted.length) return;
   const sheets: Array<{ mimeType: string; data: string }> = [];
@@ -260,11 +260,11 @@ async function describe(project: Project, again: boolean): Promise<void> {
   // An answer that never came leaves the clips as they were, to be asked about again when they are needed.
   const shown = readShown(await askBlind("shots", `The pictures: ${wanted.map(({ id }) => id).join(", ")}.`, sheets).catch((error: unknown) => { wanted.forEach(({ key, moment }) => asked.delete(`${key}|${moment}`)); throw error; }));
   spend({ describeMs: performance.now() - from, pictures: wanted.length });
-  const byFile = new Map<string, Array<{ moment: number; id: string }>>();
-  for (const { key, id, moment } of wanted) byFile.set(key, [...(byFile.get(key) ?? []), { id, moment }]);
+  const byFile = new Map<string, Array<{ moment: number; id: string; time: number }>>();
+  for (const { key, id, moment, time } of wanted) byFile.set(key, [...(byFile.get(key) ?? []), { id, moment, time }]);
   for (const [key, list] of byFile) {
     const log = memory()[key];
-    const words = list.flatMap(({ id, moment }) => { const said = shown.get(id); return said ? [{ moment, said }] : []; });
+    const words = list.flatMap(({ id, moment, time }) => { const said = shown.get(id); return said ? [{ moment, said: { ...said, seenAt: time } }] : []; });
     if (!log || !words.length) continue;
     keep(key, { ...log, looked: list.length, described: true, moments: log.moments.map((moment, i) => ({ ...moment, ...(words.find((item) => item.moment === i)?.said ?? {}) })) });
   }

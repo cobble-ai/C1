@@ -19,10 +19,10 @@ export const differs = (a: Glance, b: Glance): boolean => {
 };
 
 /** The share of the picture that is not what it was, the light taken out: somebody sat down in an empty chair, and the camera never moved. */
-export function changed(a: Glance, b: Glance): number {
+export function changed(a: Glance, b: Glance, by = 26): number {
   const off = Array.from(a.grid, (value, i) => b.grid[i] - value);
   const usual = [...off].sort((p, q) => p - q)[Math.floor(off.length / 2)];
-  return off.filter((value) => Math.abs(value - usual) > 26).length / Math.max(1, off.length);
+  return off.filter((value) => Math.abs(value - usual) > by).length / Math.max(1, off.length);
 }
 /** This much of it, and something else is going on. */
 export const NEW_THING = 0.08;
@@ -34,12 +34,16 @@ export const litOf = (glance: Pick<Glance, "grid">): number => { const all = [..
 
 /** More of the picture than this changes in a quarter of a second: somebody jumps up, or shifts about. Typing and writing change less. */
 export const RESTLESS = 0.02;
+/** And this much of it apart from the picture that was described, in small steps of light, and it shows something else. */
+export const UNLIKE = 0.035;
+export const SMALL_STEP = 14;
 /**
  * Where in a stretch to start so that the picture is calm for as long as it is up. `steps`: how much changed from each
- * second to the next look. The place asked for wins unless another is really calmer, and a near one beats a far one.
+ * second to the next look; `unlike`: how far the picture is there from the one that was described, so hands that left the
+ * keyboard are not taken for typing. The place asked for wins unless another is really calmer, and a near one beats a far one.
  */
-export function calmStart(steps: ReadonlyArray<{ readonly at: number; readonly changed: number }>, at: number, seconds: number, from: number, to: number): number {
-  const restless = (start: number) => steps.reduce((sum, step) => sum + (step.at >= start - 0.05 && step.at < start + seconds - 0.05 ? Math.max(0, step.changed - RESTLESS) : 0), 0);
+export function calmStart(steps: ReadonlyArray<{ readonly at: number; readonly changed: number; readonly unlike?: number }>, at: number, seconds: number, from: number, to: number): number {
+  const restless = (start: number) => steps.reduce((sum, step) => sum + (step.at >= start - 0.05 && step.at < start + seconds - 0.05 ? Math.max(0, step.changed - RESTLESS) + Math.max(0, (step.unlike ?? 0) - UNLIKE) : 0), 0);
   const now = restless(at);
   if (now < 0.01) return at;
   const cost = (start: number) => restless(start) + Math.abs(start - at) * 0.001;

@@ -30,6 +30,9 @@ describe("glances", () => {
     const steps = Array.from({ length: 40 }, (_, i) => ({ at: i * 0.25, changed: i * 0.25 >= 4 && i * 0.25 < 5 ? 0.12 : 0.005 }));
     expect(calmStart(steps, 1, 2, 0, 10)).toBe(1);
     expect(calmStart(steps, 3.5, 2, 0, 10)).toBeCloseTo(2, 0);
+    // Calm, but the hands that were described only come at 6.
+    const hands = steps.map((step) => ({ ...step, changed: 0, unlike: step.at < 6 ? 0.055 : 0 }));
+    expect(calmStart(hands, 1, 2, 0, 10)).toBe(6);
     // Restless all the way through: nowhere is better, so it stays where it was asked for.
     expect(calmStart(steps.map((step) => ({ ...step, changed: 0.1 })), 3.5, 2, 0, 10)).toBe(3.5);
     expect(calmStart([], 3.5, 2, 0, 10)).toBe(3.5);

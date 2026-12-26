@@ -116,7 +116,7 @@ export function withVisualPictures(matches: readonly LineMatch[], lines: readonl
 /** What to say when the first answer can't be built or shows too little. Empty when it is fine. */
 export function visualsAgain(plan: VisualPlan, facts: AskFacts): string {
   const { lines } = names(facts);
-  const problems = checkVisuals(plan, facts).filter((problem) => problem.stops || problem.kind === "little" || problem.kind === "much" || problem.kind === "twice" || problem.kind === "unseen" || problem.kind === "bare" || (problem.kind === "still" && facts.style?.stillShot !== undefined && facts.style.stillShot < TASTE.stillShot));
+  const problems = checkVisuals(plan, facts).filter((problem) => problem.stops || problem.kind === "little" || problem.kind === "much" || problem.kind === "twice" || problem.kind === "unseen" || problem.kind === "bare" || problem.kind === "tight" || (problem.kind === "still" && facts.style?.stillShot !== undefined && facts.style.stillShot < TASTE.stillShot));
   return problems.map((problem) => `- ${problem.lineId ? `${lines.get(problem.lineId)}: ` : ""}${problem.text.replace(/^Line \d+: /, "")}`).join("\n");
 }
 

@@ -149,6 +149,11 @@ describe("the check before the cut", () => {
     expect(kinds({ b: { pictures: [{ words: "Last year the birds ate them", mediaId: "long", at: 0 }] } })).toEqual([]);
     expect(kinds({ b: { pictures: [{ words: "Last year the birds ate them", mediaId: "roof", at: 6 }] } })).toEqual([]);
   });
+  it("says when two pictures don't fit on one line", () => {
+    const two = (first: string, second: string) => check({ a: { pictures: [{ words: first, mediaId: "roof", at: 0 }, { words: second, mediaId: "wall", at: 0 }] } }, { shots: { roof: log("roof"), wall: log("wall") } });
+    expect(two("We plant", "tomatoes on the roof")).toEqual(["tight"]);
+    expect(two("We plant tomatoes on", "roof every single spring")).toEqual([]);
+  });
   it("stops a number to read that isn't the one being said", () => {
     const own = [{ id: "a", text: "We had 40 plants last year", layout: "face-full" }, { id: "b", text: "Now we have 900", layout: "face-full" }];
     const reads = (sign: string, words = "40 plants") => check({ a: { pictures: [{ words, mediaId: "roof", at: 0 }] } }, { lines: own, words: { a: say(own[0].text, 0), b: say(own[1].text, 2.1) }, shots: { roof: log("roof", { words: sign }) } });

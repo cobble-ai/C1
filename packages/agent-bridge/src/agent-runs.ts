@@ -244,7 +244,7 @@ export const BLIND_INSTRUCTIONS: Record<BlindTask, string> = {
       "Framing is how close the speaker is on the lines where the face shows: \"wide\", \"medium\" or \"close\". Mostly medium; close for what matters or is felt. Neighbouring lines differ. \"push\": true, a slow move in, on at most one or two lines: the one that matters most. \"held\": true only when the moment is better with nothing happening.",
       "If a line is about something that could be shown and no clip shows it, and it would really help (the app, the product, the place), put it in \"missing\": at most two, the most useful first. \"what\" is a few plain words that fit in the question \"Got ...?\", like \"a screen recording of the app\". \"kind\" is \"screen\" or \"clip\".",
     ].map((line) => `- ${line}`).join("\n"),
-    "Copy \"words\" exactly from the line, and \"clip\" and \"at\" from the log: \"at\" is the second in that clip to start from. Use no other clips. Say why in a few words. Answer with one JSON object and nothing else:",
+    "Copy \"words\" exactly from the line, and \"clip\" and \"at\" from the log: \"at\" is the second in that clip to start from, best close to where the log says it was seen. Use no other clips. Say why in a few words. Answer with one JSON object and nothing else:",
     `{"lines": [{"line": "the line's id", "pictures": [{"words": "exact words of the line", "clip": "the clip's id", "at": seconds, "why": "a few words"}], "framing": "medium", "push": false, "held": false}], "missing": [{"line": "the line's id", "what": "a screen recording of the app", "words": "the exact words it goes on", "kind": "screen"}]}`,
   ].join("\n\n"),
   "easy-shots": [

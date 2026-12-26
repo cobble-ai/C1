@@ -5,7 +5,7 @@
  */
 import { buildableVisuals, findPhrase, fitted, momentAt, planText, problemsText, readVisuals, visualsAgain, visualsKey, visualsText, withVisualPictures, type AskedVisuals, type AskFacts, type LineMatch, type PhraseWord, type Project, type ProjectVideoPlan, type SeenHead, type ShotLog, type TasteFor, TASTE, type VisualPlan } from "@openreel/core";
 import { create } from "zustand";
-import { calmStart, changed } from "../../cut-review/glances";
+import { calmStart, changed, SMALL_STEP } from "../../cut-review/glances";
 import { getSourceTranscriptStore } from "../../stores/source-transcript-store";
 import { useProjectStore } from "../../stores/project-store";
 import { faceTime, looksAt } from "../faces/face-reader";
@@ -72,10 +72,10 @@ export function proposeVisuals(project: Project): Promise<VisualState | null> {
 const stateOf = (asked: AskedVisuals, facts: AskFacts): VisualState => ({ key: visualsKey(facts), lines: { ...buildableVisuals(asked.plan, facts), ...facts.kept }, ...(asked.missing.length ? { missing: asked.missing } : {}) });
 
 /** How far from the second Claude named a calmer start may be, and how often the picture is looked at to find one. */
-const CALM = { away: 8, every: 0.3 };
+const CALM = { away: 6, every: 0.4 };
 /**
  * Claude picks a second from one picture of a moment. What happens round it, somebody jumping up or sitting down, only
- * shows when it moves: each picture starts where the same moment is calm for as long as it is up.
+ * shows when it moves: each picture starts where it is still what Claude saw, and calm for as long as it is up.
  */
 async function calmly(state: VisualState, facts: AskFacts, project: Project): Promise<VisualState> {
   const lines: Record<string, VisualPlan[string]> = { ...state.lines };
@@ -88,10 +88,12 @@ async function calmly(state: VisualState, facts: AskFacts, project: Project): Pr
       const seconds = Math.max(TASTE.brollSeconds, said ? words[said.last].end - words[said.first].start : 0) + 0.2;
       let at = part.at;
       if (media && moment && !log.still && !part.asked && visual.by !== "person") {
-        const from = Math.max(moment.start, part.at - CALM.away), to = Math.min(moment.end, part.at + seconds + CALM.away);
+        const seenAt = moment.seenAt ?? part.at;
+        const from = Math.max(moment.start, Math.min(part.at, seenAt) - CALM.away), to = Math.min(moment.end, Math.max(part.at, seenAt) + seconds + CALM.away);
         const times = Array.from({ length: Math.max(0, Math.floor((to - from) / CALM.every) + 1) }, (_, i) => faceTime(from + i * CALM.every)).filter((time) => time < log.seconds);
-        const looks = await looksAt(media, times, { faces: false }).catch(() => null);
-        const steps = looks ? times.slice(1).flatMap((time, i) => { const [a, b] = [looks.get(times[i])?.glance, looks.get(time)?.glance]; return a && b ? [{ at: times[i], changed: changed(a, b) }] : []; }) : [];
+        const looks = await looksAt(media, [...times, faceTime(seenAt)], { faces: false }).catch(() => null);
+        const described = moment.seenAt === undefined ? undefined : looks?.get(faceTime(seenAt))?.glance;
+        const steps = looks ? times.slice(1).flatMap((time, i) => { const [a, b] = [looks.get(times[i])?.glance, looks.get(time)?.glance]; return a && b ? [{ at: times[i], changed: changed(a, b), ...(described ? { unlike: changed(a, described, SMALL_STEP) } : {}) }] : []; }) : [];
         const calm = calmStart(steps, at, seconds, from, to);
         // Never the same seconds twice.
         if (!taken.some((one) => one.mediaId === part.mediaId && Math.min(one.to, calm + seconds) - Math.max(one.from, calm) > 0.2)) at = calm;

@@ -41,7 +41,7 @@ export const TASTE_FACE = "Geist";
 
 export const PHONE_SAFE = { tall: { left: 0.03, right: 0.93, top: 0.07, bottom: 0.86 }, wide: { left: 0.03, right: 0.97, top: 0.04, bottom: 0.95 } } as const;
 
-/** What the person's style or a studied reel changes about the numbers (rule 8 and rule 14). */
+/** What the person's style or a studied reel changes about the numbers (rule 8). */
 export interface TasteFor {
   /** Every length of drawn things is multiplied by this: 1.5 is "slower". */
   readonly pace?: number;

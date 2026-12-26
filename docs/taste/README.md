@@ -26,13 +26,14 @@ How the videos Cobble makes should look, and how it judges them. The playbook th
 ## Framing
 
 9. **The face sits in the upper third,** a quarter to a third of the frame's height in a normal talking shot, with a little space above the hair. Never cut off the top of a head or the eyes by accident. Never blow a clip up past its own pixels.
-10. **Don't use a shot that can't be seen.** Too dark, cut off or shaky loses to a better one. If it's the only one, lift the shadows a little, or say so.
-11. **Neighbouring shots differ** in size or subject, so a cut looks meant.
+10. **Don't use a shot that can't be seen.** Too dark, cut off or shaky loses to a better one. If it's the only one, lift the shadows a little, or say so. A desk under one lamp in a dark room can be seen; a face against a bright window can't.
+11. **Neighbouring shots differ** in size or subject, so a cut looks meant. Two moments of one clip from the same place look like one shot with a jump in it.
+12. **A picture is calm while it's up.** It starts where nobody is jumping up, sitting down or switching the camera off. Somebody in it is large enough to be seen on a phone.
 
 ## Movement and looks
 
-12. **Calm.** Things arrive in about 0.5 s and settle, and leave in about 0.35 s. One thing moves at a time. A slow push takes at least 0.8 s and eases in and out. No bounces, spins, shakes or flying in from the edge.
-13. **Quiet and real.** Words use the captions' own look. No dark boxes behind things, no Inter as a headline face, no accent bars, no emoji or stock icons.
+13. **Calm.** Things arrive in about 0.5 s and settle, and leave in about 0.35 s. One thing moves at a time. A slow push takes at least 0.8 s and eases in and out. No bounces, spins, shakes or flying in from the edge.
+14. **Quiet and real.** Words use the captions' own look. No dark boxes behind things, no Inter as a headline face, no accent bars, no emoji or stock icons.
 
 ## The numbers
 
@@ -50,6 +51,8 @@ Starting points from Peter's notes on two real videos, and from [cooked.](learne
 | Middle of the face | 20 to 45% down | Peter: the upper third |
 | Hair to the top edge, at least | 2% | Chosen here |
 | How bright a face is, at least | 0.16 of 1 | Chosen here, from the first shots of the two videos |
+| How bright a picture is, at least | 0.1 of 1, or 0.22 in its brightest fifth | Chosen here, from a desk lit by one lamp |
+| Somebody in a piece of B-roll | the head about 20% of the frame, less when their hands matter | Chosen here, after the judge kept saying "small" |
 | Enlarged, at most | 1.15 times its own pixels | Chosen here |
 
 ## How a cut is judged

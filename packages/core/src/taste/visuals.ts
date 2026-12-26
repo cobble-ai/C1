@@ -63,7 +63,7 @@ export interface VisualFacts {
 }
 export interface VisualProblem {
   readonly lineId?: string;
-  readonly kind: "no-clip" | "past-end" | "words" | "short" | "talking" | "trouble" | "twice" | "still" | "little" | "much" | "not-wanted" | "unseen" | "bare" | "reads";
+  readonly kind: "no-clip" | "past-end" | "words" | "short" | "talking" | "trouble" | "twice" | "still" | "little" | "much" | "not-wanted" | "unseen" | "bare" | "reads" | "tight";
   /** In plain words, for whoever made the plan. */
   readonly text: string;
   /** It can't be built like this; the rest are advice. */
@@ -127,6 +127,11 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
       cover.push([words[said.first].start, Math.max(words[said.last].end, words[said.first].start + TASTE.brollSeconds)]);
       hidden += Math.min(need, length);
     }
+    // Two pictures nearer than one of them needs: the second is left out when the cut is made.
+    const spots = (visual?.pictures ?? []).flatMap((part) => { const said = findPhrase(words, part.words); return said ? [{ part, at: words[said.first].start }] : []; }).sort((a, b) => a.at - b.at);
+    const end = words[words.length - 1]?.end ?? 0;
+    const tight = spots.length > 1 ? spots.find((spot, i) => (spots[i + 1]?.at ?? end) - (i ? spot.at : words[0].start) < TASTE.brollSeconds - 0.15) : undefined;
+    if (tight) out.push({ lineId: line.id, kind: "tight", text: `${name}: the picture on “${tight.part.words}” would be up for ${secs((spots[spots.indexOf(tight) + 1]?.at ?? end) - (spots[0] === tight ? words[0].start : tight.at))} before the next one or the end of the line, and it needs ${TASTE.brollSeconds} s. Give it more of the line's words, and leave out the one that fits less.` });
     covered += Math.min(hidden, length);
     const bad = facts.trouble?.[line.id]?.filter((trouble) => trouble !== "shaky") ?? [];
     if (bad.length) unseen += length;

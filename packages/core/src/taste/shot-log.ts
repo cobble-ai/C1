@@ -12,6 +12,8 @@ export interface ShotMoment {
   readonly end: number;
   /** In a few plain words, from somebody who looked. Without it nobody has. */
   readonly shows?: string;
+  /** The second of the picture they looked at: what it shows is sure there, and a guess further on. */
+  readonly seenAt?: number;
   readonly size?: "close" | "medium" | "wide";
   /** Somebody in it talks to the camera. */
   readonly speaker?: boolean;
@@ -92,6 +94,7 @@ export function logText(log: ShotLog, kind?: string, talking = false): string {
     const facts = [
       moment.shows ?? "not looked at yet", moment.size, moment.speaker ? "talks to the camera" : "", moment.words ? `reads “${moment.words}”` : "",
       trouble(moment).length ? `TROUBLE: ${trouble(moment).join(", ")}` : "", moment.moves ? "the camera moves" : "",
+      moment.seenAt !== undefined && moment.end - moment.start > 4 ? `seen at ${Math.round(moment.seenAt * 10) / 10} s` : "",
     ].filter(Boolean).join("; ");
     return `  ${Math.round(moment.start * 10) / 10}-${Math.round(moment.end * 10) / 10} s: ${facts}`;
   })].join("\n");
