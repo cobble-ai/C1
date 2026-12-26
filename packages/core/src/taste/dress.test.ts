@@ -78,6 +78,25 @@ describe("dressing the cut", () => {
   });
 });
 
+describe("a line that is a picture all through", () => {
+  const voice = (picture: Clip): DressLine => ({ ...line("a", "We plant tomatoes on the roof every single spring and then we wait for them", 0, 6), layout: "broll-over-voice", clips: [{ ...clip("a", "cam", 0, 6), metadata: { planPart: "speech", planLineId: "a" } } as Clip, { ...picture, metadata: { planPart: "picture", planLineId: "a" } } as Clip] });
+  const pictures = (visuals: VisualPlan) => dressLines([voice(clip("p", "roof", 0, 6, 2))], visuals, facts()).lines[0].clips.filter((item) => item.metadata?.planPart !== "speech").sort((x, y) => x.startTime - y.startTime);
+  it("shows the second picture on its own words, and nothing twice at once", () => {
+    const seen = pictures({ a: { pictures: [{ words: "tomatoes on the roof", mediaId: "roof", at: 2 }, { words: "then we wait for them", mediaId: "photo", at: 0 }] } });
+    expect(new Set(seen.map((item) => item.mediaId))).toEqual(new Set(["roof", "photo"]));
+    seen.slice(1).forEach((item, i) => expect(item.startTime).toBeGreaterThanOrEqual(seen[i].startTime + seen[i].duration - 0.01));
+    expect(seen.reduce((sum, item) => sum + item.duration, 0)).toBeCloseTo(6, 1);
+  });
+  it("looks closer halfway when there is only one, inside its real pixels", () => {
+    const seen = pictures({ a: { pictures: [{ words: "tomatoes on the roof", mediaId: "roof", at: 2 }] } });
+    expect(seen).toHaveLength(2);
+    expect(Math.max(...seen.map((item) => item.duration))).toBeLessThanOrEqual(longestStill() + 0.25);
+    expect(seen[1].transform.crop!.width * 2160).toBeGreaterThanOrEqual(1080 / TASTE.enlarge - 1);
+    expect(seen[1].inPoint).toBeCloseTo(seen[0].outPoint, 2);
+  });
+  it("stays on it when the moment is meant to be held", () => expect(pictures({ a: { pictures: [{ words: "tomatoes on the roof", mediaId: "roof", at: 2 }], held: true } })).toHaveLength(1));
+});
+
 describe("the check before the cut", () => {
   const lines = [{ id: "a", text: "We plant tomatoes on the roof every single spring", layout: "face-full" }] as never;
   const check = (visuals: VisualPlan, more = {}) => checkVisuals(visuals, { lines, words: { a: FIRST.words }, shots: { roof: log("roof"), dark: log("dark", { trouble: ["dark"] }), cam: log("cam", { speaker: true }) }, talking: new Set(["cam"]), ...more }).map((problem) => problem.kind);

@@ -72,7 +72,7 @@ const chartHead = `  var a = kit.inner, u = kit.u, pts = kit.points(params.point
 export const MADE_TEMPLATES: readonly MadeTemplate[] = [
   make("title-card", "Title card", "The words being said, or a very short title, in the captions' own look. Captions stop while it is up. Place full with a solid background makes it a card of its own.", 3,
     [field("text", "Title", "text"), field("subtitle", "Smaller line", "text")],
-    { text: "Your title", subtitle: "" },
+    { text: "Your title", subtitle: "", align: "center" },
     `  var a = kit.inner, u = kit.u;
 ${boundsOf}
   var sub = params.subtitle ? kit.fit(params.subtitle, a.w, a.h * 0.3, 60 * u, 40 * u) : { lines: [], height: 0, width: 0 };
@@ -94,7 +94,7 @@ ${boundsOf}
 
   make("big-number", "Big number", "One number, on the word that says it, with at most 4 words under it. It stands still; countSeconds makes it count up when the person asks for that.", 3,
     [field("value", "Number", "number"), field("from", "Counts from", "number"), field("prefix", "Before it", "text"), field("suffix", "After it", "text"), field("label", "What it is", "text"), field("countSeconds", "Counts for (seconds)", "number", { min: 0, max: 20, step: 0.1 })],
-    { value: 0, from: 0, prefix: "", suffix: "", label: "", countSeconds: 0 },
+    { value: 0, from: 0, prefix: "", suffix: "", label: "", countSeconds: 0, align: "center" },
     `  var a = kit.inner, u = kit.u;
 ${boundsOf}
   var value = kit.num(params.value, 0), from = kit.num(params.from, 0), places = Math.max(kit.decimalsOf(value), kit.decimalsOf(from));

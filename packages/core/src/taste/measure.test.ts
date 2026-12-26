@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { faceFaults, measureTaste, type TasteInput, type TasteShot, type TasteText, type TasteWord } from "./measure";
+import { faceFaults, fewer, measureTaste, type TasteInput, type TasteShot, type TasteText, type TasteWord } from "./measure";
 import { longestStill, stillFor, TASTE } from "./rules";
 
 /** A made-up twelve-second talking video that keeps every rule: its face is well placed and a third is B-roll. */
@@ -93,5 +93,12 @@ describe("the numbers", () => {
     const face = { x: 0.35, y: 0.1, w: 0.3, h: 0.55 };
     expect(faceFaults(face, { width: 1080, height: 1920 })).toContain("large");
     expect(faceFaults(face, { width: 1920, height: 1080 })).toEqual([]);
+  });
+  it("says a fault that keeps coming back once, with how often", () => {
+    const one = measureTaste({ ...clean, ...withShot(0, { face: { ...FACE, y: 0.6 } }) }).findings[0];
+    const many = fewer([1, 2, 3, 4, 5].map((at) => ({ ...one, at })));
+    expect(many).toHaveLength(1);
+    expect(many[0].text).toContain("4 more times");
+    expect(fewer([one, { ...one, at: 5 }])).toHaveLength(2);
   });
 });
