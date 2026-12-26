@@ -247,10 +247,10 @@ export const BLIND_INSTRUCTIONS: Record<BlindTask, string> = {
     `{"lines": [{"line": "the line's id", "pictures": [{"words": "exact words of the line", "clip": "the clip's id", "at": seconds, "why": "a few words"}], "framing": "medium", "push": false, "held": false}], "missing": [{"line": "the line's id", "what": "a screen recording of the app", "words": "the exact words it goes on", "kind": "screen"}]}`,
   ].join("\n\n"),
   "easy-shots": [
-    "You help someone who is about to film a short video of themselves with a phone, alone, today. You get their script, line by line. For each line that would be clearer or more alive with a picture, suggest one shot that is easy to film right there: at a desk, at home, outside the door, or a screen recording.",
-    "Show what the line says, as literally as you can. One action or one thing, at most ten plain words, starting with what is seen (\"Hands typing on your laptop, from the side\", \"Your phone screen with the app open\"). Nothing that needs another person, a place far away, props to buy, or something that isn't true. No talking to the camera. A line that works best on the face gets nothing. About a third to half of the lines get a shot, each one different.",
+    "You help someone who is about to film a short video of themselves with a phone, alone, today. You get their script, line by line. For each line, suggest one shot to show while it is said that is easy to film right there, in a minute: at a desk, at home, outside the door, or a screen recording.",
+    "Show what the line says, as literally as you can. One action or one thing, at most ten plain words, starting with what is seen (\"Hands typing on your laptop, from the side\", \"Your phone screen with the app open\"). Nothing that needs another person, a place far away, props to buy, or something that isn't true. No talking to the camera. When their note already says what to film, suggest something that goes with it. Every line gets one, each one different; leave a line out only when nothing honest fits.",
     "Answer with one JSON object and nothing else:",
-    `{"shots": [{"line": "the line's id", "shot": "at most ten words", "words": "the exact words of the line it goes on", "kind": "screen" or "clip"}]}`,
+    `{"shots": [{"line": "the line's id", "shot": "at most ten words", "kind": "screen" or "clip"}]}`,
   ].join("\n\n"),
 };
 

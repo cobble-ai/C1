@@ -14,6 +14,8 @@ export interface AskFacts extends VisualFacts {
   readonly taste?: string;
   /** The first cut or a later one of the same video: what is already decided for some lines. */
   readonly kept?: VisualPlan;
+  /** What Cobble suggested to film for a line, which may well be among the clips. */
+  readonly suggested?: Readonly<Record<string, string>>;
   /** Lines whose picture the person picked themselves. */
   readonly chosen?: ReadonlySet<string>;
 }
@@ -36,6 +38,7 @@ export function visualsText(facts: AskFacts): string {
     const extra = [
       !PICTURE_LAYOUTS.has(line.layout) ? "" : facts.chosen?.has(line.id) ? "they picked its picture themselves: give it none" : `must show a picture on all its words${line.layout === "face-top-screen-bottom" ? ", under the speaker" : ""}: give it one, or two or three one after the other when the line is longer than 4 seconds, each on its own words`,
       line.shotNote ? `their note for the shot: ${line.shotNote}` : "",
+      facts.suggested?.[line.id] ? `a shot they were asked to film for it, if it is in the footage: ${facts.suggested[line.id]}` : "",
       facts.trouble?.[line.id]?.length ? `the speaker's own shot is TROUBLE: ${facts.trouble[line.id].join(", ")}` : "",
       facts.kept?.[line.id] ? `already decided: ${facts.kept[line.id].pictures.map((part) => `${clips.get(part.mediaId) ?? "a clip"} on “${part.words}”`).join(", ") || "the face"}` : "",
     ].filter(Boolean).join("; ");

@@ -5,3 +5,4 @@ export * from "./framing";
 export * from "./visuals";
 export * from "./dress";
 export * from "./visuals-ask";
+export * from "./easy-shots";

@@ -44,7 +44,7 @@ export function visualFacts(project: Project, logs: Readonly<Record<string, Shot
     return moment?.trouble?.length ? [[match.lineId, moment.trouble]] : [];
   }));
   const kept = Object.fromEntries(Object.entries(state.visuals?.lines ?? {}).filter(([id, visual]) => state.plan.lines.some((line) => line.id === id) && (visual.by === "person" || visual.pictures.some((part) => part.asked))));
-  return { lines: state.plan.lines, words: lineWords(state), shots, talking, style: tasteForNow(project), trouble, taste: tasteWords(project.id), kept, chosen: new Set(state.matches.filter((match) => match.pictureChosenBy === "person").map((match) => match.lineId)) };
+  return { lines: state.plan.lines, words: lineWords(state), shots, talking, style: tasteForNow(project), trouble, taste: tasteWords(project.id), kept, suggested: Object.fromEntries((state.easyShots?.shots ?? []).map((shot) => [shot.lineId, shot.shot])), chosen: new Set(state.matches.filter((match) => match.pictureChosenBy === "person").map((match) => match.lineId)) };
 }
 
 export const useVisualRun = create<{ asking: boolean; spentMs: number; runs: number }>(() => ({ asking: false, spentMs: 0, runs: 0 }));
