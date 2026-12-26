@@ -6,7 +6,7 @@
 import type { TasteBox } from "./measure";
 import { TASTE } from "./rules";
 
-export type ShotTrouble = "dark" | "shaky" | "cut-off" | "no-face" | "too-close";
+export type ShotTrouble = "dark" | "shaky" | "cut-off" | "no-face" | "too-close" | "sideways";
 export interface ShotMoment {
   readonly start: number;
   readonly end: number;
@@ -57,6 +57,16 @@ export function troubleOf(moment: Pick<ShotMoment, "light" | "faceLight" | "shak
 
 export const momentAt = (log: ShotLog | undefined, seconds: number): ShotMoment | undefined =>
   log?.moments.find((moment) => seconds >= moment.start - 0.01 && seconds < moment.end + 0.01) ?? log?.moments[log.moments.length - 1];
+
+/**
+ * Footage filmed the other way round shows only a slice of itself in a tall video. Where what it is about is wider than
+ * that slice, nobody would see it: trouble, like the dark.
+ */
+export function fitted(log: ShotLog, frame: { readonly width: number; readonly height: number }): ShotLog {
+  const slice = (frame.width / frame.height) / (log.width / Math.max(1, log.height));
+  if (slice >= 0.6) return log;
+  return { ...log, moments: log.moments.map((moment) => ((moment.part ?? 0) > slice * 1.35 ? { ...moment, trouble: [...(moment.trouble ?? []), "sideways" as const] } : moment)) };
+}
 
 /** One clip as lines of text: what an agent reads to choose from. */
 export function logText(log: ShotLog, kind?: string, talking = false): string {

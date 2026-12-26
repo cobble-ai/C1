@@ -18,6 +18,7 @@ import { doDueAsks } from "../../../video-plan/due-asks";
 import { ClipThumb, playSpan, seconds } from "../plan/ClipThumb";
 import "./cut.css";
 import { Cobble } from "../../brand/Cobble";
+import { SmallAskCard } from "../SmallAskCard";
 
 function useNow(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -258,6 +259,7 @@ export const MakingTheCut: React.FC = () => {
               {open.length > 0 && ` ${t("{count} questions left for later.", { count: String(open.length) })}`}
             </p>
           )}
+          <SmallAskCard />
           <button type="button" className="cb-btn cb-cut-primary cb-main" data-primary="" data-testid="cut-open" onClick={() => navigate("editor")} autoFocus>
             {t("Open the cut")}
           </button>

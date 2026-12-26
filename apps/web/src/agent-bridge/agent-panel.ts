@@ -63,6 +63,8 @@ export interface RunCard {
   mode: AgentMode;
   /** A run that carries out a plan. */
   apply?: { steps: string[]; versionId?: string; versionName?: string; fromCard: string };
+  /** Cobble's own second look at a cut (prompt 31), not something the person said. */
+  auto?: boolean;
   /** The agent's session this run continues. */
   resume?: string;
   /** A plan a terminal agent proposed: there is no run behind this card. */
@@ -134,6 +136,8 @@ export interface SendOptions {
   context?: string;
   /** Words for the agent only, this time only. */
   prefix?: string;
+  /** Cobble asks this by itself, after it looked at the cut again. */
+  auto?: boolean;
   attachments?: MessageAttachment[];
 }
 
@@ -360,7 +364,7 @@ export function changeInWords(before: Work | undefined, after: Work | undefined,
 }
 
 /** Tools that change the edit, to tell a run that only looked from one that changed something. */
-const EDITS = /^(edit_(?!inspiration$)|(add_texts|update_text|apply_(color|audio_effect|layout|effect|style|inspiration)|copy_clip_settings|denoise_audio|match_loudness|build_cut_(from_plan|for_line)|remove_silence|insert_clips|swap_clip_media|set_(keyframes|project)|manage_(tracks|masks)|radio_edit|fix_finding|import_(media|timeline)|make_clip|place_overlay_template|create_code_overlay|remove_code_overlay|undo|redo)$|plan_(set|edit_line|insert_line|remove_line|reorder|set_layout)$)/;
+const EDITS = /^(edit_(?!inspiration$)|(add_texts|update_text|apply_(color|audio_effect|layout|effect|style|inspiration)|copy_clip_settings|denoise_audio|match_loudness|build_cut_(from_plan|for_line)|remove_silence|insert_clips|swap_clip_media|set_(keyframes|project)|manage_(tracks|masks)|radio_edit|fix_finding|frame_shot|import_(media|timeline)|make_clip|place_overlay_template|create_code_overlay|remove_code_overlay|undo|redo)$|plan_(set|edit_line|insert_line|remove_line|reorder|set_layout)$)/;
 /** The ones of those that change the script, not the timeline. */
 const SCRIPT_EDITS = /^plan_(set|edit_line|insert_line|remove_line|reorder|set_layout)$/;
 
@@ -631,7 +635,7 @@ export const usePanel = create<PanelState>((set, get) => ({
     const context = [carry ? `A summary of the conversation before this one:\n\n${carry}` : "", options?.prefix?.trim() ?? "", options?.context?.trim() ?? "", styleNotesContext()].filter(Boolean).join("\n\n");
     const attachments = options?.attachments?.length ? { attachments: options.attachments } : {};
     const own = options?.context?.trim();
-    const started = begin({ id: newId(), prompt: text, mode: get().mode, ...(resume ? { resume } : {}), ...(context ? { context } : {}), ...(own ? { shownContext: own } : {}), ...attachments });
+    const started = begin({ id: newId(), prompt: text, mode: get().mode, ...(resume ? { resume } : {}), ...(context ? { context } : {}), ...(own ? { shownContext: own } : {}), ...(options?.auto ? { auto: true } : {}), ...attachments });
     if (started && carry) set({ carry: undefined });
     return started;
   },

@@ -72,6 +72,7 @@ import { VIEW_TOOLS } from "./view-tool-names";
 import { REVIEW_TOOLS } from "./review-tool-names";
 import { BUDDY_TOOLS } from "./buddy-tool-names";
 import { MADE_EDITS, MADE_TOOLS } from "./made-tool-names";
+import { LOOK_EDITS, LOOK_TOOLS } from "./look-tool-names";
 import { PREVIEW_TOOLS } from "./preview-tool-names";
 import { CUT_PLAN_TOOLS, handleCutTool } from "./cut-tools";
 import { CHECK_TOOLS, handleCheckTool } from "./check-tools";
@@ -797,7 +798,7 @@ async function applyStyle(input: Record<string, unknown>): Promise<AgentResult> 
   }
   const height = project.settings.height;
   // In the style's place, unless that is on somebody's face there (prompt 29).
-  const { cues: styled, moved } = await keepCaptionsOffFaces(project, next.map((cue) => ({ ...cue, style: captionLook(values, height, cue.style ?? SUBTITLE_STYLE_PRESETS.default) })));
+  const { cues: styled, moved } = await keepCaptionsOffFaces(project, next.map((cue) => ({ ...cue, style: captionLook(values, height, cue.style ?? SUBTITLE_STYLE_PRESETS.default, project.settings.height > project.settings.width) })));
   const look = styled[0]?.style;
   const before = viewFrom(project);
   const result = await editChecked("Apply style", [action("subtitle/setAll", { subtitles: styled })], [
@@ -935,7 +936,7 @@ const CUT_TOOLS = new Set(["remove_silence", "insert_clips", "swap_clip_media", 
 
 /** Tools that change the cut itself. */
 export function changesTheCut(tool: string): boolean {
-  return tool.startsWith("edit_") || COLOR_AUDIO_EDITS.has(tool) || PICTURE_TOOLS.has(tool) || CUT_TOOLS.has(tool) || CUT_PLAN_TOOLS.has(tool) || tool === "apply_style" || tool === "undo" || tool === "redo" || tool === "fix_finding" || MADE_EDITS.has(tool) || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
+  return tool.startsWith("edit_") || COLOR_AUDIO_EDITS.has(tool) || PICTURE_TOOLS.has(tool) || CUT_TOOLS.has(tool) || CUT_PLAN_TOOLS.has(tool) || tool === "apply_style" || tool === "undo" || tool === "redo" || tool === "fix_finding" || MADE_EDITS.has(tool) || LOOK_EDITS.has(tool) || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
 }
 
 /** What the colour, looking and sound tools borrow from here. */
@@ -998,6 +999,8 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (BUDDY_TOOLS.has(tool)) return (await import("./buddy-tools")).handleBuddyTool(tool, input);
   // Lazy: made clips reach the panel and the plan, which reach back here.
   if (MADE_TOOLS.has(tool)) return (await import("./made-tools")).handleMadeTool(tool, input);
+  // Lazy: the look of a cut reaches the bridge client and the plan, which reach back here.
+  if (LOOK_TOOLS.has(tool)) return (await import("./look-tools")).handleLookTool(tool, input);
   if (CANVAS_TOOLS.has(tool)) {
     if (offScreen()) return fail("Not done. That version is not on screen. Bring it to the front with switch_version first.");
     return handleCanvasTool(tool, input);

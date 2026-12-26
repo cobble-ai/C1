@@ -68,11 +68,11 @@ export function frameSubject(source: LayoutSize, frame: LayoutSize, focus: Layou
   return fillRect(source, { x: 0, y: 0, width: frame.width, height: frame.height }, frame, focus, zoom);
 }
 
-/** How much closer a clip may still go before the picture gets soft: 0.08 is a full slow push. */
-export function pushRoom(transform: Transform, source: LayoutSize, frame: LayoutSize): number {
+/** How much closer a clip may still go before the picture gets soft: 0.08 is a full slow push. `most`: more, when somebody asked for more. */
+export function pushRoom(transform: Transform, source: LayoutSize, frame: LayoutSize, most: number = TASTE.push.most): number {
   const crop = transform.crop ?? { width: 1 };
   const drawn = drawnRect(transform, source, frame).rect.width / Math.max(1, source.width * crop.width);
-  return clamp(TASTE.enlarge / drawn - 1, 0, TASTE.push.most);
+  return clamp(TASTE.enlarge / drawn - 1, 0, most);
 }
 
 export interface PushOptions {

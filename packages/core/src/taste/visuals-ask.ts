@@ -34,7 +34,7 @@ export function visualsText(facts: AskFacts): string {
     const said = words.map((word) => `${word.text}@${r1(at + word.start - first)}`).join(" ");
     at += words.length ? words[words.length - 1].end - first : 0;
     const extra = [
-      !PICTURE_LAYOUTS.has(line.layout) ? "" : facts.chosen?.has(line.id) ? "they picked its picture themselves: give it none" : `must show a picture on all its words${line.layout === "face-top-screen-bottom" ? ", under the speaker" : ""}: give it exactly one, the best there is`,
+      !PICTURE_LAYOUTS.has(line.layout) ? "" : facts.chosen?.has(line.id) ? "they picked its picture themselves: give it none" : `must show a picture on all its words${line.layout === "face-top-screen-bottom" ? ", under the speaker" : ""}: give it one, or two or three one after the other when the line is longer than 4 seconds, each on its own words`,
       line.shotNote ? `their note for the shot: ${line.shotNote}` : "",
       facts.trouble?.[line.id]?.length ? `the speaker's own shot is TROUBLE: ${facts.trouble[line.id].join(", ")}` : "",
       facts.kept?.[line.id] ? `already decided: ${facts.kept[line.id].pictures.map((part) => `${clips.get(part.mediaId) ?? "a clip"} on “${part.words}”`).join(", ") || "the face"}` : "",
@@ -53,6 +53,12 @@ export function visualsText(facts: AskFacts): string {
     ...(wants ? ["", `What this person likes: ${wants}`] : []),
     "", "The footage:", ...log,
   ].join("\n");
+}
+
+/** A visual plan in the form it is asked for, with the short names. */
+export function planText(plan: VisualPlan, facts: AskFacts): string {
+  const { lines, clips } = names(facts);
+  return JSON.stringify({ lines: facts.lines.flatMap((line) => (plan[line.id] ? [{ line: lines.get(line.id), pictures: plan[line.id].pictures.map((part) => ({ words: part.words, clip: clips.get(part.mediaId), at: r1(part.at) })), ...(plan[line.id].framing ? { framing: plan[line.id].framing } : {}), ...(plan[line.id].push ? { push: true } : {}), ...(plan[line.id].held ? { held: true } : {}) }] : [])) });
 }
 
 export interface AskedVisuals { readonly plan: VisualPlan; readonly missing: readonly MissingPicture[] }
@@ -78,7 +84,7 @@ export function readVisuals(raw: string, facts: AskFacts): AskedVisuals | null {
   const missing = (Array.isArray(parsed.missing) ? parsed.missing as Array<Record<string, unknown>> : []).flatMap((item): MissingPicture[] => {
     const lineId = back(lines, item?.line);
     const what = typeof item?.what === "string" ? item.what.trim().replace(/[.?!]+$/, "") : "";
-    return lineId && what && what.length <= 60 ? [{ lineId, what, kind: item.kind === "screen" ? "screen" : "clip" }] : [];
+    return lineId && what && what.length <= 60 ? [{ lineId, what, kind: item.kind === "screen" ? "screen" : "clip", ...(typeof item.words === "string" && item.words.trim() ? { words: item.words.trim() } : {}) }] : [];
   }).slice(0, 2);
   // At most two pushes: the ones on the lines that matter, not everywhere.
   let pushes = 0;
@@ -108,6 +114,10 @@ export function visualsAgain(plan: VisualPlan, facts: AskFacts): string {
   const problems = checkVisuals(plan, facts).filter((problem) => problem.stops || problem.kind === "little" || problem.kind === "much" || problem.kind === "twice" || problem.kind === "unseen");
   return problems.map((problem) => `- ${problem.lineId ? `${lines.get(problem.lineId)}: ` : ""}${problem.text.replace(/^Line \d+: /, "")}`).join("\n");
 }
+
+/** What was measured wrong in the finished picture, by line, with the short names. */
+export const problemsText = (problems: ReadonlyArray<{ readonly lineId?: string; readonly text: string }>, facts: AskFacts): string =>
+  problems.map((problem) => `- ${problem.lineId ? `${names(facts).lines.get(problem.lineId) ?? "one line"}: ` : ""}${problem.text}`).join("\n");
 
 /** What a visual plan was made for: another script, other clips or another taste, and it is made again. */
 export const visualsKey = (facts: Pick<AskFacts, "lines" | "shots" | "style">): string =>

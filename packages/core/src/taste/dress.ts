@@ -62,7 +62,8 @@ export function pictureWindows(line: Pick<DressLine, "start" | "end" | "words">,
     let end = Math.min(line.end, Math.max(until + 0.1, start + TASTE.brollSeconds));
     if (line.end - end < GLIMPSE) end = line.end;
     if (parts[i + 1]) end = Math.min(end, Math.max(next, start + 0.4));
-    if (end - start < TASTE.brollSeconds - 0.02) {
+    // A short line covered from end to end is a shot of its own, not a flash.
+    if (end - start < TASTE.brollSeconds - 0.02 && !(start === line.start && end === line.end && end - start >= 0.8)) {
       // Not enough line left: it may come a little early, but only as much as nobody notices.
       start = Math.max(line.start, before?.end ?? 0, end - TASTE.brollSeconds, wordAt - TASTE.earliest - 0.15);
       if (end - start < TASTE.brollSeconds - 0.1 && !part.asked) return;
@@ -176,19 +177,43 @@ export function dressLines(lines: readonly DressLine[], visuals: VisualPlan, fac
     return { ...clip, keyframes: slowPush(clip.transform, canvas, { by, seconds: clip.duration, ...(towards ? { towards } : {}), newId: (hint) => facts.newId(`push-${hint}`) }) };
   };
 
+  /** One picture for longer than anybody looks at it: from the middle on it is seen from closer by. */
+  const closer = (clip: Clip, line: DressLine, size: LayoutSize & { still?: boolean }, moment?: ShotMoment): Clip[] => {
+    const own = visuals[line.lineId];
+    const crop = clip.transform.crop ?? { x: 0, y: 0, width: 1, height: 1 };
+    const near = Math.min(1.7, 1 + pushRoom(clip.transform, size, canvas, 1));
+    if (own?.held || clip.duration <= longest + 0.2 || clip.duration < 2.6 || near < 1.25) return [alive(clip, size, moment?.moves, moment?.focus)];
+    const at = breath(line.words, clip.startTime, clip.startTime + clip.duration, longest);
+    const pieces = cutAt(clip, [at], facts.newId);
+    if (pieces.length < 2) return [alive(clip, size, moment?.moves, moment?.focus)];
+    const head = moment?.head;
+    const middle = head ? { x: head.x + head.w / 2, y: head.y + head.h * 1.6 } : moment?.focus ?? { x: crop.x + crop.width / 2, y: crop.y + crop.height / 2 };
+    const [width, height] = [crop.width / near, crop.height / near];
+    const inside = (value: number, from: number, whole: number, piece: number) => Math.min(from + whole - piece, Math.max(from, value - piece / 2));
+    const second: Clip = { ...pieces[1], transform: { ...clip.transform, crop: { x: round(inside(middle.x, crop.x, crop.width, width)), y: round(inside(middle.y, crop.y, crop.height, height)), width: round(width), height: round(height) } } };
+    return [alive(pieces[0], size, moment?.moves, moment?.focus), alive(second, size, moment?.moves, moment?.focus)];
+  };
+
   const dressed = lines.map((line) => {
     const visual = visuals[line.lineId];
     const speech = line.clips.filter((clip) => part(clip) === "speech").sort((a, b) => a.startTime - b.startTime);
     const others = line.clips.filter((clip) => part(clip) !== "speech");
     if (!FACE_LAYOUTS.has(line.layout) || !speech.length) {
       if (line.end > line.start) before = null;
-      return { lineId: line.lineId, clips: [...line.clips.filter((clip) => part(clip) === "speech"), ...others.map((clip) => {
+      const split = line.layout === "face-top-screen-bottom";
+      // The first picture is the line's own; the others take over on their words.
+      const [, ...more] = split ? [] : pictureWindows(line, visual, style);
+      const later = others.some((clip) => part(clip) === "picture") ? more.flatMap((window) => { const clip = placePicture(line, window); return clip ? [clip] : []; }) : [];
+      return { lineId: line.lineId, clips: [...line.clips.filter((clip) => part(clip) === "speech"), ...others.flatMap((clip): Clip[] => {
         const size = sizes[clip.mediaId];
-        if (part(clip) !== "picture" || !size?.width || line.layout === "face-top-screen-bottom") return clip;
+        if (part(clip) !== "picture" || !size?.width || split) return [clip];
         const moment = momentAt(shots[clip.mediaId], clip.inPoint);
-        const framed = moment?.focus || moment?.head ? { ...clip, transform: framePicture(size, moment) } : clip;
-        return alive(moment?.trouble?.includes("dark") ? { ...framed, colorGrading: lifted(moment.light, 0.24) } : framed, size, moment?.moves, moment?.focus);
-      })] };
+        const framed: Clip = { ...clip, ...(moment?.focus || moment?.head ? { transform: framePicture(size, moment) } : {}), ...(moment?.trouble?.includes("dark") ? { colorGrading: lifted(moment.light, 0.24) } : {}) };
+        const edges = later.flatMap((one) => [one.startTime, one.startTime + one.duration]);
+        return cutAt(framed, edges, facts.newId)
+          .filter((piece) => !later.some((one) => piece.startTime + piece.duration / 2 > one.startTime && piece.startTime + piece.duration / 2 < one.startTime + one.duration))
+          .flatMap((piece) => closer(piece, line, size, moment));
+      }), ...later] };
     }
 
     const windows = pictureWindows(line, visual, style);

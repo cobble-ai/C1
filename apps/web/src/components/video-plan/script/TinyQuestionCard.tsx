@@ -7,6 +7,7 @@ import { useT } from "@openreel/i18n/react";
 import { usePanel } from "../../../agent-bridge/agent-panel";
 import { answerTinyQuestion } from "../../../video-plan/tiny-questions";
 import type { TinyQuestion } from "../../../video-plan/script-store";
+import "./tiny-question.css";
 
 export function TinyQuestionCard({ question, where }: { question: TinyQuestion; where: "chat" | "margin" }) {
   const t = useT();

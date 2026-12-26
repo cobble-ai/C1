@@ -145,7 +145,7 @@ const KEPT_PAUSE = 2;
 
 /** Caption cues for words already on the timeline, in the style's look (the playbook's defaults without one). */
 export function captionCues(words: readonly PlanWord[], project: Project, values: StyleValues, base?: Subtitle["style"]): Subtitle[] {
-  const look = captionLook(values, project.settings.height, base ?? SUBTITLE_STYLE_PRESETS.default);
+  const look = captionLook(values, project.settings.height, base ?? SUBTITLE_STYLE_PRESETS.default, project.settings.height > project.settings.width);
   return cuesFromPlacedWords(words, values.wordsPerCaption).map((cue) => ({ id: crypto.randomUUID(), ...cue, style: look }));
 }
 
@@ -199,6 +199,8 @@ export interface RunBuildOptions {
   /** Report progress in the shared store (the screen and Home). Default true for a whole build. */
   readonly track?: boolean;
   readonly description?: string;
+  /** Use this for what is seen on every line, and ask nobody (a second try after the picture was measured). */
+  readonly visuals?: NonNullable<ProjectVideoPlan["visuals"]>;
   /** Change this line's layout in the plan first, in the same undo step (apply_layout on a plan line). */
   readonly layoutFor?: { readonly lineId: string; readonly layout: LayoutId };
 }
@@ -227,7 +229,7 @@ let running: Promise<RunBuildOutcome> | null = null;
 /** Build the cut (or one line of it) in the open project. One call is one undo step. */
 export async function runCutBuild(options: RunBuildOptions = {}): Promise<RunBuildOutcome> {
   if (running) return { ok: false, error: "A build is already running. Wait for it to finish, then try again." };
-  running = runBuild(options).finally(() => {
+  running = (options.lineId ? runBuild(options) : runSettled(options)).finally(() => {
     running = null;
   });
   return running;
@@ -235,8 +237,57 @@ export async function runCutBuild(options: RunBuildOptions = {}): Promise<RunBui
 
 export const isBuilding = () => running !== null;
 
-async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
+const steps = () => store().actionExecutor.getHistory().getHistoryEntries();
+/** Takes back what the build itself did, and nothing else: false when somebody has edited since. */
+async function takeBack(before: number, after: number): Promise<boolean> {
+  if (steps().length !== after || after <= before) return false;
+  for (let i = 0; i < 6 && steps().length > before; i += 1) await store().undo();
+  return steps().length <= before;
+}
+
+/** How long the person waits, at most, for a second try at the pictures. */
+const SETTLE_MS = 60_000;
+
+/**
+ * The whole cut, looked at before the person is told it is ready (prompt 31): what the pictures got wrong goes back to
+ * whoever chose them, twice at most. The best one stays, as one undo step.
+ */
+async function runSettled(options: RunBuildOptions): Promise<RunBuildOutcome> {
   const startedAt = Date.now();
+  const before = steps().length;
+  let best = await runBuild({ ...options, startedAt, holdDone: true });
+  const visuals = () => store().project.videoPlan?.visuals;
+  const projectId = store().project.id;
+  const show = (patch: Partial<BuildProgress>) => { const now = useCutBuild.getState().builds[projectId]; if (now && (options.track ?? true)) useCutBuild.getState().set({ ...now, ...patch }); };
+  if (best.ok && visuals()) {
+    try {
+      const { pictureProblems, ROUNDS } = await import("../cut-review/auto-look");
+      const { reviseVisuals } = await import("../services/shots/visual-plan");
+      let kept = visuals()!, problems = await pictureProblems(store().project);
+      let end = steps().length;
+      for (let round = 0; round < ROUNDS && problems.length && Date.now() - startedAt < SETTLE_MS + best.summary.seconds * 1000; round += 1) {
+        const next = await reviseVisuals(store().project, problems);
+        if (!next || JSON.stringify(next.lines) === JSON.stringify(kept.lines) || store().project.id !== projectId || !(await takeBack(before, end))) break;
+        const again = await runBuild({ ...options, track: false, visuals: next });
+        end = steps().length;
+        const left = again.ok ? await pictureProblems(store().project) : problems;
+        if (again.ok && left.length < problems.length) { best = again; kept = next; problems = left; continue; }
+        // No better: the one before comes back, made the same way.
+        if (await takeBack(before, end)) { const back = await runBuild({ ...options, track: false, visuals: kept }); if (back.ok) best = back; end = steps().length; }
+        break;
+      }
+    } catch (error) {
+      console.warn("[cobble] the new cut was not looked at again:", error);
+    }
+  }
+  if (!best.ok) return best;
+  const summary = { ...best.summary, seconds: Math.round((Date.now() - startedAt) / 100) / 10 };
+  show({ stage: "done", finishedAt: Date.now(), summary });
+  return { ...best, summary };
+}
+
+async function runBuild(options: RunBuildOptions & { readonly startedAt?: number; readonly holdDone?: boolean }): Promise<RunBuildOutcome> {
+  const startedAt = options.startedAt ?? Date.now();
   const first = store();
   if (!first.hasOpenProject) return { ok: false, error: "Open a project first, then try again." };
   const projectId = first.project.id;
@@ -278,7 +329,7 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
     : stored;
   // What is seen on every line is decided before anything is placed (prompt 31).
   report({ stage: "look" });
-  const { dress, visuals, matches } = await dressFor({ ...project, videoPlan: planNow }, options.lineId ? { lineId: options.lineId } : {});
+  const { dress, visuals, matches } = await dressFor({ ...project, videoPlan: planNow }, { ...(options.lineId ? { lineId: options.lineId } : {}), ...(options.visuals ? { visuals: options.visuals } : {}) });
   if (!store().hasOpenProject || store().project.id !== projectId) return failed("Another project was opened, so the build stopped. Open this project and build again.");
   const { values, fromStyle } = styleValues();
   const cards = placeholderTimeline(planNow.plan, currentSpeakingRate(), planNow.radio);
@@ -375,7 +426,7 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
     ...(captionsAt === undefined ? {} : { captionsAt }),
     seconds: Math.round((Date.now() - startedAt) / 100) / 10,
   };
-  report({ stage: "done", finishedAt: Date.now(), summary });
+  if (!options.holdDone) report({ stage: "done", finishedAt: Date.now(), summary });
   return { ok: true, result, summary };
 }
 

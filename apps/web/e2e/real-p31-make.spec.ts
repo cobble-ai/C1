@@ -14,6 +14,7 @@ import { freePort, readBridgeToken } from "./cobble-bridge";
  * Prompt 31, part 5: a video made from real clips the way a person makes it, with their own signed-in `claude`. Run by
  * hand, never in the suite. Nothing it reads or makes stays in the repo, and nothing on the timeline is set by hand.
  *   COBBLE_REAL_JOB    a JSON file: { name, clips: "list.txt", words: "words.json", plan: "the pasted plan",
+ *                      (without words Cobble listens itself, as it does for a person)
  *                      asks?: ["said in the chat after the cut", …], exportTo: "/abs/video.mp4", fps? }
  *   COBBLE_REAL_OUT    a folder outside the repo for the log
  */
@@ -22,7 +23,7 @@ const MODEL = process.env.COBBLE_REAL_MODEL ?? "claude-sonnet-5-5";
 const CONNECTOR = fileURLToPath(new URL("../../../packages/agent-bridge/bin/cobble-mcp.mjs", import.meta.url));
 const REPO = fileURLToPath(new URL("../../../", import.meta.url));
 test.skip(!JOB || !OUT, "needs COBBLE_REAL_JOB and COBBLE_REAL_OUT");
-interface Job { name: string; clips: string; words: string; plan: string; asks?: string[]; exportTo?: string; fps?: number }
+interface Job { name: string; clips: string; words?: string; plan: string; asks?: string[]; exportTo?: string; fps?: number }
 type Heard = Array<{ text: string; start: number; end: number }>;
 const outside = (path: string) => { const inside = relative(resolve(REPO), resolve(path)); return inside.startsWith("..") || isAbsolute(inside); };
 
@@ -43,7 +44,7 @@ test("make a video from real clips", async ({ baseURL }) => {
   expect(outside(OUT!) && (!job.exportTo || outside(job.exportTo)), "everything goes outside the repo").toBe(true);
   mkdirSync(OUT!, { recursive: true });
   const files = readFileSync(job.clips, "utf8").split("\n").map((line) => line.trim()).filter(Boolean);
-  const words = JSON.parse(readFileSync(job.words, "utf8")) as Record<string, Heard>;
+  const words = job.words ? JSON.parse(readFileSync(job.words, "utf8")) as Record<string, Heard> : null;
   const result: Record<string, unknown> = { name: job.name, clips: files.length };
   const log = () => writeFileSync(join(OUT!, `${job.name}.json`), JSON.stringify(result, null, 2));
   const work = mkdtempSync(join(tmpdir(), "cobble-real-make-"));
@@ -91,13 +92,20 @@ test("make a video from real clips", async ({ baseURL }) => {
     await page.evaluate(async (model) => { const { usePanel } = await import("/src/agent-bridge/agent-panel.ts" as string); usePanel.getState().setModel(model); }, MODEL);
 
     console.log("blocked:", await page.evaluate(async () => (await import("/src/cut-review/first-watch-run.ts" as string)).watchBlocked()));
-    await knowWords(page, words);
+    if (words) await knowWords(page, words);
     const t0 = Date.now();
     await page.getByTestId("home-new-video").click();
     await page.getByTestId("nv-files").setInputFiles(files);
     await expect.poll(async () => page.evaluate(async () => (await import("/src/stores/project-store.ts" as string)).useProjectStore.getState().project.mediaLibrary.items.length), { timeout: 10 * 60_000, intervals: [400] }).toBe(files.length);
     result.importSeconds = (Date.now() - t0) / 1000;
-    await expect.poll(async () => (await page.getByTestId("nv-clip-status").allTextContents()).filter((s) => /Transcrib(ing)|Waiting|Getting ready/.test(s)).length, { timeout: 120_000 }).toBe(0);
+    await expect.poll(async () => (await page.getByTestId("nv-clip-status").allTextContents()).filter((s) => /Transcrib(ing)|Waiting|Getting ready/.test(s)).length, { timeout: words ? 120_000 : 45 * 60_000, intervals: [500] }).toBe(0);
+    result.heardSeconds = (Date.now() - t0) / 1000;
+    if (!words) writeFileSync(join(OUT!, "words-heard.json"), JSON.stringify(await page.evaluate(async () => {
+      const { getSourceTranscriptStore } = await import("/src/stores/source-transcript-store.ts" as string);
+      const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+      const { entries } = getSourceTranscriptStore().getState();
+      return Object.fromEntries(useProjectStore.getState().project.mediaLibrary.items.map((item: { id: string; name: string }) => [item.name, (entries[item.id]?.transcript?.words ?? []).map((word: Heard[number]) => ({ text: word.text, start: word.start, end: word.end }))]));
+    })));
     await page.getByTestId("nv-paste").fill(job.plan);
     const t1 = Date.now();
     await page.getByTestId("nv-continue").click();

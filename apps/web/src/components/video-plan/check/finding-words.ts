@@ -79,6 +79,10 @@ export function findingText(t: T, finding: Finding): string {
     const { plan, cut } = itemPlanCut(t, item);
     return `${itemHeading(t, item)}. ${t("Plan:")} ${plan} ${t("Cut:")} ${cut}`;
   }
+  if (finding.kind.startsWith("taste-")) {
+    const said = tasteText(t, finding);
+    return said && p.more ? t("{text} It happens {n} more times.", { text: said, n: p.more }) : said ?? finding.text;
+  }
   if (finding.kind.startsWith("made-")) {
     const made = { name: t(String(p.name)), at: p.at };
     switch (finding.kind) {
@@ -89,6 +93,39 @@ export function findingText(t: T, finding: Finding): string {
     }
   }
   return finding.text;
+}
+
+/** What was measured about the look of a cut (prompt 31). */
+function tasteText(t: T, finding: Finding): string | null {
+  const p = finding.params ?? {};
+  const words = String(p.words ?? "");
+  switch (finding.kind.slice("taste-".length)) {
+    case "short": return t("“{words}” holds still for {still} s. It needs {need} s.", { words, still: p.still, need: p.need });
+    case "captions-under": return t("Captions and “{words}” at the same time: two things to read.", { words });
+    case "graphic-words": return t("“{words}” has {count} words beside its number. {most} is enough.", { words, count: p.count, most: p.most });
+    case "chart": return t("A chart for so few numbers is slower to read than the numbers.");
+    case "early": return t("“{words}” shows {early} s before “{word}” is said, so it gives the point away.", { words, early: p.early, word: p.word });
+    case "title-differs": return t("The title says “{words}” while you say something else.", { words });
+    case "two-texts": return t("Two graphics are up at the same time.");
+    case "still-shot": return t("Nothing new to see for {seconds} s.", { seconds: p.seconds });
+    case "broll-short": return t("A picture that is up for {seconds} s is only a flash.", { seconds: p.seconds });
+    case "talking-under": return t("You talk to the camera in this shot, but the voice says something else.");
+    case "picture-early": return t("The picture comes {seconds} s before its words.", { seconds: p.seconds });
+    case "face-cut": return t("The top of the head is out of the picture.");
+    case "face-low": return t("The face sits low in the picture.");
+    case "face-small": return t("The face is small, so on a phone nobody sees it.");
+    case "face-large": return t("The face fills too much of the picture.");
+    case "face-high": return t("The face is right at the top of the picture.");
+    case "face-side": return t("The face is at the edge of the picture.");
+    case "face-gone": return t("You're talking here, but your face can't be seen.");
+    case "dark": return p.what === "face" ? t("The face is too dark to see.") : t("The shot is too dark to see.");
+    case "enlarged": return t("This shot is blown up {times} times, so it looks soft.", { times: p.times });
+    case "alike": return t("This cut goes to almost the same picture, so it looks like a mistake.");
+    case "broll-little": return t("You're on screen almost the whole time. Show what you talk about on one more line.");
+    case "broll-much": return t("You're hidden for {share}% of the video.", { share: p.share });
+    case "unsafe": return t("Some words sit under the phone's own buttons.");
+    default: return null;
+  }
 }
 
 export function fixLabel(t: T, finding: Finding): string {

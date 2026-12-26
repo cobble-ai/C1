@@ -12,7 +12,7 @@ import { facesOver } from "./faces-over";
 const TOUCH = 0.03;
 /** Where a caption's middle may go, as shares of the frame's height: clear of the buttons a phone puts over a video. */
 const TOP = 0.12;
-const BOTTOM = 0.86;
+const BOTTOM = 0.83;
 
 type Measure = (cue: Subtitle) => (text: string) => number;
 let context: OffscreenCanvasRenderingContext2D | null | undefined;

@@ -226,7 +226,7 @@ export function measureTaste(input: TasteInput): TasteReport {
       if (length > longest + 0.25 && !shot.held) add("still-shot", key, shot.start, shot.end, `Nothing new to see for ${round1(length)} s: one shot that doesn't change.`, "Show what is being said there, or push in slowly.", { number: { value: round1(length), unit: "s", target: longest }, params: { seconds: round1(length), most: longest } });
     }
     if (!shot.own && !shot.drawn) {
-      if (length < flash - 0.05) add("broll-short", key, shot.start, shot.end, `A picture that is up for ${round1(length)} s is only a flash.`, "Hold it longer, or leave it out.", { number: { value: round1(length), unit: "s", target: TASTE.brollSeconds }, params: { seconds: round1(length) } });
+      if (length < flash - 0.05 && !(length >= 0.8 && shot.end > input.seconds - 0.1)) add("broll-short", key, shot.start, shot.end, `A picture that is up for ${round1(length)} s is only a flash.`, "Hold it longer, or leave it out.", { number: { value: round1(length), unit: "s", target: TASTE.brollSeconds }, params: { seconds: round1(length) } });
       if (shot.speaker) add("talking-under", key, shot.start, shot.end, "You are talking to the camera in this shot, but the voice is saying something else.", "Use a shot where nobody talks to the camera.");
       if (shot.wordAt !== undefined && shot.wordAt - shot.start > TASTE.earliest + 0.2) add("picture-early", key, shot.start, shot.wordAt, `The picture comes ${round1(shot.wordAt - shot.start)} s before the words it belongs to.`, "Start it on the word.", { number: { value: round1(shot.wordAt - shot.start), unit: "s", target: TASTE.earliest }, params: { seconds: round1(shot.wordAt - shot.start) } });
     }

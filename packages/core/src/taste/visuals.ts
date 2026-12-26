@@ -33,7 +33,7 @@ export interface LineVisual {
 export type VisualPlan = Readonly<Record<string, LineVisual>>;
 
 /** Something worth filming or recording that no clip shows. */
-export interface MissingPicture { readonly lineId: string; readonly what: string; readonly kind: "screen" | "clip" }
+export interface MissingPicture { readonly lineId: string; readonly what: string; readonly kind: "screen" | "clip"; /** The words it goes on; the whole line when left out. */ readonly words?: string }
 
 export interface PhraseWord { readonly text: string; readonly start: number; readonly end: number }
 /** Where a phrase is said among a line's words: the first and last word. A word heard slightly wrong still counts. */
