@@ -15,7 +15,7 @@ import {
   aloneFrames, changesFigures, drawnBox, givenFigures, lookOne, madeById, madeClips, measuredFacts, placeOfLine, readable, readMade, settingsFor, settledAt, shotsUnder, startParams, unprovenFigures, videoLook, TYPED,
 } from "./made-clips";
 import { choosePlace, clearNear, placeKeys, placeWords, withRegion, type Chosen } from "./made-place";
-import { dimsFace, freeStretches, roomNotes } from "./made-room";
+import { dimsFace, freeStretches, roomNotes, standStill } from "./made-room";
 import { useMadePreviews } from "./made-previews";
 import { MADE_TOOLS } from "./made-tool-names";
 import { tasteForNow } from "../services/style/taste-lines";
@@ -250,7 +250,10 @@ async function makeClip(input: Record<string, unknown>): Promise<AgentResult> {
   const reading = await readMade(overlay, project);
   if (reading.error) return fail(`Not done. It does not draw: ${reading.error}`);
   // Nobody chose a length: long enough to read twice, then.
-  if (num(input.duration) === undefined && !card) overlay.duration = Math.min(10, Math.max(duration, secondsToReadTwice(reading.texts), stillFor(reading.texts.flatMap((item) => item.text.trim().split(/\s+/)).filter(Boolean).length, pace) + TASTE.arrive * pace + TASTE.leave));
+  const count = reading.texts.flatMap((item) => item.text.trim().split(/\s+/)).filter(Boolean).length;
+  if (num(input.duration) === undefined && !card) overlay.duration = Math.min(10, Math.max(duration, secondsToReadTwice(reading.texts), stillFor(count, pace) + TASTE.arrive * pace + TASTE.leave));
+  // They chose one: the words still stand long enough to be read, unless they chose the speed too.
+  else if (template && !lineId && !("speed" in checked.params)) Object.assign(overlay, standStill(overlay, count, pace, project));
   // Nobody chose a place either: one that is clear of every face, all the time it is on screen. A line's graphic is
   // judged where the line is in the cut; before it is there, there is nothing to be clear of.
   let read = reading;
@@ -259,7 +262,7 @@ async function makeClip(input: Record<string, unknown>): Promise<AgentResult> {
   if (spot && !placeKeys.some((key) => key in checked.params)) {
     chosen = await choosePlace({ ...overlay, start: spot.start, duration: spot.duration }, project);
     if (chosen) {
-      overlay.params = { ...params, ...chosen.spot.place };
+      overlay.params = { ...overlay.params, ...chosen.spot.place };
       overlay.made = { ...overlay.made!, fields: withRegion(fields, overlay.params) };
       read = chosen.spot.reading;
     }

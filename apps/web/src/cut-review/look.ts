@@ -9,6 +9,7 @@ import {
 } from "@openreel/core";
 import { captureFrames } from "../agent-bridge/session";
 import { frameOf, lookAtMade, madeClips, readMade, takesOver, drawnBox } from "../agent-bridge/made-clips";
+import { arriveSeconds } from "../agent-bridge/made-room";
 import { cutWords } from "../agent-bridge/style-cut";
 import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 import { captionBox } from "../services/faces/caption-clear";
@@ -93,12 +94,11 @@ async function textsOf(project: Project, canvas: LayoutSize): Promise<TasteText[
     const text = read.texts.map((item) => item.text).join(" ").trim();
     if (read.error || !text) continue;
     const chart = overlay.template === "bar-chart" || overlay.template === "line-chart";
-    const speed = Math.max(0.1, Number(overlay.params?.speed) || 1);
     const box = takesOver(overlay) ? undefined : drawnBox(read);
     const values = chart ? (Array.isArray(overlay.params?.points) ? overlay.params.points.length : 0) : undefined;
     out.push({
       id: overlay.id, kind: chart ? "chart" : overlay.template === "title-card" || overlay.template === "end-card" ? "title" : "graphic", text, start: overlay.start, end: overlay.start + overlay.duration,
-      arrive: (chart ? 1.1 : overlay.template === "big-number" ? Math.max(TASTE.arrive, Number(overlay.params?.countSeconds) || 0) : TASTE.arrive) / speed, leave: TASTE.leave, ...(values === undefined ? {} : { values }), ...(overlay.made?.asked ? { asked: true } : {}),
+      arrive: arriveSeconds(overlay), leave: TASTE.leave, ...(values === undefined ? {} : { values }), ...(overlay.made?.asked ? { asked: true } : {}),
       ...(box ? { box: { x: box.x / canvas.width, y: box.y / canvas.height, w: box.w / canvas.width, h: box.h / canvas.height } } : {}),
     });
   }

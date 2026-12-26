@@ -13,7 +13,7 @@ vi.mock("../services/faces/faces-over", async (original) => ({
   facesOver: async (_: Project, start: number, end: number) => (start < 3 || end > 6 ? [{ at: start, faces: [{ x: 300, y: 200, w: 400, h: 500 }], guess: false }] : [{ at: start, faces: [], guess: false }]),
 }));
 const { inDrawingOrder } = await import("./overlay-renderer");
-const { dimsFace, freeStart, freeStretches, gapsBetween, roomNotes, screenStretches } = await import("./made-room");
+const { arriveSeconds, dimsFace, freeStart, freeStretches, gapsBetween, roomNotes, screenStretches, standStill } = await import("./made-room");
 
 const clip = (id: string, startTime: number, duration: number, mediaId: string) => ({ id, startTime, duration, mediaId, inPoint: 0, outPoint: duration, transform: { position: { x: 0, y: 0 }, scale: { x: 1, y: 1 }, rotation: 0, opacity: 1, anchor: { x: 0.5, y: 0.5 } } });
 const made = (id: string, start: number, duration: number, patch: Partial<CodeOverlay> = {}) => ({ id, start, duration, code: "x", params: {}, made: { name: id, by: "template", fields: [] }, ...patch }) as unknown as CodeOverlay;
@@ -61,5 +61,36 @@ describe("room for a graphic (prompt 29)", () => {
     expect(await dimsFace(box(0, 0), cut([]))).toBe(false);
     expect(await dimsFace(box(3.5), cut([]))).toBe(false);
     expect(inDrawingOrder([made("number", 3, 3), box(3)]).map((item) => item.id)).toEqual(["box", "number"]);
+  });
+});
+
+describe("words that stand still long enough to be read (prompt 31)", () => {
+  const still = (clip: CodeOverlay) => clip.duration - arriveSeconds(clip) - 0.35;
+  it("leaves one alone that already does", () => {
+    const title = made("t", 0, 2.6, { template: "title-card" });
+    expect(standStill(title, 2, 1, cut([]))).toBe(title);
+  });
+  it("stays up longer first, as far as it hides nothing", () => {
+    const one = standStill(made("t", 6, 1.8, { template: "big-number" }), 2, 1, cut([]));
+    expect(one.start).toBe(6);
+    expect(one.duration).toBeCloseTo(2.35);
+    expect(one.params?.speed).toBeUndefined();
+  });
+  it("then arrives quicker, but never pops", () => {
+    // The screen recording starts at 3 s: no longer than that.
+    const title = standStill(made("t", 0.85, 2, { template: "title-card" }), 2, 1, cut([]));
+    expect(title.duration).toBeCloseTo(2.15);
+    expect(title.params?.speed).toBeGreaterThan(1.5);
+    expect(still(title)).toBeGreaterThanOrEqual(1.49);
+    const never = standStill(made("t", 2, 0.8, { template: "title-card" }), 6, 1, cut([]));
+    expect(never.params?.speed).toBe(2.5);
+  });
+  it("counts a chart's drawing and a number's counting as arriving", () => {
+    expect(arriveSeconds({ template: "line-chart", params: { drawSeconds: 1.6 } })).toBeCloseTo(1.12);
+    expect(arriveSeconds({ template: "big-number", params: { countSeconds: 1, speed: 2 } })).toBe(0.5);
+    expect(arriveSeconds({ template: "title-card", params: {} })).toBe(0.5);
+  });
+  it("waits longer for somebody who likes it slow", () => {
+    expect(standStill(made("t", 6, 2, { template: "title-card" }), 2, 1.5, cut([])).duration).toBeGreaterThan(standStill(made("t", 6, 2, { template: "title-card" }), 2, 1, cut([])).duration);
   });
 });
