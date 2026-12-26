@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,13 +49,16 @@ test("make a video from real clips", async ({ baseURL }) => {
   const result: Record<string, unknown> = { name: job.name, clips: files.length };
   const log = () => writeFileSync(join(OUT!, `${job.name}.json`), JSON.stringify(result, null, 2));
   const work = mkdtempSync(join(tmpdir(), "cobble-real-make-"));
-  // Kept between runs, so the shot log is made once, as it is for a person.
-  const profile = join(OUT!, "profile");
+  // The browser keeps a copy of every clip in here, so it goes as soon as the run ends. Only the shot log, which is text,
+  // stays for the next run: it is made once, as it is for a person.
+  const profile = join(OUT!, "profile"), shotsFile = join(OUT!, "shots-kept.json");
+  rmSync(profile, { recursive: true, force: true });
   const context = await chromium.launchPersistentContext(profile, { baseURL, acceptDownloads: true, viewport: { width: 1440, height: 900 }, channel: test.info().project.use.channel, args: test.info().project.use.launchOptions?.args });
   const page = await context.newPage();
   page.on("pageerror", (error) => console.log("page error:", error.message.slice(0, 200)));
   page.on("console", (message) => { if (/^\[(p31|cobble)\]/.test(message.text())) console.log(message.text()); });
   const port = await freePort();
+  if (existsSync(shotsFile)) await page.addInitScript((shots) => { for (const [key, value] of Object.entries(shots)) if (localStorage.getItem(key) === null) localStorage.setItem(key, value); }, JSON.parse(readFileSync(shotsFile, "utf8")) as Record<string, string>);
   await page.addInitScript(() => { localStorage.setItem("openreel-onboarding-complete", "true"); localStorage.setItem("openreel-mograph-tour-complete", "true"); });
   await page.goto(`/?bridgePort=${port}`);
   const token = await readBridgeToken(page, 60_000);
@@ -228,7 +231,11 @@ test("make a video from real clips", async ({ baseURL }) => {
   } finally {
     log();
     runs.stopAll();
-    await context.close();
+    const shots = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([key]) => key.startsWith("cobble-shots-")))).catch(() => null);
+    if (shots) writeFileSync(shotsFile, JSON.stringify(shots));
+    await context.close().catch(() => undefined);
+    rmSync(profile, { recursive: true, force: true });
+    rmSync(work, { recursive: true, force: true });
     await Promise.race([http.close(), new Promise((done) => setTimeout(done, 1_000))]);
   }
 });
