@@ -55,8 +55,16 @@ export function troubleOf(moment: Pick<ShotMoment, "light" | "faceLight" | "shak
   ];
 }
 
+/** What is seen at a second. Where one moment ends and another begins, it is the one that begins. */
 export const momentAt = (log: ShotLog | undefined, seconds: number): ShotMoment | undefined =>
-  log?.moments.find((moment) => seconds >= moment.start - 0.01 && seconds < moment.end + 0.01) ?? log?.moments[log.moments.length - 1];
+  [...(log?.moments ?? [])].reverse().find((moment) => seconds >= moment.start - 0.01) ?? log?.moments[0];
+/** How far it can go on from a second before something nobody should see. */
+export function goodUntil(log: ShotLog, seconds: number): number {
+  const from = momentAt(log, seconds);
+  let end = from?.end ?? log.seconds;
+  for (const moment of log.moments) if (from && moment.start >= from.end - 0.01) { if (moment.trouble?.length || moment.speaker) break; end = moment.end; }
+  return end;
+}
 
 /**
  * Footage filmed the other way round shows only a slice of itself in a tall video. Where what it is about is wider than

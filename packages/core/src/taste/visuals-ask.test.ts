@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { LineMatch, PlanLine } from "../video-plan/plan-types";
 import { easyShotsKey, easyShotsList, easyShotsText, easyTick, readEasyShots } from "./easy-shots";
-import { fitted, logText, momentAt, troubleOf, type ShotLog } from "./shot-log";
+import { fitted, goodUntil, logText, momentAt, troubleOf, type ShotLog } from "./shot-log";
 import { planText, problemsText, readVisuals, visualsAgain, visualsKey, visualsText, withVisualPictures, type AskFacts } from "./visuals-ask";
 
 const say = (text: string, each = 0.35) => text.split(" ").map((word, i) => ({ text: word, start: 10 + i * each, end: 10 + (i + 1) * each - 0.03 }));
@@ -88,6 +88,8 @@ describe("the shot log", () => {
   it("finds the moment at a second, and tells somebody talking as one shot", () => {
     const two: ShotLog = { ...log("a", "x"), moments: [{ start: 0, end: 5, shows: "a door", light: 0.4, shake: 0 }, { start: 5, end: 20, shows: "a cat", light: 0.4, shake: 0 }] };
     expect([momentAt(two, 2)?.shows, momentAt(two, 5.5)?.shows, momentAt(two, 40)?.shows, momentAt(undefined, 1)]).toEqual(["a door", "a cat", "a cat", undefined]);
+    expect(momentAt(two, 5)?.shows).toBe("a cat");
+    expect([goodUntil(two, 1), goodUntil({ ...two, moments: [two.moments[0], { ...two.moments[1], trouble: ["dark"] }] }, 1)]).toEqual([20, 5]);
     expect(logText(two).split("\n")).toHaveLength(3);
     expect(logText(two, "(talking to the camera)", true).split("\n")).toHaveLength(2);
     const heard = log("a", "a pool under a blue sky", { speaker: false, trouble: ["no-face"] });

@@ -121,10 +121,11 @@ describe("the check before the cut", () => {
   it("asks for another clip when the same one just goes on, and for more when a line that is all picture isn't covered", () => {
     const two = [...lines as unknown as PlanLine[], { id: "b", text: "Last year the birds ate them", layout: "broll-over-voice" } as PlanLine];
     const words = { a: FIRST.words, b: say("Last year the birds ate them", 3.4) };
-    const shots = { roof: log("roof"), short: { ...log("short"), moments: [{ ...log("short").moments[0], end: 1.2 }, { ...log("short").moments[0], start: 1.2 }] } };
+    const shots = { roof: log("roof"), short: { ...log("short"), moments: [{ ...log("short").moments[0], end: 1.2 }, { ...log("short").moments[0], start: 1.2, trouble: ["dark"] as never }] }, long: { ...log("long"), moments: [{ ...log("long").moments[0], end: 1.2 }, { ...log("long").moments[0], start: 1.2 }] } };
     const kinds = (visuals: VisualPlan) => check(visuals, { lines: two, words, shots });
     expect(kinds({ a: { pictures: [{ words: "every single spring", mediaId: "roof", at: 0 }] }, b: { pictures: [{ words: "Last year the birds ate them", mediaId: "roof", at: 6 }] } })).toEqual(["twice"]);
     expect(kinds({ b: { pictures: [{ words: "Last year the birds ate them", mediaId: "short", at: 0 }] } })).toEqual(["bare"]);
+    expect(kinds({ b: { pictures: [{ words: "Last year the birds ate them", mediaId: "long", at: 0 }] } })).toEqual([]);
     expect(kinds({ b: { pictures: [{ words: "Last year the birds ate them", mediaId: "roof", at: 6 }] } })).toEqual([]);
   });
   it("stops a number to read that isn't the one being said", () => {

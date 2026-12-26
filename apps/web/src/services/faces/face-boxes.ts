@@ -80,3 +80,9 @@ export function worstCover(moments: readonly FaceMoment[], box: Box): { cover: n
   }
   return worst;
 }
+
+type Nobody = (media: { name: string; blob?: Blob | null; metadata: { duration?: number } }, time: number) => boolean;
+let nobody: Nobody = () => false;
+/** Somebody looked at the footage and there was no head in it: a zero in chalk that looks like one is left out. */
+export const nobodyThere: Nobody = (media, time) => nobody(media, time);
+export function setNobodyThere(say: Nobody): void { nobody = say; }

@@ -10,6 +10,7 @@ import { apart, changed, moved, NEW_THING, shake, SHAKY } from "../../cut-review
 import { getSourceTranscriptStore } from "../../stores/source-transcript-store";
 import { useProjectStore } from "../../stores/project-store";
 import { hasSound } from "../auto-transcribe";
+import { setNobodyThere } from "../faces/face-boxes";
 import { faceTime, looksAt, picturesAt, type Look } from "../faces/face-reader";
 import { headOver } from "../faces/head-over";
 
@@ -20,7 +21,7 @@ export interface KeptLog extends Omit<ShotLog, "moments"> { readonly moments: re
 const MOST_SAMPLES = 60;
 const MOST_MOMENTS = 6;
 const PAIRS = 8;
-const KEY = "cobble-shots-3";
+const KEY = "cobble-shots-4";
 const KEEP = 300;
 
 type Kept = Record<string, KeptLog>;
@@ -42,6 +43,8 @@ export function forgetShots(): void { kept = {}; try { localStorage.removeItem(K
 interface ShotState { version: number; measuring: string | null; describing: boolean; /** What it took: for the report and the tests. */ spent: { measureMs: number; describeMs: number; pictures: number } }
 export const useShots = create<ShotState>(() => ({ version: 0, measuring: null, describing: false, spent: { measureMs: 0, describeMs: 0, pictures: 0 } }));
 const spend = (more: Partial<ShotState["spent"]>) => useShots.setState(({ spent }) => ({ spent: { measureMs: spent.measureMs + (more.measureMs ?? 0), describeMs: spent.describeMs + (more.describeMs ?? 0), pictures: spent.pictures + (more.pictures ?? 0) } }));
+
+setNobodyThere((media, time) => (momentAt(memory()[fileKey(media as MediaItem)], time) as KeptMoment | undefined)?.said === "none");
 
 const r3 = (value: number) => Math.round(value * 1000) / 1000;
 
@@ -118,7 +121,7 @@ export function shotLogs(project: Project): Record<string, ShotLog> {
         const trouble = troubleOf(moment, talking, SHAKY, cut);
         const more = said === "cut" && (talking || moment.speaker) ? ["cut-off" as const] : said === "dark" ? ["dark" as const] : [];
         const all = [...new Set([...trouble.filter((one) => one !== "no-face" || said !== "good"), ...more])];
-        return { ...moment, ...(all.length ? { trouble: all } : {}) };
+        return { ...moment, ...(said === "none" ? { head: undefined, faceLight: undefined } : {}), ...(all.length ? { trouble: all } : {}) };
       }),
     };
   }
@@ -146,10 +149,16 @@ export function measureShots(project: Project = useProjectStore.getState().proje
   return turn;
 }
 
-/** The pictures of each clip worth looking at: one of somebody talking, one of every moment of the rest. */
-export function picturesOf(log: KeptLog, talking: boolean): Array<{ moment: number; time: number }> {
+/**
+ * The pictures of each clip worth looking at: one of every moment. Of somebody talking only where the cut uses it
+ * (`said`, seconds), because that is where it matters whether the head is in the picture; else one.
+ */
+export function picturesOf(log: KeptLog, talking: boolean, said: readonly number[] = []): Array<{ moment: number; time: number }> {
   const at = (index: number) => { const moment = log.moments[index]; return { moment: index, time: log.still ? 0 : faceTime(Math.min(log.seconds - 0.1, moment.start + (moment.end - moment.start) / 2)) }; };
-  if (talking) return [at(0)];
+  if (talking) {
+    const used = [...new Map(said.map((time) => [log.moments.findIndex((one) => one === momentAt(log, time)), faceTime(time)])).entries()].filter(([moment]) => moment >= 0).slice(0, 4);
+    return used.length ? used.map(([moment, time]) => ({ moment, time })) : [at(0)];
+  }
   return log.moments.map((_, i) => at(i));
 }
 
@@ -171,7 +180,7 @@ export function readShown(raw: string): Map<string, Partial<KeptMoment>> {
       ...(["close", "medium", "wide"].includes(item.size as string) ? { size: item.size as ShotMoment["size"] } : {}),
       ...(typeof item.words === "string" && item.words.trim() ? { words: item.words.trim().slice(0, 80) } : {}),
       ...(x !== undefined && y !== undefined ? { focus: { x, y } } : {}), ...(share(item.part) ? { part: share(item.part) } : {}),
-      ...(["good", "cut", "dark"].includes(item.head as string) ? { said: item.head as KeptMoment["said"] } : {}),
+      ...(["good", "cut", "dark", "none"].includes(item.head as string) ? { said: item.head as KeptMoment["said"] } : {}),
     });
   }
   return out;
@@ -199,15 +208,20 @@ export function describeShots(project: Project = useProjectStore.getState().proj
 async function describe(project: Project, again: boolean): Promise<void> {
   if (!(await claudeHere())) return;
   const { askBlind } = await import("../../cut-review/first-watch-run");
-  const waiting = footage(project).filter((media) => { const key = fileKey(media), log = memory()[key]; return log && !log.described && (again || !asked.has(key)); });
+  const waiting = footage(project).flatMap((media) => {
+    const key = fileKey(media), log = memory()[key];
+    if (!log) return [];
+    const said = (project.videoPlan?.matches ?? []).flatMap(({ speech }) => (speech?.mediaId === media.id ? [(speech.sourceIn + speech.sourceOut) / 2] : []));
+    const talking = isTalking(media, project);
+    const pictures = picturesOf(log, talking, said).filter(({ moment }) => !log.moments[moment].shows && (!log.described || (talking && said.length > 0)) && (again || !asked.has(`${key}|${moment}`)));
+    return pictures.length ? [{ media, key, pictures }] : [];
+  });
   if (!waiting.length) return;
   useShots.setState({ describing: true });
   const from = performance.now();
   const wanted: Array<{ id: string; key: string; moment: number; picture: ImageBitmap }> = [];
-  for (const [index, media] of waiting.entries()) {
-    const key = fileKey(media);
-    asked.add(key);
-    const pictures = picturesOf(memory()[key], isTalking(media, project));
+  for (const [index, { media, key, pictures }] of waiting.entries()) {
+    pictures.forEach(({ moment }) => asked.add(`${key}|${moment}`));
     if (wanted.length + pictures.length > MOST_PICTURES) break;
     const seen = await picturesAt(media, pictures.map(({ time }) => time));
     seen.forEach(({ picture }, i) => pictures[i] && wanted.push({ id: `${index + 1}${"abcdefgh"[i]}`, key, moment: pictures[i].moment, picture }));
@@ -236,7 +250,7 @@ async function describe(project: Project, again: boolean): Promise<void> {
     if (data) sheets.push({ mimeType: "image/jpeg", data });
   }
   // An answer that never came leaves the clips as they were, to be asked about again when they are needed.
-  const shown = readShown(await askBlind("shots", `The pictures: ${wanted.map(({ id }) => id).join(", ")}.`, sheets).catch((error: unknown) => { wanted.forEach(({ key }) => asked.delete(key)); throw error; }));
+  const shown = readShown(await askBlind("shots", `The pictures: ${wanted.map(({ id }) => id).join(", ")}.`, sheets).catch((error: unknown) => { wanted.forEach(({ key, moment }) => asked.delete(`${key}|${moment}`)); throw error; }));
   spend({ describeMs: performance.now() - from, pictures: wanted.length });
   const byFile = new Map<string, Array<{ moment: number; id: string }>>();
   for (const { key, id, moment } of wanted) byFile.set(key, [...(byFile.get(key) ?? []), { id, moment }]);

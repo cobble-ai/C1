@@ -6,7 +6,7 @@ import { normaliseText } from "../video-plan/plan-match-normalise";
 import { PICTURE_LAYOUTS, type LineMatch, type PlanLine } from "../video-plan/plan-types";
 import { SHOT_SIZES, type ShotSize } from "./framing";
 import { TASTE } from "./rules";
-import { logText, momentAt, type ShotLog } from "./shot-log";
+import { goodUntil, logText, type ShotLog } from "./shot-log";
 import { checkVisuals, type LineVisual, type MissingPicture, type VisualFacts, type VisualPlan } from "./visuals";
 
 export interface AskFacts extends VisualFacts {
@@ -105,8 +105,7 @@ export function withVisualPictures(matches: readonly LineMatch[], lines: readonl
     const part = visuals[match.lineId]?.pictures[0];
     const log = part && shots[part.mediaId];
     if (!part || !log || match.pictureChosenBy === "person" || !PICTURE_LAYOUTS.has(layouts.get(match.lineId)!)) return match;
-    const moment = momentAt(log, part.at);
-    const end = log.still ? part.at + 60 : Math.max(Math.min(log.seconds, part.at + 1), moment?.end ?? log.seconds);
+    const end = log.still ? part.at + 60 : Math.max(Math.min(log.seconds, part.at + 1), goodUntil(log, part.at));
     return { ...match, picture: { mediaId: part.mediaId, sourceIn: part.at, sourceOut: end, score: 1 }, pictureStatus: "matched", ...(match.speech || match.candidates.length ? {} : { status: "matched" as const, confidence: 1 }) };
   });
 }

@@ -4,7 +4,7 @@ import { useEngineStore } from "../../stores/engine-store";
 import { getSourceTranscriptStore } from "../../stores/source-transcript-store";
 import { useTimelineStore } from "../../stores/timeline-store";
 import { createTrackingTimeMapper } from "../motion-tracking-source";
-import { believed, covered, type Box, type FaceMoment, type Head } from "./face-boxes";
+import { believed, covered, nobodyThere, type Box, type FaceMoment, type Head } from "./face-boxes";
 import { facesAt, faceTime, setFaceHelp } from "./face-reader";
 import { inFrame } from "./in-frame";
 
@@ -117,6 +117,7 @@ export async function facesOver(project: Project, start: number, end: number): P
     const faces: Box[] = [];
     let guess = false;
     for (const { media, transform, source, time, above, talking: speaker } of shown) {
+      if (nobodyThere(media, time)) continue;
       const seen = [...(heads.get(media.id) ?? [])].flatMap(([when, boxes]) => (boxes.length ? [{ when, boxes, away: Math.abs(when - time) }] : [])).sort((a, b) => a.away - b.away)[0];
       const here = seen && (seen.away < 0.05 || speaker || seen.away <= LINGER) ? seen.boxes : !seen && speaker ? [ASSUMED] : [];
       for (const head of here) {

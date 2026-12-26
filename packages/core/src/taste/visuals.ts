@@ -5,7 +5,7 @@
  */
 import { normaliseText, normaliseWords, wordSimilarity } from "../video-plan/plan-match-normalise";
 import { PICTURE_LAYOUTS, type PlanLine } from "../video-plan/plan-types";
-import { momentAt, type ShotLog, type ShotTrouble } from "./shot-log";
+import { goodUntil, momentAt, type ShotLog, type ShotTrouble } from "./shot-log";
 import { longestStill, TASTE, type TasteFor } from "./rules";
 import type { ShotSize } from "./framing";
 
@@ -119,7 +119,7 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
       const twice = !goesOn && used.find((item) => item.mediaId === part.mediaId && !log.still && Math.min(item.to, part.at + need) - Math.max(item.from, part.at) > 0.2);
       if (twice) add("twice", `line ${twice.line} already shows that part of ${log.name}. Take another moment.`, false);
       used.push({ mediaId: part.mediaId, from: part.at, to: part.at + need, line: index + 1, until: saidFrom(line, index, words[said.first].start) + need });
-      shown += Math.min(need, log.still ? need : Math.max(0, Math.max(moment?.end ?? 0, moment ? 0 : log.seconds) - part.at));
+      shown += Math.min(need, log.still ? need : Math.max(0, goodUntil(log, part.at) - part.at));
       cover.push([words[said.first].start, Math.max(words[said.last].end, words[said.first].start + TASTE.brollSeconds)]);
       hidden += Math.min(need, length);
     }

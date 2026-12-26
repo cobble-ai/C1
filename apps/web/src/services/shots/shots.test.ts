@@ -41,6 +41,8 @@ describe("the moments of a clip", () => {
   it("looks at one picture of somebody talking, and at every moment of the rest", () => {
     const log = { still: false, seconds: 60, moments: Array.from({ length: 6 }, (_, i) => ({ start: i * 10, end: i * 10 + (i === 2 ? 2 : 10), light: 0.4, shake: 0 })) } as unknown as KeptLog;
     expect(picturesOf(log, true)).toHaveLength(1);
+    // Of somebody talking: where the cut uses it.
+    expect(picturesOf(log, true, [34, 36, 55])).toEqual([{ moment: 3, time: 36 }, { moment: 5, time: 55 }]);
     expect(picturesOf(log, false).map(({ moment }) => moment)).toEqual([0, 1, 2, 3, 4, 5]);
   });
 });
@@ -71,6 +73,7 @@ describe("what Claude said about the pictures", () => {
     const shown = readShown('Sure: {"pictures": [{"id": "1A", "shows": " a red door ", "size": "wide", "speaker": false, "words": "OPEN", "x": 0.4, "y": 0.5, "part": 0.3, "head": "good"}, {"id": "2a", "shows": "a cat", "size": "huge", "x": 7, "y": 0.5}, {"id": "3a"}]}');
     expect(shown.get("1a")).toEqual({ shows: "a red door", size: "wide", speaker: false, words: "OPEN", focus: { x: 0.4, y: 0.5 }, part: 0.3, said: "good" });
     expect(shown.get("2a")).toEqual({ shows: "a cat", speaker: false });
+    expect(readShown('{"pictures": [{"id": "4a", "shows": "1000 in chalk", "head": "none"}]}').get("4a")?.said).toBe("none");
     expect(shown.size).toBe(2);
     expect(readShown("nothing").size).toBe(0);
   });
