@@ -151,7 +151,7 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
     // Lines nobody can see the speaker in are covered anyway; who likes a lot of it gets it on the others too.
     const least = style.broll === undefined ? TASTE.broll.least : style.broll < TASTE.broll.most ? style.broll * 0.6 : Math.max(style.broll * 0.6, Math.min(0.9, unseen / total + (1 - unseen / total) * style.broll * 0.7));
     // A line whose speaker can't be seen is better covered, however many there are.
-    const most = Math.max(style.broll !== undefined ? Math.max(style.broll * 1.6, style.broll + 0.15) : TASTE.broll.most, Math.min(0.85, unseen / total + 0.25));
+    const most = (style.broll ?? 0) >= TASTE.broll.most ? 1 : Math.max(style.broll !== undefined ? Math.max(style.broll * 1.6, style.broll + 0.15) : TASTE.broll.most, Math.min(0.85, unseen / total + 0.25));
     if (share < least) out.push({ kind: "little", text: `Pictures cover ${Math.round(share * 100)}% of the video. With this footage about ${Math.round(Math.max(style.broll ?? TASTE.broll.good, least) * 100)}% is right. Show what is being said on one more line.` });
     else if (share > most) out.push({ kind: "much", text: `Pictures cover ${Math.round(share * 100)}% of the video, so the speaker is hardly seen. Take one away.` });
   }

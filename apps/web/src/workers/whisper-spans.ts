@@ -118,7 +118,8 @@ export function spreadWords(chunks: readonly Chunk[], start: number, end: number
     from = to;
     sentence = [];
   });
-  return out;
+  // A word laid across a pause is said on one side of it.
+  return tightenWords(out, start, end, samples);
 }
 
 /**

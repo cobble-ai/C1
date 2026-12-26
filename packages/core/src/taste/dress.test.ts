@@ -72,8 +72,13 @@ describe("dressing the cut", () => {
     expect(grade({ light: 0.45, faceLight: 0.22 })).toBeUndefined();
     const lamp = dressLines([FIRST], plan("tomatoes on the roof"), facts({ shots: { roof: log("roof", { light: 0.06, lit: 0.25 }) } })).lines[0].clips.find((item) => item.metadata?.planPart === "visual")!;
     const curve = lamp.colorGrading!.curves!.rgb;
+    const near = dressLines([FIRST], plan("tomatoes on the roof"), facts({ shots: { roof: log("roof", { light: 0.06, lit: 0.25, litBox: { x: 0, y: 0.35, w: 1, h: 0.3 } }) } })).lines[0].clips.find((item) => item.metadata?.planPart === "visual")!.transform.crop!;
+    // And fills the picture, from the footage's own pixels.
+    expect(near.height).toBeLessThan(0.62);
+    expect(near.height).toBeGreaterThan(0.43);
+    expect(near.y + near.height / 2).toBeCloseTo(0.5, 1);
     // What the lamp shines on comes up; the dark round it hardly does.
-    expect(curve[2].y).toBeLessThan(0.18);
+    expect(curve[2].y).toBeLessThan(0.2);
     expect(curve[3].y).toBeGreaterThan(0.24);
   });
   it("shows somebody who is small in a picture from closer by, with what they are doing", () => {

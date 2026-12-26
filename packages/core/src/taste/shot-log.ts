@@ -28,6 +28,8 @@ export interface ShotMoment {
   readonly light: number;
   /** How bright its brightest fifth is. */
   readonly lit?: number;
+  /** Where that bright part is, 0 to 1 of the footage: in a dark room, what there is to see. */
+  readonly litBox?: TasteBox;
   readonly faceLight?: number;
   /** The average camera shake between two pictures, as a share of the frame. */
   readonly shake: number;

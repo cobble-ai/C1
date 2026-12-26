@@ -117,7 +117,7 @@ const isDim = (seen: SeenHead | undefined) => !!seen && seen.faceLight !== undef
 const brighter = (moment: ShotMoment): { colorGrading?: Clip["colorGrading"] } =>
   (moment.trouble?.includes("dark") ? { colorGrading: lifted(moment.light, 0.24) }
     // One lamp in a dark room: what it shines on comes up a little, and the dark stays dark.
-    : moment.light < TASTE.dark.picture && moment.lit !== undefined ? { colorGrading: lifted(moment.lit, 0.34) }
+    : moment.light < TASTE.dark.picture && moment.lit !== undefined ? { colorGrading: lifted(moment.lit, 0.36) }
     : moment.head && isDim({ head: moment.head, light: moment.light, faceLight: moment.faceLight }) ? { colorGrading: lifted(moment.faceLight!, 0.38) } : {});
 /** The lift a seen stretch needs. */
 const liftFor = (seen: SeenHead) => (!isDark(seen) && isDim(seen) ? lifted(seen.faceLight!, 0.38) : seen.faceLight !== undefined && seen.faceLight < TASTE.dark.face ? lifted(seen.faceLight, 0.3) : lifted(seen.light ?? TASTE.dark.picture, 0.24));
@@ -194,6 +194,11 @@ export function dressLines(lines: readonly DressLine[], visuals: VisualPlan, fac
       const most = part ? Math.max(1, width / (part * 1.1)) : 2;
       const across = head.x + head.w / 2, beside = focus ? Math.min(across + 0.12, Math.max(across - 0.12, focus.x)) : across;
       return frameHead({ ...head, x: (across + beside) / 2 - head.w / 2 }, size, canvas, Math.min(sizeOf("wide", canvas) * 0.9, head.h * most)).transform;
+    }
+    // One lamp in a dark room: what it shines on fills the picture, not the dark round it.
+    if (moment?.litBox && moment.light < TASTE.dark.picture && !moves) {
+      const slice = Math.min(1, (canvas.width / canvas.height) / (size.width / size.height));
+      return frameSubject(size, canvas, { x: focus?.x ?? moment.litBox.x + moment.litBox.w / 2, y: moment.litBox.y + moment.litBox.h * 0.55 }, 1.1 * slice * moment.litBox.h, { push: style.noPush ? 0 : TASTE.push.by });
     }
     // Where the camera moves, what it is about does too: the whole picture then.
     return frameSubject(size, canvas, focus, moves ? undefined : part, { push: style.noPush ? 0 : TASTE.push.by });

@@ -258,7 +258,7 @@ export function measureTaste(input: TasteInput): TasteReport {
   const hiding = shots.filter((shot) => !shot.own && !shot.drawn && !shot.better).reduce((sum, shot) => sum + shot.end - shot.start, 0) / Math.max(0.001, input.seconds);
   const target = style.broll ?? TASTE.broll.good;
   const least = style.broll !== undefined ? style.broll * 0.6 : TASTE.broll.least;
-  const most = style.broll !== undefined ? Math.max(style.broll * 1.6, style.broll + 0.15) : TASTE.broll.most;
+  const most = (style.broll ?? 0) >= TASTE.broll.most ? 1 : style.broll !== undefined ? Math.max(style.broll * 1.6, style.broll + 0.15) : TASTE.broll.most;
   if (talked && !style.noBroll && input.seconds > 6) {
     const share = Math.round(covered * 100);
     if (input.hasBroll && covered < least - 0.01) add("broll-little", "all", 0, undefined, `Something other than the speaker is on screen for ${share}% of the video. About ${Math.round(target * 100)}% is right when there is footage.`, "Show what is being said on one more line.", { number: { value: share, unit: "%", target: Math.round(target * 100) }, params: { share, target: Math.round(target * 100) } });

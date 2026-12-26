@@ -32,6 +32,16 @@ export const CAMERA_WENT = 0.35;
 /** How bright the brightest fifth of a picture is, 0 to 1: what a lamp shines on in a dark room. */
 export const litOf = (glance: Pick<Glance, "grid">): number => { const all = [...glance.grid].sort((a, b) => b - a); return Math.round((mean(all.slice(0, Math.max(1, Math.round(all.length / 5)))) / 255) * 1000) / 1000; };
 
+/** Where that brightest part is, shares of the picture, a few stray lights left out. */
+export function litBoxOf(glance: Pick<Glance, "grid">): { x: number; y: number; w: number; h: number } {
+  const from = litOf(glance) * 255 * 0.55;
+  const cells = Array.from(glance.grid).flatMap((value, i) => (value >= from ? [i] : []));
+  const span = (values: number[]) => { const all = values.sort((a, b) => a - b), off = Math.floor(all.length * 0.06); return [all[off] / GLANCE, (all[all.length - 1 - off] + 1) / GLANCE]; };
+  const [[left, right], [top, bottom]] = [span(cells.map((i) => i % GLANCE)), span(cells.map((i) => Math.floor(i / GLANCE)))];
+  const r3 = (value: number) => Math.round(value * 1000) / 1000;
+  return { x: r3(left), y: r3(top), w: r3(right - left), h: r3(bottom - top) };
+}
+
 /** More of the picture than this changes in a quarter of a second: somebody jumps up, or shifts about. Typing and writing change less. */
 export const RESTLESS = 0.02;
 /** And this much of it apart from the picture that was described, in small steps of light, and it shows something else. */

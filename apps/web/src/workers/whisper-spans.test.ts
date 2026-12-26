@@ -82,6 +82,15 @@ describe("transcribeSpans", () => {
     expect(result.chunks![0].timestamp[1]).toBeCloseTo(3, 1);
   });
 
+  it("never lays a word without a time across a pause", async () => {
+    // Sound from 1 to 2.3 s and from 3.3 to 5 s, and every word at the end.
+    const audio = new Float32Array(6 * RATE);
+    for (let i = RATE; i < 5 * RATE; i += 1) if (i < 2.3 * RATE || i >= 3.3 * RATE) audio[i] = 0.3 * Math.sin(i / 5);
+    const words = " For the past months me and my co-founder have been building an editor.".match(/ \S+/g)!;
+    const result = await transcribeSpans(audio, [{ start: 1, end: 5 }], async () => ({ text: words.join(""), chunks: words.map((text) => ({ text, timestamp: [29.98, 29.98] as [number, number] })) }), () => undefined);
+    for (const { timestamp: [from, to] } of result.chunks!) expect(Math.min(to!, 3.2) - Math.max(from!, 2.4)).toBeLessThan(0);
+  });
+
   it("leaves a stretch alone when only a word or two has no time", async () => {
     const chunks = ["I", "left", "school", "early"].map((text, i) => ({ text, timestamp: [i / 4, i ? i / 4 + 0.2 : 0] as [number, number] }));
     const result = await transcribeSpans(new Float32Array(2 * RATE), [{ start: 0, end: 1.5 }], async () => ({ text: "", chunks }), () => undefined);

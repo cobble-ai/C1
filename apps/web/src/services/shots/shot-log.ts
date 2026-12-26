@@ -3,10 +3,10 @@
  * picture changes, the faces, the light and the shake are measured on this computer. What each moment shows is said by
  * the person's own Claude, from one small picture of each, all clips in one go, and only once there is a plan it serves.
  */
-import { clipKindOf, momentAt, troubleOf, type MediaItem, type Project, type SeenHead, type ShotLog, type ShotMoment } from "@openreel/core";
+import { clipKindOf, momentAt, troubleOf, type MediaItem, type Project, type SeenHead, type ShotLog, type ShotMoment, TASTE } from "@openreel/core";
 import { create } from "zustand";
 import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
-import { apart, CAMERA_WENT, changed, litOf, moved, NEW_THING, shake, SHAKY } from "../../cut-review/glances";
+import { apart, CAMERA_WENT, changed, litBoxOf, litOf, moved, NEW_THING, shake, SHAKY } from "../../cut-review/glances";
 import { getSourceTranscriptStore } from "../../stores/source-transcript-store";
 import { useProjectStore } from "../../stores/project-store";
 import { hasSound } from "../auto-transcribe";
@@ -21,9 +21,9 @@ export interface KeptLog extends Omit<ShotLog, "moments"> { readonly moments: re
 const MOST_SAMPLES = 60;
 const MOST_MOMENTS = 6;
 /** One picture says little about a longer moment than this: what somebody is doing in it has changed by then. */
-const LONG_MOMENT = 20;
+const LONG_MOMENT = 10;
 const PAIRS = 8;
-const KEY = "cobble-shots-7";
+const KEY = "cobble-shots-8";
 const KEEP = 300;
 
 type Kept = Record<string, KeptLog>;
@@ -98,8 +98,9 @@ export async function measureClip(media: MediaItem): Promise<KeptLog | null> {
     const glances = pairs.filter((time) => time >= start && time < end).flatMap((time) => { const [a, b] = [looks.get(time)?.glance, after.get(faceTime(time + 0.2))?.glance]; return a && b ? [[a, b] as const] : []; });
     const [a, b] = [some[0].look.glance!, some[some.length - 1].look.glance!];
     const lits = some.map(({ look }) => litOf(look.glance!)).sort((p, q) => p - q);
+    const light = seen?.light ?? some[0].look.glance!.light;
     return {
-      start, end, light: seen?.light ?? some[0].look.glance!.light, lit: lits[Math.floor(lits.length / 2)], shake: shake(glances),
+      start, end, light, ...(light < TASTE.dark.picture ? { litBox: litBoxOf(some[Math.floor(some.length / 2)].look.glance!) } : {}), lit: lits[Math.floor(lits.length / 2)], shake: shake(glances),
       ...(seen?.head ? { head: { x: r3(seen.head.x), y: r3(seen.head.y), w: r3(seen.head.w), h: r3(seen.head.h) }, cut: r3(seen.cut ?? 0) } : {}),
       ...(seen?.faceLight === undefined ? {} : { faceLight: r3(seen.faceLight) }), ...(moved(a, b) && changed(a, b) > CAMERA_WENT ? { moves: true } : {}),
     };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GLANCE, type Glance } from "../services/faces/face-protocol";
-import { calmStart, differs, litOf, moved, shake, SHAKY } from "./glances";
+import { calmStart, differs, litBoxOf, litOf, moved, shake, SHAKY } from "./glances";
 
 /** A drawn scene seen through a small window, moved by a few shares of the frame. */
 function scene(seed: number, dx = 0, dy = 0, light = 0): Glance {
@@ -41,5 +41,9 @@ describe("glances", () => {
     const lamp = { grid: Uint8Array.from({ length: GLANCE * GLANCE }, (_, i) => (i % 5 === 0 ? 90 : 5)) }, dark = { grid: new Uint8Array(GLANCE * GLANCE).fill(20) };
     expect(litOf(lamp)).toBeGreaterThan(0.3);
     expect(litOf(dark)).toBeLessThan(0.1);
+    // A desk across the middle, and one stray light in the corner.
+    const desk = { grid: Uint8Array.from({ length: GLANCE * GLANCE }, (_, i) => (i === 3 || (i >= 8 * GLANCE && i < 16 * GLANCE) ? 100 : 4)) };
+    expect(litBoxOf(desk).y).toBeCloseTo(8 / GLANCE, 1);
+    expect(litBoxOf(desk).h).toBeCloseTo(8 / GLANCE, 1);
   });
 });
