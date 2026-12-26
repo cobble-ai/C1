@@ -1742,7 +1742,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     }
     // New captions keep off faces, unless this call says where they go.
     if (created && position === undefined && extras.y === undefined) {
-      const off = await keepCaptionsOffFaces(project, cues);
+      const off = await keepCaptionsOffFaces(project, cues, { keepSize: true });
       cues = off.cues;
       if (off.moved !== undefined) extraNotes.push(captionsMoved(off.moved));
     }

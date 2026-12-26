@@ -61,6 +61,12 @@ describe("dressing the cut", () => {
     expect(held).toHaveLength(1);
     expect(held[0].keyframes).toEqual([]);
   });
+  it("leaves a face filmed so low that the pixels can't bring it up as it was filmed, not softened for nothing", () => {
+    const low = { cam: { width: 720, height: 1280, seconds: 60 } };
+    const at = (y: number) => dressLines([FIRST], {}, facts({ sizes: low, canvas: { width: 720, height: 1280 }, seen: () => ({ ...HEAD, head: { x: 0.25, y, w: 0.5, h: 0.3 } }) })).lines[0].clips[0].transform.crop;
+    expect(at(0.55)?.height ?? 1).toBeCloseTo(1, 2);
+    expect(at(0.35)!.height).toBeLessThan(0.95);
+  });
   it("leaves a clip without a face as it was filmed, and one that is dark gets its shadows lifted", () => {
     expect(dressLines([FIRST], {}, facts({ seen: () => ({ head: null }) })).lines[0].clips[0].transform).toEqual(DEFAULT_LAYOUT_TRANSFORM);
     expect(dressLines([FIRST], {}, facts({ seen: () => ({ ...HEAD, faceLight: 0.07 }) })).lines[0].clips[0].colorGrading).toBeTruthy();

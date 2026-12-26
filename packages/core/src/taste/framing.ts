@@ -37,7 +37,7 @@ function room(source: LayoutSize, frame: LayoutSize, slack: number) {
  * Frames a talking head. `want` is the head's share of the frame's height. `push` leaves room for one: the picture may
  * go that much closer afterwards and still be sharp.
  */
-export function frameHead(head: TasteBox, source: LayoutSize, frame: LayoutSize, want: number, options: { push?: number } = {}): Framed {
+export function frameHead(head: TasteBox, source: LayoutSize, frame: LayoutSize, want: number, options: { push?: number; /** All of it, only round the face: nothing closer. */ asFilmed?: boolean } = {}): Framed {
   const limit = faceBounds(frame);
   const { w, h, most } = room(source, frame, 1 + (options.push ?? 0));
   const across = head.x + head.w / 2, middle = head.y + head.h / 2;
@@ -48,7 +48,7 @@ export function frameHead(head: TasteBox, source: LayoutSize, frame: LayoutSize,
   const side = Math.min(across, 1 - across) / 0.32;
   const tall = Math.min(h, (h * 1) / clamp(want / (head.h / h), 1, most), lift, drop, (side / w) * h);
   // Never so close that the head is too large, unless the footage itself is.
-  const height = clamp(Math.max(tall, head.h / limit.most), h / most, h);
+  const height = options.asFilmed ? h : clamp(Math.max(tall, head.h / limit.most), h / most, h);
   const zoom = h / height;
   const width = w / zoom;
   // The face on its line, with room above the hair.

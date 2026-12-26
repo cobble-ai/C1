@@ -11,7 +11,7 @@ import type { LayoutPoint, LayoutSize } from "../video-plan/plan-layouts";
 import { normaliseText } from "../video-plan/plan-match-normalise";
 import type { LayoutId } from "../video-plan/plan-types";
 import { frameHead, frameSubject, pushRoom, sizeOf, slowPush, type ShotSize } from "./framing";
-import type { TasteBox } from "./measure";
+import { faceBounds, type TasteBox } from "./measure";
 import { longestStill, TASTE, type TasteFor } from "./rules";
 import { momentAt, type ShotLog, type ShotMoment } from "./shot-log";
 import { findPhrase, type LineVisual, type PhraseWord, type PicturePart, type VisualPlan } from "./visuals";
@@ -292,6 +292,8 @@ export function dressLines(lines: readonly DressLine[], visuals: VisualPlan, fac
         // Next to a shot of the same person it has to look meant: another size, or it reads as a mistake.
         const apart = (one: { head: TasteBox }) => !beside || Math.abs(one.head.h - beside.height) / Math.max(one.head.h, beside.height) >= TASTE.differ + 0.02;
         framed = tries.find(apart) ?? tries[0];
+        // Filmed so low that its pixels run out before the face is where it belongs: a softer picture for nothing, and no room left for the captions.
+        if (framed.enlarged > 1.02 && framed.head.y + framed.head.h / 2 > faceBounds(canvas).lowest + 0.12) framed = frameHead(seen.head!, size, canvas, 0, { asFilmed: true });
         transform = framed.transform;
         towards = { x: Math.min(0.8, Math.max(0.2, framed.head.x + framed.head.w / 2)), y: Math.min(0.6, Math.max(0.2, framed.head.y + framed.head.h / 2)) };
       }
