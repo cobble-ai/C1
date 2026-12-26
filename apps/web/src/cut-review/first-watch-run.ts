@@ -81,9 +81,13 @@ export function watchBlocked(): string | null {
 }
 
 let queue: Promise<unknown> = Promise.resolve();
-/** One blind run: its answer, or an error in plain words. The bridge does one at a time, so they wait their turn here. */
+const RESTARTED = "The bridge restarted while I was watching. Run it again.";
+/** One blind run: its answer, or an error in plain words. The bridge does one at a time, so they wait their turn here. A connection that dropped on the way is asked once more. */
 export function askBlind(task: BlindTask, text: string, images: WatchImage[] = [], signal?: AbortSignal): Promise<string> {
-  const turn = queue.then(() => (signal?.aborted ? Promise.reject(new DOMException("Stopped", "AbortError")) : runBlind(task, text, images, signal)));
+  const turn = queue.then(() => (signal?.aborted ? Promise.reject(new DOMException("Stopped", "AbortError")) : runBlind(task, text, images, signal).catch((error: unknown) => {
+    if (!(error instanceof Error) || error.message !== RESTARTED || signal?.aborted) throw error;
+    return runBlind(task, text, images, signal);
+  })));
   queue = turn.catch(() => undefined);
   return turn;
 }
@@ -102,7 +106,7 @@ function runBlind(task: BlindTask, text: string, images: WatchImage[] = [], sign
     };
     const aborted = () => { stop(); finish(() => reject(new DOMException("Stopped", "AbortError"))); };
     const off = onCompanionControl((message) => {
-      if (message.type === "paired") return finish(() => reject(new Error("The bridge restarted while I was watching. Run it again.")));
+      if (message.type === "paired") return finish(() => reject(new Error(RESTARTED)));
       if (message.type !== "run" || message.runId !== runId) return;
       const event = message.event as RunEvent;
       if (event.kind !== "end") return;

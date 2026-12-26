@@ -236,7 +236,8 @@ async function describe(project: Project, again: boolean): Promise<void> {
     const data = sheet.toDataURL("image/jpeg", 0.75).split(",")[1];
     if (data) sheets.push({ mimeType: "image/jpeg", data });
   }
-  const shown = readShown(await askBlind("shots", `The pictures: ${wanted.map(({ id }) => id).join(", ")}.`, sheets));
+  // An answer that never came leaves the clips as they were, to be asked about again when they are needed.
+  const shown = readShown(await askBlind("shots", `The pictures: ${wanted.map(({ id }) => id).join(", ")}.`, sheets).catch((error: unknown) => { wanted.forEach(({ key }) => asked.delete(key)); throw error; }));
   spend({ describeMs: performance.now() - from, pictures: wanted.length });
   const byFile = new Map<string, Array<{ moment: number; id: string }>>();
   for (const { key, id, moment } of wanted) byFile.set(key, [...(byFile.get(key) ?? []), { id, moment }]);
