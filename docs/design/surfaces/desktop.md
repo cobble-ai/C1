@@ -23,13 +23,16 @@ Everything in `core/` applies. This file covers only what's different on Desktop
 ## Moments
 
 - Home, empty recent videos, processing, check against plan (all matched / something missing), end screen, bridge out of date.
-- **DSK14** Home: one tile for the next video (Cobble's idea on top, the box where a video starts under it, Cobble on its edge), and the person's own videos big beside it. At 1280×800 both are visible without scrolling. On a narrow window the tile comes first. Ideas never push the videos down.
+- **DSK14** Home: **one slot asks, one box answers.** One centred column, 760px wide: Cobble on the box's top edge at the left, the one question beside it, the box under it, three questions to answer when they're stuck, then their videos. All share the column's left edge. At 1280×800 everything down to the first row of videos shows without scrolling, and nothing on the page moves when the question changes.
+- **DSK20** Idea rows: at most three, each a question to the person (8 words at most, 16px, normal weight), a small picture or icon on the left, where it came from quietly on the right. A tap puts the question in the slot; an answer starts the video. When Cobble knows something about them, one row comes from their own life. Rows change only when the person asks, comes back, or isn't looking.
+- **DSK21** Their videos: small cards, three across: a picture, a name of 5 words at most, and what to do next ("Ready to film", "Finish the cut", "Done"). No empty boxes and no "Untitled video": nothing filmed yet shows its hook, and one with nothing in it at all waits behind "1 empty draft". A name they typed is never changed.
+- **DSK22** The connection shows in the top bar only when something needs doing. When it's fine it is in the account menu.
 - **DSK15 Always** exactly one mascot on a screen where Cobble is; none on dialogs that only hold the person's settings.
 - **DSK16** The path is one track of short pieces: done is muted, this step is bright, the rest is a surface step. Beside it, only this step and the next one are named ("Cut › Check the cut").
 - **DSK17** A video's date is when it was last changed, and the videos are in that order. Looking at one changes neither.
 - **DSK19** Cobble stands where it is busy: by its question in an empty chat, on the box while it waits, on the timeline's bar while it edits.
-- **DSK18** Two noes in a row and Cobble stops offering. The next idea is the person's to ask for.
-- **DSK10** Texture on Desktop: the Home "Plan a video" card (right half, never behind text), the processing bar, the end screen floor, the drag-over drop zone. Nowhere else.
+- **DSK18** Cobble never pushes ideas: new ones come when the person asks ("New ones"), and one they said no to never comes back.
+- **DSK10** Texture on Desktop: the processing bar, the end screen floor, the drag-over drop zone. Nowhere else.
 - **DSK11** Drop zone: on drag-over, dither rises from the bottom (`dur-base`), the mascot (`interested`) looks up; on drop or leave, it settles back.
 
 ## Plan doc

@@ -47,6 +47,17 @@ Intent and key numbers. The code holds the exact implementation.
 
 - **U10 Always** one mascot in the chat, where Cobble is now, carrying the state: no spinner, no second status icon. **U11 Always** results with real numbers (V2) and an Undo.
 
+## The slot and the box
+
+Home's start, and the pattern for any screen that opens with "what now?".
+
+- **One slot asks, one box answers.** The slot holds the only display type on the screen: one question from Cobble, on one line (36px, down to 26px for a long one). The box right under it is where the answer goes.
+- The question is always a question (V17). When it changes, only the words change: the box, the taps and everything under them stay where they are.
+- Idea rows are questions too: 8 words at most, 16px, normal weight, 56px high. ✕ on hover or focus means "not this one", for good.
+- Under an asked question: 2 or 3 taps, only when they are honest kinds of answer ("A friend", "Family", "A customer"), never a guess, and a quiet "Ask me something else". Escape goes back.
+- A reel an idea came from is one card: its thumbnail and three beats of three words at most. No sentences.
+- The send arrow is the view's one orange. With an empty box it is dimmed.
+
 ## Cobble's line
 
 The one place Cobble says something outside the chat: the mascot, one line of up to 20 words, then two or three taps.

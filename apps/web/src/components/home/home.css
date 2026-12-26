@@ -34,7 +34,7 @@
 .cb-perch { flex: none; width: 76px; height: 60px; pointer-events: none; }
 /* The drawing has room above and beside the body: the body itself is what stands on the edge. */
 .cb-perch svg { display: block; width: 82px; height: 76px; margin: -12px 0 0 -3px; }
-.cb-ask { flex: 1; min-width: 0; margin: 0; padding-bottom: 12px; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 36px; line-height: 42px; letter-spacing: -0.02em; color: var(--text); overflow-wrap: anywhere; }
+.cb-ask { flex: 1; min-width: 0; margin: 0; padding-bottom: 12px; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 36px; line-height: 42px; letter-spacing: var(--display-tracking); color: var(--text); overflow-wrap: anywhere; }
 
 /* The box. */
 .cb-box { position: relative; padding: 18px 14px 12px 20px; border: 1px solid var(--line-strong); border-radius: 20px; background: var(--surface-1); transition: border-color var(--dur) var(--ease); }
