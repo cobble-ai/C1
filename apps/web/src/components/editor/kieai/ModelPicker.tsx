@@ -66,7 +66,7 @@ export function ModelPicker({ onSelect }: Props) {
   const t = useT();
   return (
     <div className="space-y-3">
-      <span className="text-[12px] leading-5 text-fg-2">
+      <span className="text-[13px] leading-5 text-fg-2">
         {t("Select a model to generate a new image from your source.")}
       </span>
       <div className="grid grid-cols-1 gap-2">
@@ -80,19 +80,19 @@ export function ModelPicker({ onSelect }: Props) {
           >
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-[12px] font-semibold text-fg">
+                <span className="text-[13px] font-semibold text-fg">
                   {m.name}
                 </span>
                 {m.badge && (
                   <Badge
                     variant="secondary"
-                    className="rounded bg-selected px-1.5 py-0.5 text-[10px] font-medium text-accent"
+                    className="rounded bg-selected px-1.5 py-0.5 text-[13px] font-medium text-accent"
                   >
                     {m.badge}
                   </Badge>
                 )}
               </div>
-              <span className="mt-1 block text-[12px] font-normal leading-5 text-fg-2">
+              <span className="mt-1 block text-[13px] font-normal leading-5 text-fg-2">
                 {m.description}
               </span>
             </div>

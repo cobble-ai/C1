@@ -57,16 +57,16 @@ export function SavedStylesSection({ kind, targetId }: { kind: "text" | "caption
         <Button type="button" variant="outline" className="h-7 px-2 text-xs" disabled={!name.trim()} onClick={() => void save()}>{t("Save")}</Button>
       </div>
       {list.length === 0 ? (
-        <p className="text-[10px] text-fg-3">{t("No saved")} {kind} {t("styles yet.")}</p>
+        <p className="text-[13px] text-fg-3">{t("No saved")} {kind} {t("styles yet.")}</p>
       ) : (
         <ul className="space-y-1">
           {list.map((entry) => (
             <li key={entry.id} className="flex items-center justify-between gap-2">
               <span className="min-w-0 truncate text-xs text-fg">{entry.name}</span>
               <span className="flex shrink-0 gap-1">
-                <Button type="button" variant="outline" className="h-6 px-2 text-[10px]" aria-label={t("Apply style {name}", { name: entry.name })}
+                <Button type="button" variant="outline" className="h-6 px-2 text-[13px]" aria-label={t("Apply style {name}", { name: entry.name })}
                   onClick={() => void apply(entry.id)}>{t("Apply")}</Button>
-                <Button type="button" variant="ghost" className="h-6 px-2 text-[10px]" aria-label={t("Delete style {name}", { name: entry.name })}
+                <Button type="button" variant="ghost" className="h-6 px-2 text-[13px]" aria-label={t("Delete style {name}", { name: entry.name })}
                   onClick={() => void run("style/delete", { kind, styleId: entry.id })}>{t("Delete")}</Button>
               </span>
             </li>

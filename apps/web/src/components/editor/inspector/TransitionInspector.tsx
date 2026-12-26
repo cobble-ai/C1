@@ -108,7 +108,7 @@ const DirectionSelector: React.FC<{
 
   return (
     <div className="space-y-1">
-      <span className="text-fg-2 font-normal text-[10px]">
+      <span className="text-fg-2 font-normal text-[13px]">
         {t("Direction")}
       </span>
       <div className="workspace-transition-directions" style={{ gridTemplateColumns: `repeat(${choices.length}, minmax(0, 1fr))` }}>
@@ -132,7 +132,7 @@ const CORNERS = [
 /** Picks the corner a transition starts from (inset, page peel). */
 const CornerSelector: React.FC<{ value: string; onChange: (corner: string) => void }> = ({ value, onChange }) => (
   <div className="space-y-1">
-    <span className="text-fg-2 font-normal text-[10px]">{translateNow("Corner")}</span>
+    <span className="text-fg-2 font-normal text-[13px]">{translateNow("Corner")}</span>
     <div className="workspace-transition-directions" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
       {CORNERS.map((corner) => (
         <Button variant="outline" size="icon-sm" key={corner.value} onClick={() => onChange(corner.value)} type="button" aria-pressed={value === corner.value} aria-label={translateNow(corner.label)} title={translateNow(corner.label)}>
@@ -1337,12 +1337,12 @@ export const TransitionInspector: React.FC<TransitionInspectorProps> = ({
           </div>
         )}
         {validation.warning && (
-          <p className="text-[11px] text-amber-400" role="status">
+          <p className="text-[13px] text-amber-400" role="status">
             {validation.warning}
           </p>
         )}
         {!validation.valid && validation.error && (
-          <p className="text-[11px] text-red-400" role="alert">
+          <p className="text-[13px] text-red-400" role="alert">
             {validation.error}
           </p>
         )}

@@ -214,6 +214,9 @@ export function compareCutToPlan(
     const label = labelOf.get(line.id)!;
     const list = tagged.get(line.id) ?? [];
     const base = { lineId: line.id, label, lineText: line.text };
+    // Prompt 27: a graphic made for this line is its picture. With nothing to say, the line is done.
+    const made = (project.codeOverlays ?? []).find((overlay) => overlay.made?.lineId === line.id);
+    if (!list.length && made && !line.text.trim()) continue;
     if (!list.length) {
       // Prompt 23: a line still to film keeps its place in the cut, under a "Still to film" marker.
       const hold = (project.timeline.markers ?? []).find((marker) => marker.label === `Still to film · ${label === "Hook" ? "The hook" : label === "End" ? "The end" : `Line ${label}`}`);
@@ -224,8 +227,8 @@ export function compareCutToPlan(
         state: "open",
         severity: "warning",
         plan: line.text ? `“${line.text}”` : layoutWords(line.layout),
-        cut: hold ? `Still to film, at ${clock(hold.time)}.` : "Not in the cut.",
-        params: { line: label, ...(hold ? { at: clock(hold.time) } : {}) },
+        cut: made ? "The graphic is in, but nobody says the line yet." : hold ? `Still to film, at ${clock(hold.time)}.` : "Not in the cut.",
+        params: { line: label, ...(made ? { made: 1 } : {}), ...(hold ? { at: clock(hold.time) } : {}) },
         ...(hold ? { start: round(hold.time, 6), end: round(hold.time + (hold.duration ?? 0), 6) } : {}),
         signature: "missing",
       });

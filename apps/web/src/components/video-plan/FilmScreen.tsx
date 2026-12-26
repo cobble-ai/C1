@@ -12,6 +12,7 @@ import { goAddClips } from "../../video-plan/journey-actions";
 import "../first-run/journey.css";
 import "./script/script.css";
 import { PathBar } from "./PathBar";
+import { Cobble } from "../brand/Cobble";
 import { ShotChecklist } from "./script/ShotChecklist";
 
 export const FilmScreen: React.FC = () => {
@@ -35,11 +36,11 @@ export const FilmScreen: React.FC = () => {
       <PathBar current="film" />
       <div className="cb-film-body">
         <div className="cb-film-inner cb-script">
-          <p>{lines ? t("Film each shot below. Tick them off as you go; say each line once or a few times, Cobble keeps the best clip.") : t("Your plan has no lines yet. Go back to Plan and write one first.")}</p>
+          <div className="cb-film-says"><Cobble size={84} place="film" /><p>{lines ? t("Say each line a few times. I'll keep the best one.") : t("No lines yet. Write one in Plan first.")}</p></div>
           <ShotChecklist state={state} hideCopy />
           <div className="cb-film-actions">
-            <button type="button" className="cb-btn cb-main" data-primary data-testid="film-add-clips" onClick={() => goAddClips(projectId)}>{t("I've filmed it: add clips")}</button>
-            <button type="button" className="cb-btn" data-testid="film-copy" disabled={!groups.length} onClick={() => void copy()}>{copied ? t("Copied") : t("Copy shot list")}</button>
+            <button type="button" className="cb-btn cb-main" data-primary data-testid="film-add-clips" onClick={() => goAddClips(projectId)}>{t("I've filmed it")}</button>
+            <button type="button" className="cb-btn" data-testid="film-copy" disabled={!groups.length} onClick={() => void copy()}>{copied ? t("Copied") : t("Copy the list")}</button>
           </div>
         </div>
       </div>

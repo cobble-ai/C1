@@ -137,7 +137,7 @@ function SpeakerLabel({ name, color, onRename }: { name?: string; color?: string
           setEditing(false);
         }
       }}
-      className="h-6 w-32 px-1.5 text-[11px]"
+      className="h-6 w-32 px-1.5 text-[13px]"
     />
   ) : (
     <button
@@ -145,7 +145,7 @@ function SpeakerLabel({ name, color, onRename }: { name?: string; color?: string
       title={t("Rename speaker")}
       aria-label={t("Speaker {name}. Click to rename", { name })}
       onClick={() => setEditing(true)}
-      className="flex select-none items-center gap-1 rounded px-1 text-[11px] font-semibold text-accent hover:bg-bg-3"
+      className="flex select-none items-center gap-1 rounded px-1 text-[13px] font-semibold text-accent hover:bg-bg-3"
       style={color ? { color } : undefined}
     >
       {color && <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: color }} />}
@@ -181,7 +181,7 @@ function SpeakerReassign({
         } else onAssign(v === NO_SPEAKER ? "" : v);
       }}
       onKeyDown={(e) => e.stopPropagation()}
-      className="h-5 max-w-[88px] rounded border border-border bg-bg-2 px-0.5 text-[10px] text-fg-3 hover:text-fg"
+      className="h-5 max-w-[88px] rounded border border-border bg-bg-2 px-0.5 text-[13px] text-fg-3 hover:text-fg"
     >
       <option value={NO_SPEAKER}>{t("No speaker")}</option>
       {names.map((n) => (
@@ -233,7 +233,7 @@ function SpeakerRow({
             position: v === POSITION_AUTO ? undefined : (v as SpeakerPosition),
           }).then(report);
         }}
-        className="h-6 rounded border border-border bg-bg-2 px-1 text-[10px] text-fg-2"
+        className="h-6 rounded border border-border bg-bg-2 px-1 text-[13px] text-fg-2"
       >
         <option value={POSITION_AUTO}>{t("Position: as is")}</option>
         <option value="top">{t("Top")}</option>
@@ -249,7 +249,7 @@ function SpeakerRow({
             const into = e.currentTarget.value;
             if (into) onRename(profile.name, into);
           }}
-          className="h-6 rounded border border-border bg-bg-2 px-1 text-[10px] text-fg-2"
+          className="h-6 rounded border border-border bg-bg-2 px-1 text-[13px] text-fg-2"
         >
           <option value="">{t("Merge into...")}</option>
           {others.map((name) => (
@@ -565,7 +565,7 @@ export function TranscriptPanel() {
   const estimated = words.some((w) => w.estimated);
 
   const toolbarButton =
-    "h-7 px-2 text-[11px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg";
+    "h-7 px-2 text-[13px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg";
 
   return (
     <div
@@ -590,11 +590,11 @@ export function TranscriptPanel() {
               e.stopPropagation();
               if (e.key === "Enter") jumpToMatch(e.shiftKey ? matchCursor - 1 : matchCursor + (query ? 1 : 0));
             }}
-            className="h-7 min-w-0 flex-1 text-[11px]"
+            className="h-7 min-w-0 flex-1 text-[13px]"
           />
           {query && (
             <>
-              <span className="shrink-0 text-[10px] text-fg-3" aria-live="polite">
+              <span className="shrink-0 text-[13px] text-fg-3" aria-live="polite">
                 {matches.length ? `${Math.min(matchCursor + 1, matches.length)}/${matches.length}` : "0"}
               </span>
               <Button
@@ -603,7 +603,7 @@ export function TranscriptPanel() {
                 aria-label={t("Next match")}
                 disabled={!matches.length}
                 onClick={() => jumpToMatch(matchCursor + 1)}
-                className="h-7 w-7 p-0 text-[11px]"
+                className="h-7 w-7 p-0 text-[13px]"
               >
                 ↓
               </Button>
@@ -658,7 +658,7 @@ export function TranscriptPanel() {
                 value={speakerCount}
                 onChange={(e) => setSpeakerCount(e.currentTarget.value)}
                 onKeyDown={(e) => e.stopPropagation()}
-                className="h-7 rounded border border-border bg-bg-2 px-1 text-[11px] text-fg-2"
+                className="h-7 rounded border border-border bg-bg-2 px-1 text-[13px] text-fg-2"
               >
                 <option value="auto">{t("Auto")}</option>
                 {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -713,12 +713,12 @@ export function TranscriptPanel() {
               value={fillerText}
               onChange={(e) => setFillerText(e.currentTarget.value)}
               onKeyDown={(e) => e.stopPropagation()}
-              className="h-7 text-[11px]"
+              className="h-7 text-[13px]"
             />
             {fillers.length ? (
               <ul className="max-h-20 space-y-0.5 overflow-y-auto pr-1">
                 {fillers.map((f) => (
-                  <li key={f.wordStart} className="flex items-center gap-2 text-[11px] text-fg-2">
+                  <li key={f.wordStart} className="flex items-center gap-2 text-[13px] text-fg-2">
                     <Checkbox
                       aria-label={t("Remove \"{text}\" at {seconds}", { text: f.text, seconds: seconds(f.start) })}
                       className="size-3.5"
@@ -739,16 +739,16 @@ export function TranscriptPanel() {
                     >
                       “{f.text}”
                     </button>
-                    <span className="shrink-0 font-mono text-[10px] text-fg-3">{seconds(f.start)}</span>
+                    <span className="shrink-0 font-mono text-[13px] text-fg-3">{seconds(f.start)}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-[11px] text-fg-3">{t("No filler words found.")}</p>
+              <p className="text-[13px] text-fg-3">{t("No filler words found.")}</p>
             )}
             <Button
               type="button"
-              className="h-7 w-full text-[11px]"
+              className="h-7 w-full text-[13px]"
               disabled={!chosenFillers.length}
               onClick={applyFillers}
             >
@@ -759,7 +759,7 @@ export function TranscriptPanel() {
 
         {tool === "pauses" && (
           <section aria-label={t("Pause removal")} className="space-y-1.5 rounded-md border border-border bg-bg-1 p-2">
-            <label className="flex items-center gap-2 text-[11px] text-fg-2">
+            <label className="flex items-center gap-2 text-[13px] text-fg-2">
               {t("Pauses longer than")}
               <Input
                 aria-label={t("Minimum pause length in seconds")}
@@ -769,16 +769,16 @@ export function TranscriptPanel() {
                 value={pauseMin}
                 onChange={(e) => setPauseMin(e.currentTarget.value)}
                 onKeyDown={(e) => e.stopPropagation()}
-                className="h-7 w-16 px-1.5 text-[11px]"
+                className="h-7 w-16 px-1.5 text-[13px]"
               />
               s
             </label>
-            <p className="text-[11px] text-fg-3" aria-live="polite">
+            <p className="text-[13px] text-fg-3" aria-live="polite">
               {pauses.length
                 ? t("{length} pause{value}, {value2} would be removed (0.20s of breathing room is kept).", { length: String(pauses.length), value: String(pauses.length === 1 ? "" : "s"), value2: String(seconds(pauseTotal)) })
                 : t("No pauses that long.")}
             </p>
-            <Button type="button" className="h-7 w-full text-[11px]" disabled={!pauses.length} onClick={applyPauses}>
+            <Button type="button" className="h-7 w-full text-[13px]" disabled={!pauses.length} onClick={applyPauses}>
               {t("Remove")} {pauses.length} {t("pause")}{pauses.length === 1 ? "" : "s"}
             </Button>
           </section>
@@ -787,13 +787,13 @@ export function TranscriptPanel() {
 
       <ScrollArea className="min-h-0 flex-1">
         <div
-          className="space-y-2.5 px-2.5 py-2.5 text-[12px] leading-[1.75] text-fg"
+          className="space-y-2.5 px-2.5 py-2.5 text-[13px] leading-[1.75] text-fg"
           onPointerDown={onWordPointerDown}
           onPointerOver={onWordPointerOver}
           onDoubleClick={onWordDoubleClick}
         >
           {!words.length && (
-            <p className="py-6 text-center text-[11px] text-fg-3">
+            <p className="py-6 text-center text-[13px] text-fg-3">
               {t("No transcript yet. Import SRT, WebVTT, SCC, MCC, EBU-STL, TTML or a word-timed transcript JSON below.")}
             </p>
           )}
@@ -814,7 +814,7 @@ export function TranscriptPanel() {
                       names={speakers}
                       onAssign={(name) => void onReassign(sentence.wordStart, sentence.wordEnd, name)}
                     />
-                    <span className="font-mono text-[10px] text-fg-3">
+                    <span className="font-mono text-[13px] text-fg-3">
                       {formatFrameTimecode(sentence.start, frameRate)}
                     </span>
                   </span>
@@ -847,16 +847,16 @@ export function TranscriptPanel() {
               onClick={() => setSpeakersOpen((open) => !open)}
               className="flex w-full items-center gap-2 rounded px-0.5 py-0.5 text-left hover:bg-bg-3"
             >
-              <span className="shrink-0 text-[11px] font-semibold text-fg-2">{t("Speakers")}</span>
+              <span className="shrink-0 text-[13px] font-semibold text-fg-2">{t("Speakers")}</span>
               <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
                 {profiles.map((profile) => (
-                  <span key={profile.name} className="flex min-w-0 items-center gap-1 text-[10px] text-fg-3">
+                  <span key={profile.name} className="flex min-w-0 items-center gap-1 text-[13px] text-fg-3">
                     <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: profile.color }} />
                     <span className="truncate">{profile.name}</span>
                   </span>
                 ))}
               </span>
-              <span aria-hidden className="shrink-0 text-[10px] text-fg-3">
+              <span aria-hidden className="shrink-0 text-[13px] text-fg-3">
                 {speakersOpen ? t("Hide") : t("Edit")}
               </span>
             </button>
@@ -875,17 +875,17 @@ export function TranscriptPanel() {
           </section>
         )}
         {profiles.length > 0 && (
-          <p className="text-[10px] text-fg-3" data-testid="speaker-limits-note">
+          <p className="text-[13px] text-fg-3" data-testid="speaker-limits-note">
             {t("Speakers are matched by voice on this device. It is approximate: similar voices can merge, one voice can split, and overlapping speech is not separated. Check the labels and fix any passage with its menu.")}
           </p>
         )}
         {estimated && (
-          <p className="text-[10px] text-fg-3">
+          <p className="text-[13px] text-fg-3">
             {t("Some captions have no word timings; their word times are estimated from the caption.")}
           </p>
         )}
         {tracks.length > 1 && (
-          <label className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
+          <label className="flex items-center justify-between gap-2 text-[13px] text-fg-2">
             <span>{t("Show this track in the picture")}</span>
             <Switch
               aria-label={t("Show this caption track in the picture")}
@@ -900,7 +900,7 @@ export function TranscriptPanel() {
         )}
         {tracks.length > 1 && (
           <Select value={activeTrack || DEFAULT_TRACK_VALUE} onValueChange={(v) => setTrackId(v === DEFAULT_TRACK_VALUE ? "" : v)}>
-            <SelectTrigger aria-label={t("Caption track")} className="h-7 text-[11px]">
+            <SelectTrigger aria-label={t("Caption track")} className="h-7 text-[13px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -919,7 +919,7 @@ export function TranscriptPanel() {
             value={language}
             onChange={(e) => setLanguage(e.currentTarget.value)}
             onKeyDown={(e) => e.stopPropagation()}
-            className="h-7 min-w-0 flex-1 text-[11px]"
+            className="h-7 min-w-0 flex-1 text-[13px]"
           />
           <input
             ref={fileRef}
@@ -934,7 +934,7 @@ export function TranscriptPanel() {
             }}
           />
           <Select value={ccChannel} onValueChange={(v) => setCcChannel(v as "1" | "2" | "3" | "4")}>
-            <SelectTrigger aria-label={t("CEA-608 caption channel for SCC and MCC import")} title={t("Which CEA-608 caption channel an SCC or MCC import reads")} className="h-7 w-[58px] shrink-0 text-[11px]">
+            <SelectTrigger aria-label={t("CEA-608 caption channel for SCC and MCC import")} title={t("Which CEA-608 caption channel an SCC or MCC import reads")} className="h-7 w-[58px] shrink-0 text-[13px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -950,10 +950,10 @@ export function TranscriptPanel() {
           </Button>
         </div>
         {broadcast && (
-          <div className="flex items-center gap-1.5 text-[10px] text-fg-3">
+          <div className="flex items-center gap-1.5 text-[13px] text-fg-3">
             <span className="shrink-0">{t("Programme start")}</span>
             <Select value={programmeStart} onValueChange={setProgrammeStart}>
-              <SelectTrigger aria-label={t("Programme start timecode")} className="h-7 min-w-0 flex-1 text-[11px]">
+              <SelectTrigger aria-label={t("Programme start timecode")} className="h-7 min-w-0 flex-1 text-[13px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -968,7 +968,7 @@ export function TranscriptPanel() {
         )}
         <div className="flex items-center gap-1.5">
           <Select value={exportFormat} onValueChange={(v) => setExportFormat(v as CaptionExportFormat)}>
-            <SelectTrigger aria-label={t("Caption export format")} className="h-7 min-w-0 flex-1 text-[11px]">
+            <SelectTrigger aria-label={t("Caption export format")} className="h-7 min-w-0 flex-1 text-[13px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -991,7 +991,7 @@ export function TranscriptPanel() {
           </Button>
         </div>
         {speakers.length > 0 && (
-          <label className="flex items-center gap-1.5 text-[10px] text-fg-3" title={t("SRT: a 'Name: ' prefix. WebVTT: <v Name> voice tags. TTML: speaker agents.")}>
+          <label className="flex items-center gap-1.5 text-[13px] text-fg-3" title={t("SRT: a 'Name: ' prefix. WebVTT: <v Name> voice tags. TTML: speaker agents.")}>
             <input
               type="checkbox"
               checked={exportSpeakers}
@@ -1003,7 +1003,7 @@ export function TranscriptPanel() {
         )}
         {exportNotes.length > 0 && (
           <ul
-            className="m-0 max-h-24 list-none space-y-0.5 overflow-y-auto p-0 text-[10px] leading-snug"
+            className="m-0 max-h-24 list-none space-y-0.5 overflow-y-auto p-0 text-[13px] leading-snug"
             data-testid="caption-export-report"
             aria-label={t("Caption export notes")}
           >

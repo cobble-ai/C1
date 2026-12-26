@@ -78,7 +78,7 @@ const ColorField: React.FC<{
   const t = useT();
   return (
   <div className="flex items-center justify-between gap-2">
-    <span className="text-[12px] leading-5 text-fg-2 font-normal">
+    <span className="text-[13px] leading-5 text-fg-2 font-normal">
       {label}
     </span>
     <div className="flex max-w-[190px] items-center">
@@ -108,7 +108,7 @@ const NumberInput: React.FC<{
   const input = useNumericDraft({ value, onChange, min, max, step });
   return (
     <div className="min-w-0 space-y-1.5 w-full">
-      <Label htmlFor={id} className="block truncate text-[11px] font-medium leading-[1.4] text-text-secondary">{label}</Label>
+      <Label htmlFor={id} className="block truncate text-[13px] font-medium leading-[1.4] text-text-secondary">{label}</Label>
       <div className="relative min-w-0">
         <Input
           {...input}
@@ -118,9 +118,9 @@ const NumberInput: React.FC<{
           min={min}
           max={max}
           step={step}
-          className={cn(textControlClassName, "font-mono tabular-nums h-7 text-[12px]", unit && "pr-9")}
+          className={cn(textControlClassName, "font-mono tabular-nums h-7 text-[13px]", unit && "pr-9")}
         />
-        {unit && <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-medium text-fg-muted">{unit}</span>}
+        {unit && <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[13px] font-medium text-fg-muted">{unit}</span>}
       </div>
     </div>
   );
@@ -181,12 +181,12 @@ const FontSelector: React.FC<{
 
   return (
     <div className="flex items-center justify-between">
-      <span className="text-[12px] leading-5 text-fg-2 font-normal">
+      <span className="text-[13px] leading-5 text-fg-2 font-normal">
         {t("Font")}
       </span>
       <div className="min-w-0 space-y-1.5 w-[160px]">
         <Select value={value} onValueChange={onChange}>
-          <SelectTrigger aria-label={t("Font")} className={cn(textControlClassName, "h-7 text-[12px]")}>
+          <SelectTrigger aria-label={t("Font")} className={cn(textControlClassName, "h-7 text-[13px]")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -374,7 +374,7 @@ export const TextSection: React.FC<TextSectionProps> = ({ clipId, clipIds }) => 
     return (
       <div className="p-4 text-center">
         <Type size={24} className="mx-auto mb-2 text-fg-3" />
-        <span className="text-[12px] leading-5 text-fg-2 font-normal">
+        <span className="text-[13px] leading-5 text-fg-2 font-normal">
           {t("No text clip selected")}
         </span>
       </div>
@@ -396,16 +396,16 @@ export const TextSection: React.FC<TextSectionProps> = ({ clipId, clipIds }) => 
     <div className="space-y-4">
       {isBatch ? (
         <Card className="min-w-0 rounded-[7px] border border-status-success/25 bg-status-success/10 p-3 text-fg shadow-none">
-          <span className="font-normal block text-[10px] text-fg-2">
+          <span className="font-normal block text-[13px] text-fg-2">
             {t("Applying the full Text inspector to")} {textClips.length} {t("selected clips. Caption content and timing stay unchanged.")}
           </span>
         </Card>
       ) : (
         <div className="min-w-0 space-y-1.5 w-full">
-          <Label htmlFor={contentId} className="block truncate text-[11px] font-medium leading-[1.4] text-text-secondary">{t("Text Content")}</Label>
+          <Label htmlFor={contentId} className="block truncate text-[13px] font-medium leading-[1.4] text-text-secondary">{t("Text Content")}</Label>
           <Textarea
             id={contentId}
-            className={cn(textControlClassName, "min-h-[5.75rem] resize-y leading-5 text-[12px]")}
+            className={cn(textControlClassName, "min-h-[5.75rem] resize-y leading-5 text-[13px]")}
             rows={4}
             value={text}
             onChange={(event) => handleTextChange(event.currentTarget.value)}
@@ -450,7 +450,7 @@ export const TextSection: React.FC<TextSectionProps> = ({ clipId, clipIds }) => 
               size="sm"
               aria-label={t("Custom Font")}
               className={cn(
-                "flex h-8 w-full min-w-0 cursor-pointer items-center justify-center gap-2 whitespace-normal rounded-[7px] border border-solid border-border bg-bg-2 px-2.5 text-center text-[12px] font-semibold leading-[1.4] text-fg-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5",
+                "flex h-8 w-full min-w-0 cursor-pointer items-center justify-center gap-2 whitespace-normal rounded-[7px] border border-solid border-border bg-bg-2 px-2.5 text-center text-[13px] font-semibold leading-[1.4] text-fg-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5",
                 fontDragOver && "border-accent bg-selected text-accent",
               )}
               onClick={() => fontInputRef.current?.click()}
@@ -478,7 +478,7 @@ export const TextSection: React.FC<TextSectionProps> = ({ clipId, clipIds }) => 
             unit="px"
           />
           <div className="flex items-center justify-between">
-            <span className="text-[12px] leading-5 text-fg-2 font-normal">
+            <span className="text-[13px] leading-5 text-fg-2 font-normal">
               {t("Style")}
             </span>
             <div className="flex gap-1">
@@ -525,7 +525,7 @@ export const TextSection: React.FC<TextSectionProps> = ({ clipId, clipIds }) => 
       </Card>
 
       <div className="flex items-center justify-between">
-        <span className="text-[12px] leading-5 text-fg-2 font-normal">
+        <span className="text-[13px] leading-5 text-fg-2 font-normal">
           {t("Text Align")}
         </span>
         <ToggleButtonGroup
@@ -549,11 +549,11 @@ export const TextSection: React.FC<TextSectionProps> = ({ clipId, clipIds }) => 
 
       <Card className="min-w-0 rounded-[7px] border border-transparent bg-bg-2 p-3 text-fg shadow-none">
         <div className="space-y-2">
-          <span className="text-[12px] leading-5 text-fg font-medium">
+          <span className="text-[13px] leading-5 text-fg font-medium">
             {t("Position on Canvas")}
           </span>
           <div className="flex items-center justify-between">
-            <span className="text-[12px] leading-5 text-fg-2 font-normal">
+            <span className="text-[13px] leading-5 text-fg-2 font-normal">
               {t("Align to Canvas")}
             </span>
             <div className="flex gap-1">
@@ -605,7 +605,7 @@ export const TextSection: React.FC<TextSectionProps> = ({ clipId, clipIds }) => 
 
       <Card className="min-w-0 rounded-[7px] border border-transparent bg-bg-2 p-3 text-fg shadow-none">
         <div className="space-y-2">
-          <span className="text-[12px] leading-5 text-fg font-medium">
+          <span className="text-[13px] leading-5 text-fg font-medium">
             {t("Stroke")}
           </span>
           <ColorField
@@ -626,7 +626,7 @@ export const TextSection: React.FC<TextSectionProps> = ({ clipId, clipIds }) => 
 
       <Card className="min-w-0 rounded-[7px] border border-transparent bg-bg-2 p-3 text-fg shadow-none">
         <div className="space-y-2">
-          <span className="text-[12px] leading-5 text-fg font-medium">
+          <span className="text-[13px] leading-5 text-fg font-medium">
             {t("Shadow")}
           </span>
           <ColorField
@@ -763,12 +763,12 @@ const TextShaderControls: React.FC<{
   return (
     <Card data-inspector-anchor="text-materials" className="min-w-0 rounded-[7px] border border-transparent bg-bg-2 p-3 text-fg shadow-none">
       <div className="space-y-2">
-        <span className="text-[12px] leading-5 text-fg font-medium">
+        <span className="text-[13px] leading-5 text-fg font-medium">
           {t("Text Material")}
         </span>
         <div className="min-w-0 space-y-1.5 w-full">
           <Select value={shader?.shaderId ?? "__no_text_material__"} onValueChange={(value) => handleShaderSelect(value === "__no_text_material__" ? "" : value)}>
-            <SelectTrigger aria-label={t("Text Material")} className={cn(textControlClassName, "h-7 text-[12px]")}>
+            <SelectTrigger aria-label={t("Text Material")} className={cn(textControlClassName, "h-7 text-[13px]")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -910,7 +910,7 @@ const Text3DControls: React.FC<Text3DControlsProps> = ({ clipId, clipIds }) => {
     <Card className="min-w-0 rounded-[7px] border border-transparent bg-bg-2 p-3 text-fg shadow-none">
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-[12px] leading-5 text-fg font-medium">
+          <span className="text-[13px] leading-5 text-fg font-medium">
             3D Text
           </span>
           <div className="flex min-w-0 items-center justify-between gap-3 py-1">
@@ -979,7 +979,7 @@ const Text3DControls: React.FC<Text3DControlsProps> = ({ clipId, clipIds }) => {
                   <Label
                     htmlFor={`${materialId}-${material}`}
                     className={cn(
-                      "inline-flex h-7 w-full min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-[5px] px-2 text-[12px] font-semibold leading-[1.4] text-fg-muted transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring",
+                      "inline-flex h-7 w-full min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-[5px] px-2 text-[13px] font-semibold leading-[1.4] text-fg-muted transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring",
                       (text3d?.material ?? "physical") === material
                         ? "bg-bg-3 text-fg shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
                         : "hover:bg-bg-2 hover:text-fg-2",

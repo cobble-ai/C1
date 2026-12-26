@@ -63,14 +63,14 @@ export const AudioTab: React.FC<AudioTabProps> = ({
       )}
       {showAudioEffects && clip && (
         <InspectorSection title={t("Reduce Reverb")} sectionId="reduce-reverb" defaultOpen>
-          <Suspense fallback={<div className="min-h-[56px] text-[11px] text-fg-muted" role="status">{t("Loading Reduce Reverb…")}</div>}>
+          <Suspense fallback={<div className="min-h-[56px] text-[13px] text-fg-muted" role="status">{t("Loading Reduce Reverb…")}</div>}>
             <ReduceReverbSection clipId={clipId} />
           </Suspense>
         </InspectorSection>
       )}
       {showAudioEffects && clip && (
         <InspectorSection title={t("Audio plugins")} sectionId="native-plugins" defaultOpen={false}>
-          <Suspense fallback={<div className="min-h-[56px] text-[11px] text-fg-muted" role="status">{t("Loading audio plugins…")}</div>}>
+          <Suspense fallback={<div className="min-h-[56px] text-[13px] text-fg-muted" role="status">{t("Loading audio plugins…")}</div>}>
             <NativePluginsSection clipId={clipId} />
           </Suspense>
         </InspectorSection>
@@ -93,7 +93,7 @@ export const AudioTab: React.FC<AudioTabProps> = ({
       )}
       {showAudioEffects && clip && (
         <InspectorSection title={t("Spectral editing")} sectionId="spectral-editing" defaultOpen={false}>
-          <Suspense fallback={<p className="text-[11px] text-fg-muted">{t("Loading spectral editor…")}</p>}>
+          <Suspense fallback={<p className="text-[13px] text-fg-muted">{t("Loading spectral editor…")}</p>}>
             <SpectralEditor clipId={clipId} />
           </Suspense>
         </InspectorSection>

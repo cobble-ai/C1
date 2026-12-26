@@ -10,6 +10,7 @@ import { startBridgeHttp } from "../../../packages/agent-bridge/src/http";
 import { PairingGate } from "../../../packages/agent-bridge/src/pairing";
 import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
 import { freePort, Mcp, readBridgeToken } from "./cobble-bridge";
+import { openBlank, openVideo } from "./home-doors";
 
 /**
  * The person's real brief on their real footage, with the real headless Claude Code, in Chrome. It never runs in
@@ -103,8 +104,7 @@ test("the real brief on the real footage", async ({ page: throwaway, baseURL }) 
   });
   await page.goto(`/?bridgePort=${port}`);
   // Home: start a new project (prompt 10, part 4 removed the format picker).
-  const fresh = page.getByTestId("home-new").first();
-  if (await fresh.waitFor({ timeout: 30_000 }).then(() => true, () => false)) await fresh.click();
+  if (await page.getByTestId("home-more").waitFor({ timeout: 30_000 }).then(() => true, () => false)) await openBlank(page);
   const token = await readBridgeToken(page, 60_000);
   const gate = new PairingGate();
   gate.arm(token);
@@ -163,8 +163,7 @@ test("the real brief on the real footage", async ({ page: throwaway, baseURL }) 
       const name = (await snapshot(page)).projectName as string;
       await page.waitForTimeout(2000);
       await page.reload();
-      const tile = page.locator("article, li, div").filter({ hasText: name }).filter({ has: page.getByRole("button", { name: "Open", exact: true }) }).last();
-      await tile.getByRole("button", { name: "Open", exact: true }).click({ timeout: 60_000 });
+      await openVideo(page, name);
       const fresh = await readBridgeToken(page, 60_000);
       gate.rotate(fresh);
       writeSession(sessionFile, { token: fresh, bridgePort: port, editorUrl: page.url(), pid: process.pid });

@@ -6,7 +6,6 @@ import { COBBLE_LANE_HEIGHT, CobbleLaneHeaders, CobbleLanes, useCobbleLanes } fr
 import { PlanHoverStyle, PlanRowHeader, PlanTimelineRow, useHasPlan } from "../video-plan/check/PlanTimelineRow";
 import { ReviewRow } from "../video-plan/check/ReviewRow";
 import { count } from "./cobble/ui";
-import { keyboardShortcuts } from "../../services/keyboard-shortcuts";
 import { Button as ShadcnButton, Input, Slider, Popover as ShadcnPopover, PopoverContent, PopoverTrigger } from "@openreel/ui";
 import { MousePointer2, Bookmark, MoreHorizontal, Columns2, Link2, Hand, Mic, Music2, Rows3 as TimelineIcon, Type as TextIcon } from "lucide-react";
 import { showOpenReelExtras } from "../../cobble-extras";
@@ -1280,7 +1279,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
           <PopoverContent side="top" align="start" aria-label={t("Track layers")} className={cn("w-[340px] max-w-[calc(100vw-24px)] p-0", phone && "mobile-track-layers-popover")}>
               <div className="flex items-center justify-between px-3 py-2.5 border-b border-border bg-bg-2">
                 <span className="text-xs font-semibold text-fg">{t("Track Layers")}</span>
-                <span className="text-[10px] tabular-nums text-fg-3">
+                <span className="text-[13px] tabular-nums text-fg-3">
                   {filteredTrackEntries.length}/{tracks.length}
                 </span>
               </div>
@@ -1290,17 +1289,17 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
                   aria-label={t("Delete {name}", { name: pendingTrackDelete.name })}
                   className="border-b border-danger/30 bg-danger/10 px-3 py-2.5"
                 >
-                  <p className="text-[11px] font-semibold text-danger">
+                  <p className="text-[13px] font-semibold text-danger">
                     {t("Delete “")}{pendingTrackDelete.name}”?
                   </p>
-                  <p className="mt-0.5 text-[10px] leading-relaxed text-fg-3">
+                  <p className="mt-0.5 text-[13px] leading-relaxed text-fg-3">
                     {t("Its clips will be removed. You can undo this action.")}
                   </p>
                   <div className="mt-2 flex justify-end gap-1.5">
                     <ShadcnButton variant="ghost" size="sm"
                       type="button"
                       onClick={() => setPendingTrackDeleteId(null)}
-                      className="h-7 rounded-md border border-border bg-bg-1 px-2.5 text-[10px] font-semibold text-fg-2 hover:bg-hover"
+                      className="h-7 rounded-md border border-border bg-bg-1 px-2.5 text-[13px] font-semibold text-fg-2 hover:bg-hover"
                     >
                       {t("Cancel")}
                     </ShadcnButton>
@@ -1310,7 +1309,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
                         void removeTrack(pendingTrackDelete.id);
                         setPendingTrackDeleteId(null);
                       }}
-                      className="h-7 rounded-md bg-danger px-2.5 text-[10px] font-semibold text-white hover:opacity-90"
+                      className="h-7 rounded-md bg-danger px-2.5 text-[13px] font-semibold text-white hover:opacity-90"
                     >
                       {t("Delete track")}
                     </ShadcnButton>
@@ -1324,7 +1323,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
                   onChange={(event) => setTrackLayerQuery(event.currentTarget.value)}
                   placeholder={t("Search tracks")}
                   aria-label={t("Search track layers")}
-                  className="h-8 w-full rounded-md border border-border bg-bg-1 px-2.5 text-[11px] text-fg outline-none placeholder:text-fg-muted focus:border-accent"
+                  className="h-8 w-full rounded-md border border-border bg-bg-1 px-2.5 text-[13px] text-fg outline-none placeholder:text-fg-muted focus:border-accent"
                 />
                 <div
                   className="flex gap-1 overflow-x-auto pb-0.5"
@@ -1342,7 +1341,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
                         type="button"
                         aria-pressed={trackLayerFilter === filter.id}
                         onClick={() => setTrackLayerFilter(filter.id)}
-                        className={`h-6 shrink-0 rounded-md border px-2 text-[9px] font-semibold transition-colors ${
+                        className={`h-6 shrink-0 rounded-md border px-2 text-[13px] font-semibold transition-colors ${
                           trackLayerFilter === filter.id
                             ? "border-accent bg-accent-soft text-accent"
                             : "border-border bg-bg-2 text-fg-3 hover:border-accent/50 hover:text-fg"
@@ -1399,11 +1398,11 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
                                   finishTrackRename(false);
                                 }
                               }}
-                              className="h-7 min-w-0 flex-1 rounded-md border border-accent bg-bg-1 px-2 text-[11px] font-medium text-fg outline-none"
+                              className="h-7 min-w-0 flex-1 rounded-md border border-accent bg-bg-1 px-2 text-[13px] font-medium text-fg outline-none"
                             />
                           ) : (
                             <span
-                              className="flex-1 truncate text-[11px] font-medium text-fg"
+                              className="flex-1 truncate text-[13px] font-medium text-fg"
                               onDoubleClick={() => startTrackRename(track.id, name)}
                             >
                               {name}
@@ -1445,7 +1444,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
                                   aria-label={t("Solo {name}", { name })}
                                   aria-pressed={track.solo}
                                   onClick={() => void soloTrack(track.id, !track.solo)}
-                                  className={`flex h-7 min-w-7 items-center justify-center rounded-md px-1 text-[10px] font-black transition-colors ${
+                                  className={`flex h-7 min-w-7 items-center justify-center rounded-md px-1 text-[13px] font-black transition-colors ${
                                     track.solo
                                       ? "bg-status-warning text-black"
                                       : "text-fg-muted hover:bg-hover hover:text-fg"
@@ -1459,7 +1458,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
                                   title={t("Solo safe: stays audible when other tracks are soloed")}
                                   aria-pressed={!!track.soloSafe}
                                   onClick={() => void setTrackSoloSafe(track.id, !track.soloSafe)}
-                                  className={`flex h-7 min-w-7 items-center justify-center rounded-md px-1 text-[10px] font-black transition-colors ${
+                                  className={`flex h-7 min-w-7 items-center justify-center rounded-md px-1 text-[13px] font-black transition-colors ${
                                     track.soloSafe
                                       ? "bg-accent text-bg hover:bg-accent/90"
                                       : "text-fg-muted hover:bg-hover hover:text-fg"
@@ -1601,7 +1600,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
   };
   const cardsHeader = (
     <div className="cb-card-head cb-tl-head" data-testid="timeline-head">
-      <h3 className="cb-title"><TimelineIcon aria-hidden />{t("Timeline")}</h3>
+      <h3 className="cb-title"><TimelineIcon aria-hidden /><span className="sr-only">{t("Timeline")}</span></h3>
       <div className="cb-tl-tools">
         <TLTool title={t("Selection tool (V)")} active={tool === "select"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("select")}><MousePointer2 aria-hidden /></TLTool>
         <TLTool title={t("Blade tool (B)")} active={tool === "blade"} onClick={() => useEditorWorkspaceStore.getState().setTimelineTool("blade")}><Scissors aria-hidden /></TLTool>
@@ -1906,7 +1905,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
               }
             }}
           >
-            {project.timeline.duration === 0 && <div className="workspace-timeline-empty" aria-hidden="true"><MediaLibraryIcon name="stock-start" /><strong>{t("Drag clips here to start your sequence")}</strong><span>{t("Or use + on anything in the media bin · Press")} {keyboardShortcuts.formatShortcut("playback.markLoopStart") || keyboardShortcuts.formatShortcut("file.import")} {t("to import")}</span></div>}
+            {project.timeline.duration === 0 && <div className="workspace-timeline-empty" aria-hidden="true"><MediaLibraryIcon name="stock-start" /><strong>{t("Drag clips here")}</strong></div>}
             <div
               style={{ width: `${timelineDuration * pixelsPerSecond + timelineInset * 2}px`, paddingLeft: timelineInset, paddingRight: timelineInset }}
               className="workspace-timeline-lanes min-w-full min-h-full relative"

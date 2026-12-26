@@ -79,12 +79,12 @@ const PlaceholderField = memo(function PlaceholderField({
           <Label
             htmlFor={`${id}-value`}
             id={`${id}-label`}
-            className="text-[11px] font-medium text-fg"
+            className="text-[13px] font-medium text-fg"
           >
             {placeholder.label}
           </Label>
           {placeholder.required && (
-            <span aria-hidden className="text-[10px] text-red-400">
+            <span aria-hidden className="text-[13px] text-red-400">
               *
             </span>
           )}
@@ -105,7 +105,7 @@ const PlaceholderField = memo(function PlaceholderField({
         )}
       </div>
       {placeholder.description && (
-        <p id={`${id}-description`} className="text-[9px] text-fg-2">
+        <p id={`${id}-description`} className="text-[13px] text-fg-2">
           {placeholder.description}
         </p>
       )}
@@ -136,9 +136,9 @@ const PlaceholderField = memo(function PlaceholderField({
             aria-describedby={
               placeholder.description ? `${id}-description` : undefined
             }
-            className="min-h-[5.75rem] w-full resize-none rounded-lg border-border bg-bg-2 px-2 py-1.5 text-[11px] text-fg focus:border-primary"
+            className="min-h-[5.75rem] w-full resize-none rounded-lg border-border bg-bg-2 px-2 py-1.5 text-[13px] text-fg focus:border-primary"
           />
-          <p className="text-[9px] text-fg-3">
+          <p className="text-[13px] text-fg-3">
             {text.length} / {maxLength} {t("characters")}
           </p>
         </>
@@ -159,7 +159,7 @@ const PlaceholderField = memo(function PlaceholderField({
           aria-describedby={
             placeholder.description ? `${id}-description` : undefined
           }
-          className="h-8 w-full rounded-lg border-border bg-bg-2 px-2 py-1.5 text-[11px] text-fg focus:border-primary"
+          className="h-8 w-full rounded-lg border-border bg-bg-2 px-2 py-1.5 text-[13px] text-fg focus:border-primary"
         />
       )}
     </Card>
@@ -192,8 +192,8 @@ function MediaField({
     return (
       <div className="rounded-lg border border-dashed border-border p-4 text-center">
         <Upload size={16} className="mx-auto mb-2 text-fg-3" aria-hidden />
-        <p className="text-[10px] text-fg-2">{t("No media available")}</p>
-        <p className="mt-1 text-[9px] text-fg-2">{t("Import media to use here")}</p>
+        <p className="text-[13px] text-fg-2">{t("No media available")}</p>
+        <p className="mt-1 text-[13px] text-fg-2">{t("Import media to use here")}</p>
       </div>
     );
   return (
@@ -249,7 +249,7 @@ function MediaField({
         ))}
       </RadioGroup>
       {pages > 1 && (
-        <div className="flex items-center justify-between gap-2 text-[9px] text-fg-3">
+        <div className="flex items-center justify-between gap-2 text-[13px] text-fg-3">
           <Button
             variant="ghost"
             size="icon-sm"
@@ -330,7 +330,7 @@ export function TemplateVariablesPanel({
           className="mx-auto mb-2 text-fg-3 opacity-50"
           aria-hidden
         />
-        <p className="text-[10px] text-fg-2">
+        <p className="text-[13px] text-fg-2">
           {t("Select a template to edit variables")}
         </p>
       </div>
@@ -351,10 +351,10 @@ export function TemplateVariablesPanel({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Settings2 size={14} className="text-primary" aria-hidden />
-          <span className="text-[11px] font-medium text-fg">
+          <span className="text-[13px] font-medium text-fg">
             {t("Template Variables")}
           </span>
-          <span className="rounded bg-bg-2 px-1.5 py-0.5 text-[9px] text-fg-3">
+          <span className="rounded bg-bg-2 px-1.5 py-0.5 text-[13px] text-fg-3">
             {placeholders.length}
           </span>
         </div>
@@ -367,7 +367,7 @@ export function TemplateVariablesPanel({
               valuesRef.current = {};
               onChange({});
             }}
-            className="h-8 gap-1 px-3 text-[10px] text-fg-3"
+            className="h-8 gap-1 px-3 text-[13px] text-fg-3"
           >
             <RotateCcw size={10} aria-hidden />
             {t("Reset All")}
@@ -375,7 +375,7 @@ export function TemplateVariablesPanel({
         )}
       </div>
       {!placeholders.length ? (
-        <p className="py-6 text-center text-[10px] text-fg-2">
+        <p className="py-6 text-center text-[13px] text-fg-2">
           {t("This template has no editable variables")}
         </p>
       ) : (
@@ -393,7 +393,7 @@ export function TemplateVariablesPanel({
           ))
       )}
       {pages > 1 && (
-        <div className="flex items-center justify-between text-[10px] text-fg-3">
+        <div className="flex items-center justify-between text-[13px] text-fg-3">
           <Button
             variant="ghost"
             type="button"
@@ -418,7 +418,7 @@ export function TemplateVariablesPanel({
       {missing.length > 0 && (
         <Card
           role="status"
-          className="rounded-lg border-amber-500/30 bg-amber-500/10 p-2 text-[10px] text-amber-400 shadow-none"
+          className="rounded-lg border-amber-500/30 bg-amber-500/10 p-2 text-[13px] text-amber-400 shadow-none"
         >
           {t("Fill in required fields:")}{" "}
           {missing.map((item) => item.label).join(", ")}
@@ -429,7 +429,7 @@ export function TemplateVariablesPanel({
           type="button"
           onClick={onApply}
           disabled={missing.length > 0 || isApplying}
-          className="h-8 w-full gap-1.5 rounded-lg bg-accent px-3 text-[11px] text-accent-fg hover:bg-accent/90"
+          className="h-8 w-full gap-1.5 rounded-lg bg-accent px-3 text-[13px] text-accent-fg hover:bg-accent/90"
         >
           {isApplying && (
             <Loader2 size={14} className="animate-spin" aria-hidden />

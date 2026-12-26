@@ -154,7 +154,7 @@ export const pictureTools: BridgeTool[] = [
     name: "add_texts",
     title: "Add text on exact frames",
     description:
-      "Add one or more text clips, each on a text track from start to end (timeline seconds, rounded to exact frames at the project's frame rate; the reply says when it rounded). " +
+      "Plain text clips. For a title, a name, a number or any graphic the person asks for, use make_clip instead: it follows the video's look and they can edit it. Add one or more text clips, each on a text track from start to end (timeline seconds, rounded to exact frames at the project's frame rate; the reply says when it rounded). " +
       "Each text: text (new lines allowed), start, end, and any of font, fallbackFonts, bold, italic, uppercase, size or widthShare, color, outline, shadow, center, align. Defaults: the editor's font, bold, white, no outline, a soft dark shadow, centred, cut on and off with no animation. " +
       "trackId: a text track id, or leave it out for the Titles track above everything (made if missing). Several texts may overlap in time on one track. " + checkNote,
     readOnly: false,

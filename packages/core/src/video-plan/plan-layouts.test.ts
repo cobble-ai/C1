@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Project } from "../types/project";
 import type { Track } from "../types/timeline";
-import { planLayoutForClip } from "./plan-build-layout";
-import { ASSUMED_FACE, drawnRect, FACE_CLOSE_ZOOM, fillRect, layoutFrame, readLayoutFromTracks, splitRects } from "./plan-layouts";
+import { arrangeSplit, frameInHalf, planLayoutForClip } from "./plan-build-layout";
+import { ASSUMED_FACE, drawnRect, FACE_CLOSE_ZOOM, fillRect, halfOf, layoutFrame, readLayoutFromTracks, splitRects } from "./plan-layouts";
 import type { LayoutId } from "./plan-types";
 
 const PORTRAIT = { width: 1080, height: 1920 };
@@ -240,5 +240,39 @@ describe("planLayoutForClip", () => {
     expect(clip.volume).toBe(0);
     expect([clip.startTime, clip.inPoint, clip.outPoint]).toEqual([0, 5, 9]);
     expect(clip.metadata.planLineId).toBe("L1");
+  });
+});
+
+describe("two clips side by side (prompt 27)", () => {
+  const tall = { width: 1080, height: 1920 };
+  const face = { width: 1920, height: 1080 };
+  it("splits either way and in either order, and reads each back as the split it is", () => {
+    for (const canvas of [tall, { width: 1920, height: 1080 }]) for (const orientation of ["stacked", "side-by-side"] as const) for (const pictureFirst of [false, true]) {
+      const frame = layoutFrame({ layout: "face-top-screen-bottom", canvas, speakerSize: face, pictureSize: face, split: { orientation, pictureFirst } });
+      const speaker = halfOf(frame.speaker, face, canvas)!;
+      const picture = halfOf(frame.picture!, face, canvas)!;
+      expect([speaker.half, picture.half]).toEqual(orientation === "stacked" ? (pictureFirst ? ["bottom", "top"] : ["top", "bottom"]) : pictureFirst ? ["right", "left"] : ["left", "right"]);
+      const clip = (id: string, transform: unknown) => ({ id, mediaId: id, startTime: 0, duration: 2, transform }) as never;
+      const read = readLayoutFromTracks({ tracks: [{ type: "video", name: "B-roll", clips: [clip("p", frame.picture)] }, { type: "video", name: "Main", clips: [clip("s", frame.speaker)] }] as never, start: 0, end: 2, canvas, sizes: { s: face, p: face }, kinds: { s: "talking", p: "screen" } });
+      expect(read.layout).toBe("face-top-screen-bottom");
+    }
+  });
+
+  it("moves and zooms the footage inside its half without moving the half, and never past the footage", () => {
+    const half = splitRects(tall).picture;
+    const project = (transform: unknown) => ({ settings: tall, mediaLibrary: { items: [{ id: "m", metadata: face }] }, timeline: { tracks: [{ type: "video", clips: [{ id: "c", mediaId: "m", startTime: 0, duration: 4, transform }] }] } }) as never;
+    const start = fillRect(face, half, tall);
+    const moved = frameInHalf(project(start), "c", { zoom: 2, x: 0.95, y: 0.2 });
+    if ("error" in moved) throw new Error(moved.error);
+    const now = halfOf(moved.transform, face, tall)!;
+    expect(now.half).toBe("bottom");
+    expect(now.view.zoom).toBeCloseTo(2, 1);
+    expect(now.view.y).toBeCloseTo(0.25, 2);
+    expect(now.view.x).toBeLessThan(0.95);
+    const crop = moved.transform.crop!;
+    expect(crop.x + crop.width).toBeLessThanOrEqual(1 + 1e-6);
+    expect(frameInHalf(project({ ...start, scale: { x: 0.2, y: 0.2 } }), "c", { zoom: 2 })).toHaveProperty("error");
+    const [turned] = arrangeSplit(project(moved.transform), 0, 4, { orientation: "side-by-side", swap: true });
+    expect(halfOf(turned.transform, face, tall)?.half).toBe("left");
   });
 });

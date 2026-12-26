@@ -79,10 +79,10 @@ export const EditingTemplateControls: React.FC<EditingTemplateControlsProps> = (
           return (
             <div key={control.id} className="space-y-2">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-fg-2 font-bold block text-[11px]">
+                <span className="text-fg-2 font-bold block text-[13px]">
                   {t(control.label)}
                 </span>
-                <span className="rounded-full bg-background-tertiary px-2 py-0.5 text-[10px] text-text-secondary">
+                <span className="rounded-full bg-background-tertiary px-2 py-0.5 text-[13px] text-text-secondary">
                   {value}
                 </span>
               </div>
@@ -102,7 +102,7 @@ className="w-full disabled:cursor-not-allowed disabled:opacity-60" />
         if (control.type === "toggle") {
           return (
             <div key={control.id} className="flex items-center justify-between gap-3">
-              <span className="text-fg-2 font-bold block text-[11px]">
+              <span className="text-fg-2 font-bold block text-[13px]">
                 {t(control.label)}
               </span>
               <ShadcnSwitch
@@ -125,7 +125,7 @@ className="w-full disabled:cursor-not-allowed disabled:opacity-60" />
 
           return (
             <div key={control.id} className="space-y-2">
-              <span className="text-fg-2 font-bold block text-[11px]">
+              <span className="text-fg-2 font-bold block text-[13px]">
                 {t(control.label)}
               </span>
               <ShadcnSelect
@@ -174,7 +174,7 @@ className="w-full disabled:cursor-not-allowed disabled:opacity-60" />
         if (control.type === "color") {
           return (
             <div key={control.id} className="space-y-2">
-              <span className="text-fg-2 font-bold block text-[11px]">
+              <span className="text-fg-2 font-bold block text-[13px]">
                 {t(control.label)}
               </span>
               <div className="flex items-center gap-3">
@@ -203,7 +203,7 @@ className="w-full disabled:cursor-not-allowed disabled:opacity-60" />
 
         return (
           <div key={control.id} className="space-y-2">
-            <span className="text-fg-2 font-bold block text-[11px]">
+            <span className="text-fg-2 font-bold block text-[13px]">
               {t(control.label)}
             </span>
             <ShadcnInput

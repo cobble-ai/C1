@@ -84,12 +84,12 @@ const SpanButton: React.FC<{ clip: ClipState | undefined; span: ClipSpan; onClic
   >
     {clip ? <ClipThumb media={clip.media} kind={clip.kind} span={span} small /> : null}
     <span className="min-w-0 flex-1">
-      <span className="block truncate text-[13px] text-fg">{clip?.media.name ?? "?"}</span>
+      <span data-own className="block truncate text-[13px] text-fg">{clip?.media.name ?? "?"}</span>
       {/* Brand v2: the plan's timecodes in Geist Mono, in the accent. */}
-      <span className="block font-mono text-[12px] text-brand-accent">
+      <span className="block font-mono text-[13px] text-fg-2">
         {seconds(span.sourceIn)} · {length(span)}
       </span>
-      {note && <span className="block text-[11px] font-medium text-fg">{note}</span>}
+      {note && <span className="block text-[13px] font-medium text-fg">{note}</span>}
     </span>
     {tail}
   </button>
@@ -113,7 +113,7 @@ export const PlanRow: React.FC<{
   const t = useT();
   const [over, setOver] = useState(false);
   const status = match?.status ?? "missing";
-  const statusWord = status === "matched" ? t("Matched") : status === "choose" ? t("Pick one") : t("Missing");
+  const statusWord = status === "matched" ? t("Matched") : status === "choose" ? t("Pick one") : t("No clip says this");
   const speech = match?.speech;
   const picture = needsPicture(line.layout);
 
@@ -122,7 +122,7 @@ export const PlanRow: React.FC<{
       const [first, second] = match.candidates;
       return (
         <div data-testid="plan-choose" className="flex min-w-0 flex-col gap-1">
-          <span className={`text-[12px] font-medium ${STATUS_CLASS.choose}`}>{statusWord}</span>
+          <span className={`text-[13px] font-medium ${STATUS_CLASS.choose}`}>{statusWord}</span>
           <div className="flex min-w-0 flex-wrap gap-2">
             {[first, second].filter(Boolean).map((span, i) => (
               <SpanButton
@@ -137,7 +137,7 @@ export const PlanRow: React.FC<{
               />
             ))}
           </div>
-          <button type="button" className="min-h-[44px] self-start px-1 text-[12px] text-fg-2 underline hover:text-fg" onClick={() => actions.openPicker({ lineId: line.id, label, slot: "speech", candidates: match.candidates })}>
+          <button type="button" className="min-h-[44px] self-start px-1 text-[13px] text-fg-2 underline hover:text-fg" onClick={() => actions.openPicker({ lineId: line.id, label, slot: "speech", candidates: match.candidates })}>
             {t("Another clip")}
           </button>
         </div>
@@ -146,8 +146,7 @@ export const PlanRow: React.FC<{
     if (status === "missing" || !speech) {
       return (
         <div data-testid="plan-missing" className="flex min-w-0 flex-col gap-1">
-          <span className={`text-[12px] font-medium ${STATUS_CLASS.missing}`}>{statusWord}</span>
-          <span className="text-[13px] text-fg-2">{t("No clip says this line")}</span>
+          <span className={`text-[13px] font-medium ${STATUS_CLASS.missing}`}>{statusWord}</span>
           <div className="flex flex-wrap gap-2">
             <button type="button" data-testid="plan-add-clip" className="min-h-[44px] rounded-[6px] border border-border px-3 text-[13px] hover:bg-hover" onClick={() => actions.openPicker({ lineId: line.id, label, slot: "speech", candidates: match?.candidates ?? [] })}>
               {t("Add a clip")}
@@ -161,7 +160,7 @@ export const PlanRow: React.FC<{
     }
     return (
       <div className="flex min-w-0 flex-col gap-1">
-        <span className={`text-[12px] font-medium ${STATUS_CLASS.matched}`}>
+        <span className="sr-only">
           {statusWord}
           {match?.chosenBy === "person" ? ` · ${t("your choice")}` : ""}
         </span>
@@ -178,7 +177,7 @@ export const PlanRow: React.FC<{
 
   const pictureCell = picture ? (
     <div data-testid="plan-picture" data-status={match?.pictureStatus ?? "needs-pick"} className="mt-2 flex min-w-0 items-center gap-2 rounded-[8px] border border-dashed border-border p-1" {...clipDropProps((mediaId) => actions.dropClip(line.id, mediaId, "picture"))}>
-      <span className="w-16 shrink-0 text-[11px] text-fg-2">{line.layout === "broll-over-voice" ? t("B-roll") : t("Screen")}</span>
+      <span className="sr-only">{line.layout === "broll-over-voice" ? t("B-roll") : t("Screen")}</span>
       {match?.picture ? (
         <SpanButton
           clip={clips.get(match.picture.mediaId)}
@@ -186,7 +185,7 @@ export const PlanRow: React.FC<{
           testId="plan-picture-clip"
           ariaLabel={t("Change the picture for {line}", { line: label })}
           onClick={() => actions.openPicker({ lineId: line.id, label, slot: "picture", candidates: [] })}
-          tail={<span className="text-[11px] text-fg-2">{match.pictureStatus === "suggested" ? t("suggested") : match.pictureChosenBy === "person" ? t("your choice") : t("Matched")}</span>}
+          tail={<span className="sr-only">{match.pictureStatus === "suggested" ? t("suggested") : match.pictureChosenBy === "person" ? t("your choice") : t("Matched")}</span>}
         />
       ) : (
         <button type="button" data-testid="plan-picture-pick" className="min-h-[44px] flex-1 rounded-[6px] px-2 text-left text-[13px] text-amber-300 hover:bg-hover" onClick={() => actions.openPicker({ lineId: line.id, label, slot: "picture", candidates: [] })}>
@@ -201,7 +200,7 @@ export const PlanRow: React.FC<{
       data-testid="plan-row"
       data-line-id={line.id}
       data-status={status}
-      className={`grid grid-cols-[44px_48px_minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,1.4fr)] items-start gap-2 border-b border-border px-2 py-2 ${over ? "bg-accent-soft" : ""}`}
+      className={`grid grid-cols-[44px_48px_minmax(0,1fr)_44px_minmax(0,1fr)] items-start gap-2 border-b border-border px-2 py-2 ${over ? "bg-accent-soft" : ""}`}
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes(LINE_DRAG)) {
           event.preventDefault();

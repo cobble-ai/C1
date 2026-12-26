@@ -21,6 +21,7 @@ import { leaveClipsForNewVideo } from "./services/new-video-handoff";
 import { noteStart } from "./services/journey";
 import { firstRunDue, SHOW_FIRST_RUN } from "./components/first-run/first-run-gate";
 import { startPlanVideo } from "./video-plan/journey-actions";
+import { watchDrags } from "./services/cobble-state";
 import { SOCIAL_MEDIA_PRESETS, type SocialMediaCategory } from "@openreel/core";
 
 import { getLoadedEditor, loadEditorModule } from "./editor-loader";
@@ -115,6 +116,7 @@ function App() {
     };
   }, []);
   useCollabInvite();
+  useEffect(() => watchDrags(), []);
   const showHome = route === "home";
   const isVideoPlanRoute = VIDEO_PLAN_ROUTES.includes(route);
   const isSharePage = route === "share" && params.shareId;
@@ -346,7 +348,7 @@ function App() {
               onNew={() => navigate("new")}
               onNewVideo={() => navigate("new-video")}
               onAddClips={(project) => navigate("new-video", { projectId: project.id })}
-              onPlanVideo={async () => { await startPlanVideo(); }}
+              onPlanVideo={async (words) => { if (words) await (await import("./services/buddy/idea-actions")).planFromWords(words); else await startPlanVideo(); }}
               onNext={async (project, action) => {
                 if (action === "plan-next") await startPlanVideo();
                 else if (action === "script") navigate("script", { projectId: project.id });

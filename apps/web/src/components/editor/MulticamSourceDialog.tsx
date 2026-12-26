@@ -178,34 +178,34 @@ export function MulticamSourceDialog() {
       >
         <DialogHeader className="shrink-0 border-b border-border px-5 py-4 text-left sm:text-left">
           <DialogTitle className="text-[15px] font-semibold">{t("Create multi-camera source")}</DialogTitle>
-          <DialogDescription className="text-[12px] leading-5 text-fg-2">
+          <DialogDescription className="text-[13px] leading-5 text-fg-2">
             {t("Sync two to")} {MAX_MULTICAM_ANGLES} {t("camera clips, then cut between them live with the number keys.")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="min-h-0 space-y-4 overflow-y-auto px-5 py-4">
           <div className="space-y-1.5">
-            <Label htmlFor="multicam-name" className="text-[11px] text-fg-2">{t("Name")}</Label>
-            <Input id="multicam-name" value={name} placeholder={t("Multicam 1")} onChange={(event) => setName(event.target.value)} className="h-8 text-[12px]" />
+            <Label htmlFor="multicam-name" className="text-[13px] text-fg-2">{t("Name")}</Label>
+            <Input id="multicam-name" value={name} placeholder={t("Multicam 1")} onChange={(event) => setName(event.target.value)} className="h-8 text-[13px]" />
           </div>
 
           <fieldset className="space-y-1.5">
-            <legend className="text-[11px] text-fg-2">{t("Angles (")}{selected.length}/{MAX_MULTICAM_ANGLES}{t(") · the first is the sync reference")}</legend>
+            <legend className="text-[13px] text-fg-2">{t("Angles (")}{selected.length}/{MAX_MULTICAM_ANGLES}{t(") · the first is the sync reference")}</legend>
             {videos.length === 0 ? (
-              <p className="text-[12px] text-fg-3">{t("Import video clips first.")}</p>
+              <p className="text-[13px] text-fg-3">{t("Import video clips first.")}</p>
             ) : (
               <div className="max-h-40 space-y-1 overflow-y-auto rounded-md border border-border p-1.5" data-testid="multicam-angle-list">
                 {videos.map((video) => {
                   const order = selected.indexOf(video.id);
                   return (
-                    <label key={video.id} className="flex min-w-0 cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-[12px] hover:bg-bg-2">
+                    <label key={video.id} className="flex min-w-0 cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-[13px] hover:bg-bg-2">
                       <Checkbox
                         checked={order >= 0}
                         aria-label={t("Use {name} as an angle", { name: video.name })}
                         onCheckedChange={(value) => toggle(video.id, value === true)}
                       />
                       <span className="min-w-0 flex-1 truncate">{video.name}</span>
-                      {order >= 0 && <span className="rounded bg-accent/20 px-1.5 text-[10px] font-bold text-accent">{order + 1}</span>}
+                      {order >= 0 && <span className="rounded bg-accent/20 px-1.5 text-[13px] font-bold text-accent">{order + 1}</span>}
                     </label>
                   );
                 })}
@@ -214,7 +214,7 @@ export function MulticamSourceDialog() {
           </fieldset>
 
           <fieldset className="space-y-1.5">
-            <legend className="text-[11px] text-fg-2">{t("Synchronize by")}</legend>
+            <legend className="text-[13px] text-fg-2">{t("Synchronize by")}</legend>
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("Sync method")}>
               {METHODS.map((entry) => (
                 <button
@@ -228,7 +228,7 @@ export function MulticamSourceDialog() {
                     setError(null);
                   }}
                   className={cn(
-                    "h-7 rounded-md border px-2.5 text-[12px] transition-colors",
+                    "h-7 rounded-md border px-2.5 text-[13px] transition-colors",
                     method === entry.id ? "border-accent bg-accent/15 text-fg" : "border-border text-fg-2 hover:bg-bg-2",
                   )}
                 >
@@ -236,21 +236,21 @@ export function MulticamSourceDialog() {
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-fg-3">{METHODS.find((entry) => entry.id === method)?.hint}</p>
+            <p className="text-[13px] text-fg-3">{METHODS.find((entry) => entry.id === method)?.hint}</p>
           </fieldset>
 
           {method === "timecode" && selected.length > 0 && (
             <div className="space-y-1.5" data-testid="multicam-timecode-inputs">
               {selected.map((id, index) => (
                 <div key={id} className="flex items-center gap-2">
-                  <span className="w-5 text-center text-[10px] font-bold text-accent">{index + 1}</span>
-                  <span className="min-w-0 flex-1 truncate text-[12px]">{nameOf(id)}</span>
+                  <span className="w-5 text-center text-[13px] font-bold text-accent">{index + 1}</span>
+                  <span className="min-w-0 flex-1 truncate text-[13px]">{nameOf(id)}</span>
                   <Input
                     aria-label={t("Start timecode of {nameOf}", { nameOf: nameOf(id) })}
                     value={timecodes[id] ?? ""}
                     placeholder={formatFrameTimecode(0, frameRate)}
                     onChange={(event) => setTimecodes((current) => ({ ...current, [id]: event.target.value }))}
-                    className="h-7 w-[110px] font-mono text-[11px]"
+                    className="h-7 w-[110px] font-mono text-[13px]"
                   />
                 </div>
               ))}
@@ -262,12 +262,12 @@ export function MulticamSourceDialog() {
               <Button type="button" size="sm" variant="secondary" data-testid="multicam-analyze" disabled={busy !== null} onClick={() => void analyze()}>
                 {analysisValid ? t("Re-analyze audio") : t("Analyze audio")}
               </Button>
-              {busy && <span role="status" className="text-[11px] text-fg-3">{busy}</span>}
+              {busy && <span role="status" className="text-[13px] text-fg-3">{busy}</span>}
             </div>
           )}
 
           {preview.ok && !needsAnalysis && (
-            <table className="w-full text-[11px]" data-testid="multicam-offsets">
+            <table className="w-full text-[13px]" data-testid="multicam-offsets">
               <thead>
                 <tr className="text-left text-fg-3">
                   <th className="w-6 font-medium">#</th>
@@ -295,24 +295,24 @@ export function MulticamSourceDialog() {
             </table>
           )}
           {method === "audio" && analysisValid && lowest < LOW_CONFIDENCE && (
-            <p className="text-[11px] text-status-error" role="alert">
+            <p className="text-[13px] text-status-error" role="alert">
               {t("One angle matched weakly. Check that the cameras recorded the same sound, or pick another sync method.")}
             </p>
           )}
           {!preview.ok && selected.length >= 2 && !needsAnalysis && (
-            <p className="text-[11px] text-status-error" role="alert">{preview.message}</p>
+            <p className="text-[13px] text-status-error" role="alert">{preview.message}</p>
           )}
 
           <fieldset className="space-y-1.5">
-            <legend className="text-[11px] text-fg-2">{t("Audio")}</legend>
-            <div className="flex flex-wrap items-center gap-2 text-[12px]">
+            <legend className="text-[13px] text-fg-2">{t("Audio")}</legend>
+            <div className="flex flex-wrap items-center gap-2 text-[13px]">
               <label className="flex items-center gap-1.5">
                 <Checkbox checked={audioFixed} aria-label={t("Use a fixed audio angle")} onCheckedChange={(value) => setAudioFixed(value === true)} />
                 {t("Fixed audio angle")}
               </label>
               {audioFixed && (
                 <Select value={selected.includes(fixedMedia) ? fixedMedia : selected[0] || ""} onValueChange={setFixedMedia}>
-                  <SelectTrigger aria-label={t("Audio angle")} className="h-7 w-[200px] px-2 text-[11px]">
+                  <SelectTrigger aria-label={t("Audio angle")} className="h-7 w-[200px] px-2 text-[13px]">
                     <SelectValue placeholder={t("Choose angle")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -328,11 +328,11 @@ export function MulticamSourceDialog() {
             </div>
           </fieldset>
 
-          <label className="flex items-center gap-1.5 text-[12px]">
+          <label className="flex items-center gap-1.5 text-[13px]">
             <Checkbox checked={place} aria-label={t("Place on the timeline at the playhead")} onCheckedChange={(value) => setPlace(value === true)} />
             {t("Place on the timeline at the playhead")}
           </label>
-          {error && <p className="text-[12px] text-status-error" role="alert" data-testid="multicam-error">{error}</p>}
+          {error && <p className="text-[13px] text-status-error" role="alert" data-testid="multicam-error">{error}</p>}
         </div>
 
         <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-5 py-3">

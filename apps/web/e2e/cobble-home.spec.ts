@@ -10,6 +10,7 @@ import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
 import { expectPaired, freePort, startCompanion } from "./cobble-bridge";
 import { FIXTURE_PATH } from "./global-setup";
 import { openEditor, undo } from "./helpers";
+import { openBlank } from "./home-doors";
 
 /**
  * The start of the app: the canvas follows the first clip, the ratio menu changes it (and undo puts it back),
@@ -218,7 +219,8 @@ test.describe("Home", () => {
     await page.getByTestId("open-projects").click();
     const card = page.getByTestId("project-card").first();
     await expect(card).toBeVisible({ timeout: 30_000 });
-    await expect(card).toContainText("Edited just now");
+    await expect(card.locator("time")).toHaveText("Today");
+    await expect(card.locator("time")).toHaveAttribute("title", /^(Edited|Opened) just now$/);
     await expect(card.getByTestId("project-length")).toHaveText(/^\d+:\d\d$/);
     await expect(card.locator("img")).toBeVisible();
     await expect(page.getByTestId("home-agent")).toBeVisible();
@@ -230,7 +232,7 @@ test.describe("Home", () => {
 
   test("New project opens the editor straight away", async ({ page }) => {
     await page.goto("/");
-    await page.getByTestId("home-new").click();
+    await openBlank(page);
     await expect(page.locator('canvas[aria-label^="Program frame"]')).toBeVisible({ timeout: 60_000 });
     expect(new URL(page.url()).hash).toBe("#/editor");
     // Nothing asks about a format.

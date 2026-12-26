@@ -23,7 +23,7 @@ export function stepText(t: T, step: LensStep | undefined): string {
     case "peaks": return t("Looking for crackles");
     case "compare": return t("Measuring your cut against the reel");
     case "frames": return t("Taking frames from the cut");
-    case "watching": return t("Claude is watching it for the first time");
+    case "watching": return t("Watching it for the first time");
     case "comparing": return t("Comparing it with what you meant");
     default: return t("Checking…");
   }
@@ -79,6 +79,15 @@ export function findingText(t: T, finding: Finding): string {
     const { plan, cut } = itemPlanCut(t, item);
     return `${itemHeading(t, item)}. ${t("Plan:")} ${plan} ${t("Cut:")} ${cut}`;
   }
+  if (finding.kind.startsWith("made-")) {
+    const made = { name: t(String(p.name)), at: p.at };
+    switch (finding.kind) {
+      case "made-broken": return t("{name}, at {at}: it does not draw, so nobody sees it.", made);
+      case "made-small": return t("{name}, at {at}: “{words}” is too small to read on a phone.", { ...made, words: p.words });
+      case "made-short": return t("{name}, at {at}: it is gone before it can be read twice.", made);
+      case "made-face": return t("{name}, at {at}: it covers the speaker's face.", made);
+    }
+  }
   return finding.text;
 }
 
@@ -89,7 +98,7 @@ export function fixLabel(t: T, finding: Finding): string {
     case "lower-music": return t("Lower the music under the voice");
     case "trim": return finding.kind === "repeated" ? t("Cut the second one") : t("Trim this silence");
     case "plan": return t("Use the plan");
-    default: return t("Fix it with Claude");
+    default: return t("Fix it for me");
   }
 }
 

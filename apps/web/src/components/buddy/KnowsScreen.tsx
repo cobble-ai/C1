@@ -1,15 +1,23 @@
-/** Settings, What Cobble knows about you (prompt 26): every line with where it came from, Edit and Delete, and Forget everything. */
+/**
+ * What Cobble knows about you (prompt 26, redrawn in 28): Cobble telling you what it remembers. One kind at a time;
+ * your own words are the big thing, the question they answered is small, and where a line came from is one tap away.
+ * The creators you like, and what Cobble found from them, are here too.
+ */
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { Pencil, Trash2, X } from "lucide-react";
 import { useLanguage, useT } from "@openreel/i18n/react";
-import { deleteKnown, editKnown, forgetEverything, readKnown, type KnownKind, type KnownLine } from "../../services/buddy/knows";
+import { deleteKnown, editKnown, forgetEverything, readKnown, undoOf, type KnownKind, type KnownLine } from "../../services/buddy/knows";
 import { ideasByItself, setIdeasByItself } from "../../services/buddy/buddy-run";
 import { subscribeMemory } from "../../services/buddy/memory";
+import { forgetTalk } from "../../services/buddy/talk";
+import { Cobble } from "../brand/Cobble";
+import { Creators } from "./Creators";
 import "../video-plan/script/script2.css";
+import "../home/home.css";
 import "./buddy.css";
 
-const GROUPS: ReadonlyArray<[KnownKind, string]> = [["life", "What you said"], ["preference", "How you like things"], ["video", "Videos you made"], ["creator", "Creators you saved"]];
+const GROUPS: ReadonlyArray<[KnownKind, string]> = [["life", "You said"], ["preference", "You like"], ["video", "You made"], ["creator", "Creators"]];
 
 export function KnowsScreen({ onClose }: { onClose: () => void }) {
   const t = useT();
@@ -18,6 +26,9 @@ export function KnowsScreen({ onClose }: { onClose: () => void }) {
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [asking, setAsking] = useState(false);
   const [auto, setAuto] = useState(ideasByItself);
+  const [picked, setPicked] = useState<KnownKind | null>(null);
+  const [open, setOpen] = useState("");
+  const [undo, setUndo] = useState<{ back: () => void } | null>(null);
   const read = useCallback(() => { void readKnown().then(setLines, () => setLines([])); }, []);
   useEffect(() => { read(); return subscribeMemory(read); }, [read]);
   useEffect(() => {
@@ -31,64 +42,75 @@ export function KnowsScreen({ onClose }: { onClose: () => void }) {
     switch (line.where) {
       case "chat": return line.from ? t("You said it in “{chat}”, {date}", { chat: line.from, date }) : t("You said it in a chat, {date}", { date });
       case "answer": return t("You answered on Home, {date}", { date });
-      case "idea": return t("You tapped Not for me, {date}", { date });
+      case "idea": return t("You said “not that”, {date}", { date });
       case "cuts": return t("From what you changed in your cuts, {date}", { date });
       case "project": return t("Finished {date}", { date });
       case "saved": return t("Saved {date}", { date });
       default: return date;
     }
   };
-  const drop = async (id: string) => { await deleteKnown(id); read(); };
+  const drop = async (id: string) => { const back = undoOf(id); await deleteKnown(id); setUndo(back && { back }); read(); };
+  const count = (kind: KnownKind) => lines?.filter((line) => line.kind === kind).length ?? 0;
+  const tab = picked ?? GROUPS.find(([kind]) => count(kind))?.[0] ?? "life";
+  const mine = lines?.filter((line) => line.kind === tab) ?? [];
   return createPortal(
     <div className="cb-s2-pop-back" style={{ zIndex: 80 }} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-label={t("What Cobble knows about you")} className="cb-s2-pop cb-knows" data-wide data-testid="knows-screen">
-        <div className="cb-s2-pop-head">
-          <h2>{t("What Cobble knows about you")}</h2>
-          <button type="button" className="cb-bd-x" aria-label={t("Close")} autoFocus onClick={onClose}><X aria-hidden /></button>
+        <div className="cb-knows-head">
+          <Cobble size={56} place="knows" />
+          <h2>{lines?.length ? t("Here's what I remember") : t("I don't know you yet")}</h2>
+          <button type="button" className="cb-round" aria-label={t("Close")} autoFocus onClick={onClose}><X aria-hidden /></button>
         </div>
-        <p className="cb-knows-muted">{t("Only what you said or made. It stays on this computer, and only your own Claude reads it. A line you delete doesn't come back.")}</p>
-        {lines && lines.length === 0 && <p className="cb-knows-muted" data-testid="knows-empty">{t("Nothing yet. What you tell Claude about yourself while planning a video shows here.")}</p>}
-        {lines && GROUPS.map(([kind, title]) => {
-          const mine = lines.filter((line) => line.kind === kind);
-          if (!mine.length) return null;
-          return (
-            <section key={kind} aria-label={t(title)}>
-              <h3>{t(title)}</h3>
-              <ul>
-                {mine.map((line) => (
-                  <li key={line.id} data-testid="knows-line" data-kind={kind}>
-                    {editing?.id === line.id ? (
-                      <div>
-                        <textarea aria-label={t("Edit this line")} data-testid="knows-edit-text" value={editing.text} autoFocus onChange={(event) => setEditing({ id: line.id, text: event.target.value })} onKeyDown={(event) => event.stopPropagation()} />
-                        <div className="cb-idea-row">
-                          <button type="button" className="cb-btn" data-testid="knows-edit-save" disabled={!editing.text.trim()} onClick={() => { editKnown(line.id, editing.text); setEditing(null); read(); }}>{t("Save")}</button>
-                          <button type="button" className="cb-btn" data-quiet onClick={() => setEditing(null)}>{t("Cancel")}</button>
-                        </div>
+        <div className="cb-knows-tabs" role="tablist" aria-label={t("What Cobble knows about you")}>
+          {GROUPS.map(([kind, title]) => (
+            <button key={kind} type="button" role="tab" className="cb-tap" aria-selected={tab === kind} data-quiet={tab !== kind || undefined} data-testid={`knows-tab-${kind}`} onClick={() => { setPicked(kind); setUndo(null); setEditing(null); setOpen(""); }}>{t(title)}{count(kind) > 0 && <small>{count(kind)}</small>}</button>
+          ))}
+        </div>
+        <div className="cb-knows-body" role="tabpanel">
+          {tab === "creator" ? <Creators /> : lines && !mine.length && <p className="cb-knows-muted" data-testid="knows-empty">{t("Nothing yet.")}</p>}
+          {tab !== "creator" && (
+            <ul>
+              {mine.map((line) => (
+                <li key={line.id} data-testid="knows-line" data-kind={line.kind}>
+                  {editing?.id === line.id ? (
+                    <div>
+                      <textarea aria-label={t("Edit this line")} data-testid="knows-edit-text" value={editing.text} autoFocus onChange={(event) => setEditing({ id: line.id, text: event.target.value })} onKeyDown={(event) => event.stopPropagation()} />
+                      <div className="cb-taps">
+                        <button type="button" className="cb-tap" data-first data-testid="knows-edit-save" disabled={!editing.text.trim()} onClick={() => { editKnown(line.id, editing.text); setEditing(null); read(); }}>{t("Save")}</button>
+                        <button type="button" className="cb-tap" data-quiet onClick={() => setEditing(null)}>{t("Cancel")}</button>
                       </div>
-                    ) : <>
-                      <div>{line.text}<small>{from(line)}</small></div>
-                      {kind !== "creator" && <button type="button" className="cb-knows-act" data-testid="knows-edit" onClick={() => setEditing({ id: line.id, text: line.text })}>{t("Edit")}</button>}
-                      <button type="button" className="cb-knows-act" data-testid="knows-delete" onClick={() => void drop(line.id)}>{t("Delete")}</button>
-                    </>}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-        <label className="cb-idea-row" style={{ minHeight: 44, fontSize: 13 }}>
-          <input type="checkbox" checked={auto} data-testid="knows-auto" onChange={(event) => { setIdeasByItself(event.target.checked); setAuto(event.target.checked); }} />
-          {t("Let Claude think of ideas by itself, at most twice a day")}
-        </label>
+                    </div>
+                  ) : <>
+                    <button type="button" className="cb-knows-line" data-own title={from(line)} aria-expanded={open === line.id} onClick={() => setOpen(open === line.id ? "" : line.id)}>
+                      {line.question && <small>{line.question}</small>}
+                      <span>{line.question && line.said ? line.said : line.text}</span>
+                      {open === line.id && <small data-testid="knows-from">{from(line)}</small>}
+                    </button>
+                    <button type="button" className="cb-round" data-testid="knows-edit" aria-label={t("Edit")} title={t("Edit")} onClick={() => setEditing({ id: line.id, text: line.question && line.said ? line.said : line.text })}><Pencil aria-hidden /></button>
+                    <button type="button" className="cb-round" data-testid="knows-delete" aria-label={t("Delete")} title={t("Delete")} onClick={() => void drop(line.id)}><Trash2 aria-hidden /></button>
+                  </>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {undo && <p className="cb-knows-gone" role="status" data-testid="knows-gone">{t("Forgotten.")} <button type="button" className="cb-tap" data-quiet data-testid="knows-undo" onClick={() => { undo.back(); setUndo(null); read(); }}>{t("Undo")}</button></p>}
         {asking ? (
-          <div data-testid="knows-forget-ask">
-            <p className="cb-knows-muted">{t("This deletes every line here, your saved creators and your ideas. Your videos and the reels you studied stay. It can't be undone.")}</p>
-            <div className="cb-idea-row">
-              <button type="button" className="cb-btn cb-home-danger" data-testid="knows-forget-confirm" onClick={() => { void forgetEverything().finally(() => { setAsking(false); read(); }); }}>{t("Forget everything")}</button>
-              <button type="button" className="cb-btn" data-quiet onClick={() => setAsking(false)}>{t("Keep it")}</button>
-            </div>
+          <div className="cb-knows-foot" data-testid="knows-forget-ask">
+            <p>{t("Forget all of it, your creators and ideas too? Your videos stay.")}</p>
+            <button type="button" className="cb-tap cb-home-danger" data-testid="knows-forget-confirm" onClick={() => { forgetTalk(); void forgetEverything().finally(() => { setAsking(false); read(); }); }}>{t("Forget everything")}</button>
+            <button type="button" className="cb-tap" data-quiet onClick={() => setAsking(false)}>{t("Keep it")}</button>
           </div>
-        ) : <button type="button" className="cb-btn" style={{ alignSelf: "flex-start" }} data-testid="knows-forget" disabled={!lines?.length} onClick={() => setAsking(true)}>{t("Forget everything")}</button>}
+        ) : (
+          <div className="cb-knows-foot">
+            <label title={t("At most twice a day.")}>
+              <input type="checkbox" checked={auto} data-testid="knows-auto" onChange={(event) => { setIdeasByItself(event.target.checked); setAuto(event.target.checked); }} />
+              {t("Let Cobble think of ideas by itself")}
+            </label>
+            <button type="button" className="cb-tap" data-quiet data-testid="knows-forget" disabled={!lines?.length} onClick={() => setAsking(true)}>{t("Forget everything")}</button>
+          </div>
+        )}
+        <p className="cb-knows-muted">{t("It stays on this computer. Only your own Claude reads it.")}</p>
       </div>
     </div>,
     document.body,

@@ -6,7 +6,7 @@
 /* Display: Nunito 900, bone, tight. Headlines on brand moments only. */
 .cb-display,
 h1.cb-display, h2.cb-display, h3.cb-display,
-.cb-home-hello h2.cb-display, .cb-done-side h2.cb-display {
+.cb-done-side h2.cb-display {
   font-family: var(--font-display);
   font-weight: var(--font-display-weight);
   letter-spacing: var(--display-tracking);
@@ -30,59 +30,32 @@ h1.cb-display, h2.cb-display, h3.cb-display,
 .cb-main:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .cb-main svg { color: var(--on-accent); }
 
-/* The mascot: it sits on something real, and lands with one small settle (none under reduced motion). */
-.cb-mascot {
-  display: block;
-  flex: none;
-  max-width: none;
-  height: auto;
-  user-select: none;
-  pointer-events: none;
-  animation: cb-settle var(--dur) var(--ease) both;
-}
-@keyframes cb-settle {
-  from { transform: translateY(-6px); }
-  to { transform: translateY(0); }
-}
+/*
+ * Cobble (docs/design/core/08-mascot.md). It sits on something real and never takes the pointer. A change of state moves
+ * it once and it stays there; under reduced motion it changes without moving (K10). Only transform is animated, so a
+ * change costs no layout and no paint outside its own box.
+ */
+.cb-mascot { display: block; flex: none; max-width: none; user-select: none; pointer-events: none; }
+[data-cobble-in-dialog] .cb-mascot:not([role="dialog"] .cb-mascot) { visibility: hidden; }
+.cb-cobble { overflow: visible; contain: layout style; }
+.cb-cobble-body { fill: var(--bone); }
+.cb-cobble-glint { fill: var(--cobble-glint); }
+.cb-cobble-stone { transform-origin: 100px 160px; transition: transform var(--dur) var(--ease); }
+.cb-cobble-eyes { transition: transform var(--dur) var(--ease); }
+.cb-cobble[data-state="listening"] .cb-cobble-stone { transform: rotate(-5deg); }
+.cb-cobble[data-state="thinking"] .cb-cobble-stone { transform: rotate(3deg); }
+.cb-cobble[data-state="working"] .cb-cobble-stone { transform: scale(1.02, 0.97); }
+.cb-cobble[data-state="asking"] .cb-cobble-stone { transform: translateY(-6px) rotate(-2deg); }
+.cb-cobble[data-state="stuck"] .cb-cobble-stone { transform: rotate(-3deg) scale(1.03, 0.95); }
+.cb-cobble[data-state="asleep"] .cb-cobble-stone { transform: scale(1.04, 0.93); }
+.cb-cobble[data-state="done"] .cb-cobble-stone { animation: cb-hop var(--dur) var(--ease) 1; }
 @keyframes cb-hop {
-  0% { transform: translateY(0); }
-  45% { transform: translateY(-6px); }
-  100% { transform: translateY(0); }
+  45% { transform: translateY(-14px); }
 }
-.cb-mascot[data-mood="wow"] { animation-name: cb-hop; }
-
-/* Home: the greeting with the mascot beside it. */
-.cb-home-hello-row { display: flex; align-items: flex-end; gap: 12px; }
-.cb-home-hello .cb-display { font-size: 40px; }
-.cb-mascot-hello { margin-bottom: -2px; }
-
-/* Home: the empty card, with the mascot sitting on its top edge. */
-.cb-home-empty-card {
-  position: relative;
-  margin: 44px 0 16px;
-  padding: 36px 20px 20px;
-  border-radius: var(--radius-card);
-  background: var(--surface-1);
-  text-align: center;
+@media (prefers-reduced-motion: reduce) {
+  .cb-cobble-stone, .cb-cobble-eyes { transition: none; }
+  .cb-cobble[data-state="done"] .cb-cobble-stone { animation: none; }
 }
-.cb-home-empty-card .cb-home-empty { margin: 0; }
-.cb-mascot-edge { position: absolute; left: 50%; top: 0; translate: -50% -86%; }
-
-/* Home: "Plan a video", the main action. The orange tile is its one solid orange; the dither glows on the right half. */
-.cb-start-main { position: relative; overflow: hidden; isolation: isolate; }
-.cb-start-main > .cb-start-words, .cb-start-main > .cb-main-tile { position: relative; z-index: 1; }
-.cb-start-words { max-width: 50%; }
-.cb-start-dither { position: absolute; inset: 0 0 0 50%; z-index: 0; }
-.cb-main-tile {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-control);
-  background: var(--accent);
-}
-.cb-start-card .cb-main-tile svg { color: var(--on-accent); }
-.cb-start-main:focus-visible { outline-color: var(--accent); }
 
 /* Making the cut: the mascot on the progress bar, at the fill point. */
 .cb-progress-mascot { position: relative; }
@@ -97,8 +70,10 @@ h1.cb-display, h2.cb-display, h3.cb-display,
 .cb-check-mascot { display: flex; align-items: center; gap: 12px; }
 
 /* The end screen: the wow on the corner of the finished cut, and the dither from below. */
-.cb-done-preview { position: relative; align-self: start; padding-bottom: 120px; isolation: isolate; }
+.cb-done-preview { position: relative; align-self: start; }
 .cb-done-preview > video, .cb-done-preview > .cb-done-none { position: relative; z-index: 1; }
 .cb-done-preview .cb-mascot { position: absolute; right: 16px; top: -40px; z-index: 2; }
-.cb-done-dither { position: absolute; inset: auto -24px 0 -24px; height: 200px; z-index: 0; }
+/* The floor: it rises from the window's own edge, so it never ends in the air. */
+.cb-done-dither { position: fixed; inset: auto 0 0 0; height: 160px; z-index: 0; }
+.cb-done-side { position: relative; z-index: 1; }
 .cb-done-side h2.cb-display { font-size: 34px; margin: 0 0 12px; }

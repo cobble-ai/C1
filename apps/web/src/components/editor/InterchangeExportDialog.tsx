@@ -68,7 +68,7 @@ export function InterchangeExportDialog() {
       >
         <DialogHeader className="border-b border-border px-5 py-4 text-left">
           <DialogTitle className="text-[15px] font-semibold text-fg">{t("Export timeline")}</DialogTitle>
-          <DialogDescription id="interchange-picker-desc" className="text-[12px] text-fg-muted">
+          <DialogDescription id="interchange-picker-desc" className="text-[13px] text-fg-muted">
             {t("Pick any sequence, open or not, and a format.")}
           </DialogDescription>
         </DialogHeader>
@@ -79,7 +79,7 @@ export function InterchangeExportDialog() {
               <SelectTrigger
                 aria-labelledby="interchange-sequence-label"
                 data-testid="interchange-sequence-select"
-                className="h-8 w-full bg-bg-2 px-2 text-[12px]"
+                className="h-8 w-full bg-bg-2 px-2 text-[13px]"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -107,7 +107,7 @@ export function InterchangeExportDialog() {
                 />
                 <span>
                   {EXPORT_LABELS[f.id]}
-                  <span className="block text-[12px] text-fg-muted">{f.hint}</span>
+                  <span className="block text-[13px] text-fg-muted">{f.hint}</span>
                 </span>
               </label>
             ))}
@@ -121,15 +121,15 @@ export function InterchangeExportDialog() {
             />
             <span>
               {t("Include markers")}
-              <span className="block text-[12px] text-fg-muted">
+              <span className="block text-[13px] text-fg-muted">
                 {t("Names, comments and range lengths where the format has a place for them.")}
               </span>
             </span>
           </label>
-          <p className="text-[12px] text-fg-muted" data-testid="interchange-verification-note">
+          <p className="text-[13px] text-fg-muted" data-testid="interchange-verification-note">
             {t("Tested against OpenReel's own importer and spec validators; round-trip in other NLEs not yet verified.")}
           </p>
-          <p className="rounded-md border border-border bg-bg-2 p-3 text-[12px] text-fg-muted" data-testid="interchange-aaf-note">
+          <p className="rounded-md border border-border bg-bg-2 p-3 text-[13px] text-fg-muted" data-testid="interchange-aaf-note">
             <span className="font-medium text-fg">AAF: </span>
             {AAF_DECISION.summary} {t("It carries clips, speed, dissolves, levels and markers, but not effects, nested sequences or embedded media.")}
           </p>

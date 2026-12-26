@@ -9,6 +9,7 @@ import type { IgService } from "./ig-http";
  *   GET  /buddy/status                      saved creators, what was found, today's count, whether it stopped
  *   POST /buddy/creators { add, name? }     save a creator (a profile link or @handle); makes no request
  *   POST /buddy/creators { remove }         remove one, with everything kept about them
+ *   POST /buddy/creators { own, yes }       their own account, or not ("Is this you?")
  *   POST /buddy/check                       one check now, within the day's limits; answers when it is done
  *   POST /buddy/used     { codes }          these reels were read: their videos go, the numbers stay
  *   POST /buddy/forget                      delete everything the buddy kept
@@ -50,6 +51,10 @@ export async function handleBuddy(req: IncomingMessage, res: ServerResponse, bud
       if (typeof input.remove === "string") {
         const gone = await buddy.removeCreator(input.remove);
         return answer(gone ? 200 : 404, gone ? await buddy.status() : { error: "That creator isn't saved." });
+      }
+      if (typeof input.own === "string") {
+        const known = await buddy.markOwn(input.own, input.yes === true);
+        return answer(known ? 200 : 404, known ? await buddy.status() : { error: "That creator isn't saved." });
       }
       const added = await buddy.addCreator(typeof input.add === "string" ? input.add.slice(0, 300) : "", typeof input.name === "string" ? input.name : "");
       return "error" in added ? answer(400, added) : answer(200, await buddy.status());

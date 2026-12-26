@@ -40,7 +40,7 @@ export function SignInDialog({ client, onClose }: { client: SyncClient; onClose:
           <h1 className="min-w-0 flex-1 text-[16px] font-semibold">{t("Sign in to sync")}</h1>
           <button type="button" aria-label={t("Close")} className="grid h-8 w-8 place-items-center rounded-[6px] text-fg-2 hover:text-fg" onClick={onClose}><X size={16} /></button>
         </div>
-        <p className="mb-4 text-[12px] text-fg-2">{t("Syncs your styles, trial sets and inspiration cards. Footage stays on this computer.")}</p>
+        <p className="mb-4 text-[13px] text-fg-2">{t("Syncs your styles, trial sets and inspiration cards. Footage stays on this computer.")}</p>
 
         {!methods && <p className="text-[13px] text-fg-2">{t("Can't reach the sync server.")}</p>}
         {none && <p className="text-[13px] text-fg-2">{t("No sign-in method is set up on this sync server.")}</p>}
@@ -70,10 +70,10 @@ export function SignInDialog({ client, onClose }: { client: SyncClient; onClose:
               </>
             ) : (
               <>
-                <p className="text-[12px] text-fg-2">{t("We sent a code to {email}. It works once, for 10 minutes.", { email: email.trim() })}</p>
+                <p className="text-[13px] text-fg-2">{t("We sent a code to {email}. It works once, for 10 minutes.", { email: email.trim() })}</p>
                 <input inputMode="numeric" autoComplete="one-time-code" aria-label={t("Code")} placeholder={t("Code")} data-testid="sync-code" className={field} value={code} onChange={(event) => setCode(event.target.value)} />
                 <button type="submit" data-testid="sync-enter-code" className={button} disabled={busy || code.trim().length < 6}>{t("Sign in")}</button>
-                <button type="button" className="text-left text-[12px] text-fg-2 hover:text-fg" onClick={() => { setStep("email"); setCode(""); }}>{t("Use another email")}</button>
+                <button type="button" className="text-left text-[13px] text-fg-2 hover:text-fg" onClick={() => { setStep("email"); setCode(""); }}>{t("Use another email")}</button>
               </>
             )}
           </form>
@@ -86,7 +86,7 @@ export function SignInDialog({ client, onClose }: { client: SyncClient; onClose:
           </div>
         )}
 
-        {message && <p role="alert" data-testid="sync-message" className="mt-3 text-[12px] text-fg">{message}</p>}
+        {message && <p role="alert" data-testid="sync-message" className="mt-3 text-[13px] text-fg">{message}</p>}
       </div>
     </div>,
     document.body,

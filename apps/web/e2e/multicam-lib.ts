@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FPS, clipsOf, importInput, readState, settle } from "./helpers";
 import { E2E_FFMPEG, E2E_FFPROBE } from "./env";
+import { openBlank } from "./home-doors";
 
 /**
  * Shared multicam flow, run against GPU Chrome and against the software
@@ -102,7 +103,7 @@ export async function openMulticamEditor(page: Page): Promise<void> {
     }
   });
   await page.goto("/");
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await page.evaluate(async (size) => {
     const h = (window as unknown as { __openreelE2E: Hook }).__openreelE2E;

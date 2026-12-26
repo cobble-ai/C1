@@ -3,6 +3,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { tmpdir } from "node:os";
 import { clickClip, clipsOf, importInput, openEditor, readState, seek, settle } from "./helpers";
+import { openBlank } from "./home-doors";
 
 /**
  * Inspector previews (motion presets, text animation, emphasis, particles, shader browser): every card renders
@@ -462,7 +463,7 @@ export function registerInspectorPreviewTests(): void {
       }
     });
     await page.goto("/");
-    await page.getByTestId("home-new").click();
+    await openBlank(page);
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     await importInput(page).setInputFiles(REAL);
     await page.getByLabel(`Select media ${basename(REAL)}`).waitFor({ timeout: 60_000 });

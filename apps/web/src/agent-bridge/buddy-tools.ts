@@ -6,7 +6,7 @@
 import { parseInstagramLink } from "@openreel/agent-bridge/ig-links";
 import { useProjectStore } from "../stores/project-store";
 import { buddyRunId, searchedPages } from "../services/buddy/buddy-run";
-import { buddyPaired, checkNow, creatorsNow, refreshBuddy, removeCreator, saveCreator } from "../services/buddy/buddy-api";
+import { buddyPaired, checkNow, creatorReels, creatorsNow, othersNow, refreshBuddy, removeCreator, saveCreator } from "../services/buddy/buddy-api";
 import { useBuddyChat } from "../services/buddy/chat-extras";
 import { addIdeas, dismissIdea, ideaById, waitingIdeas, type Idea } from "../services/buddy/ideas";
 import { knownForIdeas, knownText, readKnown } from "../services/buddy/knows";
@@ -87,7 +87,7 @@ async function creators(input: Record<string, unknown>): Promise<AgentResult> {
     return { text: `Done. Removed @${handle} and everything Cobble found about them.` };
   }
   await refreshBuddy();
-  const list = creatorsNow();
+  const list = othersNow(creatorsNow());
   if (!list.length) return { text: "No creators are saved yet. The person saves one on Home, or from a profile they opened in Inspiration." };
   return { text: list.map((creator) => `@${creator.handle}${creator.name && creator.name !== `@${creator.handle}` ? ` (${creator.name})` : ""}: ${creator.checkedAt ? `checked ${new Date(creator.checkedAt).toLocaleString("en-GB")}` : "not checked yet"}${creator.problem ? `. ${creator.problem}` : ""}`).join("\n") };
 }
@@ -104,7 +104,7 @@ async function research(input: Record<string, unknown>): Promise<AgentResult> {
   const status = await refreshBuddy();
   if (!status) return fail("Not done. Cobble's bridge isn't answering.");
   const { day, limits } = status;
-  const fresh = status.reels.filter((reel) => reel.fresh).sort((a, b) => b.foundAt - a.foundAt || (b.postedAt ?? 0) - (a.postedAt ?? 0)).slice(0, 10);
+  const fresh = creatorReels(status).filter((reel) => reel.fresh).sort((a, b) => b.foundAt - a.foundAt || (b.postedAt ?? 0) - (a.postedAt ?? 0)).slice(0, 10);
   return {
     text: [
       head,

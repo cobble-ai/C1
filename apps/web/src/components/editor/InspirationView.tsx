@@ -79,7 +79,7 @@ export function InspirationView({ onClose }: { onClose: () => void }) {
         <header className="mb-6 flex flex-wrap items-center gap-3 border-b border-border pb-4">
           <div className="min-w-0 flex-1">
             <h1 className="text-ui-lg font-semibold leading-7">{t("Inspiration")}</h1>
-            <p className="text-ui-xs text-fg-2">{t("Reels you like, read on this computer. The videos are not kept or uploaded; links are kept as text and never opened.")}</p>
+            <p className="sr-only">{t("Reels you like, read on this computer. The videos are not kept or uploaded; links are kept as text and never opened.")}</p>
           </div>
           <label className="cb-btn cursor-pointer">
             <Upload aria-hidden />{t("Add videos")}
@@ -109,7 +109,7 @@ export function InspirationView({ onClose }: { onClose: () => void }) {
           </ul>
         )}
         <p className="mt-6 border-t border-border pt-4 text-ui-sm" data-testid="inspiration-next">
-          <span className="font-semibold">{t("What to test next")}: </span>{nextTestText()}
+          <span className="font-semibold">{t("What to test next")}: </span><span title={nextTestText()}>{nextTestText().split(". ")[0].replace(/^Test /, "")}</span>
         </p>
       </div>
     </div>,
@@ -127,7 +127,7 @@ function Card({ item, onMessage }: { item: InspirationItem; onMessage: (text: st
   };
   const apply = async () => {
     const reply = await handleInspirationTool("apply_inspiration", { id: item.id });
-    onMessage(reply.isError ? reply.text.replace(/^Not done\. /, "") : t("Made a version that opens like {name}. Ask your agent to write its opening line.", { name: item.name }));
+    onMessage(reply.isError ? reply.text.replace(/^Not done\. /, "") : t("Made a version that opens like {name}. Ask me to write its opening line.", { name: item.name }));
   };
   const card = item.card;
   const text = (key: keyof InspirationCard, label: string) => (

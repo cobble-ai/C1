@@ -63,32 +63,32 @@ export const EffectPresetsPanel: React.FC<{
 
   return (
     <details className="rounded-md border border-border bg-bg-1 px-2 py-1.5" aria-label={t("Effect presets")}>
-      <summary className="cursor-pointer select-none text-[11px] text-fg-2">{t("Effect presets")}{presets.length ? ` (${presets.length})` : ""}</summary>
+      <summary className="cursor-pointer select-none text-[13px] text-fg-2">{t("Effect presets")}{presets.length ? ` (${presets.length})` : ""}</summary>
       <div className="mt-2 space-y-2">
         <div className="flex items-center gap-1.5">
-          <Input aria-label={t("Preset name")} placeholder={t("Preset name")} value={name} onChange={(event) => setName(event.target.value)} className="h-7 min-w-0 flex-1 text-[11px]" />
+          <Input aria-label={t("Preset name")} placeholder={t("Preset name")} value={name} onChange={(event) => setName(event.target.value)} className="h-7 min-w-0 flex-1 text-[13px]" />
           <Select value={timing} onValueChange={(value) => setTiming(value === "absolute" ? "absolute" : "relative")}>
-            <SelectTrigger aria-label={t("Keyframe timing")} className="h-7 w-[104px] text-[10px]"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label={t("Keyframe timing")} className="h-7 w-[104px] text-[13px]"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="relative">{t("Relative")}</SelectItem>
               <SelectItem value="absolute">{t("Absolute")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
-        <Button type="button" variant="outline" size="sm" className="h-7 w-full text-[11px]" aria-label={t("Save effects as preset")}
+        <Button type="button" variant="outline" size="sm" className="h-7 w-full text-[13px]" aria-label={t("Save effects as preset")}
           disabled={disabled || !hasEffects || !name.trim()} onClick={() => void save()}>
           {t("Save effects as preset")}
         </Button>
         {presets.length === 0 ? (
-          <p className="text-center text-[10px] text-fg-3">{t("No presets saved")}</p>
+          <p className="text-center text-[13px] text-fg-3">{t("No presets saved")}</p>
         ) : (
           <ul className="space-y-1">
             {presets.map((preset) => (
               <li key={preset.id} className="flex items-center gap-1" aria-label={t("Preset {name}", { name: preset.name })}>
-                <span className="min-w-0 flex-1 truncate text-[11px]" title={t("{length} effects, {length2} keyframes, {timing} timing", { length: preset.effects.length, length2: preset.keyframes.length, timing: preset.timing })}>{preset.name}</span>
-                <Button type="button" variant="outline" size="sm" className="h-6 px-1.5 text-[10px]" aria-label={t("Apply preset {name}", { name: preset.name })} disabled={disabled}
+                <span className="min-w-0 flex-1 truncate text-[13px]" title={t("{length} effects, {length2} keyframes, {timing} timing", { length: preset.effects.length, length2: preset.keyframes.length, timing: preset.timing })}>{preset.name}</span>
+                <Button type="button" variant="outline" size="sm" className="h-6 px-1.5 text-[13px]" aria-label={t("Apply preset {name}", { name: preset.name })} disabled={disabled}
                   onClick={() => void applyEffectPresetToClip(clipId, preset.id, "append").then(report)}>{t("Apply")}</Button>
-                <Button type="button" variant="ghost" size="sm" className="h-6 px-1.5 text-[10px]" aria-label={t("Replace effects with preset {name}", { name: preset.name })} disabled={disabled}
+                <Button type="button" variant="ghost" size="sm" className="h-6 px-1.5 text-[13px]" aria-label={t("Replace effects with preset {name}", { name: preset.name })} disabled={disabled}
                   onClick={() => void applyEffectPresetToClip(clipId, preset.id, "replace").then(report)}>{t("Replace")}</Button>
                 <Button type="button" variant="ghost" size="icon-sm" className="h-6 w-6 hover:text-red-400" aria-label={t("Delete preset {name}", { name: preset.name })}
                   onClick={() => void deleteEffectPreset(preset.id).then(report)}><Trash2 size={12} aria-hidden /></Button>
@@ -97,10 +97,10 @@ export const EffectPresetsPanel: React.FC<{
           </ul>
         )}
         <div className="grid grid-cols-2 gap-1.5">
-          <Button type="button" variant="outline" size="sm" className="h-7 gap-1 text-[11px]" aria-label={t("Export presets as JSON")} disabled={presets.length === 0} onClick={exportAll}>
+          <Button type="button" variant="outline" size="sm" className="h-7 gap-1 text-[13px]" aria-label={t("Export presets as JSON")} disabled={presets.length === 0} onClick={exportAll}>
             <Download size={12} aria-hidden />{t("Export")}
           </Button>
-          <Button type="button" variant="outline" size="sm" className="h-7 gap-1 text-[11px]" aria-label={t("Import presets from JSON")} onClick={() => fileInput.current?.click()}>
+          <Button type="button" variant="outline" size="sm" className="h-7 gap-1 text-[13px]" aria-label={t("Import presets from JSON")} onClick={() => fileInput.current?.click()}>
             <Upload size={12} aria-hidden />{t("Import")}
           </Button>
           <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" aria-label={t("Preset file")} onChange={(event) => void importFile(event.target.files?.[0])} />

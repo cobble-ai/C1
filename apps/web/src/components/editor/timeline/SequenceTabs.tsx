@@ -96,7 +96,7 @@ const SequenceNameEditor: React.FC<{ sequence: Sequence; onDone: () => void }> =
         else if (event.key === "Escape") finish(false);
       }}
       onBlur={() => finish(true)}
-      className="h-[18px] w-[120px] min-w-0 rounded-[3px] border border-accent bg-bg-0 px-1 text-[11.5px] text-fg outline-none"
+      className="h-[18px] w-[120px] min-w-0 rounded-[3px] border border-accent bg-bg-0 px-1 text-[13px] text-fg outline-none"
     />
   );
 };
@@ -226,7 +226,7 @@ export const SequenceTabs: React.FC = React.memo(function SequenceTabs() {
                     if (!active) void openSequence(sequence.id);
                   } else if (event.key === "F2") setRenamingId(sequence.id);
                 }}
-                className={`group flex max-w-[190px] shrink-0 cursor-pointer select-none items-center gap-1.5 border-x border-t px-2 text-[11.5px] transition-colors ${
+                className={`group flex max-w-[190px] shrink-0 cursor-pointer select-none items-center gap-1.5 border-x border-t px-2 text-[13px] transition-colors ${
                   active
                     ? "border-border border-b-transparent bg-tl-bg text-fg shadow-[inset_0_2px_0_0_var(--emph)]"
                     : "border-transparent text-fg-3 hover:bg-bg-2 hover:text-fg"

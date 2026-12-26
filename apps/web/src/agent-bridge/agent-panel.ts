@@ -84,9 +84,13 @@ export interface RunCard {
   /** The version the run worked on, and what it looked like before. */
   versionId: string;
   before?: Work;
+  /** The video as it was when the run started (its own "changed at"). */
+  stamp?: string;
   changeWords?: string;
   /** How many edits went through. */
   edits?: number;
+  /** Nothing in the video is different from before the run, by the video itself and not by what the agent says. */
+  untouched?: boolean;
   /** How many of those changed the script (the plan), not the timeline. */
   scriptEdits?: number;
   undone?: boolean;
@@ -311,6 +315,8 @@ function workOn(versionId: string): Work | undefined {
   }
 }
 
+const videoStamp = (): string => { const { id, modifiedAt } = useProjectStore.getState().project; return `${id}:${modifiedAt}`; };
+
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
 /** What a run changed, in a few words. `edited` is whether any edit went through, for changes that move nothing (volume). */
@@ -337,13 +343,13 @@ export function changeInWords(before: Work | undefined, after: Work | undefined,
   if (added) parts.push(`added ${plural(added, "title or graphic", "titles or graphics")}`);
   if (removed) parts.push(`removed ${plural(removed, "title or graphic", "titles or graphics")}`);
   if (before.captions !== after.captions) parts.push("changed the captions");
-  if (!parts.length) return edited ? "Changed settings that move nothing on the timeline, such as volume." : script ? "Changed the script." : "Nothing on the timeline changed.";
+  if (!parts.length) return edited ? "Changed settings, such as volume." : script ? "Changed the script." : "Nothing on the timeline changed.";
   const text = parts.join(", ");
   return `${text[0].toUpperCase()}${text.slice(1)}.`;
 }
 
 /** Tools that change the edit, to tell a run that only looked from one that changed something. */
-const EDITS = /^(edit_|place_overlay_template$|create_code_overlay$|remove_code_overlay$|undo$|redo$|plan_(set|edit_line|insert_line|remove_line|reorder|set_layout)$)/;
+const EDITS = /^(edit_(?!inspiration$)|(add_texts|update_text|apply_(color|audio_effect|layout|effect|style|inspiration)|copy_clip_settings|denoise_audio|match_loudness|build_cut_(from_plan|for_line)|remove_silence|insert_clips|swap_clip_media|set_(keyframes|project)|manage_(tracks|masks)|radio_edit|fix_finding|import_(media|timeline)|make_clip|place_overlay_template|create_code_overlay|remove_code_overlay|undo|redo)$|plan_(set|edit_line|insert_line|remove_line|reorder|set_layout)$)/;
 /** The ones of those that change the script, not the timeline. */
 const SCRIPT_EDITS = /^plan_(set|edit_line|insert_line|remove_line|reorder|set_layout)$/;
 
@@ -443,6 +449,7 @@ function onRunEvent(id: string, event: RunEvent): void {
         return {
           ...card, state, result, notes, streamed: undefined, ...(denied ? { denied: true } : {}), endedAt: Date.now(), signedOut: event.signedOut,
           steps: card.steps.map((step) => (step.state === "running" ? { ...step, state: "not-done" } : step)),
+          untouched: Boolean(card.stamp) && card.stamp === videoStamp() && changeInWords(card.before, after) === "Nothing on the timeline changed.",
           changeWords: changeInWords(card.before, after, (card.edits ?? 0) > (card.scriptEdits ?? 0), (card.scriptEdits ?? 0) > 0),
         };
       }
@@ -511,7 +518,7 @@ function begin(card: Omit<RunCard, "state" | "startedAt" | "steps" | "versionId"
   const { context, shownContext, ...shown } = card;
   const replacing = usePanel.getState().replacing;
   const full: RunCard = {
-    ...shown, ...(shownContext ? { context: shownContext } : {}), versionId, state: "starting", startedAt: Date.now(), steps: [], agent: usePanel.getState().cli?.name ?? "Agent", before: workOn(versionId),
+    ...shown, ...(shownContext ? { context: shownContext } : {}), versionId, state: "starting", startedAt: Date.now(), steps: [], agent: usePanel.getState().cli?.name ?? "Agent", before: workOn(versionId), stamp: videoStamp(),
     ...(replacing ? { branches: [...replacing.branches, []], branch: replacing.branches.length } : {}),
   };
   // Every message is a checkpoint of all the agent can change (prompt 24).
@@ -535,6 +542,12 @@ const asVersion = (cards: readonly RunCard[]): RunCard[] => cards.map((card, ind
 function recapOf(cards: readonly RunCard[]): string {
   return cards.filter((item) => !item.fromTerminal).map((item) => `The person asked:\n${item.prompt}\n\nYou answered: ${item.result ?? "(no answer)"}`).join("\n\n---\n\n");
 }
+
+/** Opening another video pairs again, which takes a moment. */
+const PAIR_AGAIN_MS = 20_000;
+let lastPaired = 0;
+/** The connection is on its way: a video just opened and pairs again. A message sent now waits and goes by itself. */
+export const pairingAgain = () => getBridgeSnapshot().status !== "paired" && Date.now() - lastPaired < PAIR_AGAIN_MS;
 
 /** Send a held message once a fresh bridge is paired. */
 function flushWaiting(): void {
@@ -593,7 +606,8 @@ export const usePanel = create<PanelState>((set, get) => ({
     if (!text) return false;
     if (get().running()) return false;
     // An older bridge would refuse the newest tools: hold the message, say so once, and send it when it is back.
-    if (bridgeBehind()) {
+    // The same for the moment another video takes to pair again: a message sent then waits instead of going nowhere.
+    if (bridgeBehind() || pairingAgain()) {
       set((state) => ({ waiting: { prompt: text, ...(options ? { options } : {}), ...(state.replacing ? { replacing: state.replacing } : {}) }, replacing: undefined }));
       return true;
     }
@@ -771,9 +785,15 @@ export function installAgentPanel(): void {
   };
   // The editor pairs as soon as the app opens, often on the projects page, before this panel exists. Then the
   // "paired" message below has already gone by, and without this the panel never learns an agent is there.
-  if (getBridgeSnapshot().status === "paired") greet();
+  if (getBridgeSnapshot().status === "paired") { lastPaired = Date.now(); greet(); }
   // A held message goes once a fresh bridge pairs (after Restart).
-  subscribeBridge(() => { if (usePanel.getState().waiting) flushWaiting(); });
+  let pairedNow = getBridgeSnapshot().status === "paired";
+  subscribeBridge(() => {
+    const paired = getBridgeSnapshot().status === "paired";
+    if (paired || pairedNow) lastPaired = Date.now();
+    pairedNow = paired;
+    if (usePanel.getState().waiting) flushWaiting();
+  });
   onCompanionControl((message) => {
     if (message.type === "paired") {
       greet();

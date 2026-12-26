@@ -127,18 +127,18 @@ export const VoiceBrowser: React.FC<VoiceBrowserProps> = ({
 
   return (
     <div className="space-y-2">
-      <span className="font-medium text-[10px] text-fg-2">
+      <span className="font-medium text-[13px] text-fg-2">
         {t("Voice")}
       </span>
       <div className="space-y-2">
         {favoriteVoices.length > 0 && (
           <div className="space-y-1.5">
-            <span className="text-[9px] text-fg-3 flex items-center gap-1">
+            <span className="text-[13px] text-fg-3 flex items-center gap-1">
               <Star size={9} className="text-amber-400 fill-amber-400" /> {t("Favorites")}
             </span>
             <div className="flex flex-wrap gap-1.5">
               {favoriteVoices.map((fav) => (
-                <Card key={fav.voiceId} data-selected={selectedVoice === fav.voiceId ? "true" : undefined} className={cn("shadow-none", buttonVariants({ variant: "ghost" }), cn("group/card block h-auto min-w-0 whitespace-normal rounded-[7px] border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", (selectedVoice === fav.voiceId ? "border-status-success/25 bg-status-success/10 text-fg hover:bg-status-success/15" : "border-transparent bg-bg-2 text-fg hover:bg-bg-3"), (selectedVoice === fav.voiceId) && "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]", "p-2", `flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] transition-colors ${
+                <Card key={fav.voiceId} data-selected={selectedVoice === fav.voiceId ? "true" : undefined} className={cn("shadow-none", buttonVariants({ variant: "ghost" }), cn("group/card block h-auto min-w-0 whitespace-normal rounded-[7px] border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", (selectedVoice === fav.voiceId ? "border-status-success/25 bg-status-success/10 text-fg hover:bg-status-success/15" : "border-transparent bg-bg-2 text-fg hover:bg-bg-3"), (selectedVoice === fav.voiceId) && "border-accent bg-selected shadow-[0_0_0_1px_var(--emph)]", "p-2", `flex items-center gap-1 px-2 py-1 rounded-lg text-[13px] transition-colors ${
                     selectedVoice === fav.voiceId
                       ? "bg-primary text-white font-medium"
                       : "bg-bg-2 text-fg-2 hover:text-fg border border-border"
@@ -164,7 +164,7 @@ export const VoiceBrowser: React.FC<VoiceBrowserProps> = ({
           </div>
         )}
 
-        <Button onClick={() => setShowAllVoices(!showAllVoices)} type="button" aria-label={(showAllVoices ? "Hide voice browser" : "Browse and search voices").trim() || undefined} className="min-w-0 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 bg-transparent hover:bg-bg-2 w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[10px] border border-dashed border-border text-fg-3 hover:text-fg hover:border-primary/50 transition-colors"
+        <Button onClick={() => setShowAllVoices(!showAllVoices)} type="button" aria-label={(showAllVoices ? "Hide voice browser" : "Browse and search voices").trim() || undefined} className="min-w-0 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 bg-transparent hover:bg-bg-2 w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[13px] border border-dashed border-border text-fg-3 hover:text-fg hover:border-primary/50 transition-colors"
         >
           <Search size={10} />
           {showAllVoices ? t("Hide voice browser") : t("Browse & search voices")}
@@ -183,7 +183,7 @@ export const VoiceBrowser: React.FC<VoiceBrowserProps> = ({
                 autoFocus={true}
                 className={cn(
                   "flex h-8 w-full min-w-0 rounded-[7px] border border-border bg-bg-1 px-2.5 py-1.5 text-[13px] font-medium text-fg-2 outline-none transition-colors placeholder:text-fg-muted focus:border-accent disabled:cursor-not-allowed disabled:opacity-50 md:text-[13px]",
-                  "flex-1 bg-transparent text-[10px] text-fg placeholder:text-fg-3 focus:outline-none md:text-[10px]",
+                  "flex-1 bg-transparent text-[13px] text-fg placeholder:text-fg-3 focus:outline-none md:text-[13px]",
                 )}
               />
               {isLoadingVoices && <Loader2 size={12} className="animate-spin text-fg-3" />}
@@ -191,9 +191,9 @@ export const VoiceBrowser: React.FC<VoiceBrowserProps> = ({
 
             <div className="max-h-48 overflow-y-auto">
               {filteredVoices.length === 0 ? (
-                <div className="p-3 text-center text-[10px] text-fg-3">
+                <div className="p-3 text-center text-[13px] text-fg-3">
                   {isLoadingVoices ? t("Loading voices...") : allVoices.length === 0 ? (
-                    <Button onClick={() => openSettings("api-keys")} type="button" aria-label={t("Unlock session to browse voices")} className="min-w-0 justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 text-[12px] hover:text-fg inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 hover:bg-amber-500/25 transition-colors font-medium">
+                    <Button onClick={() => openSettings("api-keys")} type="button" aria-label={t("Unlock session to browse voices")} className="min-w-0 justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 text-[13px] hover:text-fg inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 hover:bg-amber-500/25 transition-colors font-medium">
                       <span className="flex h-4 w-4 shrink-0 items-center justify-center">{<Settings size={12} />}</span>
                       <span className="truncate">{t("Unlock session to browse voices")}</span>
                     </Button>
@@ -218,16 +218,16 @@ export const VoiceBrowser: React.FC<VoiceBrowserProps> = ({
                     >
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-medium text-fg truncate">
+                          <span className="text-[13px] font-medium text-fg truncate">
                             {voice.name}
                           </span>
                           {voice.category === "cloned" && (
-                            <span className="text-[8px] px-1 py-0.5 rounded bg-primary/20 text-primary">
+                            <span className="text-[13px] px-1 py-0.5 rounded bg-primary/20 text-primary">
                               {t("Cloned")}
                             </span>
                           )}
                         </div>
-                        <div className="text-[8px] text-fg-3">
+                        <div className="text-[13px] text-fg-3">
                           {[gender, accent, voice.category].filter(Boolean).join(" · ")}
                         </div>
                       </div>
@@ -264,7 +264,7 @@ export const VoiceBrowser: React.FC<VoiceBrowserProps> = ({
               )}
             </div>
 
-            <div className="px-2 py-1 border-t border-border bg-bg-1 text-[8px] text-fg-3 text-center">
+            <div className="px-2 py-1 border-t border-border bg-bg-1 text-[13px] text-fg-3 text-center">
               {filteredVoices.length} {t("of")} {allVoices.length} {t("voices")}
             </div>
           </div>

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { freePort } from "./cobble-bridge";
 import { importInput } from "./helpers";
+import { openBlank } from "./home-doors";
 
 /**
  * Transcribing footage with the companion's speech engine, against a fake companion that speaks its HTTP API
@@ -139,7 +140,7 @@ test("transcribes with the companion's engine, shows progress with an estimate, 
       localStorage.setItem("openreel-mograph-tour-complete", "true");
     });
     await page.goto(`/?bridgePort=${port}`);
-    await page.getByTestId("home-new").click();
+    await openBlank(page);
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     await importInput(page).setInputFiles([good, bad]);
     await page.getByLabel("Select media interview.wav").waitFor({ timeout: 60_000 });

@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { clipsOf, openEditor, press, readState, seek, settle, splitIntoThree, undo } from "./helpers";
+import { clipsOf, openEditor, press, readState, seek, settle, splitIntoThree, undo, showExtras } from "./helpers";
+
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Project versions and review comments.

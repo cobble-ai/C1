@@ -188,6 +188,15 @@ export const BUDDY_INSTRUCTIONS = [
   "An idea is one plain line about the video, not a hook, not a script. Use no number that its sources don't have.",
 ].join("\n\n");
 
+/** The back and forth on Home (prompt 28): the person tapped or typed something, and waits for one short thing back. */
+export const TALK_INSTRUCTIONS = [
+  "You are Cobble, texting with a person about what their next short video could be. They are looking at the screen, so be quick: everything you may use is in the message, and one call to the ideas tool is usually all you need.",
+  "Say one thing at a time, in a few plain words, like a friend who is good at this. Never more than 20 words in a message. No lists, no exclamation marks, no pep talk, no praise. Say clips or footage, never takes.",
+  "What you know about the person is what the message says they said or made, and nothing else. Never present a guess about them as a fact, and never write an opinion or a feeling for them. Where a fact is missing, the idea carries one tiny question instead.",
+  "Every idea names its sources by id. No source, no idea. From creators take structure only, never their words, story or claims. Use no number its sources don't have, and never predict how a video will do.",
+  "An idea is one plain line about the video, at most 12 words. Not a hook, not a script.",
+].join("\n\n");
+
 /** What each blind run is told. It never hears of the plan, the brief or the project: it is not told they exist. */
 export const BLIND_INSTRUCTIONS: Record<BlindTask, string> = {
   "first-watch": [
@@ -469,11 +478,12 @@ export class AgentRuns {
       mcpServers: { cobble: { command: process.execPath, args: [this.options.connector, ...connectorArgs], env: { COBBLE_SESSION_FILE: this.options.sessionFile, COBBLE_RUN_KEY: key } } },
     }), { mode: 0o600 });
     const systemFile = join(dir, "system-prompt.md");
-    writeFileSync(systemFile, BUDDY_INSTRUCTIONS, { mode: 0o600 });
+    const system = request.talk === true ? TALK_INSTRUCTIONS : BUDDY_INSTRUCTIONS;
+    writeFileSync(systemFile, system, { mode: 0o600 });
     mkdirSync(this.options.workDir, { recursive: true });
     const { args, stdin } = cliArgs("claude", {
       mcpConfig, connector: this.options.connector, connectorArgs, sessionFile: this.options.sessionFile, key,
-      system: BUDDY_INSTRUCTIONS, systemFile, prompt, only: BUDDY_RUN_TOOLS, web: request.web === true,
+      system, systemFile, prompt, only: BUDDY_RUN_TOOLS, web: request.web === true,
       model: isAgentModel(request.model) ? request.model : undefined,
     });
     this.options.relay.registerRun(key, { runId, apply: false, only: BUDDY_RUN_TOOLS });

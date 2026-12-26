@@ -11,7 +11,7 @@ import { desktopBrowserBridge, rereadXmpForItem, writeSidecarForItem } from "../
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
 
-const FIELD = "w-full rounded-md border border-border bg-bg-2 px-2 py-1 text-[12px] text-fg outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const FIELD = "w-full rounded-md border border-border bg-bg-2 px-2 py-1 text-[13px] text-fg outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const SYNC_KEY = "openreel-xmp-sidecar-sync";
 
 function readSync(): boolean {
@@ -98,7 +98,7 @@ export function MetadataPanel() {
 
   if (!items.length) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center text-[12px] text-fg-3" data-testid="metadata-empty">
+      <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center text-[13px] text-fg-3" data-testid="metadata-empty">
         <Tag size={20} aria-hidden="true" />
         <p>{t("Select a clip in the Project panel to edit its description, keywords, scene, shot, take and reel.")}</p>
       </div>
@@ -106,7 +106,7 @@ export function MetadataPanel() {
   }
 
   const text = (field: TextField, label: string, multiline = false) => (
-    <label className="flex flex-col gap-1 text-[11px] text-fg-3" key={field}>
+    <label className="flex flex-col gap-1 text-[13px] text-fg-3" key={field}>
       {label}
       {multiline ? (
         <textarea
@@ -119,7 +119,7 @@ export function MetadataPanel() {
         />
       ) : (
         <Input
-          className="h-7 text-[12px]"
+          className="h-7 text-[13px]"
           data-testid={`metadata-${field}`}
           placeholder={mixed(field) ? t("Multiple values") : ""}
           value={drafts[field]}
@@ -137,18 +137,18 @@ export function MetadataPanel() {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-auto bg-bg-1 p-3" data-testid="metadata-panel">
       <div className="mb-2 min-w-0">
-        <p className="truncate text-[12px] font-medium text-fg" data-testid="metadata-title" title={first.name}>{items.length > 1 ? t("{length} clips selected", { length: String(items.length) }) : first.name}</p>
+        <p className="truncate text-[13px] font-medium text-fg" data-testid="metadata-title" title={first.name}>{items.length > 1 ? t("{length} clips selected", { length: String(items.length) }) : first.name}</p>
         {items.length === 1 && first.xmpSource && (
-          <p className="text-[10.5px] text-fg-3" data-testid="metadata-source">{t("Read from")} {first.xmpSource === "sidecar" ? t("a sidecar .xmp") : t("XMP embedded in the file")}</p>
+          <p className="text-[13px] text-fg-3" data-testid="metadata-source">{t("Read from")} {first.xmpSource === "sidecar" ? t("a sidecar .xmp") : t("XMP embedded in the file")}</p>
         )}
       </div>
       <div className="flex flex-col gap-2.5">
         {text("description", "Description", true)}
-        <div className="flex flex-col gap-1 text-[11px] text-fg-3">
+        <div className="flex flex-col gap-1 text-[13px] text-fg-3">
           {t("Keywords")}
           <div className="flex flex-wrap items-center gap-1 rounded-md border border-border bg-bg-2 p-1" data-testid="metadata-keywords">
             {keywords.map((word) => (
-              <span key={word} className="flex items-center gap-1 rounded bg-bg-3 px-1.5 py-0.5 text-[11px] text-fg-2" data-testid="metadata-keyword">
+              <span key={word} className="flex items-center gap-1 rounded bg-bg-3 px-1.5 py-0.5 text-[13px] text-fg-2" data-testid="metadata-keyword">
                 {word}
                 <button type="button" aria-label={t("Remove keyword {word}", { word })} className="text-fg-3 hover:text-fg" onClick={() => removeKeyword(word)}><X size={10} aria-hidden="true" /></button>
               </span>
@@ -156,7 +156,7 @@ export function MetadataPanel() {
             <input
               aria-label={t("Add keywords")}
               data-testid="metadata-keyword-input"
-              className="h-6 min-w-[80px] flex-1 bg-transparent px-1 text-[12px] text-fg outline-none"
+              className="h-6 min-w-[80px] flex-1 bg-transparent px-1 text-[13px] text-fg outline-none"
               placeholder={keywords.length ? "" : items.length > 1 && keywordsShared === null ? t("Add to all (comma separated)") : t("Add keywords (comma separated)")}
               value={keywordDraft}
               onChange={(event) => setKeywordDraft(event.target.value)}
@@ -175,7 +175,7 @@ export function MetadataPanel() {
           {text("shot", "Shot")}
           {text("take", "Take")}
         </div>
-        <label className="flex items-center gap-2 text-[12px] text-fg-2">
+        <label className="flex items-center gap-2 text-[13px] text-fg-2">
           <input
             type="checkbox"
             data-testid="metadata-good"
@@ -192,7 +192,7 @@ export function MetadataPanel() {
       </div>
 
       <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3">
-        <p className="text-[11px] text-fg-3">{t("Edits are saved in the project. The media file is never rewritten.")}</p>
+        <p className="text-[13px] text-fg-3">{t("Edits are saved in the project. The media file is never rewritten.")}</p>
         {desktop ? (
           <>
             <div className="flex flex-wrap gap-2">
@@ -210,7 +210,7 @@ export function MetadataPanel() {
                 {t("Write sidecar .xmp")}
               </Button>
             </div>
-            <label className="flex items-center gap-2 text-[11px] text-fg-3">
+            <label className="flex items-center gap-2 text-[13px] text-fg-3">
               <input
                 type="checkbox"
                 data-testid="metadata-sync"
@@ -228,7 +228,7 @@ export function MetadataPanel() {
             </label>
           </>
         ) : (
-          <p className="text-[11px] text-fg-3">{t("Sidecar .xmp files are written by the desktop app.")}</p>
+          <p className="text-[13px] text-fg-3">{t("Sidecar .xmp files are written by the desktop app.")}</p>
         )}
       </div>
     </div>

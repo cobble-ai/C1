@@ -119,7 +119,7 @@ describe("the Cobble plan format", () => {
 describe("counts", () => {
   it("says what it found", () => {
     const result = parsePlanText(PLAN_FIXTURES[0].text);
-    expect(describePlanCounts(result.counts)).toBe("Found 5 lines, 5 shots, 4 layouts");
-    expect(describePlanCounts({ lines: 1, shots: 0, layouts: 1 })).toBe("Found 1 line, 0 shots, 1 layout");
+    expect(describePlanCounts(result.counts)).toBe("Found 5 lines, 5 shots");
+    expect(describePlanCounts({ lines: 1, shots: 0, layouts: 1 })).toBe("Found 1 line, 0 shots");
   });
 });

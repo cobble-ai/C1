@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { importInput } from "./helpers";
+import { openBlank } from "./home-doors";
 
 /**
  * Reading the sound of a 30-minute clip for transcription, in real Chrome, with the renderer's memory measured.
@@ -56,7 +57,7 @@ async function openWith(page: Page, clip: string): Promise<void> {
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto("/");
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await importInput(page).setInputFiles(clip);
   await page.getByLabel(/^Select media long-/).waitFor({ timeout: 120_000 });

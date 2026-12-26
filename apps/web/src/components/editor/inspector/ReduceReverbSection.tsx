@@ -76,31 +76,31 @@ const ReduceReverbSection: React.FC<ReduceReverbSectionProps> = ({ clipId }) => 
 
   return (
     <div className="space-y-2.5" data-testid="reduce-reverb-section">
-      <p className="text-[11px] leading-relaxed text-fg-3">
+      <p className="text-[13px] leading-relaxed text-fg-3">
         {t("Removes the late reverb tail of a roomy recording. Runs on this device. It cannot remove early reflections; strong settings can thin a voice.")}
       </p>
       {!hasEffect ? (
-        <Button size="sm" className="w-full text-[11px]" data-testid="reduce-reverb-apply" disabled={locked} onClick={() => void guard(() => applyReduceReverb([clipId]))}>
+        <Button size="sm" className="w-full text-[13px]" data-testid="reduce-reverb-apply" disabled={locked} onClick={() => void guard(() => applyReduceReverb([clipId]))}>
           {t("Reduce Reverb")}
         </Button>
       ) : (
         <>
           {running && (
             <div className="space-y-1.5 rounded-[7px] border border-border bg-bg-1 p-2.5" data-testid="reduce-reverb-progress" role="status" aria-live="polite">
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-[13px]">
                 <span>{t("Reducing reverb…")} {percent}%</span>
-                <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" data-testid="reduce-reverb-cancel" onClick={() => void guard(() => cancelReduceReverb(clipId))}>
+                <Button size="sm" variant="ghost" className="h-6 px-2 text-[13px]" data-testid="reduce-reverb-cancel" onClick={() => void guard(() => cancelReduceReverb(clipId))}>
                   {t("Cancel")}
                 </Button>
               </div>
               <Progress value={percent} className="h-1.5" />
-              <p className="text-[10px] text-fg-3">{t("You can keep editing and playing; the dry voice is swapped in when it is ready.")}</p>
+              <p className="text-[13px] text-fg-3">{t("You can keep editing and playing; the dry voice is swapped in when it is ready.")}</p>
             </div>
           )}
           {status.state === "failed" && (
-            <div className="space-y-1.5 rounded-[7px] border border-destructive/40 bg-bg-1 p-2.5 text-[11px]" role="alert" data-testid="reduce-reverb-failed">
+            <div className="space-y-1.5 rounded-[7px] border border-destructive/40 bg-bg-1 p-2.5 text-[13px]" role="alert" data-testid="reduce-reverb-failed">
               <p>{t("Reduce Reverb could not run")}{status.error ? `: ${status.error}` : "."}</p>
-              <Button size="sm" variant="outline" className="h-6 text-[11px]" onClick={() => void startReverbJob(clipId)}>
+              <Button size="sm" variant="outline" className="h-6 text-[13px]" onClick={() => void startReverbJob(clipId)}>
                 {t("Try again")}
               </Button>
             </div>
@@ -134,18 +134,18 @@ const ReduceReverbSection: React.FC<ReduceReverbSectionProps> = ({ clipId }) => 
             }}
           />
           {status.state === "ready" && status.rt60 !== undefined && (
-            <p className="text-[10px] text-fg-3" data-testid="reduce-reverb-estimate">
+            <p className="text-[13px] text-fg-3" data-testid="reduce-reverb-estimate">
               {(status.confidence ?? 0) > 0
                 ? t("Estimated room decay (RT60): {value} s.", { value: String(status.rt60.toFixed(2)) })
                 : t("Not enough speech pauses to measure the room; a typical room decay was assumed.")}
             </p>
           )}
-          <Button size="sm" variant="outline" className="w-full text-[11px]" data-testid="reduce-reverb-remove" disabled={locked} onClick={() => void guard(() => removeReduceReverb(clipId))}>
+          <Button size="sm" variant="outline" className="w-full text-[13px]" data-testid="reduce-reverb-remove" disabled={locked} onClick={() => void guard(() => removeReduceReverb(clipId))}>
             {t("Remove Reduce Reverb")}
           </Button>
         </>
       )}
-      {error && <p className="text-[11px] text-destructive" role="alert">{error}</p>}
+      {error && <p className="text-[13px] text-destructive" role="alert">{error}</p>}
     </div>
   );
 };

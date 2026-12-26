@@ -7,6 +7,7 @@ import { useProjectStore } from "../../../stores/project-store";
 import { SCRIPT_OPENING_QUESTION } from "../../../video-plan/script-context";
 import { useScriptUi, type BriefOffer, type ScriptChoice, type TinyQuestion } from "../../../video-plan/script-store";
 import { answerTinyQuestion, sendWhenFree } from "../../../video-plan/tiny-questions";
+import { Cobble } from "../../brand/Cobble";
 import { ChatIdeas } from "../../buddy/ChatIdeas";
 import { AgentPanel } from "../../editor/AgentPanel";
 import { TinyQuestionCard } from "./TinyQuestionCard";
@@ -18,7 +19,6 @@ import { useCanvasAsk } from "../../../video-plan/canvas/canvas-changes";
 
 /** A craft choice (three hooks, say): a card in the reply that asked, with one button per option. */
 function Choice({ choice, onPick }: { choice: ScriptChoice; onPick?: (option: string) => void }) {
-  const t = useT();
   const running = usePanel((s) => Boolean(s.running()));
   const answered = choice.answered !== undefined && !onPick;
   return (
@@ -42,7 +42,7 @@ function Choice({ choice, onPick }: { choice: ScriptChoice; onPick?: (option: st
           </button>
         ))}
       </div>
-      {!answered && !onPick && <p className="or">{t("Or type your own below.")}</p>}
+      
     </li>
   );
 }
@@ -196,8 +196,8 @@ export function ScriptChat() {
     return (
       <section className="cb-s2-chat" aria-label={t("Chat")} data-testid="script-chat">
         <div className="cb-script-connect" data-testid="script-connect">
-          <p>{t("Connect Claude Code (top right) to get help writing")}</p>
-          <p className="cb-s2-muted">{t("You can write the script by hand without it.")}</p>
+          <Cobble size={120} place="plan" />
+          <p>{t("Connect Claude and I'll help you write.")}</p>
         </div>
       </section>
     );
@@ -213,7 +213,7 @@ export function ScriptChat() {
         after={loose.length && runs ? <ItemList items={loose} /> : null}
         aboveComposer={open ? <TinyQuestionCard question={open} where="chat" /> : null}
         attachmentView={(attachments) => <SentAttachments attachments={attachments} />}
-        composer={<PlanBox variant="chat" placeholder={t("Reply")} label={t("Reply to Claude")} pill={<StylePill />} fill={canvasAsk ?? undefined}
+        composer={<PlanBox variant="chat" placeholder={t("Reply")} label={t("Reply to Cobble")} pill={<StylePill />} fill={canvasAsk ?? undefined}
           onSend={({ text, attachments, context }) => usePanel.getState().send(text, { context, attachments })} />}
       />
     </section>

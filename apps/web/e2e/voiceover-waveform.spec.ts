@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { GPU_ARGS } from "./env";
+import { openBlank } from "./home-doors";
 
 test.use({ launchOptions: { args: [...GPU_ARGS, "--autoplay-policy=no-user-gesture-required"] } });
 
@@ -29,7 +30,7 @@ for (const format of ["audio/webm", "audio/mp4"]) {
     await page.goto("/");
     const supported = await page.evaluate(mime => MediaRecorder.isTypeSupported(mime), format);
     test.skip(!supported, `This browser cannot record ${format}`);
-    await page.getByTestId("home-new").click();
+    await openBlank(page);
     await page.getByRole("button", { name: "Record", exact: true }).click();
     await page.getByRole("menuitem", { name: "Record voice-over" }).click();
     await page.getByTestId("voiceover-preroll").selectOption("0");

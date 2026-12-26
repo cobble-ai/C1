@@ -69,7 +69,7 @@ const ColorTab: React.FC<{
       borderBottom: isActive
         ? `2px solid ${color.color}`
         : "2px solid transparent",
-    }} type="button" aria-label={color.fullLabel} className={cn("group/card block h-auto min-w-0 whitespace-normal rounded-[7px] border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", "border-border bg-bg-1 hover:bg-bg-2", "p-3", `flex-1 py-1.5 text-[9px] font-medium rounded transition-all ${
+    }} type="button" aria-label={color.fullLabel} className={cn("group/card block h-auto min-w-0 whitespace-normal rounded-[7px] border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", "border-border bg-bg-1 hover:bg-bg-2", "p-3", `flex-1 py-1.5 text-[13px] font-medium rounded transition-all ${
       isActive
         ? "bg-bg-2 text-fg shadow-sm"
         : "text-fg-3 hover:text-fg-2"
@@ -186,7 +186,7 @@ export const HSLControls: React.FC<HSLControlsProps> = ({
       {/* Reset All Button */}
       {onReset && (
         <div className="flex justify-end">
-          <Button onClick={onReset} type="button" aria-label={t("Reset All")} className="min-w-0 justify-center rounded-[7px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 bg-transparent hover:bg-bg-2 flex items-center gap-1 px-2 py-1 text-[10px] text-fg-3 hover:text-fg transition-colors">
+          <Button onClick={onReset} type="button" aria-label={t("Reset All")} className="min-w-0 justify-center rounded-[7px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 bg-transparent hover:bg-bg-2 flex items-center gap-1 px-2 py-1 text-[13px] text-fg-3 hover:text-fg transition-colors">
             <span className="flex h-4 w-4 shrink-0 items-center justify-center">{<RotateCcw size={10} />}</span>
             <span className="truncate">{t("Reset All")}</span>
           </Button>
@@ -212,12 +212,12 @@ export const HSLControls: React.FC<HSLControlsProps> = ({
             className="w-3 h-3 rounded-full"
             style={{ backgroundColor: activeColor.color }}
           />
-          <span className="text-fg text-[11px] font-medium">
+          <span className="text-fg text-[13px] font-medium">
             {activeColor.fullLabel}
           </span>
         </div>
         {hasAdjustments && (
-          <Button onClick={handleResetColor} type="button" aria-label={t("Reset")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 bg-transparent hover:bg-bg-2 text-[9px] text-fg-3 hover:text-fg-2 transition-colors">
+          <Button onClick={handleResetColor} type="button" aria-label={t("Reset")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 bg-transparent hover:bg-bg-2 text-[13px] text-fg-3 hover:text-fg-2 transition-colors">
             <span className="truncate">{t("Reset")}</span>
           </Button>
         )}

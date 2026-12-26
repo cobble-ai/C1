@@ -5,6 +5,7 @@ import { chromium, expect, test } from "@playwright/test";
 import { GPU_ARGS, E2E_CHANNEL } from "./env";
 import { importInput, readSource, undo } from "./helpers";
 import { makeSpeechFixture } from "./speech-takes-lib";
+import { openBlank } from "./home-doors";
 
 /**
  * On-device transcription to takes, for real: the Whisper model runs in the browser on a five-minute clip, then the
@@ -52,7 +53,7 @@ test("transcribes speech on this device and edits its takes", async ({ baseURL }
     const session = await context.newCDPSession(page);
     await session.send("Storage.clearDataForOrigin", { origin: baseURL!, storageTypes: "indexeddb,local_storage" });
     await page.goto("/");
-    await page.getByTestId("home-new").click();
+    await openBlank(page);
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 120_000 });
     await importInput(page).setInputFiles(fixture);
     await page.getByLabel(`Select media ${name}`).waitFor({ timeout: 120_000 });

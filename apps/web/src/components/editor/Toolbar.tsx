@@ -305,7 +305,7 @@ export const Toolbar: React.FC = () => {
         aria-pressed={navOpen} onClick={() => window.dispatchEvent(new Event("cobble:toggle-nav"))}>
         <PanelLeft aria-hidden />
       </button>
-      <ProjectSwitcher trigger={<ShadcnButton variant="ghost" className="workspace-brand cb-tb-name p-0 h-auto" aria-label={t("Project menu")}>Cobble</ShadcnButton>} />
+      <ProjectSwitcher trigger={<ShadcnButton variant="ghost" className="workspace-brand cb-tb-name p-0 h-auto" aria-label={`${project.name}, ${t("Project menu")}`} title={project.name} data-own><span>{project.name}</span></ShadcnButton>} />
       <EditorMenuBar onExport={openExportDialog} onQuickExport={handleQuickExport} onCompress={() => setIsCompressOpen(true)} />
       {/* The empty middle of the title bar: on the desktop app it drags the window. */}
       <div className="workspace-project cb-tb-drag" aria-hidden />
@@ -317,7 +317,7 @@ export const Toolbar: React.FC = () => {
         <VersionPicker />
         <SyncControl />
         <PlanCheckButton />
-        <button type="button" className="cb-tb-btn" data-testid="open-style" title={t("How you cut: captions, pauses and how you open")} onClick={() => window.dispatchEvent(new Event("cobble:style"))}><Palette aria-hidden /> {t("Style")}</button>
+        <button type="button" className="cb-tb-icon" data-testid="open-style" aria-label={t("Style")} title={t("Style: how you cut")} onClick={() => window.dispatchEvent(new Event("cobble:style"))}><Palette aria-hidden /></button>
         <button type="button" className="cb-tb-icon" aria-label={t("Undo")} title={t("Undo")} onClick={() => void useProjectStore.getState().undo()}><Undo2 aria-hidden /></button>
         <button type="button" className="cb-tb-icon" aria-label={t("Redo")} title={t("Redo")} onClick={() => void useProjectStore.getState().redo()}><Redo2 aria-hidden /></button>
         {extras && <ExportQueueButton className="workspace-queue h-7 w-7 text-fg-2" />}

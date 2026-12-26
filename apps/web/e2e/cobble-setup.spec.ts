@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openEditor, readState } from "./helpers";
+import { videoMenu } from "./home-doors";
 
 /** Setting Cobble up, and coming back the next day. */
 
@@ -29,18 +30,18 @@ test("the projects page opens on launch, and a project can be opened, renamed, d
   const cards = page.getByTestId("project-card");
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText(original.name);
-  await expect(cards.first()).toContainText("Edited just now");
+  await expect(cards.first()).toContainText("Today");
   await expect(cards.first().locator("img")).toBeVisible();
 
-  await cards.first().getByRole("button", { name: "Rename" }).click();
+  await videoMenu(page, original.name, "Rename");
   await page.getByLabel("Video name").fill("Launch reel");
   await page.getByLabel("Video name").press("Enter");
   await expect(cards.first()).toContainText("Launch reel");
 
-  await cards.first().getByRole("button", { name: "Duplicate" }).click();
+  await videoMenu(page, "Launch reel", "Duplicate");
   await expect(cards).toHaveCount(2);
   const copy = cards.filter({ hasText: "Launch reel copy" });
-  await copy.getByRole("button", { name: "Open", exact: true }).click();
+  await videoMenu(page, "Launch reel copy", "Open");
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   const opened = await project(page);
   expect(opened.name).toBe("Launch reel copy");
@@ -54,19 +55,25 @@ test("the projects page opens on launch, and a project can be opened, renamed, d
   // All projects is in the projects sidebar, folded by default.
   await page.getByTestId("toggle-projects-nav").click();
   await page.getByTestId("open-projects").click();
-  await expect(copy.getByRole("button", { name: "Delete" })).toHaveCount(0);
+  await copy.getByTestId("project-more").click();
+  await expect(copy.getByRole("menuitem", { name: "Rename" })).toBeVisible();
+  await expect(copy.getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
   const first = cards.filter({ hasNotText: "copy" });
-  await first.getByRole("button", { name: "Delete" }).click();
+  await first.getByTestId("project-more").click();
+  await first.getByRole("menuitem", { name: "Delete" }).click();
   await expect(cards).toHaveCount(2);
   await first.getByRole("button", { name: "Keep it" }).click();
-  await first.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByTestId("project-delete-confirm")).toHaveCount(0);
+  await first.getByTestId("project-more").click();
+  await first.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByTestId("project-delete-confirm").click();
   await expect(cards).toHaveCount(1);
   await page.getByRole("button", { name: "Close videos" }).click();
 
   // The copy does not need the deleted original's media.
   await comeBack(page);
-  await cards.first().getByRole("button", { name: "Open", exact: true }).click();
+  await cards.first().getByRole("button", { name: /^Open / }).click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   expect((await project(page)).media.every((item) => item.ready)).toBe(true);
 });
@@ -91,7 +98,7 @@ test("versions are still there the next day, and a new project does not get them
   expect((await clips(page))[0].duration).toBeCloseTo(1, 1);
 
   await comeBack(page);
-  await page.getByTestId("project-card").first().getByRole("button", { name: "Open", exact: true }).click();
+  await page.getByTestId("project-card").first().getByRole("button", { name: /^Open / }).click();
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await expect.poll(names).toEqual(["Main", "Shorter"]);
   expect((await clips(page))[0].duration).toBeCloseTo(1, 1);

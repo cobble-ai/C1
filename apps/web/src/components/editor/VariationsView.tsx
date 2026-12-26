@@ -80,15 +80,15 @@ export function VariationsView({ onClose }: { onClose: () => void }) {
         <header className="mb-6 flex flex-wrap items-center gap-3">
           <div className="min-w-0 flex-1">
             <h1 className="text-ui-lg font-semibold leading-7">{t("Variations")}</h1>
-            <p className="text-ui-xs text-fg-2">{set.versions.length === 1 ? t("1 version") : t("{count} versions", { count: set.versions.length })} · {t("each one loops how it opens")}</p>
+            <p className="sr-only">{set.versions.length === 1 ? t("1 version") : t("{count} versions", { count: set.versions.length })} · {t("each one loops how it opens")}</p>
           </div>
           {message && <span role="status" className="text-ui-sm text-fg-2">{message}</span>}
           <button type="button" className="cb-btn" data-primary data-testid="variations-export" disabled={exporting || !picked.length} onClick={() => void save()}>
-            {exporting ? <Loader2 className="cb-spin" aria-hidden /> : <Download aria-hidden />}{t("Export selected ({count})", { count: picked.length })}
+            {exporting ? <Loader2 className="cb-spin" aria-hidden /> : <Download aria-hidden />}{t("Export {count}", { count: picked.length })}
           </button>
           <button type="button" className="cb-btn" onClick={onClose}><ArrowLeft aria-hidden />{t("Back to editor")}</button>
         </header>
-        {set.versions.length < 2 && <PanelState kind="empty" icon={Sparkles} title={t("There is only the main cut")} text={t("Ask your agent for variations: “Make four variations: a question hook, a bold-claim hook, faster pace, and bigger captions.”")} />}
+        {set.versions.length < 2 && <PanelState kind="empty" icon={Sparkles} title={t("There is only the main cut")} text={t("Tell me what to try: “Four versions with different hooks.”")} />}
         <ul className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))" }}>
           {set.versions.map((version) => {
             const isMain = version.id === set.mainId;
@@ -103,7 +103,7 @@ export function VariationsView({ onClose }: { onClose: () => void }) {
                     <span className="min-w-0 flex-1 truncate" title={version.name}>{version.name}</span>
                     {isMain && <span className="text-ui-xs font-semibold text-accent">{t("Main")}</span>}
                   </div>
-                  <p data-testid="variation-difference" className="text-fg-2">{isMain ? `${versionLength(version.edits).toFixed(1)} s` : versionDifference(main, version) || (version.brief ? t("Not changed yet. Asked for: {brief}", { brief: version.brief }) : t("Same as main"))}</p>
+                  <p data-testid="variation-difference" className="text-fg-2">{isMain ? `${versionLength(version.edits).toFixed(1)} s` : versionDifference(main, version) || (version.brief ? t("Not cut yet") : t("Same as main"))}</p>
                   <Working id={version.id} />
                   {deleting === version.id ? (
                     <div className="mt-auto pt-2">
@@ -115,7 +115,7 @@ export function VariationsView({ onClose }: { onClose: () => void }) {
                     </div>
                   ) : (
                     <div className="mt-auto flex flex-nowrap items-center gap-1 pt-2" data-testid="variation-actions">
-                      <button type="button" className="cb-btn" data-quiet onClick={() => play(version.id)}><Play aria-hidden />{t("Play it all")}</button>
+                      <button type="button" className="cb-btn" data-quiet onClick={() => play(version.id)}><Play aria-hidden /><span className="sr-only">{t("Play it all")}</span></button>
                       {!isMain && <button type="button" className="cb-btn" data-quiet onClick={() => attempt(() => makeMainVersion(version.id))}><Star aria-hidden />{t("Make main")}</button>}
                       {!isMain && <button type="button" className="cb-icon-btn ml-auto" data-quiet data-testid="variation-delete" aria-label={t("Delete")} title={t("Delete this variation")} disabled={exporting} onClick={() => setDeleting(version.id)}><Trash2 aria-hidden /></button>}
                     </div>

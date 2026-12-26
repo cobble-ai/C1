@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { useAgentActivity, type AgentRequest } from "../../stores/agent-activity-store";
 import { useTimelineStore } from "../../stores/timeline-store";
 import { useProjectStore } from "../../stores/project-store";
 import { workOf } from "../../agent-bridge/agent-work";
 import { useVersions } from "../../stores/versions-store";
+import { Cobble } from "../brand/Cobble";
+import { chatVersion, useAtWork } from "./chat-version";
 
 /**
  * Shows the agent's real work: a cursor that glides to what it is changing,
@@ -95,6 +97,8 @@ function Drawn() {
   // One cursor for each version being worked on, shown only for the one on screen.
   const request = useAgentActivity((state) => state.byVersion[versionId]);
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const [walks] = useState(() => chatVersion() === "2");
+  const [, moved] = useReducer((n: number) => n + 1, 0);
   const picture = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -145,7 +149,33 @@ function Drawn() {
     };
   }, [versionId]);
 
+  // The timeline changed size under it (a panel opened, the window): it finds its place again.
+  useEffect(() => {
+    const head = walks && request ? document.querySelector('[data-testid="timeline-head"]') : null;
+    if (!head || typeof ResizeObserver === "undefined") return;
+    const sizes = new ResizeObserver(moved);
+    sizes.observe(head);
+    return () => sizes.disconnect();
+  }, [walks, Boolean(request)]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Version 2: Cobble itself stands on the timeline's bar, above what it is changing; never on the picture.
+  // It keeps to the empty middle of the timeline's own bar, so it covers no control and no clip.
+  const rect = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+  const bar = walks && at ? rect('[data-testid="timeline-head"]') : undefined;
+  const edge = bar && { bottom: bar.bottom, left: (rect(".cb-tl-tools")?.right ?? bar.left) + 32, right: Math.max((rect(".cb-tl-zoom")?.left ?? bar.right) - 32, 0) };
+  const walking = Boolean(request && at && edge);
+  useEffect(() => { useAtWork.setState({ away: walking }); return () => useAtWork.setState({ away: false }); }, [walking]);
   if (!request || !at) return null;
+  if (edge) {
+    const x = Math.min(Math.max(at.x, edge.left), edge.right);
+    return (
+      <div data-testid="agent-cursor" data-version-id={versionId} data-tool={request.tool} className="cb-walk"
+        style={{ transform: `translate(${x - 24}px, ${edge.bottom - 38}px)`, transition: `transform 320ms ${EASE}` }}>
+        <Cobble size={48} place="timeline" />
+        <span style={x > edge.right - 200 ? { order: -1 } : undefined}>{request.summary}</span>
+      </div>
+    );
+  }
   return (
     <div
       data-testid="agent-cursor"
@@ -158,7 +188,7 @@ function Drawn() {
       <svg width="20" height="22" viewBox="0 0 20 22" style={{ filter: "drop-shadow(0 1px 2px color-mix(in srgb, var(--footage-bg) 50%, transparent))" }}>
         <path d="M2 2 L17 10.5 L10 12 L6.5 18.5 Z" fill="var(--text)" stroke="var(--bg)" strokeWidth="1.5" strokeLinejoin="round" />
       </svg>
-      <span className="mt-4 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ background: "var(--text)", color: "var(--bg)", boxShadow: "0 1px 4px rgb(0 0 0 / .4)", transform: at.x > window.innerWidth - 200 ? "translateX(calc(-100% - 20px))" : undefined }}>
+      <span className="mt-4 whitespace-nowrap rounded-full px-2 py-0.5 text-[13px] font-medium" style={{ background: "var(--text)", color: "var(--bg)", boxShadow: "0 1px 4px rgb(0 0 0 / .4)", transform: at.x > window.innerWidth - 200 ? "translateX(calc(-100% - 20px))" : undefined }}>
         {request.summary}
       </span>
     </div>

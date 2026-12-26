@@ -195,7 +195,7 @@ export const RawSourceSettingsDialog: React.FC<{ media: MediaItem; onClose: () =
             </div>
           </div>
         </div>
-        <p className="text-[10px] leading-snug text-fg-3">
+        <p className="text-[13px] leading-snug text-fg-3">
           {t("Applying is one undo step. Preview and export develop from these same values, so they match. Output colour space sets the primaries of the developed image; the project's colour pipeline converts it from there.")}
         </p>
         <DialogFooter>

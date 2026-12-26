@@ -1,0 +1,6475 @@
+{
+"first-run-start": {
+"name": "Start",
+"was": [
+"first-run-welcome"
+],
+"now": {
+"on": "first-run-welcome",
+"see": "first-run-start"
+}
+},
+"first-run-skip-all": {
+"name": "Skip setup",
+"was": [
+"first-run-about",
+"first-run-connect",
+"first-run-style"
+],
+"now": {
+"on": "first-run-connect",
+"see": "first-run-skip-all"
+}
+},
+"first-run-name": {
+"name": "What should we call you?",
+"was": [
+"first-run-about"
+],
+"now": {
+"on": "first-run-about",
+"see": "first-run-name"
+}
+},
+"first-run-make-talking": {
+"name": "Talking to camera",
+"was": [
+"first-run-about"
+]
+},
+"first-run-make-build-in-public": {
+"name": "Build in public",
+"was": [
+"first-run-about"
+]
+},
+"first-run-make-tutorials": {
+"name": "Tutorials",
+"was": [
+"first-run-about"
+]
+},
+"first-run-make-vlogs": {
+"name": "Vlogs",
+"was": [
+"first-run-about"
+]
+},
+"first-run-make-other": {
+"name": "Something else",
+"was": [
+"first-run-about"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "angle-else"
+}
+},
+"first-run-cadence-most-days": {
+"name": "Most days",
+"was": [
+"first-run-about"
+]
+},
+"first-run-cadence-few-a-week": {
+"name": "A few times a week",
+"was": [
+"first-run-about"
+]
+},
+"first-run-cadence-weekly": {
+"name": "Weekly",
+"was": [
+"first-run-about"
+]
+},
+"first-run-cadence-less-often": {
+"name": "Less often",
+"was": [
+"first-run-about"
+]
+},
+"first-run-next": {
+"name": "Next",
+"was": [
+"first-run-about"
+]
+},
+"first-run-skip": {
+"name": "Skip",
+"was": [
+"first-run-about",
+"first-run-style"
+],
+"now": {
+"on": "cut-question",
+"see": "button:Skip"
+}
+},
+"button:Claude Code": {
+"name": "Claude Code",
+"was": [
+"first-run-connect",
+"setup-local"
+]
+},
+"button:Codex": {
+"name": "Codex",
+"was": [
+"first-run-connect",
+"setup-local"
+]
+},
+"button:Cursor": {
+"name": "Cursor",
+"was": [
+"first-run-connect",
+"setup-local"
+]
+},
+"button:Copy connect command": {
+"name": "Copy connect command",
+"was": [
+"first-run-connect",
+"setup-local"
+],
+"now": {
+"on": "first-run-connect",
+"see": "button:Copy connect command"
+}
+},
+"button:Copy skill command": {
+"name": "Copy skill command",
+"was": [
+"first-run-connect",
+"setup-local",
+"setup-local-connected"
+],
+"now": {
+"on": "setup-local-connected",
+"see": "button:Copy skill command"
+}
+},
+"first-run-later": {
+"name": "Do this later",
+"was": [
+"first-run-connect"
+],
+"now": {
+"on": "first-run-connect",
+"see": "first-run-later"
+}
+},
+"button:Choose videos": {
+"name": "Choose videos",
+"was": [
+"first-run-style",
+"style-empty",
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "button:Choose videos"
+}
+},
+"first-run-find-style": {
+"name": "Find my style",
+"was": [
+"first-run-style"
+]
+},
+"home-connect": {
+"name": "Connect",
+"was": [
+"home-fresh",
+"home-fresh-below",
+"home-off"
+],
+"now": {
+"on": "setup-not-found",
+"see": "hosted-connect"
+}
+},
+"profile-menu": {
+"name": "Your menu",
+"was": [
+"home-fresh",
+"home-fresh-below",
+"home"
+],
+"now": {
+"on": "home-menu",
+"see": "profile-menu"
+}
+},
+"home-plan-video": {
+"name": "Plan a video Write the script and shot list, then film",
+"was": [
+"home-fresh",
+"home-fresh-below",
+"home"
+],
+"now": {
+"on": "home-menu",
+"see": "home-plan-video"
+}
+},
+"home-new-video": {
+"name": "I've filmed it Drop your clips, add your plan if you have one",
+"was": [
+"home-fresh",
+"home-fresh-below",
+"home"
+],
+"now": {
+"on": "home-menu",
+"see": "home-new-video"
+}
+},
+"button:Choose files": {
+"name": "Choose files",
+"was": [
+"home-fresh",
+"home-fresh-below",
+"home"
+],
+"now": {
+"on": "tour-new-video",
+"see": "nv-choose"
+}
+},
+"home-new": {
+"name": "Open a blank editor",
+"was": [
+"home-fresh",
+"home-fresh-below",
+"home"
+]
+},
+"home-sample": {
+"name": "Try the sample shoot (about 2 minutes)",
+"was": [
+"home-fresh",
+"home-fresh-below",
+"home"
+]
+},
+"buddy-creator-input": {
+"name": "Instagram profile link or @name",
+"was": [
+"home-fresh",
+"home-fresh-below",
+"home-ideas"
+],
+"now": {
+"on": "home-ideas",
+"see": "buddy-creator-input"
+}
+},
+"buddy-creator-save": {
+"name": "Save creator",
+"was": [
+"home-fresh",
+"home-fresh-below",
+"home-ideas"
+],
+"now": {
+"on": "home-ideas",
+"see": "buddy-creator-save"
+}
+},
+"button:Close": {
+"name": "Close",
+"was": [
+"knows-empty",
+"settings-fresh",
+"style-empty"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "button:Close"
+}
+},
+"knows-auto": {
+"name": "Let Claude think of ideas by itself, at most twice a day",
+"was": [
+"knows-empty",
+"knows-below",
+"knows-forget"
+],
+"now": {
+"on": "home-ideas",
+"see": "knows-auto"
+}
+},
+"knows-forget": {
+"name": "Forget everything",
+"was": [
+"knows-empty",
+"knows-below"
+],
+"now": {
+"on": "home-ideas",
+"see": "knows-forget"
+}
+},
+"settings-run-setup": {
+"name": "Run setup again",
+"was": [
+"settings-fresh",
+"settings"
+],
+"now": {
+"on": "settings-fresh",
+"see": "settings-run-setup"
+}
+},
+"settings-knows": {
+"name": "See what Cobble knows",
+"was": [
+"settings-fresh",
+"settings"
+],
+"now": {
+"on": "settings-fresh",
+"see": "settings-knows"
+}
+},
+"settings-export-numbers": {
+"name": "Export my numbers",
+"was": [
+"settings-fresh",
+"settings"
+],
+"now": {
+"on": "settings-fresh",
+"see": "settings-export-numbers"
+}
+},
+"find-my-style": {
+"name": "Find my style",
+"was": [
+"style-empty",
+"style",
+"editor-style"
+]
+},
+"button:Start one by hand": {
+"name": "Start one by hand",
+"was": [
+"style-empty",
+"editor-style"
+],
+"now": {
+"on": "style-empty",
+"see": "button:Start one by hand"
+}
+},
+"button:Skip for now": {
+"name": "Skip for now",
+"was": [
+"setup-local",
+"setup-local-connected",
+"setup-looking"
+],
+"now": {
+"on": "setup-not-found",
+"see": "button:Skip for now"
+}
+},
+"script-sidebar-open": {
+"name": "Show your videos",
+"was": [
+"plan-start-off",
+"plan-start",
+"plan-start-plus"
+],
+"now": {
+"on": "plan-start-plus",
+"see": "script-sidebar-open"
+}
+},
+"agent-connect": {
+"name": "Connect an agent",
+"was": [
+"plan-start-off",
+"editor-empty",
+"tour-editor"
+],
+"now": {
+"on": "tour-editor",
+"see": "agent-connect"
+}
+},
+"script-ready-edit": {
+"name": "Ready to edit",
+"was": [
+"plan-start-off",
+"plan-start",
+"plan-start-plus"
+],
+"now": {
+"on": "plan-start-plus",
+"see": "script-ready-edit"
+}
+},
+"path-film-open": {
+"name": "Film: open the shot checklist",
+"was": [
+"plan-start-off",
+"plan-start",
+"plan-start-plus"
+],
+"now": {
+"on": "plan-start-plus",
+"see": "path-film-open"
+}
+},
+"script-start-input": {
+"name": "What happened?",
+"was": [
+"plan-start-off",
+"plan-start",
+"plan-start-plus"
+],
+"now": {
+"on": "plan-start-plus",
+"see": "script-start-input"
+}
+},
+"plan-box-plus": {
+"name": "Add",
+"was": [
+"plan-start-off",
+"plan-start",
+"plan-start-plus"
+],
+"now": {
+"on": "home-ideas",
+"see": "buddy-creator-save"
+}
+},
+"style-pill": {
+"name": "Style: No style",
+"was": [
+"plan-start-off",
+"plan-start",
+"plan-start-plus"
+],
+"now": {
+"on": "plan-start-plus",
+"see": "style-pill"
+}
+},
+"model-pill": {
+"name": "Model: Opus 5.5",
+"was": [
+"plan-start-off",
+"plan-start",
+"plan-start-plus"
+],
+"now": {
+"on": "editor-ratio",
+"see": "agent-panel-model"
+}
+},
+"script-mic": {
+"name": "Talk instead of typing",
+"was": [
+"plan-start-off",
+"plan-start",
+"plan-start-plus"
+],
+"now": {
+"on": "plan-start-plus",
+"see": "script-mic"
+}
+},
+"script-start-send": {
+"name": "Send",
+"was": [
+"plan-start-off",
+"plan-start",
+"plan-start-plus"
+],
+"now": {
+"on": "editor-ratio",
+"see": "agent-panel-send"
+}
+},
+"script-start-idea": {
+"name": "I already have an idea",
+"was": [
+"plan-start-off",
+"plan-start",
+"plan-start-plus"
+],
+"now": {
+"on": "plan-start-plus",
+"see": "script-start-idea"
+}
+},
+"script-start-inspiration": {
+"name": "Study reels I like",
+"was": [
+"plan-start-off",
+"plan-start",
+"plan-start-plus"
+],
+"now": {
+"on": "plan-start-plus",
+"see": "script-start-inspiration"
+}
+},
+"script-start-clips": {
+"name": "I've filmed already",
+"was": [
+"plan-start-off",
+"plan-start",
+"plan-start-plus"
+],
+"now": {
+"on": "plan-start-plus",
+"see": "script-start-clips"
+}
+},
+"script-write-myself": {
+"name": "or write it yourself →",
+"was": [
+"plan-start-off",
+"plan-start",
+"plan-start-plus"
+],
+"now": {
+"on": "plan-start-plus",
+"see": "script-write-myself"
+}
+},
+"link:Home": {
+"name": "Home",
+"was": [
+"new-video-empty",
+"tour-new-video",
+"film"
+],
+"now": {
+"on": "tour-new-video",
+"see": "link:Home"
+}
+},
+"nv-choose": {
+"name": "Choose from your computer",
+"was": [
+"new-video-empty",
+"tour-new-video",
+"new-video"
+],
+"now": {
+"on": "tour-new-video",
+"see": "nv-choose"
+}
+},
+"nv-tab-paste": {
+"name": "Paste it",
+"was": [
+"new-video-empty",
+"tour-new-video",
+"new-video"
+]
+},
+"nv-tab-none": {
+"name": "No plan",
+"was": [
+"new-video-empty",
+"tour-new-video",
+"new-video"
+]
+},
+"nv-paste": {
+"name": "Paste your script or plan",
+"was": [
+"new-video-empty",
+"tour-new-video",
+"new-video"
+],
+"now": {
+"on": "tour-new-video",
+"see": "nv-paste"
+}
+},
+"nv-use-with": {
+"name": "Use with Claude or ChatGPT",
+"was": [
+"new-video-empty",
+"tour-new-video",
+"new-video"
+],
+"now": {
+"on": "new-video-none",
+"see": "nv-use-with"
+}
+},
+"nv-skip": {
+"name": "Skip to editor",
+"was": [
+"new-video-empty",
+"tour-new-video",
+"new-video"
+],
+"now": {
+"on": "tour-new-video",
+"see": "nv-skip"
+}
+},
+"nv-continue": {
+"name": "Continue",
+"was": [
+"new-video-empty",
+"tour-new-video",
+"new-video"
+],
+"now": {
+"on": "tour-new-video",
+"see": "nv-continue"
+}
+},
+"toggle-projects-nav": {
+"name": "Projects sidebar",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "toggle-projects-nav"
+}
+},
+"button:Project menu": {
+"name": "Project menu",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+]
+},
+"menuitem:File": {
+"name": "File",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "menuitem:File"
+}
+},
+"menuitem:Edit": {
+"name": "Edit",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "menuitem:Edit"
+}
+},
+"menuitem:Clip": {
+"name": "Clip",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "menuitem:Clip"
+}
+},
+"menuitem:Sequence": {
+"name": "Sequence",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "menuitem:Sequence"
+}
+},
+"menuitem:Versions": {
+"name": "Versions",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "menuitem:Versions"
+}
+},
+"menuitem:View": {
+"name": "View",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "menuitem:View"
+}
+},
+"menuitem:Help": {
+"name": "Help",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "menuitem:Help"
+}
+},
+"version-picker": {
+"name": "Version: Main version",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "version-picker"
+}
+},
+"open-style": {
+"name": "Style",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "open-style"
+}
+},
+"button:Undo": {
+"name": "Undo",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Undo"
+}
+},
+"button:Redo": {
+"name": "Redo",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Redo"
+}
+},
+"button:Export": {
+"name": "Export",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Export"
+}
+},
+"chat-history": {
+"name": "History",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "chat-history"
+}
+},
+"chat-new": {
+"name": "New chat",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "chat-new"
+}
+},
+"chat-suggestion": {
+"name": "Keep the best clips",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "chat-suggestion"
+}
+},
+"agent-panel-input": {
+"name": "What should the agent do?",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "agent-panel-input"
+}
+},
+"chat-attach": {
+"name": "Add media",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "chat-attach"
+}
+},
+"agent-panel-model": {
+"name": "Model: Opus 5.5",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "agent-panel-model"
+}
+},
+"agent-panel-mode": {
+"name": "Mode: Agent",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "agent-panel-mode"
+}
+},
+"agent-panel-send": {
+"name": "Send",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "agent-panel-send"
+}
+},
+"media-all": {
+"name": "All media",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "media-all"
+}
+},
+"media-lines": {
+"name": "Lines",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "media-lines"
+}
+},
+"media-search": {
+"name": "Search media",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "media-search"
+}
+},
+"button:Import media": {
+"name": "Import media",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Import media"
+}
+},
+"button:All": {
+"name": "All",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "radio:All"
+}
+},
+"button:Video": {
+"name": "Video",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-find",
+"see": "radio:Video"
+}
+},
+"button:Audio": {
+"name": "Audio",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-find",
+"see": "radio:Audio"
+}
+},
+"button:Images": {
+"name": "Images",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+]
+},
+"button:Import Media": {
+"name": "Import Media",
+"was": [
+"editor-empty",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Import media"
+}
+},
+"button:Sort media": {
+"name": "Sort media",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+]
+},
+"canvas-ratio-menu": {
+"name": "Canvas ratio: 16:9",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "canvas-ratio-menu"
+}
+},
+"viewer-zoom": {
+"name": "Preview Zoom",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "viewer-zoom"
+}
+},
+"viewer-safe-areas": {
+"name": "Safe areas",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "viewer-safe-areas"
+}
+},
+"button:Full Screen": {
+"name": "Full Screen",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Full Screen"
+}
+},
+"button:Preview options": {
+"name": "Preview options",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Preview options"
+}
+},
+"button:Toggle false colour": {
+"name": "Toggle false colour",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Toggle false colour"
+}
+},
+"button:No dropped frames during this playback": {
+"name": "No dropped frames during this playback",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:No dropped frames during this playback"
+}
+},
+"slider:Preview position": {
+"name": "Preview position",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "slider:Preview position"
+}
+},
+"textbox:Playhead timecode": {
+"name": "Playhead timecode",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "textbox:Playhead timecode"
+}
+},
+"button:Go to start": {
+"name": "Go to start",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Go to start"
+}
+},
+"button:Previous frame": {
+"name": "Previous frame",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Previous frame"
+}
+},
+"button:Play": {
+"name": "Play",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Play"
+}
+},
+"button:Next frame": {
+"name": "Next frame",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Next frame"
+}
+},
+"button:Go to end": {
+"name": "Go to end",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Go to end"
+}
+},
+"button:Mute": {
+"name": "Mute",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Mute"
+}
+},
+"viewer-snapshot": {
+"name": "Snapshot",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "viewer-snapshot"
+}
+},
+"button:Project": {
+"name": "Project",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Project"
+}
+},
+"combobox:Resolution": {
+"name": "Resolution",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-empty",
+"tap": "|Project",
+"see": "combobox:Resolution"
+}
+},
+"combobox:Frame rate": {
+"name": "Frame rate",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-empty",
+"tap": "|Project",
+"see": "combobox:Frame rate"
+}
+},
+"combobox:Aspect ratio": {
+"name": "Aspect ratio",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-empty",
+"tap": "|Project",
+"see": "combobox:Aspect ratio"
+}
+},
+"button:Captions": {
+"name": "Captions",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Captions"
+}
+},
+"combobox:Words at a time": {
+"name": "Words at a time",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-empty",
+"tap": "|Captions",
+"see": "combobox:Words at a time"
+}
+},
+"combobox:Look": {
+"name": "Look",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-empty",
+"tap": "|Captions",
+"see": "combobox:Look"
+}
+},
+"button:Selection tool (V)": {
+"name": "Selection tool (V)",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Selection tool (V)"
+}
+},
+"button:Blade tool (B)": {
+"name": "Blade tool (B)",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Blade tool (B)"
+}
+},
+"button:Snap on (N)": {
+"name": "Snap on (N)",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Snap on (N)"
+}
+},
+"button:Text": {
+"name": "Text",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Text"
+}
+},
+"button:Music": {
+"name": "Music",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Music"
+}
+},
+"button:Voice over": {
+"name": "Voice over",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Voice over"
+}
+},
+"button:Zoom out": {
+"name": "Zoom out",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Zoom out"
+}
+},
+"slider:Timeline zoom": {
+"name": "Timeline zoom",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "slider:Timeline zoom"
+}
+},
+"button:Zoom in": {
+"name": "Zoom in",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Zoom in"
+}
+},
+"button:Hide track": {
+"name": "Hide track",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Hide track"
+}
+},
+"button:Sync lock Main": {
+"name": "Sync lock Main",
+"was": [
+"editor-empty",
+"editor-restart",
+"editor"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Sync lock Main"
+}
+},
+"button:Lock": {
+"name": "Lock",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Lock"
+}
+},
+"timeline-add-track": {
+"name": "Add track",
+"was": [
+"editor-empty",
+"tour-editor",
+"editor-restart"
+],
+"now": {
+"on": "editor-ratio",
+"see": "timeline-add-track"
+}
+},
+"link:Go to Home": {
+"name": "Go to Home",
+"was": [
+"project-missing"
+],
+"now": {
+"on": "project-missing",
+"see": "link:Go to Home"
+}
+},
+"button:Film: done. Go back to it": {
+"name": "Film: done. Go back to it",
+"was": [
+"tour-new-video",
+"tour-plan",
+"tour-cut"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Film: done. Go back to it"
+}
+},
+"tour-skip": {
+"name": "Skip the tour",
+"was": [
+"tour-new-video",
+"tour-plan",
+"tour-cut"
+],
+"now": {
+"on": "tour-new-video",
+"see": "tour-skip"
+}
+},
+"tour-ok": {
+"name": "Got it",
+"was": [
+"tour-new-video",
+"tour-plan",
+"tour-cut"
+],
+"now": {
+"on": "tour-new-video",
+"see": "tour-ok"
+}
+},
+"nv-kind": {
+"name": "Kind of talking-head.mp4",
+"was": [
+"tour-new-video",
+"new-video",
+"new-video-none"
+],
+"now": {
+"on": "tour-new-video",
+"see": "nv-kind"
+}
+},
+"button:Remove talking-head.mp4": {
+"name": "Remove talking-head.mp4",
+"was": [
+"tour-new-video"
+],
+"now": {
+"on": "tour-new-video",
+"see": "button:Remove talking-head.mp4"
+}
+},
+"button:Remove broll-screen.mp4": {
+"name": "Remove broll-screen.mp4",
+"was": [
+"tour-new-video"
+],
+"now": {
+"on": "tour-new-video",
+"see": "button:Remove broll-screen.mp4"
+}
+},
+"button:Remove broll-battery.mp4": {
+"name": "Remove broll-battery.mp4",
+"was": [
+"tour-new-video"
+],
+"now": {
+"on": "tour-new-video",
+"see": "button:Remove broll-battery.mp4"
+}
+},
+"button:Remove broll-street.mp4": {
+"name": "Remove broll-street.mp4",
+"was": [
+"tour-new-video"
+],
+"now": {
+"on": "tour-new-video",
+"see": "button:Remove broll-street.mp4"
+}
+},
+"button:Change style": {
+"name": "Change style",
+"was": [
+"tour-plan",
+"check-plan"
+],
+"now": {
+"on": "check-plan",
+"see": "button:Change style"
+}
+},
+"button:Plan: done. Go back to it": {
+"name": "Plan: done. Go back to it",
+"was": [
+"tour-plan",
+"tour-cut",
+"tour-editor"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Plan: done. Go back to it"
+}
+},
+"button:Clips: done. Go back to it": {
+"name": "Clips: done. Go back to it",
+"was": [
+"tour-plan",
+"tour-cut",
+"tour-editor"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Clips: done. Go back to it"
+}
+},
+"plan-handle": {
+"name": "Move Hook. Use the arrow keys to move it up or down.",
+"was": [
+"tour-plan",
+"check-plan"
+],
+"now": {
+"on": "check-plan",
+"see": "plan-handle"
+}
+},
+"plan-text": {
+"name": "Words for Hook",
+"was": [
+"tour-plan",
+"check-plan"
+],
+"now": {
+"on": "check-plan",
+"see": "plan-text"
+}
+},
+"plan-layout": {
+"name": "Layout for HookFace, close-upFace, full frameFace top, screen bottomScreen onlyB",
+"was": [
+"tour-plan",
+"check-plan"
+]
+},
+"plan-clip": {
+"name": "Change the clip for Hook",
+"was": [
+"tour-plan",
+"check-plan"
+],
+"now": {
+"on": "check-plan",
+"see": "plan-clip"
+}
+},
+"plan-picture-pick": {
+"name": "Pick the picture",
+"was": [
+"tour-plan",
+"check-plan"
+],
+"now": {
+"on": "check-plan",
+"see": "plan-picture-pick"
+}
+},
+"plan-choice": {
+"name": "Use Cobble's pick for End",
+"was": [
+"tour-plan"
+],
+"now": {
+"on": "tour-plan",
+"see": "plan-choice"
+}
+},
+"button:Another clip": {
+"name": "Another clip",
+"was": [
+"tour-plan"
+],
+"now": {
+"on": "tour-plan",
+"see": "button:Another clip"
+}
+},
+"plan-picture-clip": {
+"name": "Change the picture for End",
+"was": [
+"tour-plan",
+"check-plan"
+],
+"now": {
+"on": "check-plan",
+"see": "plan-picture-clip"
+}
+},
+"plan-make-cut": {
+"name": "Make the cut",
+"was": [
+"tour-plan",
+"check-plan"
+],
+"now": {
+"on": "check-plan",
+"see": "plan-make-cut"
+}
+},
+"button:Check the plan: done. Go back to it": {
+"name": "Check the plan: done. Go back to it",
+"was": [
+"tour-cut",
+"tour-editor",
+"cut-question"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Check the plan: done. Go back to it"
+}
+},
+"button:Check the cut: done. Go back to it": {
+"name": "Check the cut: done. Go back to it",
+"was": [
+"tour-cut",
+"cut-question",
+"cut-done"
+],
+"now": {
+"on": "cut-question",
+"see": "button:Check the cut: done. Go back to it"
+}
+},
+"cut-option-a": {
+"name": "The first clip Recommended",
+"was": [
+"tour-cut"
+],
+"now": {
+"on": "tour-cut",
+"see": "cut-option-a"
+}
+},
+"cut-option-b": {
+"name": "The second clip",
+"was": [
+"tour-cut"
+],
+"now": {
+"on": "tour-cut",
+"see": "cut-option-b"
+}
+},
+"button:Skip, keep the recommended one": {
+"name": "Skip, keep the recommended one",
+"was": [
+"tour-cut",
+"cut-question"
+]
+},
+"plan-check-button": {
+"name": "Check the cut 3",
+"was": [
+"tour-editor",
+"editor",
+"editor-media-lines"
+],
+"now": {
+"on": "editor-ratio",
+"see": "plan-check-button"
+}
+},
+"media-plan": {
+"name": "Plan",
+"was": [
+"tour-editor",
+"editor",
+"editor-media-lines"
+],
+"now": {
+"on": "editor-ratio",
+"see": "media-plan"
+}
+},
+"button:Select media talking-head.mp4": {
+"name": "Select media talking-head.mp4",
+"was": [
+"tour-editor"
+],
+"now": {
+"on": "tour-editor",
+"see": "button:Select media talking-head.mp4"
+}
+},
+"button:Select media broll-screen.mp4": {
+"name": "Select media broll-screen.mp4",
+"was": [
+"tour-editor"
+],
+"now": {
+"on": "tour-editor",
+"see": "button:Select media broll-screen.mp4"
+}
+},
+"button:Select media broll-battery.mp4": {
+"name": "Select media broll-battery.mp4",
+"was": [
+"tour-editor"
+],
+"now": {
+"on": "tour-editor",
+"see": "button:Select media broll-battery.mp4"
+}
+},
+"button:Select media broll-street.mp4": {
+"name": "Select media broll-street.mp4",
+"was": [
+"tour-editor"
+],
+"now": {
+"on": "tour-editor",
+"see": "button:Select media broll-street.mp4"
+}
+},
+"plan-seg-line-f267e3197": {
+"name": "The hook: Matches the plan",
+"was": [
+"tour-editor"
+],
+"now": {
+"on": "editor-ratio",
+"see": "plan-seg-L1"
+}
+},
+"plan-seg-line-a81c3e2e8": {
+"name": "Line 1: Differs from the plan",
+"was": [
+"tour-editor"
+],
+"now": {
+"on": "tour-editor",
+"see": "plan-seg-line-1f224d4e8"
+}
+},
+"plan-seg-line-36c910cf9": {
+"name": "The end: Differs from the plan",
+"was": [
+"tour-editor"
+],
+"now": {
+"on": "tour-editor",
+"see": "plan-seg-line-3d04ac199"
+}
+},
+"button:Sync lock B-roll": {
+"name": "Sync lock B-roll",
+"was": [
+"tour-editor",
+"editor",
+"editor-media-lines"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Sync lock B-roll"
+}
+},
+"caption-timeline-item": {
+"name": "The camera has",
+"was": [
+"tour-editor",
+"editor",
+"editor-media-lines"
+],
+"now": {
+"on": "editor-ratio",
+"see": "caption-timeline-item"
+}
+},
+"button:Select clip broll-street.mp4": {
+"name": "Select clip broll-street.mp4",
+"was": [
+"tour-editor"
+],
+"now": {
+"on": "tour-editor",
+"see": "button:Select clip broll-street.mp4"
+}
+},
+"button:Select clip talking-head.mp4": {
+"name": "Select clip talking-head.mp4",
+"was": [
+"tour-editor"
+],
+"now": {
+"on": "tour-editor",
+"see": "button:Select clip talking-head.mp4"
+}
+},
+"button:Edit transition between clips: Add transition": {
+"name": "Edit transition between clips: Add transition",
+"was": [
+"tour-editor",
+"editor",
+"editor-media-lines"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Edit transition between clips: Add transition"
+}
+},
+"button:Close this line": {
+"name": "Close this line",
+"was": [
+"home",
+"home-menu",
+"home-off"
+]
+},
+"idea-answer": {
+"name": "The login one",
+"was": [
+"home",
+"home-ideas",
+"home-menu"
+]
+},
+"button:Type it": {
+"name": "Type it",
+"was": [
+"home",
+"home-ideas",
+"home-menu"
+],
+"now": {
+"on": "home-menu",
+"see": "talk-type"
+}
+},
+"idea-plan": {
+"name": "Plan this →",
+"was": [
+"home",
+"home-ideas",
+"home-menu"
+],
+"now": {
+"on": "home-menu",
+"see": "idea-plan"
+}
+},
+"idea-not-for-me": {
+"name": "Not for me",
+"was": [
+"home",
+"home-ideas",
+"home-menu"
+]
+},
+"idea-later": {
+"name": "Later",
+"was": [
+"home",
+"home-ideas",
+"home-menu"
+],
+"now": {
+"on": "home",
+"tap": "idea-source-chip|Where this came from: @reefcity's reel f",
+"see": "idea-later"
+}
+},
+"button:Remove @reefcity": {
+"name": "Remove @reefcity",
+"was": [
+"home-ideas",
+"home",
+"home-menu"
+],
+"now": {
+"on": "home-ideas",
+"see": "button:Remove @reefcity"
+}
+},
+"button:Remove @tidepooltess": {
+"name": "Remove @tidepooltess",
+"was": [
+"home-ideas",
+"home",
+"home-menu"
+],
+"now": {
+"on": "home-ideas",
+"see": "button:Remove @tidepooltess"
+}
+},
+"button:2 new reels": {
+"name": "2 new reels",
+"was": [
+"home-ideas"
+],
+"now": {
+"on": "home-ideas",
+"see": "button:2 new reels"
+}
+},
+"buddy-check-now": {
+"name": "Check now",
+"was": [
+"home-ideas",
+"home-below",
+"home-delete"
+],
+"now": {
+"on": "home-ideas",
+"see": "buddy-check-now"
+}
+},
+"button:Open The settings page I deleted": {
+"name": "Open The settings page I deleted",
+"was": [
+"home-ideas",
+"home-below",
+"home-delete"
+],
+"now": {
+"on": "home-menu",
+"see": "button:Open The settings page I deleted"
+}
+},
+"button:Open Fifty bugs": {
+"name": "Open Fifty bugs",
+"was": [
+"home-ideas",
+"home-below",
+"home-delete"
+],
+"now": {
+"on": "home-menu",
+"see": "button:Open Fifty bugs"
+}
+},
+"button:Open My first ten users": {
+"name": "Open My first ten users",
+"was": [
+"home-ideas",
+"home-below",
+"home-delete"
+],
+"now": {
+"on": "home-menu",
+"see": "button:Open My first ten users"
+}
+},
+"project-next": {
+"name": "Continue the script",
+"was": [
+"home-below",
+"home-delete"
+],
+"now": {
+"on": "home-menu",
+"see": "project-next"
+}
+},
+"button:Open": {
+"name": "Open",
+"was": [
+"home-below",
+"home-delete",
+"plan-inspiration-empty"
+],
+"now": {
+"on": "home",
+"tap": "project-more|More for The settings page I deleted",
+"see": "menuitem:Open"
+}
+},
+"button:Rename": {
+"name": "Rename",
+"was": [
+"home-below",
+"home-delete"
+],
+"now": {
+"on": "home",
+"tap": "project-more|More for The settings page I deleted",
+"see": "menuitem:Rename"
+}
+},
+"button:Duplicate": {
+"name": "Duplicate",
+"was": [
+"home-below",
+"home-delete"
+],
+"now": {
+"on": "plan-view",
+"see": "canvas-duplicate"
+}
+},
+"button:Delete": {
+"name": "Delete",
+"was": [
+"home-below",
+"home-delete"
+],
+"now": {
+"on": "variations",
+"see": "variation-delete"
+}
+},
+"project-delete-confirm": {
+"name": "Delete",
+"was": [
+"home-delete"
+],
+"now": {
+"on": "variations",
+"see": "variation-delete"
+}
+},
+"button:Keep it": {
+"name": "Keep it",
+"was": [
+"home-delete",
+"knows-forget"
+],
+"now": {
+"on": "home-delete",
+"see": "button:Keep it"
+}
+},
+"menu-style": {
+"name": "Your style",
+"was": [
+"home-menu"
+],
+"now": {
+"on": "home-menu",
+"see": "menu-style"
+}
+},
+"menu-settings": {
+"name": "Settings",
+"was": [
+"home-menu"
+],
+"now": {
+"on": "home-menu",
+"see": "menu-settings"
+}
+},
+"menu-setup": {
+"name": "Setup",
+"was": [
+"home-menu"
+],
+"now": {
+"on": "home-menu",
+"see": "menu-setup"
+}
+},
+"knows-edit": {
+"name": "Edit",
+"was": [
+"knows",
+"knows-below",
+"knows-forget"
+],
+"now": {
+"on": "editor-ratio",
+"see": "menuitem:Edit"
+}
+},
+"knows-delete": {
+"name": "Delete",
+"was": [
+"knows",
+"knows-below",
+"knows-forget"
+],
+"now": {
+"on": "variations",
+"see": "variation-delete"
+}
+},
+"knows-forget-confirm": {
+"name": "Forget everything",
+"was": [
+"knows-forget"
+],
+"now": {
+"on": "home-ideas",
+"see": "knows-forget"
+}
+},
+"style-select": {
+"name": "Saved styles",
+"was": [
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "style-select"
+}
+},
+"button:New style": {
+"name": "New style",
+"was": [
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "button:New style"
+}
+},
+"button:Delete style": {
+"name": "Delete style",
+"was": [
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "button:Delete style"
+}
+},
+"style-name": {
+"name": "Style name",
+"was": [
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "style-name"
+}
+},
+"style-active": {
+"name": "Use for first cuts",
+"was": [
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "style-active"
+}
+},
+"style-wordsPerCaption": {
+"name": "Words in a caption",
+"was": [
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "style-wordsPerCaption"
+}
+},
+"style-captionWeight": {
+"name": "Caption weight",
+"was": [
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "style-captionWeight"
+}
+},
+"textbox:Caption colour": {
+"name": "Caption colour",
+"was": [
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "textbox:Caption colour"
+}
+},
+"style-captionColor": {
+"name": "Caption colour",
+"was": [
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "style-captionColor"
+}
+},
+"style-captionEdge": {
+"name": "Caption edge",
+"was": [
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "style-captionEdge"
+}
+},
+"style-captionSize": {
+"name": "Caption size",
+"was": [
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "style-captionSize"
+}
+},
+"style-captionPosition": {
+"name": "Caption position",
+"was": [
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "style-captionPosition"
+}
+},
+"style-pauseSeconds": {
+"name": "Longest pause",
+"was": [
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "style-pauseSeconds"
+}
+},
+"style-cutsPerMinute": {
+"name": "Cuts a minute",
+"was": [
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "style-cutsPerMinute"
+}
+},
+"agent-restart": {
+"name": "Restart the bridge",
+"was": [
+"editor-restart"
+],
+"now": {
+"on": "editor-restart",
+"see": "agent-restart"
+}
+},
+"last-video": {
+"name": "Last video: Fifty bugs · 41 s · Storytime · exported last week",
+"was": [
+"plan-start",
+"plan-start-plus",
+"plan-start-style"
+],
+"now": {
+"on": "plan-start-plus",
+"see": "last-video"
+}
+},
+"plan-box-add-media": {
+"name": "Images or videos For Claude to see. Never used as clips.",
+"was": [
+"plan-start-plus"
+],
+"now": {
+"on": "plan-start-plus",
+"see": "plan-box-add-media"
+}
+},
+"plan-box-add-script": {
+"name": "Script from a file .txt or .md",
+"was": [
+"plan-start-plus"
+],
+"now": {
+"on": "plan-start-plus",
+"see": "plan-box-add-script"
+}
+},
+"plan-box-add-link": {
+"name": "Instagram link A profile or a reel",
+"was": [
+"plan-start-plus"
+],
+"now": {
+"on": "plan-start-plus",
+"see": "plan-box-add-link"
+}
+},
+"style-pill-none": {
+"name": "No style Claude decides from the format",
+"was": [
+"plan-start-style"
+],
+"now": {
+"on": "plan-start-style",
+"see": "style-pill-none"
+}
+},
+"style-pill-make": {
+"name": "Make a style from videos I like…",
+"was": [
+"plan-start-style"
+],
+"now": {
+"on": "plan-start-style",
+"see": "style-pill-make"
+}
+},
+"style-pill-manage": {
+"name": "Manage styles",
+"was": [
+"plan-start-style"
+],
+"now": {
+"on": "plan-start-style",
+"see": "style-pill-manage"
+}
+},
+"model-pill-claude-opus-5-5": {
+"name": "Opus 5.5 best",
+"was": [
+"plan-start-model"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "model-pill-claude-opus-5-5"
+}
+},
+"model-pill-claude-sonnet-5-5": {
+"name": "Sonnet 5.5 fast",
+"was": [
+"plan-start-model"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "model-pill-claude-sonnet-5-5"
+}
+},
+"model-pill-claude-haiku-5-5": {
+"name": "Haiku 5.5 fastest",
+"was": [
+"plan-start-model"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "model-pill-claude-haiku-5-5"
+}
+},
+"model-pill-claude-fable-5-2": {
+"name": "Fable 5.2",
+"was": [
+"plan-start-model"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "model-pill-claude-fable-5-2"
+}
+},
+"stage-angle": {
+"name": "Angle",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "plan-views",
+"see": "stage-angle"
+}
+},
+"stage-format": {
+"name": "Format & hook",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "plan-views",
+"see": "stage-format"
+}
+},
+"stage-script": {
+"name": "Script",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "plan-views",
+"see": "stage-script"
+}
+},
+"stage-shots": {
+"name": "Shots",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "plan-views",
+"see": "stage-shots"
+}
+},
+"just-write-it": {
+"name": "Just write it",
+"was": [
+"plan-angles",
+"plan-formats"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "just-write-it"
+}
+},
+"agent-work": {
+"name": "Found angles · 0s",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "plan-views",
+"see": "agent-work"
+}
+},
+"agent-card-copy": {
+"name": "Copy",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "editor-chat-signed-out",
+"see": "button:Copy"
+}
+},
+"angle-card": {
+"name": "1 Start with the feature you loved and deleted It opens on a loss.",
+"was": [
+"plan-angles"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "angle-card"
+}
+},
+"angle-mix": {
+"name": "Mix them",
+"was": [
+"plan-angles"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "angle-mix"
+}
+},
+"angle-else": {
+"name": "Something else",
+"was": [
+"plan-angles"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "angle-else"
+}
+},
+"script-tab-script": {
+"name": "Script",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "plan-views",
+"see": "script-tab-script"
+}
+},
+"script-tab-inspiration": {
+"name": "Inspiration",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "lens-inspiration"
+}
+},
+"script-dock-close": {
+"name": "Close the script",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "plan-views",
+"see": "script-dock-close"
+}
+},
+"brief-go-story": {
+"name": "Story",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "brief-go-story"
+}
+},
+"brief-text-story": {
+"name": "Edit the story",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "brief-text-story"
+}
+},
+"brief-go-angle": {
+"name": "Angle",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "plan-views",
+"see": "stage-angle"
+}
+},
+"brief-text-angle": {
+"name": "Edit the angle",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "brief-text-angle"
+}
+},
+"brief-go-format": {
+"name": "Format",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "brief-go-format"
+}
+},
+"brief-text-format": {
+"name": "Edit the format",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "brief-text-format"
+}
+},
+"brief-go-hook": {
+"name": "Hook",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "brief-go-hook"
+}
+},
+"brief-text-hook": {
+"name": "Edit the hook",
+"was": [
+"plan-angles",
+"plan-formats",
+"plan-script"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "brief-text-hook"
+}
+},
+"format-hook": {
+"name": "HookWatch this app lose half its buttons.",
+"was": [
+"plan-formats"
+],
+"now": {
+"on": "plan-formats",
+"see": "format-hook"
+}
+},
+"format-pick": {
+"name": "Use this",
+"was": [
+"plan-formats"
+],
+"now": {
+"on": "plan-formats",
+"see": "format-pick"
+}
+},
+"format-own-hook": {
+"name": "Write my own hook",
+"was": [
+"plan-formats"
+],
+"now": {
+"on": "plan-formats",
+"see": "format-own-hook"
+}
+},
+"format-more-hooks": {
+"name": "3 more hooks",
+"was": [
+"plan-formats"
+],
+"now": {
+"on": "plan-formats",
+"see": "format-more-hooks"
+}
+},
+"script-view-chat": {
+"name": "Chat",
+"was": [
+"plan-script",
+"plan-shots",
+"plan-inspiration-empty"
+],
+"now": {
+"on": "plan-views",
+"see": "script-view-chat"
+}
+},
+"script-view-doc": {
+"name": "Doc",
+"was": [
+"plan-script",
+"plan-shots",
+"plan-inspiration-empty"
+],
+"now": {
+"on": "plan-views",
+"see": "script-view-doc"
+}
+},
+"script-undo": {
+"name": "Undo",
+"was": [
+"plan-script",
+"plan-shots",
+"plan-inspiration-empty"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Undo"
+}
+},
+"script-redo": {
+"name": "Redo",
+"was": [
+"plan-script",
+"plan-shots",
+"plan-inspiration-empty"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Redo"
+}
+},
+"see-it-as-a-video": {
+"name": "See it as a video",
+"was": [
+"plan-script",
+"plan-shots",
+"plan-inspiration-empty"
+],
+"now": {
+"on": "plan-views",
+"see": "see-it-as-a-video"
+}
+},
+"script-tab-shots": {
+"name": "Shot list",
+"was": [
+"plan-script",
+"plan-shots",
+"plan-inspiration-empty"
+],
+"now": {
+"on": "plan-views",
+"see": "script-tab-shots"
+}
+},
+"script-dock-expand": {
+"name": "Open as a page",
+"was": [
+"plan-script",
+"plan-shots",
+"plan-inspiration-empty"
+],
+"now": {
+"on": "plan-views",
+"see": "script-dock-expand"
+}
+},
+"script-text": {
+"name": "Line Hook",
+"was": [
+"plan-script",
+"plan-views",
+"plan-at"
+],
+"now": {
+"on": "plan-views",
+"see": "script-text"
+}
+},
+"script-layout": {
+"name": "Shot for Hook",
+"was": [
+"plan-script",
+"plan-views",
+"plan-at"
+]
+},
+"script-note": {
+"name": "Shot note for Hook",
+"was": [
+"plan-script",
+"plan-views",
+"plan-at"
+],
+"now": {
+"on": "plan-views",
+"see": "script-note"
+}
+},
+"script-gap": {
+"name": "how many?",
+"was": [
+"plan-script",
+"plan-views",
+"plan-at"
+],
+"now": {
+"on": "plan-views",
+"see": "script-gap"
+}
+},
+"shot-tick": {
+"name": "Face, close-upHook, End, line 1",
+"was": [
+"plan-shots",
+"film"
+],
+"now": {
+"on": "film",
+"see": "shot-tick"
+}
+},
+"shot-copy": {
+"name": "Copy as text",
+"was": [
+"plan-shots"
+],
+"now": {
+"on": "plan-shots",
+"see": "shot-copy"
+}
+},
+"ig-paste": {
+"name": "Paste an Instagram profile or reel link",
+"was": [
+"plan-inspiration-empty",
+"plan-inspiration"
+],
+"now": {
+"on": "plan-inspiration-empty",
+"see": "ig-paste"
+}
+},
+"insp-compare": {
+"name": "Compare with my plan",
+"was": [
+"plan-inspiration",
+"editor-inspiration"
+],
+"now": {
+"on": "editor-inspiration",
+"see": "insp-compare"
+}
+},
+"insp-delete-all": {
+"name": "Delete everything",
+"was": [
+"plan-inspiration",
+"editor-inspiration"
+],
+"now": {
+"on": "plan-inspiration",
+"tap": "insp-more|More",
+"see": "insp-delete-all"
+}
+},
+"script-tab-canvas": {
+"name": "Storyboard",
+"was": [
+"plan-view",
+"plan-preview",
+"plan-preview-read-it-out"
+],
+"now": {
+"on": "plan-views",
+"see": "script-tab-canvas"
+}
+},
+"canvas-title": {
+"name": "Storyboard",
+"was": [
+"plan-view"
+],
+"now": {
+"on": "plan-views",
+"see": "plan-box-view"
+}
+},
+"canvas-undo": {
+"name": "Undo in this view",
+"was": [
+"plan-view"
+],
+"now": {
+"on": "plan-view",
+"see": "canvas-undo"
+}
+},
+"canvas-redo": {
+"name": "Redo in this view",
+"was": [
+"plan-view"
+],
+"now": {
+"on": "plan-view",
+"see": "canvas-redo"
+}
+},
+"canvas-print": {
+"name": "Print or save as PDF",
+"was": [
+"plan-view"
+],
+"now": {
+"on": "plan-view",
+"see": "canvas-print"
+}
+},
+"canvas-png": {
+"name": "Save as PNG",
+"was": [
+"plan-view"
+],
+"now": {
+"on": "plan-view",
+"see": "canvas-png"
+}
+},
+"canvas-save-template": {
+"name": "Save as my template",
+"was": [
+"plan-view"
+],
+"now": {
+"on": "plan-view",
+"see": "canvas-save-template"
+}
+},
+"canvas-duplicate": {
+"name": "Duplicate",
+"was": [
+"plan-view"
+],
+"now": {
+"on": "plan-view",
+"see": "canvas-duplicate"
+}
+},
+"canvas-delete": {
+"name": "Delete this view",
+"was": [
+"plan-view"
+],
+"now": {
+"on": "plan-view",
+"see": "canvas-delete"
+}
+},
+"script-tab-video": {
+"name": "Video",
+"was": [
+"plan-preview",
+"plan-preview-read-it-out",
+"plan-preview-read"
+],
+"now": {
+"on": "editor-find",
+"see": "radio:Video"
+}
+},
+"preview-play": {
+"name": "Play",
+"was": [
+"plan-preview",
+"plan-preview-read-it-out",
+"plan-preview-read"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Play"
+}
+},
+"preview-read-it-out": {
+"name": "Read it out",
+"was": [
+"plan-preview",
+"plan-preview-read",
+"plan-compare-reel"
+],
+"now": {
+"on": "plan-preview",
+"see": "preview-read-it-out"
+}
+},
+"preview-voice": {
+"name": "Samantha · American",
+"was": [
+"plan-preview",
+"plan-preview-read-it-out",
+"plan-preview-read"
+]
+},
+"preview-read-rest": {
+"name": "Read it all",
+"was": [
+"plan-preview",
+"plan-preview-read-it-out",
+"plan-preview-read"
+]
+},
+"preview-export-draft": {
+"name": "Export a draft",
+"was": [
+"plan-preview",
+"plan-preview-read-it-out",
+"plan-preview-read"
+]
+},
+"preview-compare": {
+"name": "Compare with a reel",
+"was": [
+"plan-preview",
+"plan-preview-read-it-out",
+"plan-preview-read"
+]
+},
+"preview-card": {
+"name": "Hook, 2.6 s. Alt and an arrow key moves it.",
+"was": [
+"plan-preview",
+"plan-preview-read",
+"plan-compare-reel"
+],
+"now": {
+"on": "plan-compare-proposals",
+"see": "preview-card"
+}
+},
+"preview-record": {
+"name": "Record this line",
+"was": [
+"plan-preview-read-it-out"
+],
+"now": {
+"on": "plan-preview-read-it-out",
+"see": "preview-record"
+}
+},
+"preview-skip": {
+"name": "Skip",
+"was": [
+"plan-preview-read-it-out"
+],
+"now": {
+"on": "cut-question",
+"see": "button:Skip"
+}
+},
+"preview-read-close": {
+"name": "Stop reading",
+"was": [
+"plan-preview-read-it-out"
+],
+"now": {
+"on": "plan-preview-read-it-out",
+"see": "preview-read-close"
+}
+},
+"preview-compare-reel": {
+"name": "Compare withNo reel@reefcity · One coral at a time",
+"was": [
+"plan-compare-reel",
+"plan-compare-proposals"
+],
+"now": {
+"on": "plan-compare-proposals",
+"see": "preview-compare-reel"
+}
+},
+"preview-match-pacing": {
+"name": "Match its pacing",
+"was": [
+"plan-compare-proposals"
+],
+"now": {
+"on": "plan-compare-proposals",
+"see": "preview-match-pacing"
+}
+},
+"preview-accept": {
+"name": "Accept",
+"was": [
+"plan-compare-proposals"
+],
+"now": {
+"on": "plan-compare-proposals",
+"see": "preview-accept"
+}
+},
+"preview-decline": {
+"name": "No thanks",
+"was": [
+"plan-compare-proposals"
+],
+"now": {
+"on": "plan-compare-proposals",
+"see": "preview-decline"
+}
+},
+"plan-box-views-back": {
+"name": "Make a view",
+"was": [
+"plan-views"
+],
+"now": {
+"on": "plan-views",
+"see": "plan-box-views-back"
+}
+},
+"plan-box-view": {
+"name": "Shot list A table: part, line, shot type, layout, notes and a done tick.",
+"was": [
+"plan-views"
+],
+"now": {
+"on": "plan-views",
+"see": "plan-box-view"
+}
+},
+"plan-box-view-describe": {
+"name": "Describe your own… Claude makes it for you",
+"was": [
+"plan-views"
+],
+"now": {
+"on": "plan-views",
+"see": "plan-box-view-describe"
+}
+},
+"at-menu-group": {
+"name": "Styles",
+"was": [
+"plan-at"
+],
+"now": {
+"on": "plan-at",
+"see": "at-menu-group"
+}
+},
+"at-menu-upload": {
+"name": "Upload from this computer…",
+"was": [
+"plan-at"
+],
+"now": {
+"on": "plan-at",
+"see": "at-menu-upload"
+}
+},
+"script-dock-collapse": {
+"name": "Back to the chat",
+"was": [
+"plan-doc",
+"plan-ask"
+],
+"now": {
+"on": "plan-ask",
+"see": "script-dock-collapse"
+}
+},
+"script-ask-cobble": {
+"name": "Ask Cobble",
+"was": [
+"plan-doc",
+"plan-ask"
+],
+"now": {
+"on": "plan-ask",
+"see": "script-ask-cobble"
+}
+},
+"ask-input": {
+"name": "Ask Cobble anything about this script",
+"was": [
+"plan-ask"
+],
+"now": {
+"on": "plan-ask",
+"see": "ask-input"
+}
+},
+"ask-send": {
+"name": "Send",
+"was": [
+"plan-ask"
+],
+"now": {
+"on": "editor-ratio",
+"see": "agent-panel-send"
+}
+},
+"script-sidebar-close": {
+"name": "Close the sidebar",
+"was": [
+"plan-sidebar"
+],
+"now": {
+"on": "plan-sidebar",
+"see": "script-sidebar-close"
+}
+},
+"script-new-video": {
+"name": "New video",
+"was": [
+"plan-sidebar"
+],
+"now": {
+"on": "plan-sidebar",
+"see": "script-new-video"
+}
+},
+"script-home": {
+"name": "Home",
+"was": [
+"plan-sidebar"
+],
+"now": {
+"on": "tour-new-video",
+"see": "link:Home"
+}
+},
+"script-video": {
+"name": "The feature I deleted Script",
+"was": [
+"plan-sidebar"
+],
+"now": {
+"on": "plan-sidebar",
+"see": "script-video"
+}
+},
+"rule-connector": {
+"name": "A line does not start with “and then”, “and”, “also” or “plus”",
+"was": [
+"plan-your-style"
+],
+"now": {
+"on": "plan-your-style",
+"see": "rule-connector"
+}
+},
+"rule-hookWords": {
+"name": "The hook has at most this many words",
+"was": [
+"plan-your-style"
+],
+"now": {
+"on": "plan-your-style",
+"see": "rule-hookWords"
+}
+},
+"rule-hookWords-limit": {
+"name": "Limit",
+"was": [
+"plan-your-style"
+],
+"now": {
+"on": "plan-your-style",
+"see": "rule-hookWords-limit"
+}
+},
+"rule-numbers": {
+"name": "The whole script has at most this many spoken numbers",
+"was": [
+"plan-your-style"
+],
+"now": {
+"on": "plan-your-style",
+"see": "rule-numbers"
+}
+},
+"rule-numbers-limit": {
+"name": "Limit",
+"was": [
+"plan-your-style"
+],
+"now": {
+"on": "plan-your-style",
+"see": "rule-numbers-limit"
+}
+},
+"rule-length": {
+"name": "The script runs at most this many seconds",
+"was": [
+"plan-your-style"
+],
+"now": {
+"on": "plan-your-style",
+"see": "rule-length"
+}
+},
+"rule-length-limit": {
+"name": "Limit",
+"was": [
+"plan-your-style"
+],
+"now": {
+"on": "plan-your-style",
+"see": "rule-length-limit"
+}
+},
+"rule-lineWords": {
+"name": "No line has more than this many words",
+"was": [
+"plan-your-style"
+],
+"now": {
+"on": "plan-your-style",
+"see": "rule-lineWords"
+}
+},
+"rule-lineWords-limit": {
+"name": "Limit",
+"was": [
+"plan-your-style"
+],
+"now": {
+"on": "plan-your-style",
+"see": "rule-lineWords-limit"
+}
+},
+"your-instagram-input": {
+"name": "Your Instagram profile",
+"was": [
+"plan-your-style"
+],
+"now": {
+"on": "plan-your-style",
+"see": "your-instagram-input"
+}
+},
+"your-instagram-save": {
+"name": "Save",
+"was": [
+"plan-your-style"
+],
+"now": {
+"on": "plan-your-style",
+"see": "your-instagram-save"
+}
+},
+"button:Open your whole style": {
+"name": "Open your whole style",
+"was": [
+"plan-your-style"
+]
+},
+"tiny-question-option": {
+"name": "A day",
+"was": [
+"plan-question",
+"plan-working",
+"plan-ready-ask"
+],
+"now": {
+"on": "plan-question",
+"see": "tiny-question-option"
+}
+},
+"tiny-question-type": {
+"name": "Type it",
+"was": [
+"plan-question",
+"plan-working",
+"plan-ready-ask"
+],
+"now": {
+"on": "home-menu",
+"see": "talk-type"
+}
+},
+"tiny-question-skip": {
+"name": "Skip",
+"was": [
+"plan-question",
+"plan-working",
+"plan-ready-ask"
+],
+"now": {
+"on": "cut-question",
+"see": "button:Skip"
+}
+},
+"agent-panel-stop": {
+"name": "Stop",
+"was": [
+"plan-working",
+"editor-chat-running"
+],
+"now": {
+"on": "plan-working",
+"see": "agent-panel-stop"
+}
+},
+"script-ready-anyway": {
+"name": "Edit anyway",
+"was": [
+"plan-ready-ask"
+],
+"now": {
+"on": "plan-ready-ask",
+"see": "script-ready-anyway"
+}
+},
+"script-ready-fill": {
+"name": "Fill it first",
+"was": [
+"plan-ready-ask"
+],
+"now": {
+"on": "plan-ready-ask",
+"see": "script-ready-fill"
+}
+},
+"agent-card-continue": {
+"name": "Continue",
+"was": [
+"plan-ready-ask",
+"editor-chat-stopped",
+"editor-chat-failed"
+],
+"now": {
+"on": "tour-new-video",
+"see": "nv-continue"
+}
+},
+"film-add-clips": {
+"name": "I've filmed it: add clips",
+"was": [
+"film"
+],
+"now": {
+"on": "film",
+"see": "film-add-clips"
+}
+},
+"film-copy": {
+"name": "Copy shot list",
+"was": [
+"film"
+],
+"now": {
+"on": "film",
+"see": "film-copy"
+}
+},
+"button:Cut: done. Go back to it": {
+"name": "Cut: done. Go back to it",
+"was": [
+"check-plan",
+"check-cut-plan",
+"check-cut-plan-done"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "button:Cut: done. Go back to it"
+}
+},
+"button:Add a clip": {
+"name": "Add a clip",
+"was": [
+"check-plan"
+],
+"now": {
+"on": "check-plan",
+"see": "button:Add a clip"
+}
+},
+"button:Drop the line": {
+"name": "Drop the line",
+"was": [
+"check-plan"
+],
+"now": {
+"on": "check-plan",
+"see": "button:Drop the line"
+}
+},
+"picker-clip": {
+"name": "screen.mp4 0:20.0",
+"was": [
+"check-plan-picker"
+],
+"now": {
+"on": "check-plan-picker",
+"see": "picker-clip"
+}
+},
+"button:Try again": {
+"name": "Try again",
+"was": [
+"cut-failed"
+],
+"now": {
+"on": "cut-failed",
+"see": "button:Try again"
+}
+},
+"button:Back to the plan": {
+"name": "Back to the plan",
+"was": [
+"cut-failed"
+],
+"now": {
+"on": "cut-failed",
+"see": "button:Back to the plan"
+}
+},
+"cut-option-first": {
+"name": "Use the first part Recommended",
+"was": [
+"cut-question"
+],
+"now": {
+"on": "cut-question",
+"see": "cut-option-first"
+}
+},
+"cut-option-middle": {
+"name": "Use the middle",
+"was": [
+"cut-question"
+],
+"now": {
+"on": "cut-question",
+"see": "cut-option-middle"
+}
+},
+"cut-option-last": {
+"name": "Use the last part",
+"was": [
+"cut-question"
+],
+"now": {
+"on": "cut-question",
+"see": "cut-option-last"
+}
+},
+"cut-open": {
+"name": "Open the cut",
+"was": [
+"cut-done"
+],
+"now": {
+"on": "cut-done",
+"see": "cut-open"
+}
+},
+"button:Open the cut": {
+"name": "Open the cut",
+"was": [
+"cut-again"
+],
+"now": {
+"on": "cut-done",
+"see": "cut-open"
+}
+},
+"button:Build again": {
+"name": "Build again",
+"was": [
+"cut-again"
+]
+},
+"button:Remove talking.mp4": {
+"name": "Remove talking.mp4",
+"was": [
+"new-video",
+"new-video-none"
+],
+"now": {
+"on": "new-video",
+"see": "button:Remove talking.mp4"
+}
+},
+"button:Remove screen.mp4": {
+"name": "Remove screen.mp4",
+"was": [
+"new-video",
+"new-video-none"
+],
+"now": {
+"on": "new-video",
+"see": "button:Remove screen.mp4"
+}
+},
+"button:Remove broll.mp4": {
+"name": "Remove broll.mp4",
+"was": [
+"new-video",
+"new-video-none"
+],
+"now": {
+"on": "new-video",
+"see": "button:Remove broll.mp4"
+}
+},
+"button:Select media talking.mp4": {
+"name": "Select media talking.mp4",
+"was": [
+"editor",
+"editor-media-all",
+"editor-clip"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Select media talking.mp4"
+}
+},
+"button:Media actions for talking.mp4": {
+"name": "Media actions for talking.mp4",
+"was": [
+"editor"
+],
+"now": {
+"on": "editor",
+"see": "button:Media actions for talking.mp4"
+}
+},
+"button:Select media screen.mp4": {
+"name": "Select media screen.mp4",
+"was": [
+"editor",
+"editor-media-all",
+"editor-clip"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Select media screen.mp4"
+}
+},
+"button:Select media broll.mp4": {
+"name": "Select media broll.mp4",
+"was": [
+"editor",
+"editor-media-all",
+"editor-clip"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Select media broll.mp4"
+}
+},
+"plan-seg-L1": {
+"name": "The hook: Matches the plan",
+"was": [
+"editor",
+"editor-media-lines",
+"editor-media-all"
+],
+"now": {
+"on": "editor-ratio",
+"see": "plan-seg-L1"
+}
+},
+"plan-seg-L2": {
+"name": "Line 1: Matches the plan",
+"was": [
+"editor",
+"editor-media-lines",
+"editor-media-all"
+],
+"now": {
+"on": "editor-ratio",
+"see": "plan-seg-L2"
+}
+},
+"plan-seg-L3": {
+"name": "Line 2: Matches the plan",
+"was": [
+"editor",
+"editor-media-lines",
+"editor-media-all"
+],
+"now": {
+"on": "editor-ratio",
+"see": "plan-seg-L3"
+}
+},
+"plan-seg-L4": {
+"name": "Line 3: Matches the plan",
+"was": [
+"editor",
+"editor-media-lines",
+"editor-media-all"
+],
+"now": {
+"on": "editor-ratio",
+"see": "plan-seg-L4"
+}
+},
+"plan-seg-L6": {
+"name": "The end: Matches the plan",
+"was": [
+"editor",
+"editor-media-lines",
+"editor-media-all"
+],
+"now": {
+"on": "editor-ratio",
+"see": "plan-seg-L6"
+}
+},
+"button:Select clip screen.mp4": {
+"name": "Select clip screen.mp4",
+"was": [
+"editor",
+"editor-media-lines",
+"editor-media-all"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Select clip screen.mp4"
+}
+},
+"button:Select clip broll.mp4": {
+"name": "Select clip broll.mp4",
+"was": [
+"editor",
+"editor-media-lines",
+"editor-media-all"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Select clip broll.mp4"
+}
+},
+"button:Select clip talking.mp4": {
+"name": "Select clip talking.mp4",
+"was": [
+"editor",
+"editor-media-lines",
+"editor-media-all"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Select clip talking.mp4"
+}
+},
+"takes-transcribe": {
+"name": "Transcribe",
+"was": [
+"editor-media-lines"
+],
+"now": {
+"on": "editor-media-lines",
+"see": "takes-transcribe"
+}
+},
+"take-pick": {
+"name": "Clip 1",
+"was": [
+"editor-media-lines"
+],
+"now": {
+"on": "editor-media-lines",
+"see": "take-pick"
+}
+},
+"button:More": {
+"name": "More",
+"was": [
+"editor-clip",
+"editor-caption"
+],
+"now": {
+"on": "editor-ratio",
+"see": "chat-suggest-more"
+}
+},
+"button:Trim": {
+"name": "Trim",
+"was": [
+"editor-clip"
+],
+"now": {
+"on": "editor-clip",
+"see": "button:Trim"
+}
+},
+"spinbutton:Trim start, seconds": {
+"name": "Trim start, seconds",
+"was": [
+"editor-clip"
+],
+"now": {
+"on": "editor-clip",
+"see": "spinbutton:Trim start, seconds"
+}
+},
+"spinbutton:Trim end, seconds": {
+"name": "Trim end, seconds",
+"was": [
+"editor-clip"
+],
+"now": {
+"on": "editor-clip",
+"see": "spinbutton:Trim end, seconds"
+}
+},
+"button:Speed": {
+"name": "Speed",
+"was": [
+"editor-clip"
+],
+"now": {
+"on": "editor-clip",
+"see": "button:Speed"
+}
+},
+"radio:0.5×": {
+"name": "0.5×",
+"was": [
+"editor-clip"
+],
+"now": {
+"on": "editor-clip",
+"see": "radio:0.5×"
+}
+},
+"radio:1×": {
+"name": "1×",
+"was": [
+"editor-clip"
+],
+"now": {
+"on": "editor-clip",
+"see": "radio:1×"
+}
+},
+"radio:1.5×": {
+"name": "1.5×",
+"was": [
+"editor-clip"
+],
+"now": {
+"on": "editor-clip",
+"see": "radio:1.5×"
+}
+},
+"radio:2×": {
+"name": "2×",
+"was": [
+"editor-clip"
+],
+"now": {
+"on": "editor-clip",
+"see": "radio:2×"
+}
+},
+"spinbutton:Custom speed": {
+"name": "Custom speed",
+"was": [
+"editor-clip"
+],
+"now": {
+"on": "editor-clip",
+"see": "spinbutton:Custom speed"
+}
+},
+"button:Volume and fades": {
+"name": "Volume and fades",
+"was": [
+"editor-clip"
+],
+"now": {
+"on": "editor-clip",
+"see": "button:Volume and fades"
+}
+},
+"slider:Volume level": {
+"name": "Volume level",
+"was": [
+"editor-clip"
+],
+"now": {
+"on": "editor-clip",
+"tap": "|Volume and fades",
+"see": "slider:Volume level"
+}
+},
+"slider:Fade in": {
+"name": "Fade in",
+"was": [
+"editor-clip"
+],
+"now": {
+"on": "editor-clip",
+"tap": "|Volume and fades",
+"see": "slider:Fade in"
+}
+},
+"slider:Fade out": {
+"name": "Fade out",
+"was": [
+"editor-clip"
+],
+"now": {
+"on": "editor-clip",
+"tap": "|Volume and fades",
+"see": "slider:Fade out"
+}
+},
+"button:Preview": {
+"name": "Preview",
+"was": [
+"editor-caption",
+"editor-overlay",
+"editor-made"
+],
+"now": {
+"on": "editor-caption",
+"see": "button:Preview"
+}
+},
+"button:Play this caption": {
+"name": "Play this caption",
+"was": [
+"editor-caption"
+],
+"now": {
+"on": "editor-caption",
+"see": "button:Play this caption"
+}
+},
+"button:Style": {
+"name": "Style",
+"was": [
+"editor-caption",
+"editor-nav"
+],
+"now": {
+"on": "editor-ratio",
+"see": "open-style"
+}
+},
+"button:Plain": {
+"name": "Plain",
+"was": [
+"editor-caption"
+],
+"now": {
+"on": "editor-caption",
+"see": "button:Plain"
+}
+},
+"button:Classic": {
+"name": "Classic",
+"was": [
+"editor-caption"
+],
+"now": {
+"on": "editor-caption",
+"see": "button:Classic"
+}
+},
+"button:Modern": {
+"name": "Modern",
+"was": [
+"editor-caption"
+],
+"now": {
+"on": "editor-caption",
+"see": "button:Modern"
+}
+},
+"button:Cinematic": {
+"name": "Cinematic",
+"was": [
+"editor-caption"
+],
+"now": {
+"on": "editor-caption",
+"see": "button:Cinematic"
+}
+},
+"button:Bold": {
+"name": "Bold",
+"was": [
+"editor-caption"
+],
+"now": {
+"on": "editor-caption",
+"see": "button:Bold"
+}
+},
+"button:Minimal": {
+"name": "Minimal",
+"was": [
+"editor-caption"
+],
+"now": {
+"on": "editor-caption",
+"see": "button:Minimal"
+}
+},
+"button:Remove this motion graphic": {
+"name": "Remove this motion graphic",
+"was": [
+"editor-overlay"
+],
+"now": {
+"on": "editor-overlay",
+"see": "button:Remove this motion graphic"
+}
+},
+"slider:Preview moment": {
+"name": "Preview moment",
+"was": [
+"editor-overlay",
+"editor-made"
+],
+"now": {
+"on": "editor-overlay",
+"see": "slider:Preview moment"
+}
+},
+"button:Settings": {
+"name": "Settings",
+"was": [
+"editor-overlay"
+],
+"now": {
+"on": "home-menu",
+"see": "menu-settings"
+}
+},
+"spinbutton:To": {
+"name": "To",
+"was": [
+"editor-overlay"
+],
+"now": {
+"on": "editor-overlay",
+"see": "spinbutton:To"
+}
+},
+"spinbutton:From": {
+"name": "From",
+"was": [
+"editor-overlay"
+],
+"now": {
+"on": "editor-overlay",
+"see": "spinbutton:From"
+}
+},
+"textbox:Label": {
+"name": "Label",
+"was": [
+"editor-overlay"
+],
+"now": {
+"on": "editor-overlay",
+"see": "textbox:Label"
+}
+},
+"button:Delete Counting number": {
+"name": "Delete Counting number",
+"was": [
+"editor-overlay",
+"editor-plan-tab",
+"editor-versions-menu"
+],
+"now": {
+"on": "editor-overlay",
+"see": "button:Delete Counting number"
+}
+},
+"plan-edit-script": {
+"name": "Edit script",
+"was": [
+"editor-plan-tab"
+],
+"now": {
+"on": "editor-plan-tab",
+"see": "plan-edit-script"
+}
+},
+"plan-line-L1": {
+"name": "✓ Matches the plan Hook Nobody tells you how long editing takes.",
+"was": [
+"editor-plan-tab"
+],
+"now": {
+"on": "editor-plan-tab",
+"see": "plan-line-L1"
+}
+},
+"plan-line-L2": {
+"name": "✓ Matches the plan 1 I timed my last video at six hours.",
+"was": [
+"editor-plan-tab"
+],
+"now": {
+"on": "editor-plan-tab",
+"see": "plan-line-L2"
+}
+},
+"plan-line-L3": {
+"name": "✓ Matches the plan 2 So I built a tool that does the boring part.",
+"was": [
+"editor-plan-tab"
+],
+"now": {
+"on": "editor-plan-tab",
+"see": "plan-line-L3"
+}
+},
+"plan-line-L4": {
+"name": "✓ Matches the plan 3 It matches every clip to the script.",
+"was": [
+"editor-plan-tab"
+],
+"now": {
+"on": "editor-plan-tab",
+"see": "plan-line-L4"
+}
+},
+"plan-line-L5": {
+"name": "– No clip 4 This sentence about penguins was never recorded.",
+"was": [
+"editor-plan-tab"
+],
+"now": {
+"on": "editor-plan-tab",
+"see": "plan-line-L5"
+}
+},
+"plan-line-L6": {
+"name": "✓ Matches the plan End Follow along for part two.",
+"was": [
+"editor-plan-tab"
+],
+"now": {
+"on": "editor-plan-tab",
+"see": "plan-line-L6"
+}
+},
+"version-picker-item": {
+"name": "Main main ✓",
+"was": [
+"editor-versions-menu"
+],
+"now": {
+"on": "editor-versions-menu",
+"see": "version-picker-item"
+}
+},
+"open-variations": {
+"name": "See all side by side",
+"was": [
+"editor-versions-menu"
+],
+"now": {
+"on": "editor-versions-menu",
+"see": "open-variations"
+}
+},
+"open-projects": {
+"name": "Home",
+"was": [
+"editor-nav"
+],
+"now": {
+"on": "tour-new-video",
+"see": "link:Home"
+}
+},
+"button:New project": {
+"name": "New project",
+"was": [
+"editor-nav"
+],
+"now": {
+"on": "editor-nav",
+"see": "button:New project"
+}
+},
+"nav-version": {
+"name": "Main",
+"was": [
+"editor-nav"
+],
+"now": {
+"on": "editor-nav",
+"see": "nav-version"
+}
+},
+"button:See all side by side": {
+"name": "See all side by side",
+"was": [
+"editor-versions"
+],
+"now": {
+"on": "editor-versions-menu",
+"see": "open-variations"
+}
+},
+"button:Main · main": {
+"name": "Main · main",
+"was": [
+"editor-versions"
+]
+},
+"button:New from this": {
+"name": "New from this",
+"was": [
+"editor-versions"
+],
+"now": {
+"on": "editor-versions",
+"see": "button:New from this"
+}
+},
+"button:Make main": {
+"name": "Make main",
+"was": [
+"editor-versions",
+"variations"
+],
+"now": {
+"on": "variations",
+"see": "button:Make main"
+}
+},
+"button:Compare": {
+"name": "Compare",
+"was": [
+"editor-versions"
+],
+"now": {
+"on": "plan-views",
+"see": "plan-box-view"
+}
+},
+"button:Loop first 3s": {
+"name": "Loop first 3s",
+"was": [
+"editor-versions"
+]
+},
+"button:Export these": {
+"name": "Export these",
+"was": [
+"editor-versions"
+]
+},
+"version-name-input": {
+"name": "Version name",
+"was": [
+"editor-versions"
+],
+"now": {
+"on": "editor-versions",
+"see": "version-name-input"
+}
+},
+"version-save": {
+"name": "Save version",
+"was": [
+"editor-versions"
+],
+"now": {
+"on": "editor-versions",
+"see": "version-save"
+}
+},
+"button:Add marker at playhead": {
+"name": "Add marker at playhead",
+"was": [
+"editor-markers"
+],
+"now": {
+"on": "editor-markers",
+"see": "button:Add marker at playhead"
+}
+},
+"button:Clear all markers": {
+"name": "Clear all markers",
+"was": [
+"editor-markers"
+],
+"now": {
+"on": "editor-markers",
+"see": "button:Clear all markers"
+}
+},
+"markers-scope-sequence": {
+"name": "Sequence",
+"was": [
+"editor-markers"
+],
+"now": {
+"on": "editor-ratio",
+"see": "menuitem:Sequence"
+}
+},
+"markers-scope-clips": {
+"name": "Clips",
+"was": [
+"editor-markers"
+],
+"now": {
+"on": "editor-markers",
+"see": "markers-scope-clips"
+}
+},
+"textbox:Search markers": {
+"name": "Search markers",
+"was": [
+"editor-markers"
+]
+},
+"combobox:Filter by type": {
+"name": "Filter by type",
+"was": [
+"editor-markers"
+]
+},
+"combobox:Filter by colour": {
+"name": "Filter by colour",
+"was": [
+"editor-markers"
+]
+},
+"markers-export-chapters": {
+"name": "Chapters",
+"was": [
+"editor-markers"
+]
+},
+"markers-export-webvtt": {
+"name": "VTT",
+"was": [
+"editor-markers"
+]
+},
+"markers-copy-youtube": {
+"name": "Copy YouTube",
+"was": [
+"editor-markers"
+]
+},
+"markers-export-csv": {
+"name": "CSV",
+"was": [
+"editor-markers"
+]
+},
+"markers-export-edl": {
+"name": "EDL",
+"was": [
+"editor-markers"
+]
+},
+"canvas-ratio-original": {
+"name": "Original 540×960",
+"was": [
+"editor-ratio"
+],
+"now": {
+"on": "editor-ratio",
+"see": "canvas-ratio-original"
+}
+},
+"canvas-ratio-9:16": {
+"name": "9:16",
+"was": [
+"editor-ratio"
+],
+"now": {
+"on": "editor-ratio",
+"see": "canvas-ratio-9:16"
+}
+},
+"canvas-ratio-16:9": {
+"name": "16:9",
+"was": [
+"editor-ratio"
+],
+"now": {
+"on": "editor-ratio",
+"see": "canvas-ratio-16:9"
+}
+},
+"canvas-ratio-1:1": {
+"name": "1:1",
+"was": [
+"editor-ratio"
+],
+"now": {
+"on": "editor-ratio",
+"see": "canvas-ratio-1:1"
+}
+},
+"canvas-ratio-4:5": {
+"name": "4:5",
+"was": [
+"editor-ratio"
+],
+"now": {
+"on": "editor-ratio",
+"see": "canvas-ratio-4:5"
+}
+},
+"canvas-ratio-4:3": {
+"name": "4:3",
+"was": [
+"editor-ratio"
+],
+"now": {
+"on": "editor-ratio",
+"see": "canvas-ratio-4:3"
+}
+},
+"canvas-ratio-custom": {
+"name": "Custom",
+"was": [
+"editor-ratio"
+],
+"now": {
+"on": "editor-ratio",
+"see": "canvas-ratio-custom"
+}
+},
+"lens-plan": {
+"name": "Plan 3",
+"was": [
+"check-cut-plan",
+"check-cut-plan-done",
+"check-cut-inspiration"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "lens-plan"
+}
+},
+"lens-inspiration": {
+"name": "Inspiration",
+"was": [
+"check-cut-plan",
+"check-cut-plan-done",
+"check-cut-inspiration"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "lens-inspiration"
+}
+},
+"lens-viewer": {
+"name": "As a viewer",
+"was": [
+"check-cut-plan",
+"check-cut-plan-done",
+"check-cut-inspiration"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "lens-viewer"
+}
+},
+"lens-sound": {
+"name": "Sound",
+"was": [
+"check-cut-plan",
+"check-cut-plan-done",
+"check-cut-inspiration"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "lens-sound"
+}
+},
+"check-remove": {
+"name": "Remove from plan",
+"was": [
+"check-cut-plan",
+"check-cut-plan-done"
+],
+"now": {
+"on": "check-cut-plan",
+"see": "check-remove"
+}
+},
+"check-add": {
+"name": "Add a clip",
+"was": [
+"check-cut-plan",
+"check-cut-plan-done"
+],
+"now": {
+"on": "check-plan",
+"see": "plan-add-clip"
+}
+},
+"check-item-preview": {
+"name": "Line 1: Changed without asking 0:02.1",
+"was": [
+"check-cut-plan",
+"check-cut-plan-done"
+],
+"now": {
+"on": "tour-editor",
+"tap": "plan-check-button|Check the cut\n3",
+"see": "check-item-preview"
+}
+},
+"check-undo": {
+"name": "Undo it",
+"was": [
+"check-cut-plan",
+"check-cut-plan-done"
+]
+},
+"check-fine": {
+"name": "Fine",
+"was": [
+"check-cut-plan",
+"check-cut-plan-done"
+]
+},
+"review-run-all": {
+"name": "Run all four",
+"was": [
+"check-cut-plan",
+"check-cut-plan-done",
+"check-cut-inspiration"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "review-run-all"
+}
+},
+"review-beside": {
+"name": "Beside your last video",
+"was": [
+"check-cut-plan",
+"check-cut-plan-done",
+"check-cut-inspiration"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "review-beside"
+}
+},
+"review-marker": {
+"name": "0:00 · Sound: The whole video is quiet (4.6 dB under the target).",
+"was": [
+"check-cut-plan-done",
+"check-cut-inspiration",
+"check-cut-viewer"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "review-marker"
+}
+},
+"review-print": {
+"name": "Print or send this list",
+"was": [
+"check-cut-plan-done",
+"check-cut-inspiration",
+"check-cut-viewer"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "review-print"
+}
+},
+"closeness-loose": {
+"name": "Loose",
+"was": [
+"check-cut-inspiration"
+],
+"now": {
+"on": "check-cut-inspiration",
+"see": "closeness-loose"
+}
+},
+"closeness-close": {
+"name": "Close",
+"was": [
+"check-cut-inspiration"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "button:Close"
+}
+},
+"closeness-beat": {
+"name": "Beat for beat",
+"was": [
+"check-cut-inspiration"
+],
+"now": {
+"on": "check-cut-inspiration",
+"see": "closeness-beat"
+}
+},
+"button:The numbers": {
+"name": "The numbers",
+"was": [
+"check-cut-inspiration",
+"check-cut-sound"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "button:The numbers"
+}
+},
+"review-again": {
+"name": "Run it again",
+"was": [
+"check-cut-inspiration",
+"check-cut-viewer",
+"check-cut-sound"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "review-again"
+}
+},
+"finding-play": {
+"name": "It sits on one picture for a while. 0:04",
+"was": [
+"check-cut-viewer",
+"check-cut-sound"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "finding-play"
+}
+},
+"finding-fix": {
+"name": "Fix it with Claude",
+"was": [
+"check-cut-viewer",
+"check-cut-sound"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "finding-fix"
+}
+},
+"finding-ignore": {
+"name": "Ignore",
+"was": [
+"check-cut-viewer",
+"check-cut-sound"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "finding-ignore"
+}
+},
+"button:Add it": {
+"name": "Add it",
+"was": [
+"editor-made-preview"
+],
+"now": {
+"on": "editor-made-preview",
+"see": "button:Add it"
+}
+},
+"button:Leave it out": {
+"name": "Leave it out",
+"was": [
+"editor-made-preview"
+],
+"now": {
+"on": "editor-made-preview",
+"see": "button:Leave it out"
+}
+},
+"button:Remove this made clip": {
+"name": "Remove this made clip",
+"was": [
+"editor-made"
+],
+"now": {
+"on": "editor-made",
+"see": "button:Remove this made clip"
+}
+},
+"button:Delete Big number": {
+"name": "Delete Big number",
+"was": [
+"editor-made",
+"editor-chat-history",
+"editor-locked"
+],
+"now": {
+"on": "editor-chat-signed-out",
+"see": "button:Delete Big number"
+}
+},
+"chat-history-item": {
+"name": "make a bar that says Fast 12:03 AM",
+"was": [
+"editor-chat-history"
+],
+"now": {
+"on": "editor-chat-history",
+"see": "chat-history-item"
+}
+},
+"button:Close dialog": {
+"name": "Close dialog",
+"was": [
+"editor-find",
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "button:Close dialog"
+}
+},
+"textbox:Search effects": {
+"name": "Search effects",
+"was": [
+"editor-find"
+],
+"now": {
+"on": "editor-find",
+"see": "textbox:Search effects"
+}
+},
+"radio:All": {
+"name": "All",
+"was": [
+"editor-find",
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "radio:All"
+}
+},
+"radio:Video": {
+"name": "Video",
+"was": [
+"editor-find"
+],
+"now": {
+"on": "editor-find",
+"see": "radio:Video"
+}
+},
+"radio:Audio": {
+"name": "Audio",
+"was": [
+"editor-find"
+],
+"now": {
+"on": "editor-find",
+"see": "radio:Audio"
+}
+},
+"radio:Text": {
+"name": "Text",
+"was": [
+"editor-find"
+],
+"now": {
+"on": "editor-ratio",
+"see": "button:Text"
+}
+},
+"radio:Animation": {
+"name": "Animation",
+"was": [
+"editor-find"
+],
+"now": {
+"on": "editor-find",
+"see": "radio:Animation"
+}
+},
+"button:Open Transform": {
+"name": "Open Transform",
+"was": [
+"editor-find"
+],
+"now": {
+"on": "editor-find",
+"see": "button:Open Transform"
+}
+},
+"button:Open Crop": {
+"name": "Open Crop",
+"was": [
+"editor-find"
+],
+"now": {
+"on": "editor-find",
+"see": "button:Open Crop"
+}
+},
+"button:Open Speed Control": {
+"name": "Open Speed Control",
+"was": [
+"editor-find"
+],
+"now": {
+"on": "editor-find",
+"see": "button:Open Speed Control"
+}
+},
+"button:Open Visual Effects": {
+"name": "Open Visual Effects",
+"was": [
+"editor-find"
+],
+"now": {
+"on": "editor-find",
+"see": "button:Open Visual Effects"
+}
+},
+"button:Open Color Grading": {
+"name": "Open Color Grading",
+"was": [
+"editor-find"
+],
+"now": {
+"on": "editor-find",
+"see": "button:Open Color Grading"
+}
+},
+"button:Open Green Screen": {
+"name": "Open Green Screen",
+"was": [
+"editor-find"
+],
+"now": {
+"on": "editor-find",
+"see": "button:Open Green Screen"
+}
+},
+"button:Open Background Removal": {
+"name": "Open Background Removal",
+"was": [
+"editor-find"
+],
+"now": {
+"on": "editor-find",
+"see": "button:Open Background Removal"
+}
+},
+"button:Open Particle Effects": {
+"name": "Open Particle Effects",
+"was": [
+"editor-find"
+],
+"now": {
+"on": "editor-find",
+"see": "button:Open Particle Effects"
+}
+},
+"searchbox:Search shortcuts": {
+"name": "Search shortcuts",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "searchbox:Search shortcuts"
+}
+},
+"button:Keyboard shortcut preset": {
+"name": "Keyboard shortcut preset",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "button:Keyboard shortcut preset"
+}
+},
+"button:Reset All": {
+"name": "Reset All",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "button:Reset All"
+}
+},
+"radio:Playback": {
+"name": "Playback",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "radio:Playback"
+}
+},
+"radio:Editing": {
+"name": "Editing",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "radio:Editing"
+}
+},
+"radio:Selection": {
+"name": "Selection",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "radio:Selection"
+}
+},
+"radio:Timeline": {
+"name": "Timeline",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "radio:Timeline"
+}
+},
+"radio:View": {
+"name": "View",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-ratio",
+"see": "menuitem:View"
+}
+},
+"radio:File": {
+"name": "File",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-ratio",
+"see": "menuitem:File"
+}
+},
+"radio:Tools": {
+"name": "Tools",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "radio:Tools"
+}
+},
+"button:Customize Play/Pause shortcut": {
+"name": "Customize Play/Pause shortcut",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "button:Customize Play/Pause shortcut"
+}
+},
+"button:Customize Shuttle Back shortcut": {
+"name": "Customize Shuttle Back shortcut",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "button:Customize Shuttle Back shortcut"
+}
+},
+"button:Customize Shuttle Stop shortcut": {
+"name": "Customize Shuttle Stop shortcut",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "button:Customize Shuttle Stop shortcut"
+}
+},
+"button:Customize Shuttle Forward shortcut": {
+"name": "Customize Shuttle Forward shortcut",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "button:Customize Shuttle Forward shortcut"
+}
+},
+"button:Customize Frame Back shortcut": {
+"name": "Customize Frame Back shortcut",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "button:Customize Frame Back shortcut"
+}
+},
+"button:Customize Frame Forward shortcut": {
+"name": "Customize Frame Forward shortcut",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "button:Customize Frame Forward shortcut"
+}
+},
+"button:Customize Second Back shortcut": {
+"name": "Customize Second Back shortcut",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "button:Customize Second Back shortcut"
+}
+},
+"link:MIT": {
+"name": "MIT",
+"was": [
+"editor-about"
+],
+"now": {
+"on": "editor-about",
+"see": "link:MIT"
+}
+},
+"link:Documentation": {
+"name": "Documentation",
+"was": [
+"editor-about"
+],
+"now": {
+"on": "editor-about",
+"see": "link:Documentation"
+}
+},
+"link:Report an issue": {
+"name": "Report an issue",
+"was": [
+"editor-about"
+],
+"now": {
+"on": "editor-about",
+"see": "link:Report an issue"
+}
+},
+"tab:General": {
+"name": "General",
+"was": [
+"editor-settings"
+],
+"now": {
+"on": "editor-settings",
+"see": "tab:General"
+}
+},
+"tab:AI Editor": {
+"name": "AI Editor",
+"was": [
+"editor-settings"
+],
+"now": {
+"on": "editor-settings",
+"see": "tab:AI Editor"
+}
+},
+"tab:API Keys": {
+"name": "API Keys",
+"was": [
+"editor-settings"
+],
+"now": {
+"on": "editor-settings",
+"see": "tab:API Keys"
+}
+},
+"tab:Render cache": {
+"name": "Render cache",
+"was": [
+"editor-settings"
+],
+"now": {
+"on": "editor-settings",
+"see": "tab:Render cache"
+}
+},
+"combobox:Language": {
+"name": "Language",
+"was": [
+"editor-settings"
+],
+"now": {
+"on": "editor-settings",
+"see": "combobox:Language"
+}
+},
+"agent-animations": {
+"name": "Show the agent's cursor",
+"was": [
+"editor-settings"
+],
+"now": {
+"on": "editor-settings",
+"see": "agent-animations"
+}
+},
+"settings-ratio-original": {
+"name": "Original",
+"was": [
+"editor-settings"
+],
+"now": {
+"on": "editor-settings",
+"see": "settings-ratio-original"
+}
+},
+"settings-ratio-9:16": {
+"name": "9:16",
+"was": [
+"editor-settings"
+],
+"now": {
+"on": "editor-ratio",
+"see": "canvas-ratio-9:16"
+}
+},
+"settings-ratio-16:9": {
+"name": "16:9",
+"was": [
+"editor-settings"
+],
+"now": {
+"on": "editor-ratio",
+"see": "canvas-ratio-16:9"
+}
+},
+"settings-ratio-1:1": {
+"name": "1:1",
+"was": [
+"editor-settings"
+],
+"now": {
+"on": "editor-ratio",
+"see": "canvas-ratio-1:1"
+}
+},
+"settings-ratio-4:5": {
+"name": "4:5",
+"was": [
+"editor-settings"
+],
+"now": {
+"on": "editor-ratio",
+"see": "canvas-ratio-4:5"
+}
+},
+"settings-ratio-4:3": {
+"name": "4:3",
+"was": [
+"editor-settings"
+],
+"now": {
+"on": "editor-ratio",
+"see": "canvas-ratio-4:3"
+}
+},
+"spinbutton:Width": {
+"name": "Width",
+"was": [
+"editor-settings"
+],
+"now": {
+"on": "editor-settings",
+"see": "spinbutton:Width"
+}
+},
+"spinbutton:Height": {
+"name": "Height",
+"was": [
+"editor-settings"
+],
+"now": {
+"on": "editor-settings",
+"see": "spinbutton:Height"
+}
+},
+"button:Apply": {
+"name": "Apply",
+"was": [
+"editor-settings"
+],
+"now": {
+"on": "editor-settings",
+"see": "button:Apply"
+}
+},
+"checkbox:Scale graphics to new frame size": {
+"name": "Scale graphics to new frame size",
+"was": [
+"editor-settings"
+],
+"now": {
+"on": "editor-settings",
+"see": "checkbox:Scale graphics to new frame size"
+}
+},
+"button:Retry": {
+"name": "Retry",
+"was": [
+"editor-locked"
+],
+"now": {
+"on": "editor-locked",
+"see": "button:Retry"
+}
+},
+"button:Save a copy…": {
+"name": "Save a copy…",
+"was": [
+"editor-locked"
+],
+"now": {
+"on": "editor-locked",
+"see": "button:Save a copy…"
+}
+},
+"button:Back to editor": {
+"name": "Back to editor",
+"was": [
+"editor-inspiration",
+"trials-new",
+"trials"
+],
+"now": {
+"on": "variations",
+"see": "button:Back to editor"
+}
+},
+"textbox:Link": {
+"name": "Link",
+"was": [
+"editor-inspiration"
+],
+"now": {
+"on": "editor-inspiration",
+"see": "textbox:Link"
+}
+},
+"textbox:Note": {
+"name": "Note",
+"was": [
+"editor-inspiration"
+],
+"now": {
+"on": "editor-inspiration",
+"see": "textbox:Note"
+}
+},
+"button:Keep link": {
+"name": "Keep link",
+"was": [
+"editor-inspiration"
+],
+"now": {
+"on": "editor-inspiration",
+"see": "button:Keep link"
+}
+},
+"button:New test": {
+"name": "New test",
+"was": [
+"trials-new",
+"trials"
+],
+"now": {
+"on": "trials-new",
+"see": "button:New test"
+}
+},
+"textbox:Name": {
+"name": "Name",
+"was": [
+"trials-new"
+],
+"now": {
+"on": "trials-new",
+"see": "textbox:Name"
+}
+},
+"checkbox:Hook": {
+"name": "Hook",
+"was": [
+"trials-new"
+],
+"now": {
+"on": "plan-angles",
+"tap": "model-pill|Model: Opus 5.5",
+"see": "brief-go-hook"
+}
+},
+"textbox:Hook options": {
+"name": "Hook options",
+"was": [
+"trials-new"
+],
+"now": {
+"on": "trials-new",
+"see": "textbox:Hook options"
+}
+},
+"checkbox:Opening line": {
+"name": "Opening line",
+"was": [
+"trials-new"
+],
+"now": {
+"on": "trials-new",
+"see": "checkbox:Opening line"
+}
+},
+"checkbox:Length": {
+"name": "Length",
+"was": [
+"trials-new"
+],
+"now": {
+"on": "trials-new",
+"see": "checkbox:Length"
+}
+},
+"checkbox:Pace": {
+"name": "Pace",
+"was": [
+"trials-new"
+],
+"now": {
+"on": "trials-new",
+"see": "checkbox:Pace"
+}
+},
+"checkbox:Caption style": {
+"name": "Caption style",
+"was": [
+"trials-new"
+],
+"now": {
+"on": "trials-new",
+"see": "checkbox:Caption style"
+}
+},
+"checkbox:First frame": {
+"name": "First frame",
+"was": [
+"trials-new"
+],
+"now": {
+"on": "trials-new",
+"see": "checkbox:First frame"
+}
+},
+"checkbox:Overlay": {
+"name": "Overlay",
+"was": [
+"trials-new"
+],
+"now": {
+"on": "trials-new",
+"see": "checkbox:Overlay"
+}
+},
+"button:Make the versions": {
+"name": "Make the versions",
+"was": [
+"trials-new"
+],
+"now": {
+"on": "trials-new",
+"see": "button:Make the versions"
+}
+},
+"combobox:Trial set": {
+"name": "Trial set",
+"was": [
+"trials"
+],
+"now": {
+"on": "trials",
+"see": "combobox:Trial set"
+}
+},
+"trial-export": {
+"name": "Export the set",
+"was": [
+"trials"
+],
+"now": {
+"on": "trials",
+"see": "trial-export"
+}
+},
+"textbox:Views": {
+"name": "Views",
+"was": [
+"trials"
+],
+"now": {
+"on": "plan-at",
+"see": "at-menu-group"
+}
+},
+"textbox:Average watch (s)": {
+"name": "Average watch (s)",
+"was": [
+"trials"
+]
+},
+"textbox:Shares": {
+"name": "Shares",
+"was": [
+"trials"
+]
+},
+"textbox:Saves": {
+"name": "Saves",
+"was": [
+"trials"
+]
+},
+"button:Paste from Instagram": {
+"name": "Paste from Instagram",
+"was": [
+"trials"
+]
+},
+"button:Copy": {
+"name": "Copy",
+"was": [
+"editor-chat-signed-out",
+"editor-chat-not-installed"
+],
+"now": {
+"on": "editor-chat-signed-out",
+"see": "button:Copy"
+}
+},
+"agent-panel-check": {
+"name": "Check again",
+"was": [
+"editor-chat-signed-out",
+"editor-chat-not-installed"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "review-run-all"
+}
+},
+"variations-export": {
+"name": "Export selected (5)",
+"was": [
+"variations"
+],
+"now": {
+"on": "variations",
+"see": "variations-export"
+}
+},
+"button:Play Main": {
+"name": "Play Main",
+"was": [
+"variations"
+],
+"now": {
+"on": "variations",
+"see": "button:Play Main"
+}
+},
+"checkbox:Export Main": {
+"name": "Export Main",
+"was": [
+"variations"
+],
+"now": {
+"on": "variations",
+"see": "checkbox:Export Main"
+}
+},
+"button:Play it all": {
+"name": "Play it all",
+"was": [
+"variations"
+],
+"now": {
+"on": "variations",
+"see": "button:Play it all"
+}
+},
+"button:Play Question": {
+"name": "Play Question",
+"was": [
+"variations"
+],
+"now": {
+"on": "variations",
+"see": "button:Play Question"
+}
+},
+"checkbox:Export Question": {
+"name": "Export Question",
+"was": [
+"variations"
+],
+"now": {
+"on": "variations",
+"see": "checkbox:Export Question"
+}
+},
+"button:Play Bold claim": {
+"name": "Play Bold claim",
+"was": [
+"variations"
+],
+"now": {
+"on": "variations",
+"see": "button:Play Bold claim"
+}
+},
+"checkbox:Export Bold claim": {
+"name": "Export Bold claim",
+"was": [
+"variations"
+],
+"now": {
+"on": "variations",
+"see": "checkbox:Export Bold claim"
+}
+},
+"button:Play Story": {
+"name": "Play Story",
+"was": [
+"variations"
+],
+"now": {
+"on": "variations",
+"see": "button:Play Story"
+}
+},
+"checkbox:Export Story": {
+"name": "Export Story",
+"was": [
+"variations"
+],
+"now": {
+"on": "variations",
+"see": "checkbox:Export Story"
+}
+},
+"button:Play Tighter": {
+"name": "Play Tighter",
+"was": [
+"variations"
+],
+"now": {
+"on": "variations",
+"see": "button:Play Tighter"
+}
+},
+"checkbox:Export Tighter": {
+"name": "Export Tighter",
+"was": [
+"variations"
+],
+"now": {
+"on": "variations",
+"see": "checkbox:Export Tighter"
+}
+},
+"button:Play Short opening": {
+"name": "Play Short opening",
+"was": [
+"variations"
+],
+"now": {
+"on": "variations",
+"see": "button:Play Short opening"
+}
+},
+"button:Close export dialog": {
+"name": "Close export dialog",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "button:Close export dialog"
+}
+},
+"radio:Entire timeline": {
+"name": "Entire timeline",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "radio:Entire timeline"
+}
+},
+"radio:Marked In/Out": {
+"name": "Marked In/Out",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "radio:Marked In/Out"
+}
+},
+"switch:Burn in timecode": {
+"name": "Burn in timecode",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "switch:Burn in timecode"
+}
+},
+"tab:Presets": {
+"name": "Presets",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "tab:Presets"
+}
+},
+"tab:Smaller File": {
+"name": "Smaller File",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "tab:Smaller File"
+}
+},
+"tab:Custom Settings": {
+"name": "Custom Settings",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "tab:Custom Settings"
+}
+},
+"tab:Images & GIF": {
+"name": "Images & GIF",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "tab:Images & GIF"
+}
+},
+"radio:For Your Video": {
+"name": "For Your Video",
+"was": [
+"export"
+],
+"now": {
+"on": "export",
+"tap": "export-more|More settings",
+"see": "radio:For Your Video"
+}
+},
+"radio:YouTube": {
+"name": "YouTube",
+"was": [
+"export"
+],
+"now": {
+"on": "export",
+"tap": "export-more|More settings",
+"see": "radio:YouTube"
+}
+},
+"radio:TikTok": {
+"name": "TikTok",
+"was": [
+"export"
+],
+"now": {
+"on": "export",
+"tap": "export-more|More settings",
+"see": "radio:TikTok"
+}
+},
+"radio:Instagram": {
+"name": "Instagram",
+"was": [
+"export"
+],
+"now": {
+"on": "export",
+"tap": "export-more|More settings",
+"see": "radio:Instagram"
+}
+},
+"textbox:New preset name": {
+"name": "New preset name",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "textbox:New preset name"
+}
+},
+"button:Save current settings": {
+"name": "Save current settings",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "button:Save current settings"
+}
+},
+"button:Import presets": {
+"name": "Import presets",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "button:Import presets"
+}
+},
+"button:Export presets": {
+"name": "Export presets",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "button:Export presets"
+}
+},
+"button:Export at the source size": {
+"name": "Export at the source size",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "button:Export at the source size"
+}
+},
+"button:Show device export estimate details": {
+"name": "Show device export estimate details",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "button:Show device export estimate details"
+}
+},
+"button:Get accurate estimate": {
+"name": "Get accurate estimate",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "button:Get accurate estimate"
+}
+},
+"export-plan-review": {
+"name": "Review",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "export-plan-review"
+}
+},
+"combobox:Save video": {
+"name": "Save video",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "combobox:Save video"
+}
+},
+"switch:Smart render when possible": {
+"name": "Smart render when possible",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "switch:Smart render when possible"
+}
+},
+"switch:Use previews": {
+"name": "Use previews",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "switch:Use previews"
+}
+},
+"button:Cancel": {
+"name": "Cancel",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "button:Cancel"
+}
+},
+"button:Add to queue": {
+"name": "Add to queue",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "button:Add to queue"
+}
+},
+"button:Export Video": {
+"name": "Export Video",
+"was": [
+"export",
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "button:Export Video"
+}
+},
+"radio:LinkedIn": {
+"name": "LinkedIn",
+"was": [
+"export-below"
+]
+},
+"radio:Broadcast": {
+"name": "Broadcast",
+"was": [
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "radio:Broadcast"
+}
+},
+"radio:Delivery": {
+"name": "Delivery",
+"was": [
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "radio:Delivery"
+}
+},
+"radio:Dolby Digital": {
+"name": "Dolby Digital",
+"was": [
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "radio:Dolby Digital"
+}
+},
+"radio:Web": {
+"name": "Web",
+"was": [
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "radio:Web"
+}
+},
+"radio:Archive": {
+"name": "Archive",
+"was": [
+"export-below"
+],
+"now": {
+"on": "export-below",
+"see": "radio:Archive"
+}
+},
+"button:Cancel export": {
+"name": "Cancel export",
+"was": [
+"export-running"
+],
+"now": {
+"on": "export-running",
+"see": "button:Cancel export"
+}
+},
+"done-download": {
+"name": "Download",
+"was": [
+"done-first",
+"done-second"
+],
+"now": {
+"on": "done-first",
+"see": "done-download"
+}
+},
+"done-posted": {
+"name": "I posted it",
+"was": [
+"done-first",
+"done-second"
+],
+"now": {
+"on": "done-first",
+"see": "done-posted"
+}
+},
+"done-review": {
+"name": "Review",
+"was": [
+"done-first",
+"done-second"
+],
+"now": {
+"on": "export-below",
+"see": "export-plan-review"
+}
+},
+"done-speed-much-faster": {
+"name": "Much faster",
+"was": [
+"done-first"
+],
+"now": {
+"on": "done-first",
+"see": "done-speed-much-faster"
+}
+},
+"done-speed-a-bit-faster": {
+"name": "A bit faster",
+"was": [
+"done-first"
+],
+"now": {
+"on": "done-first",
+"see": "done-speed-a-bit-faster"
+}
+},
+"done-speed-about-the-same": {
+"name": "About the same",
+"was": [
+"done-first"
+],
+"now": {
+"on": "done-first",
+"see": "done-speed-about-the-same"
+}
+},
+"done-speed-slower": {
+"name": "Slower",
+"was": [
+"done-first"
+],
+"now": {
+"on": "done-first",
+"see": "done-speed-slower"
+}
+},
+"done-plan-next": {
+"name": "Plan your next video",
+"was": [
+"done-first",
+"done-second"
+],
+"now": {
+"on": "done-first",
+"see": "done-plan-next"
+}
+},
+"done-home": {
+"name": "Back to Home",
+"was": [
+"done-first",
+"done-second"
+],
+"now": {
+"on": "done-first",
+"see": "done-home"
+}
+},
+"button:Dismiss notification": {
+"name": "Dismiss notification",
+"was": [
+"done-first",
+"done-second"
+]
+},
+"done-vs-last-faster": {
+"name": "Faster",
+"was": [
+"done-second"
+],
+"now": {
+"on": "done-second",
+"see": "done-vs-last-faster"
+}
+},
+"done-vs-last-about-the-same": {
+"name": "About the same",
+"was": [
+"done-second"
+],
+"now": {
+"on": "done-first",
+"see": "done-speed-about-the-same"
+}
+},
+"done-vs-last-slower": {
+"name": "Slower",
+"was": [
+"done-second"
+],
+"now": {
+"on": "done-first",
+"see": "done-speed-slower"
+}
+},
+"beside-play": {
+"name": "Play both",
+"was": [
+"beside-last"
+],
+"now": {
+"on": "beside-last",
+"see": "beside-play"
+}
+},
+"beside-seek": {
+"name": "Moment",
+"was": [
+"beside-last"
+],
+"now": {
+"on": "beside-last",
+"see": "beside-seek"
+}
+},
+"radio:This cut": {
+"name": "This cut",
+"was": [
+"beside-last"
+]
+},
+"radio:Your last video": {
+"name": "Your last video",
+"was": [
+"beside-last"
+]
+},
+"link:Claude Code install page": {
+"name": "Claude Code install page",
+"was": [
+"setup-waiting",
+"setup-not-found",
+"setup-blocked"
+],
+"now": {
+"on": "setup-waiting",
+"see": "link:Claude Code install page"
+}
+},
+"hosted-download": {
+"name": "Download cobble-bridge.mjs",
+"was": [
+"setup-waiting",
+"setup-not-found",
+"setup-blocked"
+],
+"now": {
+"on": "setup-outdated",
+"see": "hosted-download"
+}
+},
+"link:Get Node.js": {
+"name": "Get Node.js",
+"was": [
+"setup-waiting",
+"setup-not-found",
+"setup-blocked"
+],
+"now": {
+"on": "setup-outdated",
+"see": "link:Get Node.js"
+}
+},
+"button:Mac or Linux (Terminal)": {
+"name": "Mac or Linux (Terminal)",
+"was": [
+"setup-waiting",
+"setup-not-found",
+"setup-blocked"
+]
+},
+"button:Windows (PowerShell)": {
+"name": "Windows (PowerShell)",
+"was": [
+"setup-waiting",
+"setup-not-found",
+"setup-blocked"
+]
+},
+"hosted-command-unix-copy": {
+"name": "Copy the command",
+"was": [
+"setup-waiting",
+"setup-not-found",
+"setup-blocked"
+],
+"now": {
+"on": "setup-not-found",
+"see": "hosted-command-unix-copy"
+}
+},
+"hosted-connect": {
+"name": "Connect",
+"was": [
+"setup-waiting",
+"setup-not-found",
+"setup-blocked"
+],
+"now": {
+"on": "setup-not-found",
+"see": "hosted-connect"
+}
+},
+"hosted-fix-copy": {
+"name": "Copy",
+"was": [
+"setup-not-installed",
+"setup-signed-out"
+],
+"now": {
+"on": "editor-chat-signed-out",
+"see": "button:Copy"
+}
+},
+"hosted-check": {
+"name": "Check again",
+"was": [
+"setup-not-installed",
+"setup-signed-out"
+],
+"now": {
+"on": "check-cut-sound",
+"see": "review-run-all"
+}
+},
+"button:Continue": {
+"name": "Continue",
+"was": [
+"setup-connected"
+],
+"now": {
+"on": "tour-new-video",
+"see": "nv-continue"
+}
+},
+"plan-seg-line-4c17f2fa1": {
+"name": "The hook: Matches the plan",
+"was": [
+"tour-editor"
+],
+"now": {
+"on": "editor-ratio",
+"see": "plan-seg-L1"
+}
+},
+"plan-seg-line-dcbfcb4b2": {
+"name": "Line 1: Differs from the plan",
+"was": [
+"tour-editor"
+],
+"now": {
+"on": "tour-editor",
+"see": "plan-seg-line-1f224d4e8"
+}
+},
+"plan-seg-line-8daa05293": {
+"name": "The end: Differs from the plan",
+"was": [
+"tour-editor"
+],
+"now": {
+"on": "tour-editor",
+"see": "plan-seg-line-3d04ac199"
+}
+},
+"style-hook": {
+"name": "How it opens",
+"was": [
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "style-hook"
+}
+},
+"style-brollShare": {
+"name": "Footage that is not you",
+"was": [
+"style"
+],
+"now": {
+"on": "style",
+"tap": "style-edit|Change it",
+"see": "style-brollShare"
+}
+},
+"style-overlaysPerMinute": {
+"name": "Graphics a minute",
+"was": [
+"style"
+]
+},
+"plan-add-clip": {
+"name": "Add a clip",
+"was": [
+"check-plan"
+],
+"now": {
+"on": "check-plan",
+"see": "plan-add-clip"
+}
+},
+"plan-drop-line": {
+"name": "Drop the line",
+"was": [
+"check-plan"
+],
+"now": {
+"on": "check-plan",
+"see": "plan-drop-line"
+}
+},
+"button:Reset speed, volume and fades": {
+"name": "Reset speed, volume and fades",
+"was": [
+"editor-clip"
+]
+},
+"button:Pop words": {
+"name": "Pop words",
+"was": [
+"editor-caption"
+]
+},
+"spinbutton:Caption text size": {
+"name": "Caption text size",
+"was": [
+"editor-caption"
+]
+},
+"spinbutton:Duration": {
+"name": "Duration",
+"was": [
+"editor-overlay"
+]
+},
+"textbox:Prefix": {
+"name": "Prefix",
+"was": [
+"editor-overlay"
+]
+},
+"button:Review": {
+"name": "Review",
+"was": [
+"editor-plan-tab"
+],
+"now": {
+"on": "export-below",
+"see": "export-plan-review"
+}
+},
+"check-option-first": {
+"name": "Use the first part (recommended)",
+"was": [
+"check-cut-plan",
+"check-cut-plan-done"
+]
+},
+"check-option-middle": {
+"name": "Use the middle",
+"was": [
+"check-cut-plan",
+"check-cut-plan-done"
+],
+"now": {
+"on": "cut-question",
+"see": "cut-option-middle"
+}
+},
+"button:Open Masking": {
+"name": "Open Masking",
+"was": [
+"editor-find"
+],
+"now": {
+"on": "editor-find",
+"see": "button:Open Masking"
+}
+},
+"button:Customize Second Forward shortcut": {
+"name": "Customize Second Forward shortcut",
+"was": [
+"editor-shortcuts"
+],
+"now": {
+"on": "editor-shortcuts",
+"see": "button:Customize Second Forward shortcut"
+}
+},
+"button:Save winners to my style": {
+"name": "Save winners to my style",
+"was": [
+"trials"
+],
+"now": {
+"on": "trials",
+"see": "button:Save winners to my style"
+}
+},
+"variation-delete": {
+"name": "Delete",
+"was": [
+"variations"
+],
+"now": {
+"on": "variations",
+"see": "variation-delete"
+}
+},
+"radio:Twitter": {
+"name": "Twitter",
+"was": [
+"export"
+]
+},
+"radio:Facebook": {
+"name": "Facebook",
+"was": [
+"export",
+"export-below"
+]
+}
+}

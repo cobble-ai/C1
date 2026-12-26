@@ -16,15 +16,16 @@ export function VersionPicker() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" className="cb-tb-btn" data-testid="version-picker" aria-label={t("Version: {name}", { name: label })} title={t("Switch version")}>
-          <ListTree aria-hidden /><span className="max-w-48 truncate">{label}</span><ChevronDown aria-hidden className="cb-chev" />
+          {/* With one version there is nothing to tell apart: the mark is enough. */}
+          <ListTree aria-hidden />{set.versions.length > 1 && <span className="max-w-48 truncate">{label}</span>}<ChevronDown aria-hidden className="cb-chev" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
-        <DropdownMenuLabel className="text-[12px] font-normal text-fg-2">{t("Versions")}</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-[13px] font-normal text-fg-2">{t("Versions")}</DropdownMenuLabel>
         {set.versions.map((version) => (
           <DropdownMenuItem key={version.id} data-testid="version-picker-item" data-version-id={version.id} onSelect={() => switchToVersion(version.id)}>
             <span className="min-w-0 flex-1 truncate">{version.name}</span>
-            {version.id === set.mainId && <span className="text-[12px] text-fg-2">{t("main")}</span>}
+            {version.id === set.mainId && <span className="text-[13px] text-fg-2">{t("main")}</span>}
             {version.id === set.currentId && <span aria-label={t("On screen")} className="text-fg">✓</span>}
           </DropdownMenuItem>
         ))}

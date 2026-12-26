@@ -6,7 +6,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CircleAlert, Download, X } from "lucide-react";
+import { Columns2, Printer, CircleAlert, Download, X, RotateCcw } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { CLOSENESS, momentText, REVIEW_LENSES, SOUND_TARGET, type Closeness, type Project, type ReviewLens } from "@openreel/core";
 import { useProjectStore } from "../../../stores/project-store";
@@ -23,6 +23,7 @@ import { canvasesNow, createCanvas, openCanvas } from "../../../video-plan/canva
 import { RestartLine } from "../../editor/AgentPanel";
 import { ReelAbove } from "../script/ReelAbove";
 import { errorText } from "../cut/cut-words";
+import { useBeside } from "./BesideLast";
 import { FindingCard } from "./FindingCard";
 import { lensName, stepText } from "./finding-words";
 import { PlanLens } from "./PlanLens";
@@ -147,14 +148,13 @@ const Watched: React.FC = () => {
   const seen = useReview((s) => s.watch);
   return (
     <section className="cb-watched" data-testid="review-watch">
-      <h3>{t("Claude's first watch")}</h3>
-      <p className="cb-check-info">{t("One read by someone who has never heard of your plan. It is not a prediction.")}</p>
+      <h3>{t("A first watch")}</h3>
       {seen && (
         <dl>
           {seen.meant && <><dt>{t("You meant")}</dt><dd data-testid="review-meant">{seen.meant}</dd></>}
           <dt>{t("What they got")}</dt><dd data-testid="review-about">{seen.watch.about}</dd>
-          {seen.watch.opening.why && <><dt>{t("First 3 seconds")}</dt><dd>{seen.watch.opening.keep ? t("Kept watching.") : t("Would scroll on.")} {seen.watch.opening.why}</dd></>}
-          {seen.watch.payoff.why && <><dt>{t("The ending")}</dt><dd>{seen.watch.payoff.paid ? t("It pays off.") : t("It doesn't pay off.")} {seen.watch.payoff.why}</dd></>}
+          {seen.watch.opening.why && <><dt>{t("First 3 seconds")}</dt><dd><details><summary>{seen.watch.opening.keep ? t("Kept watching.") : t("Would scroll on.")}</summary>{seen.watch.opening.why}</details></dd></>}
+          {seen.watch.payoff.why && <><dt>{t("The ending")}</dt><dd><details><summary>{seen.watch.payoff.paid ? t("It pays off.") : t("It doesn't pay off.")}</summary>{seen.watch.payoff.why}</details></dd></>}
         </dl>
       )}
     </section>
@@ -174,7 +174,7 @@ const Lens: React.FC<{ lens: Exclude<ReviewLens, "plan">; project: Project; busy
   if (noReel) {
     return (
       <div className="cb-lens-empty" data-testid="review-no-reel">
-        <p>{t("Study a reel you like, and Cobble compares your cut with how it is built.")}</p>
+        <p>{t("Study a reel you like, and I'll hold your cut against it.")}</p>
         <button type="button" className="cb-btn" data-testid="review-study" onClick={() => window.dispatchEvent(new Event("cobble:inspiration"))}>{t("Study a reel")}</button>
       </div>
     );
@@ -189,12 +189,12 @@ const Lens: React.FC<{ lens: Exclude<ReviewLens, "plan">; project: Project; busy
       {own.status === "error" && own.error !== NO_REEL && (lens === "viewer" && bridgeBehind() ? <RestartLine /> : <p className="cb-lens-error" role="alert" data-testid="review-error"><CircleAlert aria-hidden /> {errorText(t, own.error ?? "")}</p>)}
       {own.status === "idle" && (
         <p className="cb-check-note" data-testid="review-idle">
-          {lens === "sound" ? t("Measures how loud it is, crackles, jumps between clips, the music and the silences.")
-            : lens === "inspiration" ? t("Puts your cut beside the reel you studied: hook, cuts, pace and payoff.")
-              : t("Claude watches the cut knowing nothing about your plan, and says what it took from it.")}
+          {lens === "sound" ? t("Loudness, crackles, jumps, music, silences.")
+            : lens === "inspiration" ? t("Your cut beside the reel you studied.")
+              : t("I'll watch it as if I'd never seen the plan.")}
         </p>
       )}
-      {!running && isStale(own, lens, project) && <p className="cb-check-note" data-testid="review-stale">{t("The cut changed since this check. Run it again to see what is fixed.")}</p>}
+      {!running && isStale(own, lens, project) && <p className="cb-check-note" data-testid="review-stale">{t("The cut changed since. Run it again.")}</p>}
       {!running && own.status === "done" && own.counts && <p className="cb-lens-line" data-testid="review-counts">{t("{fixed} fixed, {left} left", { fixed: own.counts.fixed, left: openOf(lens, state).length })}</p>}
       {own.status !== "idle" && shown.map((finding) => <FindingCard key={finding.id} finding={finding} />)}
       {own.status === "done" && !running && shown.length === 0 && <p className="cb-check-note" data-testid="review-lens-clear">{t("Nothing found here.")}</p>}
@@ -205,7 +205,7 @@ const Lens: React.FC<{ lens: Exclude<ReviewLens, "plan">; project: Project; busy
         </details>
       )}
       {(own.status === "done" || own.status === "error") && !running && (
-        <button type="button" className="cb-btn cb-lens-again" data-testid="review-again" disabled={busy} onClick={() => void runReview([lens])}>{t("Run it again")}</button>
+        <button type="button" className="cb-btn cb-lens-again" data-testid="review-again" aria-label={t("Run it again")} title={t("Run it again")} disabled={busy} onClick={() => void runReview([lens])}><RotateCcw aria-hidden /></button>
       )}
       {own.status === "idle" && <button type="button" className="cb-btn cb-lens-again" data-testid="review-run-one" disabled={busy} onClick={() => void runReview([lens])}>{t("Run this one")}</button>}
     </>
@@ -302,8 +302,8 @@ export const CheckTheCut: React.FC<{ onClose: () => void; asked: { lens?: Review
         ))}
       </div>
       <div className="cb-check-body" role="tabpanel" id="lens-body" aria-labelledby={`lens-tab-${lens}`}>
-        {clear && <p className="cb-lens-clear" data-testid="review-clear">{t("Nothing left to fix. Ready to export.")}</p>}
-        {empty ? <p className="cb-check-note">{t("There is no cut to check yet. Put a clip on the timeline first.")}</p>
+        {clear && <p className="cb-lens-clear" data-testid="review-clear">{t("Nothing left to fix.")}</p>}
+        {empty ? <p className="cb-check-note">{t("No cut yet. Put a clip on the timeline first.")}</p>
           : lens === "plan" ? <PlanLens onPicking={onPicking} /> : <Lens lens={lens} project={project} busy={running || !!state.fixing} />}
       </div>
       {!empty && (
@@ -312,9 +312,10 @@ export const CheckTheCut: React.FC<{ onClose: () => void; asked: { lens?: Review
             : clear ? (
               <button type="button" className="cb-btn cb-check-main" data-testid="review-export" onClick={() => { onClose(); useUIStore.getState().openModal("export"); }}><Download aria-hidden /> {t("Export")}</button>
             ) : (
-              <button type="button" className="cb-btn cb-check-main" data-testid="review-run-all" disabled={!!state.fixing} onClick={() => void runAll()}>{again ? t("Run it all again") : t("Run all four")}</button>
+              <button type="button" className="cb-btn cb-check-main" data-testid="review-run-all" disabled={!!state.fixing} onClick={() => void runAll()}>{again ? t("Check again") : t("Run all four checks")}</button>
             )}
-          {again && !running && <button type="button" className="cb-btn" data-quiet data-testid="review-print" onClick={() => { openReviewPage(); window.location.hash = `#/project/${encodeURIComponent(project.id)}/script`; }}>{t("Print or send this list")}</button>}
+          {!running && <button type="button" className="cb-icon-btn" data-testid="review-beside" aria-label={t("Beside your last video")} title={t("Beside your last video")} onClick={() => useBeside.getState().show()}><Columns2 aria-hidden /></button>}
+          {again && !running && <button type="button" className="cb-icon-btn" data-testid="review-print" aria-label={t("Print or send this list")} title={t("Print or send this list")} onClick={() => { openReviewPage(); window.location.hash = `#/project/${encodeURIComponent(project.id)}/script`; }}><Printer aria-hidden /></button>}
         </footer>
       )}
     </aside>,

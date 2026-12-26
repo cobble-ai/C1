@@ -1,9 +1,32 @@
 import { useMemo } from "react";
-import { Film, Gauge, RotateCcw, Scissors, SlidersHorizontal, Volume2 } from "lucide-react";
+import { Columns2, Film, Gauge, RotateCcw, Scissors, SlidersHorizontal, Volume2 } from "lucide-react";
 import { useProjectStore } from "../../../stores/project-store";
 import { useT } from "@openreel/i18n/react";
+import { halfOf, type HalfView } from "@openreel/core";
 import { CONTROL_TOOLS, runControl } from "./edit";
 import { Group, NumberField, PanelHeader, PanelState, Row, Segmented, SliderField, clock } from "./ui";
+
+const HALF_NAMES = { top: "The top half", bottom: "The bottom half", left: "The left half", right: "The right half" } as const;
+
+/** A clip in one half of a split (prompt 27): move and zoom what shows there; turn or swap the two halves. */
+function InItsHalf({ clipId, half }: { clipId: string; half: NonNullable<ReturnType<typeof halfOf>> }) {
+  const t = useT();
+  const change = (args: Record<string, unknown>) => void runControl("apply_layout", { clipId, ...args }, t("Could not change the split."));
+  const view = (patch: Partial<HalfView>) => change({ view: patch });
+  const percent = (value: number) => `${Math.round(value * 100)}%`;
+  const stacked = half.half === "top" || half.half === "bottom";
+  return (
+    <Group title={t("Side by side")} icon={Columns2} testId="inspector-half" hint={t(HALF_NAMES[half.half])}>
+      <Row label={t("Zoom")}><SliderField label={t("Zoom in its half")} value={half.view.zoom} min={1} max={4} step={0.05} format={(value) => `${value.toFixed(2)}×`} onCommit={(zoom) => view({ zoom })} /></Row>
+      <Row label={t("Across")}><SliderField label={t("Move across in its half")} value={half.view.x} min={0} max={1} step={0.01} format={percent} onCommit={(x) => view({ x })} /></Row>
+      <Row label={t("Up and down")}><SliderField label={t("Move up and down in its half")} value={half.view.y} min={0} max={1} step={0.01} format={percent} onCommit={(y) => view({ y })} /></Row>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="cb-btn" onClick={() => change({ swap: true })}>{t("Swap the halves")}</button>
+        <button type="button" className="cb-btn" onClick={() => change({ direction: stacked ? "side-by-side" : "top-bottom" })}>{stacked ? t("Put them side by side") : t("Put them top and bottom")}</button>
+      </div>
+    </Group>
+  );
+}
 
 const SPEEDS = [0.5, 1, 1.5, 2] as const;
 
@@ -18,8 +41,10 @@ export function CobbleClipInspector({ clipId, onMore }: { clipId: string; onMore
   const frameRate = useProjectStore((state) => state.project.settings.frameRate);
   const kind = media?.type === "audio" ? "audio" : "video";
   const source = useMemo(() => Math.max(media?.metadata?.duration ?? 0, clip?.outPoint ?? 0), [media?.metadata?.duration, clip?.outPoint]);
+  const settings = useProjectStore((state) => state.project.settings);
   if (!clip) return <PanelState kind="empty" icon={Film} title={t("That clip is gone")} text={t("Click a clip on the timeline to edit it.")} />;
 
+  const half = kind === "video" ? halfOf(clip.transform, { width: media?.metadata?.width ?? 0, height: media?.metadata?.height ?? 0 }, settings) : null;
   const speed = clip.speed ?? 1;
   const fadeIn = clip.fade?.fadeIn ?? 0;
   const fadeOut = clip.fade?.fadeOut ?? 0;
@@ -52,6 +77,8 @@ export function CobbleClipInspector({ clipId, onMore }: { clipId: string; onMore
           </div>
         </Group>
 
+        {half ? <InItsHalf clipId={clipId} half={half} /> : null}
+
         <Group title={t("Speed")} icon={Gauge} testId="inspector-speed">
           <div className="flex items-center gap-2">
             <Segmented
@@ -65,7 +92,7 @@ export function CobbleClipInspector({ clipId, onMore }: { clipId: string; onMore
         </Group>
 
         {/* Volume and fades share one group, so the fades stay in view above the agent strip at 1440×900. */}
-        <Group title={t("Volume and fades")} icon={Volume2} testId="inspector-volume">
+        <Group title={t("Volume and fades")} icon={Volume2} testId="inspector-volume" folded>
           <Row label={t("Level")}>
             <SliderField label={t("Volume level")} value={clip.volume} min={0} max={1} step={0.01} format={(value) => `${Math.round(value * 100)}%`} onCommit={(volume) => void runControl(CONTROL_TOOLS.volume, { clipId, volume }, "Could not change the volume.")} />
           </Row>
@@ -90,7 +117,7 @@ export function CobbleClipInspector({ clipId, onMore }: { clipId: string; onMore
             await runControl(CONTROL_TOOLS.fades, { clipId, fadeIn: 0, fadeOut: 0 });
           }}
         >
-          <RotateCcw aria-hidden />{t("Reset speed, volume and fades")}
+          <RotateCcw aria-hidden />{t("Reset")}
         </button>
       </div>
     </div>

@@ -9,6 +9,7 @@
    Tailwind reads the same tokens: text-ui-xs|sm|md|lg, rounded-control|panel.
    ============================================================ */
 :root {
+  accent-color: var(--text);
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -16,7 +17,7 @@
   --sp-5: 24px;
   --sp-6: 32px;
 
-  --text-xs: 12px;
+  --text-xs: 13px;
   --text-sm: 13px;
   --text-md: 15px;
   --text-lg: 20px;
@@ -326,3 +327,25 @@ textarea.cb-input { height: auto; padding: var(--sp-2); resize: vertical; }
   padding: var(--sp-3) var(--sp-4) var(--sp-5);
   scroll-padding-bottom: var(--sp-5);
 }
+
+/* Made clips (prompt 27): the Edit panel's frame, the part a clip follows, and the preview under a reply. */
+.cb-made .cb-row > div { flex-wrap: wrap; }
+.cb-made .cb-input, .cb-made .cb-btn { min-height: 44px; }
+.cb-made input[type="color"] { width: 72px; padding: 4px; }
+.cb-made textarea.cb-input { padding: 10px 12px; resize: vertical; }
+.cb-made-frame { position: relative; margin: 0 auto; overflow: hidden; border-radius: var(--radius-control); background: var(--surface-2); }
+.cb-made-frame canvas { display: block; width: 100%; height: 100%; }
+.cb-made-over { position: absolute; inset: 0; display: grid; place-items: center; background: var(--surface-1); }
+.cb-made-region { position: absolute; border: 2px dashed var(--text); outline: 1px solid var(--bg); cursor: move; touch-action: none; }
+.cb-made-region:focus-visible { outline: 2px solid var(--emph); outline-offset: 1px; }
+.cb-made-region span { position: absolute; right: -14px; bottom: -14px; width: 28px; height: 28px; cursor: nwse-resize; touch-action: none; }
+.cb-made-region span::after { content: ""; position: absolute; inset: 8px; border: 2px solid var(--bg); border-radius: 50%; background: var(--text); }
+.cb-made-from { display: flex; align-items: flex-start; gap: var(--space-1); overflow-wrap: anywhere; }
+.cb-made-from svg { width: 14px; height: 14px; flex: none; margin-top: 2px; }
+.cb-made-card { display: flex; gap: var(--space-2); margin: var(--space-1) 0; padding: var(--space-2); border-radius: var(--radius-card); background: var(--surface-1); }
+.cb-made-card canvas { width: 112px; height: auto; flex: none; align-self: flex-start; border-radius: var(--radius-control); }
+.cb-made-card figcaption { display: grid; align-content: start; gap: var(--space-1); min-width: 0; color: var(--text-muted); font-size: 13px; line-height: 1.45; }
+.cb-made-card strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.cb-made-acts { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.cb-made-acts .cb-btn { min-height: 44px; }
+.cb-made-mark { flex: none; padding: 0 4px; border-radius: 4px; background: var(--bg); color: var(--text); font-size: 13px; font-weight: 600; line-height: 14px; }

@@ -7,8 +7,8 @@
  * person presses record; "Have it read" uses one of the computer's voices. Either sets the card's length.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Mic, Pause, Play, Square } from "lucide-react";
-import { captionAt, cardAt, lengthWords, prompterWords, radioIsVoiceOver, type PlaceholderTimeline, type PreviewCard } from "@openreel/core";
+import { Ellipsis, Mic, Pause, Play, Shapes, Square } from "lucide-react";
+import { captionAt, cardAt, isGraphicShot, lengthWords, prompterWords, radioIsVoiceOver, type PlaceholderTimeline, type PreviewCard } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import { ReelAbove } from "./ReelAbove";
 import { useProjectStore } from "../../../stores/project-store";
@@ -20,6 +20,9 @@ import { acceptProposal, comparableReels, comparisonFor, declineProposal, openCo
 import { agentReady } from "../../../video-plan/script-context";
 import { usePanel } from "../../../agent-bridge/agent-panel";
 import { useInspirationStore } from "../../../stores/inspiration-store";
+import { settledAt } from "../../../agent-bridge/made-clips";
+import { makeLine, useMadeForLine } from "../../../video-plan/make-line";
+import { SmallFrame, useSmallFrames } from "../../editor/SmallMade";
 import { LayoutIcon } from "./LayoutIcon";
 import "./preview.css";
 
@@ -42,18 +45,21 @@ function useShape(): { w: number; h: number } {
   return width > 0 && height > 0 ? { w: width, h: height } : { w: 1080, h: 1920 };
 }
 
-function Screen({ timeline, time }: { timeline: PlaceholderTimeline; time: number }) {
+function Screen({ timeline, time, playing }: { timeline: PlaceholderTimeline; time: number; playing: boolean }) {
   const t = useT();
   const shape = useShape();
   const card = cardAt(timeline, time);
   const caption = captionAt(timeline, time);
+  const made = useMadeForLine(card?.lineId, card?.seconds ?? 0);
+  const frame = { width: shape.w, height: shape.h };
+  const frames = useSmallFrames(made, frame, card?.seconds ?? 0);
   return (
     <div className="cb-pv-screen" data-testid="preview-screen" data-line-id={card?.lineId} style={{ aspectRatio: `${shape.w} / ${shape.h}` }}>
       {card ? (
         <>
           <span className="cb-pv-label">{card.label} · {card.roll === "a" ? t("A-roll") : t("B-roll")}</span>
-          <span className="cb-pv-frame" aria-hidden><LayoutIcon layout={card.layout} /></span>
-          {card.shotNote && <span className="cb-pv-note" data-testid="preview-shot-note">{card.shotNote}</span>}
+          {made && frames?.length ? <span className="cb-pv-made" data-testid="preview-made"><SmallFrame frames={frames} at={playing ? time - card.start : settledAt(card.seconds)} frame={frame} label={made.made?.name ?? ""} /></span> : <span className="cb-pv-frame" aria-hidden><LayoutIcon layout={card.layout} /></span>}
+          {card.shotNote && !made && <span className="cb-pv-note" data-testid="preview-shot-note">{card.shotNote}</span>}
           {caption && <span className="cb-pv-caption" data-testid="preview-caption">{caption.text}</span>}
         </>
       ) : (
@@ -71,7 +77,9 @@ function Strip({ timeline, time, onSeek, scale }: { timeline: PlaceholderTimelin
   const built = Boolean(state?.built);
   const missing = new Set((state?.matches ?? []).filter((m) => m.status === "missing").map((m) => m.lineId));
   const cardButton = (card: PreviewCard, index: number) => {
-    const still = built && missing.has(card.lineId);
+    const made = Boolean(state?.made?.[card.lineId]);
+    const graphic = isGraphicShot(card.shotNote);
+    const still = built && missing.has(card.lineId) && !made;
     return (
       <button
         key={card.lineId}
@@ -83,6 +91,7 @@ function Strip({ timeline, time, onSeek, scale }: { timeline: PlaceholderTimelin
         data-timing={card.timing}
         data-seconds={card.seconds}
         data-still={still || undefined}
+        data-graphic={made ? "made" : graphic ? "to-make" : undefined}
         draggable
         style={{ left: `${(card.start / total) * 100}%`, width: `${(card.seconds / total) * 100}%` }}
         aria-label={t("{label}, {seconds} s. Alt and an arrow key moves it.", { label: card.label, seconds: card.seconds.toFixed(1) })}
@@ -98,7 +107,7 @@ function Strip({ timeline, time, onSeek, scale }: { timeline: PlaceholderTimelin
         onDragEnd={() => setDrag(null)}
       >
         <b>{card.label}</b>
-        <small>{still ? t("Still to film") : card.timing === "spoken" ? t("{seconds} s read", { seconds: card.seconds.toFixed(1) }) : t("about {seconds} s", { seconds: card.seconds.toFixed(1) })}</small>
+        <small>{made ? t("Made") : graphic ? t("Make it") : still ? t("Still to film") : card.timing === "spoken" ? t("{seconds} s", { seconds: card.seconds.toFixed(1) }) : t("{seconds} s", { seconds: card.seconds.toFixed(1) })}</small>
       </button>
     );
   };
@@ -315,7 +324,7 @@ function MatchPacing({ reelId }: { reelId: string }) {
         <ol className="cb-pv-proposals" data-testid="preview-proposals">
           {mine.proposals.map((p) => (
             <li key={p.id} data-testid="preview-proposal" data-status={p.status} data-proposal-id={p.id}>
-              <span><b>{p.title}</b><small>{p.why}</small></span>
+              <span title={p.why}><b>{p.title}</b><small className="sr-only">{p.why}</small></span>
               {p.status === "open" ? (
                 <span className="cb-pv-row-buttons">
                   <button type="button" className="cb-script-btn" data-testid="preview-accept" onClick={() => void acceptProposal(p.id).then((r) => { if (!r.ok && r.error) setError(r.error); })}>{t("Accept")}</button>
@@ -350,6 +359,21 @@ function ReelPicker() {
   );
 }
 
+/** On a graphic shot: Claude makes it, and it fills the card. */
+function MakeIt({ card }: { card: PreviewCard }) {
+  const t = useT();
+  const made = useMadeForLine(card.lineId, card.seconds);
+  const running = usePanel((s) => Boolean(s.running()));
+  const [offline, setOffline] = useState(false);
+  if (!made && !isGraphicShot(card.shotNote)) return null;
+  return (
+    <>
+      <button type="button" className="cb-script-btn" data-testid="preview-make-it" disabled={running} onClick={() => setOffline(!makeLine({ ...card, made }))}><Shapes aria-hidden /> {made ? t("Change it") : t("Make it")}</button>
+      {offline && <span className="cb-s2-muted" role="status">{t("Connect Claude first, then press Make it again.")}</span>}
+    </>
+  );
+}
+
 export function PreviewPane({ onExportDraft, onCompare }: { onExportDraft?: () => Promise<{ name: string } | null>; onCompare?: () => void }) {
   const t = useT();
   const timeline = usePlaceholderTimeline();
@@ -361,19 +385,21 @@ export function PreviewPane({ onExportDraft, onCompare }: { onExportDraft?: () =
   const reels = useInspirationStore((s) => s.items);
   const compared = useMemo(() => (reelId ? comparisonFor(reelId) : null), [reelId, timeline, reels]);
   const scale = compared ? Math.max(timeline.seconds, compared.comparison.theirs.seconds) : undefined;
+  const [more, setMore] = useState(false);
   const [draft, setDraft] = useState<{ busy: boolean; name?: string }>({ busy: false });
   const voiceOver = Boolean(state?.voiceOver);
+  const current = cardAt(timeline, player.time);
   const usable = radioIsVoiceOver({ ...state, voiceOver: true }, state?.plan);
   if (!timeline.cards.length) return <p className="cb-s2-muted" data-testid="preview-empty">{t("Write a line to see it here.")}</p>;
   return (
     <section className="cb-pv" data-testid="preview-pane" aria-label={t("See it as a video")}>
       <div className="cb-pv-stage">
-        <Screen timeline={timeline} time={player.time} />
+        <Screen timeline={timeline} time={player.time} playing={player.playing} />
         <div className="cb-pv-side">
           <span className="cb-pv-time" data-testid="preview-time">{clock(player.time)} / {clock(timeline.seconds)}</span>
-          <span className="cb-s2-muted" data-testid="preview-length" data-seconds={timeline.seconds} data-spoken={timeline.spoken}>
+          <span className={timeline.spoken ? "cb-s2-muted" : "sr-only"} data-testid="preview-length" data-seconds={timeline.seconds} data-spoken={timeline.spoken}>
             {timeline.spoken
-              ? t("about {length} · {done} of {count} lines read", { length: lengthWords(timeline.seconds), done: String(timeline.spoken), count: String(timeline.speakable) })
+              ? t("{done} of {count} read", { done: String(timeline.spoken), count: String(timeline.speakable) })
               : t("about {length}, estimated", { length: lengthWords(timeline.seconds) })}
           </span>
           <button type="button" className="cb-script-btn cb-main" data-solid data-testid="preview-play" aria-pressed={player.playing} onClick={player.toggle}>
@@ -382,6 +408,9 @@ export function PreviewPane({ onExportDraft, onCompare }: { onExportDraft?: () =
           {!reading && LineRecorder.supported() && (
             <button type="button" className="cb-script-btn" data-testid="preview-read-it-out" onClick={() => setReading(true)}><Mic aria-hidden /> {t("Read it out")}</button>
           )}
+          {current && <MakeIt key={current.lineId} card={current} />}
+          <button type="button" className="cb-script-btn" data-testid="preview-more" aria-expanded={more} aria-label={t("More")} title={t("More")} onClick={() => setMore((on) => !on)}><Ellipsis aria-hidden /></button>
+          {more && <>
           <HaveItRead timeline={timeline} />
           {usable && (
             <label className="cb-pv-check">
@@ -397,6 +426,7 @@ export function PreviewPane({ onExportDraft, onCompare }: { onExportDraft?: () =
           )}
           {draft.name && <span className="cb-s2-muted" data-testid="preview-draft-done" role="status">{t("Saved {name}", { name: draft.name })}</span>}
           {onCompare && !reelId && comparableReels(reels).length > 0 && <button type="button" className="cb-script-btn" data-testid="preview-compare" onClick={onCompare}>{t("Compare with a reel")}</button>}
+          </>}
           {reelId && <ReelPicker />}
         </div>
       </div>
@@ -404,7 +434,7 @@ export function PreviewPane({ onExportDraft, onCompare }: { onExportDraft?: () =
       {compared && <ReelAbove found={compared} scale={scale!} />}
       <Strip timeline={timeline} time={player.time} onSeek={player.seek} scale={scale} />
       {compared && <MatchPacing reelId={compared.comparison.reelId} />}
-      <p className="cb-s2-muted cb-pv-hint">{t("Drag a card, or press Alt and an arrow key, to move its line in the script.")}</p>
+      <p className="sr-only">{t("Drag a card, or press Alt and an arrow key, to move its line in the script.")}</p>
     </section>
   );
 }

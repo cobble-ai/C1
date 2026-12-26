@@ -12,7 +12,7 @@
  * here. A deleted line leaves only hashed words, enough to recognise it and refuse it, not to read it.
  */
 import { useSyncExternalStore } from "react";
-import { contentWords, hashWord, overlap, overlapOf } from "./words";
+import { contentWords, hashWord, isNonAnswer, overlap, overlapOf } from "./words";
 
 export type MemoryKind = "life" | "preference";
 
@@ -31,6 +31,8 @@ export interface MemoryLine {
   text: string;
   /** Their words, exactly. */
   said: string;
+  /** The tiny question it answers, when it was one. */
+  question?: string;
   from: MemoryFrom;
   at: number;
   editedAt?: number;
@@ -57,6 +59,12 @@ const EMPTY: Stored = { lines: [], gone: [], videos: {} };
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; value: Stored } | null = null;
 
+/**
+ * "Is there someone you could make something for? Not right now" was once kept as a fact (Peter, 25 Dec). A line whose
+ * answer says nothing is left out wherever it came from, and is gone for good the next time it is read.
+ */
+const saysSomething = (line: MemoryLine): boolean => typeof line?.text === "string" && (line.from?.where !== "answer" || !isNonAnswer(line.said || line.text.replace(/^.*\?\s*/, "")));
+
 function read(): Stored {
   let raw: string | null = null;
   try { raw = localStorage.getItem(KEY); } catch { return EMPTY; }
@@ -64,7 +72,9 @@ function read(): Stored {
   let value = EMPTY;
   try {
     const stored = JSON.parse(raw ?? "null") as Partial<Stored> | null;
-    if (stored) value = { lines: Array.isArray(stored.lines) ? stored.lines : [], gone: Array.isArray(stored.gone) ? stored.gone : [], videos: stored.videos && typeof stored.videos === "object" ? stored.videos : {} };
+    if (stored) value = { lines: Array.isArray(stored.lines) ? stored.lines.filter(saysSomething) : [], gone: Array.isArray(stored.gone) ? stored.gone : [], videos: stored.videos && typeof stored.videos === "object" ? stored.videos : {} };
+    // Cleaned for good now, not with some later write.
+    if (stored && value.lines.length < (stored.lines?.length ?? 0)) { raw = JSON.stringify(value); localStorage.setItem(KEY, raw); }
   } catch { /* unreadable: nothing is known */ }
   cache = { raw, value };
   return value;
@@ -101,15 +111,16 @@ const tidy = (text: string) => {
 };
 
 /** Save one line. `again`: they said "remember that", so a line they once deleted may come back, by their word. */
-export function saveLine(input: { kind: MemoryKind; text: string; said: string; from: MemoryFrom }, options: { again?: boolean; now?: number } = {}): Saved {
+export function saveLine(input: { kind: MemoryKind; text: string; said: string; from: MemoryFrom; question?: string }, options: { again?: boolean; now?: number } = {}): Saved {
   const text = tidy(input.text);
-  if (!text) return { error: "empty" };
+  // "Skip", "not right now" and an empty answer say nothing about them (the last check, whoever calls it).
+  if (!text || (input.kind === "life" && isNonAnswer(input.said))) return { error: "empty" };
   const stored = read();
   const known = stored.lines.find((line) => line.kind === input.kind && overlap(line.text, text) >= ALREADY && contentWords(line.text).length >= contentWords(text).length);
   if (known) return { error: "known", line: known };
   if (!options.again && (wasDeleted(text) || wasDeleted(input.said))) return { error: "deleted" };
   const at = options.now ?? Date.now();
-  const line: MemoryLine = { id: `m-${at.toString(36)}-${Math.random().toString(36).slice(2, 6)}`, kind: input.kind, text, said: input.said.trim().slice(0, 300), from: input.from, at };
+  const line: MemoryLine = { id: `m-${at.toString(36)}-${Math.random().toString(36).slice(2, 6)}`, kind: input.kind, text, said: input.said.trim().slice(0, 300), ...(input.question ? { question: input.question } : {}), from: input.from, at };
   const mine = new Set(hashes(text));
   write({ ...stored, lines: [...stored.lines, line].slice(-MAX_LINES), gone: options.again ? stored.gone.filter((gone) => overlapOf(mine, new Set(gone)) < SAME) : stored.gone });
   return { line };
@@ -132,6 +143,13 @@ export function deleteLine(id: string): boolean {
   if (!line) return false;
   write({ ...stored, lines: stored.lines.filter((item) => item.id !== id), gone: [...stored.gone, ...goneOf(line)].slice(-1000) });
   return true;
+}
+
+/** Undo a delete, while the list is still open: the line is back and may be learned again. */
+export function restoreLine(line: MemoryLine): void {
+  const stored = read();
+  const back = goneOf(line).map((words) => words.join());
+  if (!stored.lines.some((item) => item.id === line.id)) write({ ...stored, lines: [...stored.lines, line], gone: stored.gone.filter((words) => !back.includes(words.join())) });
 }
 
 /** A video's line: edit its words, or leave it out. The project itself is not touched. */

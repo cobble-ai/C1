@@ -47,8 +47,8 @@ export function ChatHistoryPanel({
     <div className="workspace-chat-history absolute inset-x-2 top-11 z-30 overflow-hidden rounded-xl border border-border bg-bg-1 shadow-xl">
       <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
         <div>
-          <div className="text-[12px] font-semibold text-fg">{t("Conversations")}</div>
-          <div className="mt-0.5 text-[10px] text-fg-muted">
+          <div className="text-[13px] font-semibold text-fg">{t("Conversations")}</div>
+          <div className="mt-0.5 text-[13px] text-fg-muted">
             {t("Saved on this device for this project")}
           </div>
         </div>
@@ -58,7 +58,7 @@ export function ChatHistoryPanel({
           title={t("New chat")}
           size="sm"
           variant="secondary"
-          className="h-7 rounded-[7px] border border-border bg-bg-2 px-2.5 text-[12px] font-semibold text-fg-2 hover:bg-bg-3 hover:text-fg"
+          className="h-7 rounded-[7px] border border-border bg-bg-2 px-2.5 text-[13px] font-semibold text-fg-2 hover:bg-bg-3 hover:text-fg"
           onClick={() => {
             newChat();
             onClose();
@@ -74,10 +74,10 @@ export function ChatHistoryPanel({
             <div className="grid h-8 w-8 place-items-center rounded-lg bg-bg-2 text-fg-muted">
               <MessageSquareText size={15} aria-hidden />
             </div>
-            <div className="mt-2 text-[11px] font-medium text-fg-2">
+            <div className="mt-2 text-[13px] font-medium text-fg-2">
               {t("No saved conversations yet")}
             </div>
-            <div className="mt-1 max-w-48 text-[10px] leading-relaxed text-fg-muted">
+            <div className="mt-1 max-w-48 text-[13px] leading-relaxed text-fg-muted">
               {t("Completed chats will appear here automatically.")}
             </div>
           </div>
@@ -112,10 +112,10 @@ export function ChatHistoryPanel({
                       aria-hidden
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[11px] font-medium">
+                      <span className="block truncate text-[13px] font-medium">
                         {t(conversation.title)}
                       </span>
-                      <span className="mt-0.5 block text-[9px] text-fg-muted">
+                      <span className="mt-0.5 block text-[13px] text-fg-muted">
                         {
                           conversation.messages.filter(
                             (message) => message.role === "user",

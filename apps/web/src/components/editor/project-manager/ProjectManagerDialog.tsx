@@ -29,7 +29,7 @@ function Check({ id, checked, onChange, disabled, label, hint }: { id: string; c
       <input id={id} type="checkbox" className="mt-0.5 h-3.5 w-3.5 accent-primary" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
       <span>
         <span className="text-fg">{label}</span>
-        {hint ? <span className="block text-[11px] leading-4 text-fg-3">{hint}</span> : null}
+        {hint ? <span className="block text-[13px] leading-4 text-fg-3">{hint}</span> : null}
       </span>
     </label>
   );
@@ -146,18 +146,18 @@ export function ProjectManagerDialog() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-1.5 text-[11px] text-fg-3">{t("Sequences nested in a chosen sequence come along.")}</p>
+              <p className="mt-1.5 text-[13px] text-fg-3">{t("Sequences nested in a chosen sequence come along.")}</p>
             </section>
 
             <section aria-label={t("Action")} className="space-y-2">
               <h3 className="text-xs font-semibold text-fg">{t("Resulting project")}</h3>
               <label className="flex items-start gap-2 text-xs">
                 <input type="radio" name="pm-mode" className="mt-0.5 accent-primary" checked={!consolidate} disabled={running} onChange={() => set("mode", "collect")} />
-                <span><span className="text-fg">{t("Collect Files and Copy to New Location")}</span><span className="block text-[11px] text-fg-3">{t("Copies each file as it is.")}</span></span>
+                <span><span className="text-fg">{t("Collect Files and Copy to New Location")}</span><span className="block text-[13px] text-fg-3">{t("Copies each file as it is.")}</span></span>
               </label>
               <label className="flex items-start gap-2 text-xs">
                 <input type="radio" name="pm-mode" className="mt-0.5 accent-primary" checked={consolidate} disabled={running} onChange={() => set("mode", "consolidate")} />
-                <span><span className="text-fg">{t("Consolidate and Transcode")}</span><span className="block text-[11px] text-fg-3">{t("Converts the media to one format, optionally keeping only the parts you use.")}</span></span>
+                <span><span className="text-fg">{t("Consolidate and Transcode")}</span><span className="block text-[13px] text-fg-3">{t("Converts the media to one format, optionally keeping only the parts you use.")}</span></span>
               </label>
               {consolidate ? (
                 <div className="ml-6 space-y-2 rounded-md border border-border bg-bg-2 p-3">
@@ -206,13 +206,13 @@ export function ProjectManagerDialog() {
                     {estimate.freeBytes !== null ? <span className="text-fg-2"> · {formatBytes(estimate.freeBytes)} {t("free")}</span> : null}
                     {estimating ? <span className="text-fg-3"> {t("· updating…")}</span> : null}
                   </p>
-                  <p className="text-[11px] text-fg-3">
+                  <p className="text-[13px] text-fg-3">
                     {t("Media")} {formatBytes(estimate.mediaBytes)}{estimate.proxyBytes ? t(" · proxies {value}", { value: String(formatBytes(estimate.proxyBytes)) }) : ""}{estimate.renderBytes ? t(" · render files {value}", { value: String(formatBytes(estimate.renderBytes)) }) : ""}
                     {estimate.droppedCount ? t(" · {droppedCount} unused left out", { droppedCount: String(estimate.droppedCount) }) : ""}
                   </p>
                   {notEnoughRoom ? <p role="alert" className="mt-1 text-red-400">{t("Not enough free space at the destination.")}</p> : null}
-                  {estimate.warnings.map((warning) => <p key={warning} className="mt-1 text-[11px] text-amber-400">{warning}</p>)}
-                  <ul className="mt-2 max-h-32 space-y-0.5 overflow-auto text-[11px] text-fg-2">
+                  {estimate.warnings.map((warning) => <p key={warning} className="mt-1 text-[13px] text-amber-400">{warning}</p>)}
+                  <ul className="mt-2 max-h-32 space-y-0.5 overflow-auto text-[13px] text-fg-2">
                     {estimate.items.map((item) => (
                       <li key={item.mediaId} className="flex justify-between gap-3">
                         <span className="min-w-0 truncate">{item.name}</span>
@@ -229,10 +229,10 @@ export function ProjectManagerDialog() {
           {job ? (
             <div className="mb-3 space-y-1.5" data-testid="pm-progress" data-phase={job.phase}>
               <Progress value={Math.round(job.fraction * 100)} aria-label={t("Project Manager progress")} />
-              <p className="text-[11px] text-fg-2">
+              <p className="text-[13px] text-fg-2">
                 {job.phase === "error" ? t("Failed: {error}", { error: String(job.error) }) : job.phase === "cancelled" ? t("Cancelled. Nothing was kept.") : job.phase === "done" ? t("Done: {value} files, {value2}", { value: String(job.summary?.files ?? 0), value2: String(formatBytes(job.summary?.bytes ?? 0)) }) : `${job.label}${job.itemCount ? ` (${job.itemIndex} of ${job.itemCount})` : ""}`}
               </p>
-              {job.phase === "done" && job.summary?.warnings.length ? job.summary.warnings.map((w) => <p key={w} className="text-[11px] text-amber-400">{w}</p>) : null}
+              {job.phase === "done" && job.summary?.warnings.length ? job.summary.warnings.map((w) => <p key={w} className="text-[13px] text-amber-400">{w}</p>) : null}
             </div>
           ) : null}
           <div className="flex flex-wrap justify-end gap-2">

@@ -50,14 +50,14 @@ export function ClipMarkersList() {
 
   if (rows.length === 0) {
     return (
-      <p className="px-4 py-8 text-center text-[12px] text-fg-muted" data-testid="clip-markers-empty">
+      <p className="px-4 py-8 text-center text-[13px] text-fg-muted" data-testid="clip-markers-empty">
         {t("No clip markers yet. Press M in the Source monitor to mark the source clip, or Alt+Shift+M on the timeline to mark a clip.")}
       </p>
     );
   }
 
   return (
-    <ul className="divide-y divide-border/60 text-[12px]" aria-label={t("Clip marker list")} data-testid="clip-marker-list">
+    <ul className="divide-y divide-border/60 text-[13px]" aria-label={t("Clip marker list")} data-testid="clip-marker-list">
       {rows.map((row) => {
         const key = `${row.clipId}:${row.scope}:${row.marker.id}`;
         const editing = editingKey === key;
@@ -90,18 +90,18 @@ export function ClipMarkersList() {
                     if (event.key === "Enter") commit(row);
                     if (event.key === "Escape") setEditingKey(null);
                   }}
-                  className="h-6 text-[12px]"
+                  className="h-6 text-[13px]"
                 />
               ) : (
                 <div className="truncate font-medium" data-testid="clip-marker-name">
                   {row.marker.label || <span className="text-fg-muted">{t("Untitled")}</span>}
                 </div>
               )}
-              <div className="truncate text-[11px] text-fg-muted">
+              <div className="truncate text-[13px] text-fg-muted">
                 {row.clipName} <span className="uppercase tracking-wide">· {row.scope === "master" ? t("Master") : t("Clip")}</span>
               </div>
             </div>
-            <span className="font-mono text-[11px] text-fg-2" data-testid="clip-marker-time">
+            <span className="font-mono text-[13px] text-fg-2" data-testid="clip-marker-time">
               {formatFrameTimecode(row.timelineTime, fps)}
             </span>
             <Button

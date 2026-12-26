@@ -26,6 +26,7 @@ test("a 2 × 2 test: four looping openings, results typed and pasted, the winner
 
   const typeIn = async (index: number, [views, watch, shares, saves]: number[]) => {
     const card = cards.nth(index);
+    await card.getByTestId("trial-add-numbers").click();
     await card.getByLabel("Views").fill(String(views));
     await card.getByLabel("Average watch (s)").fill(String(watch));
     await card.getByLabel("Shares").fill(String(shares));
@@ -36,6 +37,7 @@ test("a 2 × 2 test: four looping openings, results typed and pasted, the winner
   await typeIn(1, [4800, 6.8, 30, 50]);
   await typeIn(2, [5100, 4.2, 20, 25]);
   // The fourth is pasted from the insights screen.
+  await cards.nth(3).getByTestId("trial-add-numbers").click();
   await cards.nth(3).getByRole("button", { name: "Paste from Instagram" }).click();
   await cards.nth(3).getByLabel("Paste from Instagram insights").fill("Views\n490\nAverage watch time\n4 sec\nShares 2\nSaves\n3");
   await expect(cards.nth(3).getByLabel("Views")).toHaveValue("490");
@@ -67,6 +69,7 @@ test("small numbers carry a warning and are not saved to the style", async ({ pa
   const cards = view.getByTestId("trial-card");
   for (const [index, numbers] of [[0, [240, 6, 2, 1]], [1, [310, 4, 1, 1]]] as const) {
     const card = cards.nth(index);
+    await card.getByTestId("trial-add-numbers").click();
     await card.getByLabel("Views").fill(String(numbers[0]));
     await card.getByLabel("Average watch (s)").fill(String(numbers[1]));
     await card.getByLabel("Shares").fill(String(numbers[2]));
@@ -75,7 +78,7 @@ test("small numbers carry a warning and are not saved to the style", async ({ pa
   }
   await expect(view.getByTestId("trial-warning")).toContainText("Too few views to trust: Question has 240, Bold claim has 310");
   await expect(view.getByRole("button", { name: "Save winners to my style" })).toBeDisabled();
-  await expect(view.getByTestId("trial-next")).toContainText("Run hook again");
+  await expect(view.getByTestId("trial-next")).toHaveAttribute("title", /Run hook again/);
 });
 
 test("the inspiration board reads a saved reel into a card that can be corrected, and keeps a link without opening it", async ({ page }) => {

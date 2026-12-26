@@ -95,7 +95,7 @@ export const StabilizationSection: React.FC<StabilizationSectionProps> = ({ clip
             <Button
               type="button"
               aria-label={t("Cancel stabilizer analysis")}
-              className="inline-flex h-6 items-center gap-1 rounded-[6px] border border-border bg-bg-2 px-2 text-[11px] text-fg-2 hover:bg-bg-3 hover:text-fg"
+              className="inline-flex h-6 items-center gap-1 rounded-[6px] border border-border bg-bg-2 px-2 text-[13px] text-fg-2 hover:bg-bg-3 hover:text-fg"
               onClick={() => cancelWarpAnalysis(clip.id)}
             >
               <X className="h-3 w-3" />
@@ -110,17 +110,17 @@ export const StabilizationSection: React.FC<StabilizationSectionProps> = ({ clip
 
       {job.status === "failed" && !busy && (
         <Card className="min-w-0 rounded-[7px] shadow-none text-fg p-2 border border-destructive/50 bg-destructive/10">
-          <span className="font-normal text-[11px] text-destructive">{job.message}</span>
+          <span className="font-normal text-[13px] text-destructive">{job.message}</span>
         </Card>
       )}
 
       {stale && !busy && (
         <Card className="min-w-0 rounded-[7px] shadow-none text-fg p-2 flex items-center justify-between gap-2 border border-border/60 bg-muted/40">
-          <span className="text-fg-2 font-normal text-[11px]">{t("The trim changed since the analysis.")}</span>
+          <span className="text-fg-2 font-normal text-[13px]">{t("The trim changed since the analysis.")}</span>
           <Button
             type="button"
             aria-label={t("Analyse again")}
-            className="h-6 rounded-[6px] border border-border bg-bg-2 px-2 text-[11px] text-fg-2 hover:bg-bg-3 hover:text-fg"
+            className="h-6 rounded-[6px] border border-border bg-bg-2 px-2 text-[13px] text-fg-2 hover:bg-bg-3 hover:text-fg"
             onClick={() => void startWarpStabilizer(clip.id)}
           >
             {t("Analyse again")}
@@ -164,7 +164,7 @@ export const StabilizationSection: React.FC<StabilizationSectionProps> = ({ clip
             labels={ROLLING_SHUTTER_LABELS}
             onChange={(rollingShutter) => set({ rollingShutter })}
           />
-          <p className="text-[10px] text-fg-3">
+          <p className="text-[13px] text-fg-3">
             {warp.framing === "synthesizeEdges"
               ? t("Fills the empty borders with picture from neighbouring frames.")
               : cropping

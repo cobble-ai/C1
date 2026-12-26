@@ -74,7 +74,7 @@ export const ClipPicker: React.FC<{
         </div>
         {target.slot === "speech" && target.candidates.length > 0 && (
           <section className="mb-3" aria-label={t("Where this line is said")}>
-            <h3 className="mb-1 text-[12px] font-medium text-fg-2">{t("Where this line is said")}</h3>
+            <h3 className="mb-1 text-[13px] font-medium text-fg-2">{t("Where this line is said")}</h3>
             {target.candidates.map((span, i) => {
               const clip = byId.get(span.mediaId);
               if (!clip) return null;
@@ -82,20 +82,20 @@ export const ClipPicker: React.FC<{
                 <button key={`${span.mediaId}-${span.sourceIn}`} type="button" data-pick data-testid="picker-candidate" className={row} onClick={() => onSpan(span)}>
                   <ClipThumb media={clip.media} kind={clip.kind} span={span} small />
                   <span className="min-w-0 flex-1 truncate text-[13px]">{clip.media.name}</span>
-                  <span className="text-[12px] text-fg-2">{seconds(span.sourceIn)}–{seconds(span.sourceOut)}</span>
-                  {i === 0 && <span className="text-[11px] text-accent">{t("Cobble's pick")}</span>}
+                  <span className="text-[13px] text-fg-2">{seconds(span.sourceIn)}–{seconds(span.sourceOut)}</span>
+                  {i === 0 && <span className="text-[13px] text-accent">{t("Cobble's pick")}</span>}
                 </button>
               );
             })}
           </section>
         )}
         <section aria-label={t("Every clip")}>
-          <h3 className="mb-1 text-[12px] font-medium text-fg-2">{t("Every clip")}</h3>
+          <h3 className="mb-1 text-[13px] font-medium text-fg-2">{t("Every clip")}</h3>
           {[...every, ...others].map((clip) => (
             <button key={clip.media.id} type="button" data-pick data-testid="picker-clip" className={row} onClick={() => onClip(clip.media.id)}>
               <ClipThumb media={clip.media} kind={clip.kind} span={{ sourceIn: 0, sourceOut: Math.min(4, clip.media.metadata.duration ?? 4) }} small />
               <span className="min-w-0 flex-1 truncate text-[13px]">{clip.media.name}</span>
-              <span className="text-[12px] text-fg-2">{seconds(clip.media.metadata.duration ?? 0)}</span>
+              <span className="text-[13px] text-fg-2">{seconds(clip.media.metadata.duration ?? 0)}</span>
             </button>
           ))}
           {clips.length === 0 && <p className="text-[13px] text-fg-2">{t("This video has no clips yet. Add footage in the editor.")}</p>}

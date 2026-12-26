@@ -27,7 +27,7 @@ export function ZImageForm({ value, onChange, onSubmit, isLoading }: Props) {
   return (
     <fieldset disabled={isLoading} className="min-w-0 space-y-4 border-0 p-0">
       <Card className="min-w-0 rounded-[7px] shadow-none bg-bg-2 text-fg p-3 border border-border">
-        <span className="font-normal text-[12px] leading-5 text-fg-2">
+        <span className="font-normal text-[13px] leading-5 text-fg-2">
           {t("Z-Image generates from text. Describe any details from the source that you want to keep.")}
         </span>
       </Card>
@@ -35,7 +35,7 @@ export function ZImageForm({ value, onChange, onSubmit, isLoading }: Props) {
       <div className="space-y-1.5">
         <Label
           htmlFor={`${id}-prompt`}
-          className="text-[12px] font-medium text-fg-2"
+          className="text-[13px] font-medium text-fg-2"
         >
           {t("Prompt")}
         </Label>
@@ -50,14 +50,14 @@ export function ZImageForm({ value, onChange, onSubmit, isLoading }: Props) {
           placeholder={t("Describe the image you want to generate...")}
           maxLength={1000}
           rows={4}
-          className="resize-y border-border bg-bg-2 text-[12px] leading-5 text-fg placeholder:text-fg-3"
+          className="resize-y border-border bg-bg-2 text-[13px] leading-5 text-fg placeholder:text-fg-3"
         />
       </div>
 
       <div className="min-w-0 space-y-1.5">
         <Label
           htmlFor={`${id}-aspect-ratio`}
-          className="text-[12px] font-medium text-fg-2"
+          className="text-[13px] font-medium text-fg-2"
         >
           {t("Aspect Ratio")}
         </Label>
@@ -73,7 +73,7 @@ export function ZImageForm({ value, onChange, onSubmit, isLoading }: Props) {
         >
           <SelectTrigger
             id={`${id}-aspect-ratio`}
-            className="h-8 min-w-0 border-border bg-bg-2 text-[12px]"
+            className="h-8 min-w-0 border-border bg-bg-2 text-[13px]"
           >
             <SelectValue />
           </SelectTrigger>
@@ -95,7 +95,7 @@ export function ZImageForm({ value, onChange, onSubmit, isLoading }: Props) {
           undefined
         }
         disabled={isLoading || !value.prompt.trim()}
-        className="h-8 w-full bg-accent text-[12px] text-accent-fg hover:bg-accent/90"
+        className="h-8 w-full bg-accent text-[13px] text-accent-fg hover:bg-accent/90"
       >
         <span className="truncate">
           {isLoading ? t("Generating...") : t("Generate with Z-Image")}

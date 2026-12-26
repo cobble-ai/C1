@@ -19,14 +19,17 @@ import { ClipPicker, type PickerTarget } from "../plan/ClipPicker";
 import { errorText, optionText } from "../cut/cut-words";
 import { itemHeading, itemPlanCut, lineTitle, shortLabel, summaryText } from "./check-words";
 import "./check.css";
-import { Mascot } from "../../brand/Mascot";
+
+/** Up to this many things show at once; more wait behind "3 more". */
+const SHOWN = 2;
 
 type Run = (work: () => Promise<Done>) => void;
 
 /** Where on the timeline an item is, as 0:12.8: the exact moment the card points at. */
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`;
 
-const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (item: CheckItem) => void; mascot?: boolean }> = ({ item, busy, run, onAddClip, mascot }) => {
+/** One thing to look at. Closed it is its name; opened it says what the plan and the cut have, and what to do. */
+const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (item: CheckItem) => void; open: boolean; onOpen: () => void }> = ({ item, busy, run, onAddClip, open, onOpen }) => {
   const t = useT();
   const { plan, cut } = itemPlanCut(t, item);
   const canPreview = item.lineId && item.start !== undefined;
@@ -58,36 +61,30 @@ const Card: React.FC<{ item: CheckItem; busy: boolean; run: Run; onAddClip: (ite
     }
   }
   return (
-    <article className="cb-check-card" data-testid="check-item" data-kind={item.kind} data-state={item.state} data-item-id={item.id} data-line-id={item.lineId}>
+    <article className="cb-check-card" data-testid="check-item" data-kind={item.kind} data-state={item.state} data-item-id={item.id} data-line-id={item.lineId} data-opened={open || undefined}>
       {canPreview ? (
-        <button type="button" className="cb-check-title" data-testid="check-item-preview" title={t("Play this line in the viewer")} onClick={() => previewLine(item.lineId!)}>
+        <button type="button" className="cb-check-title" data-testid="check-item-preview" title={t("Play this line in the viewer")} aria-expanded={open} onClick={() => { onOpen(); previewLine(item.lineId!); }}>
           <span>{itemHeading(t, item)}</span>
           {item.start !== undefined && <span className="cb-check-at" data-testid="check-item-at">{clock(item.start)}</span>}
           <ChevronRight aria-hidden />
         </button>
       ) : (
-        <h3 className="cb-check-title">{itemHeading(t, item)}</h3>
+        <button type="button" className="cb-check-title" data-testid="check-item-open" aria-expanded={open} onClick={onOpen}><span>{itemHeading(t, item)}</span><ChevronRight aria-hidden /></button>
       )}
+      {open && <>
       {item.state === "info" && <p className="cb-check-info">{item.kind === "auto-change" ? t("Look at this shot once; it is not counted.") : t("You chose this clip, so it is not counted.")}</p>}
       <p className="cb-check-line"><span>{t("Plan:")}</span> {plan}</p>
-      {mascot ? (
-        // Needs you: the mascot, interested, beside the missing line's message.
-        <div className="cb-check-mascot">
-          <p className="cb-check-line"><span>{t("Cut:")}</span> {cut}</p>
-          <Mascot mood="interested" size={44} testId="check-mascot" />
-        </div>
-      ) : (
-        <p className="cb-check-line"><span>{t("Cut:")}</span> {cut}</p>
-      )}
+      <p className="cb-check-line"><span>{t("Cut:")}</span> {cut}</p>
       {actions.length > 0 && (
         <div className="cb-check-actions">
           {actions.map((action) => (
-            <button key={action.id} type="button" className="cb-btn" data-primary={action.primary ? "" : undefined} data-testid={`check-${action.id}`} disabled={busy} onClick={action.act}>
+            <button key={action.id} type="button" className="cb-btn" data-primary={action.primary ? "" : undefined} data-fix={action.primary ? "" : undefined} data-testid={`check-${action.id}`} disabled={busy} onClick={action.act}>
               {action.label}
             </button>
           ))}
         </div>
       )}
+      </>}
     </article>
   );
 };
@@ -119,11 +116,14 @@ export const PlanLens: React.FC<{ onPicking: (open: boolean) => void }> = ({ onP
   const mine = check.projectId === projectId ? check : null;
   const items = mine?.items ?? [];
   const open = items.filter((item) => item.state === "open");
-  // One mascot in the panel: wow when the cut matches the plan, interested beside the first missing line's message.
-  const allMatched = !!state && !!mine?.summary && open.length === 0;
-  const firstMissing = open.find((item) => item.kind === "missing")?.id;
   const info = items.filter((item) => item.state === "info");
   const kept = items.filter((item) => item.state === "kept");
+  // One at a time: the first open one, until another is chosen.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  const opened = items.some((item) => item.id === openId) ? openId : open[0]?.id ?? null;
+  // What is still to do, so it adds up with the number on the tab; the notes come with it.
+  const more = open.length - open.filter((item, i) => i === 0 || item.id === opened).length;
   const matching = (mine?.lines ?? []).filter((line) => line.mark === "match");
   const lineText = useMemo(() => new Map((state?.plan.lines ?? []).map((line) => [line.id, line.text])), [state?.plan.lines]);
 
@@ -147,15 +147,11 @@ export const PlanLens: React.FC<{ onPicking: (open: boolean) => void }> = ({ onP
 
   return (
     <>
-      <div className="cb-check-mascot">
-        <p className="cb-check-summary" data-testid="plan-check-summary">{!state ? t("This video has no plan yet.") : mine?.summary ? summaryText(t, mine.summary) : t("Checking…")}</p>
-        {/* Everything matched: the mascot's wow, beside the words that say so. */}
-        {allMatched && <Mascot mood="wow" size={44} testId="check-mascot" />}
-      </div>
+      <p className={state && mine?.summary && open.length > 0 ? "sr-only" : "cb-check-summary"} data-testid="plan-check-summary">{!state ? t("This video has no plan yet.") : mine?.summary ? summaryText(t, mine.summary) : t("Checking…")}</p>
         {busy && <p className="cb-check-note" role="status">{t("Working on it…")}</p>}
         {error && <p className="cb-check-error" role="alert">{error}</p>}
-        {open.map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} mascot={item.id === firstMissing} />)}
-        {info.map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} />)}
+        {(all || open.length + info.length <= SHOWN ? [...open, ...info] : [...open, ...info].filter((item, i) => i === 0 || item.id === opened)).map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} open={opened === item.id || (all && (item.kind === "auto-change" || item.kind === "decision"))} onOpen={() => setOpenId(item.id)} />)}
+        {!all && open.length + info.length > SHOWN && <button type="button" className="cb-btn cb-check-more" data-quiet data-testid="check-more" onClick={() => setAll(true)}>{more > 0 ? t("{count} more", { count: more }) : info.length === 1 ? t("1 note") : t("{count} notes", { count: info.length })}</button>}
         {state && (matching.length > 0 || kept.length > 0) && (
           <details className="cb-check-matching" data-testid="plan-check-matching">
             <summary>{matching.length === 1 ? t("1 line matches the plan") : t("{count} lines match the plan", { count: String(matching.length) })}</summary>
@@ -172,7 +168,7 @@ export const PlanLens: React.FC<{ onPicking: (open: boolean) => void }> = ({ onP
             {kept.length > 0 && (
               <>
                 <h3 className="cb-check-kept-head">{t("Kept as cut, or marked fine")}</h3>
-                {kept.map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} />)}
+                {kept.map((item) => <Card key={item.id} item={item} busy={busy} run={run} onAddClip={addClip} open={openId === item.id} onOpen={() => setOpenId(item.id)} />)}
               </>
             )}
           </details>

@@ -125,7 +125,7 @@ const SliderControl: React.FC<{ parameter: GraphicParameter; value: number; onCo
         onValueCommit={(next) => onCommit(next[0] ?? live)}
         className="flex-1 min-w-0"
       />
-      <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-fg-muted">
+      <span className="w-10 shrink-0 text-right text-[13px] tabular-nums text-fg-muted">
         {Number.isInteger(live) ? live : live.toFixed(2)}
       </span>
     </div>
@@ -168,7 +168,7 @@ const KeyframeControls: React.FC<{ instance: GraphicInstance; parameter: Graphic
           aria-label={t("Stop animating {label}", { label: parameter.label })}
           title={t("Remove every keyframe and keep the current value")}
           onClick={() => { void clearParamKeyframesCommand(instance.id, parameter.id); }}
-          className="rounded px-1 text-[10px] text-fg-muted hover:text-fg"
+          className="rounded px-1 text-[13px] text-fg-muted hover:text-fg"
         >
           {keys.length} {t("key")}{keys.length === 1 ? "" : "s"} ×
         </button>
@@ -233,9 +233,9 @@ const GraphicControl: React.FC<ControlProps> = ({ instance, parameter, value }) 
       const point = typeof value === "object" ? value : { x: 0, y: 0 };
       return (
         <div className="flex items-center gap-1.5">
-          <span className="text-[11px] text-fg-muted">X</span>
+          <span className="text-[13px] text-fg-muted">X</span>
           <CommitNumber label={`${parameter.label} X`} value={point.x} onCommit={(x) => set({ x, y: point.y })} />
-          <span className="text-[11px] text-fg-muted">Y</span>
+          <span className="text-[13px] text-fg-muted">Y</span>
           <CommitNumber label={`${parameter.label} Y`} value={point.y} onCommit={(y) => set({ x: point.x, y })} />
         </div>
       );
@@ -258,7 +258,7 @@ export const GraphicParameterControls: React.FC<{ instance: GraphicInstance }> =
     <div className="flex flex-col gap-3" data-testid="graphic-controls">
       {groups.map(({ group, parameters }) => (
         <section key={group ?? "_"} aria-label={group ?? t("Controls")} className="flex flex-col gap-2">
-          {group && <h4 className="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">{group}</h4>}
+          {group && <h4 className="text-[13px] font-semibold uppercase tracking-wide text-fg-muted">{group}</h4>}
           {parameters.map((parameter) => {
             const value = instance.values[parameter.id] ?? parameter.defaultValue;
             const inline = parameter.type === "checkbox";

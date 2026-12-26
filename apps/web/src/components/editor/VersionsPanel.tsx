@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_VERSION_POLICY, versionLabel, type ProjectVersionMeta } from "@openreel/core";
 import { Button, Input } from "@openreel/ui";
-import { Copy, History, RotateCcw, Save, Trash2 } from "@/icons/lucide-compat";
+import { Copy, RotateCcw, Save, Trash2 } from "@/icons/lucide-compat";
 import { useProjectStore } from "../../stores/project-store";
 import { formatFrameTimecode } from "../../utils/frame-timecode";
 import { listVersions, onVersionsChanged } from "../../services/project-versions";
@@ -36,7 +36,7 @@ function Detail({ version }: { version: ProjectVersionMeta }) {
     ["Size", formatBytes(version.bytes)],
   ];
   return (
-    <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]" data-testid="version-detail">
+    <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[13px]" data-testid="version-detail">
       {cells.map(([label, value]) => (
         <div key={label} className="flex justify-between gap-2">
           <dt className="text-fg-muted">{label}</dt>
@@ -92,10 +92,9 @@ export function VersionsPanel() {
   return (
     <section className="flex min-h-0 flex-1 flex-col text-fg" aria-label={t("Versions")} data-testid="versions-panel">
       <header className="flex flex-col gap-2 border-b border-border px-3 py-3">
-        <h2 className="flex items-center gap-1.5 text-[13px] font-semibold">
-          <History size={14} aria-hidden />
+        <h2 className="sr-only">
           {t("Versions")}
-          <span className="rounded-full bg-bg-2 px-1.5 text-[11px] font-normal text-fg-muted" data-testid="versions-count">
+          <span className="rounded-full bg-bg-2 px-1.5 text-[13px] font-normal text-fg-muted" data-testid="versions-count">
             {versions.length}
           </span>
         </h2>
@@ -110,19 +109,19 @@ export function VersionsPanel() {
               event.stopPropagation();
               if (event.key === "Enter") void save();
             }}
-            className="h-7 flex-1 text-[12px]"
+            className="h-7 flex-1 text-[13px]"
           />
-          <Button size="sm" className="h-7 gap-1 px-2.5 text-[12px]" data-testid="version-save" disabled={busy} onClick={() => void save()}>
+          <Button size="sm" className="h-7 gap-1 px-2.5 text-[13px]" data-testid="version-save" disabled={busy} onClick={() => void save()}>
             <Save size={12} aria-hidden />
-            {t("Save version")}
+            {t("Save")}
           </Button>
         </div>
       </header>
 
       <div className="min-h-0 flex-1 overflow-auto">
         {versions.length === 0 ? (
-          <p className="px-4 py-8 text-center text-[12px] text-fg-muted" data-testid="versions-empty">
-            {t("No versions yet. Save one before a risky edit; automatic versions appear every")} {minutes} {t("minutes while you work.")}
+          <p className="px-4 py-8 text-center text-[13px] text-fg-muted" data-testid="versions-empty">
+            {t("Cobble saves one every {minutes} minutes.", { minutes })}
           </p>
         ) : (
           <ul aria-label={t("Version list")}>
@@ -143,15 +142,15 @@ export function VersionsPanel() {
                     onClick={() => setSelectedId(selected ? null : version.id)}
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[12px] font-medium" data-testid="version-name">
+                      <span className="block truncate text-[13px] font-medium" data-testid="version-name">
                         {versionLabel(version)}
                       </span>
-                      <span className="block text-[11px] text-fg-muted">
+                      <span className="block text-[13px] text-fg-muted">
                         {formatDate(version.createdAt)} · {formatBytes(version.bytes)}
                       </span>
                     </span>
                     <span
-                      className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] uppercase tracking-wide ${version.kind === "manual" ? "bg-accent/20 text-fg" : "bg-bg-2 text-fg-muted"}`}
+                      className={`shrink-0 rounded-full px-1.5 py-0.5 text-[13px] uppercase tracking-wide ${version.kind === "manual" ? "bg-accent/20 text-fg" : "bg-bg-2 text-fg-muted"}`}
                     >
                       {version.kind === "manual" ? t("Manual") : t("Auto")}
                     </span>
@@ -162,7 +161,7 @@ export function VersionsPanel() {
                       <div className="flex flex-wrap gap-1.5">
                         <Button
                           size="sm"
-                          className="h-7 gap-1 px-2 text-[12px]"
+                          className="h-7 gap-1 px-2 text-[13px]"
                           data-testid="version-restore"
                           disabled={busy}
                           title={t("Replace the current edit with this version. Undo brings it back.")}
@@ -174,7 +173,7 @@ export function VersionsPanel() {
                         <Button
                           variant="secondary"
                           size="sm"
-                          className="h-7 gap-1 px-2 text-[12px]"
+                          className="h-7 gap-1 px-2 text-[13px]"
                           data-testid="version-restore-copy"
                           disabled={busy}
                           title={t("Open this version as a new project and keep the current one")}
@@ -188,7 +187,7 @@ export function VersionsPanel() {
                             <Button
                               variant="destructive"
                               size="sm"
-                              className="h-7 px-2 text-[12px]"
+                              className="h-7 px-2 text-[13px]"
                               data-testid="version-delete-confirm"
                               onClick={() => {
                                 setConfirmDeleteId(null);
@@ -198,7 +197,7 @@ export function VersionsPanel() {
                             >
                               {t("Delete for good")}
                             </Button>
-                            <Button variant="ghost" size="sm" className="h-7 px-2 text-[12px]" onClick={() => setConfirmDeleteId(null)}>
+                            <Button variant="ghost" size="sm" className="h-7 px-2 text-[13px]" onClick={() => setConfirmDeleteId(null)}>
                               {t("Keep")}
                             </Button>
                           </>
@@ -206,7 +205,7 @@ export function VersionsPanel() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-7 gap-1 px-2 text-[12px]"
+                            className="h-7 gap-1 px-2 text-[13px]"
                             data-testid="version-delete"
                             onClick={() => setConfirmDeleteId(version.id)}
                           >
@@ -224,7 +223,7 @@ export function VersionsPanel() {
         )}
       </div>
 
-      <footer className="border-t border-border px-3 py-2 text-[11px] text-fg-muted" data-testid="versions-footer">
+      <footer className={versions.length ? "border-t border-border px-3 py-2 text-[13px] text-fg-muted" : "sr-only"} data-testid="versions-footer">
         {formatBytes(total)} {t("used ·")} {autoCount} {t("automatic (keeps the latest")} {DEFAULT_VERSION_POLICY.maxAuto}{t(") · media files are not copied into versions")}
       </footer>
     </section>

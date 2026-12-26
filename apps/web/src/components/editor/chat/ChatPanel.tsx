@@ -67,7 +67,7 @@ function EmptyState({
       </div>
       <div className="text-[13px] font-medium text-fg">{t("Edit by chatting")}</div>
       <p
-        className="mt-1 max-w-[14rem] text-[11px] leading-relaxed text-fg-muted"
+        className="mt-1 max-w-[14rem] text-[13px] leading-relaxed text-fg-muted"
       >
         {hasOpenProject
           ? t("Describe an edit in plain language and the AI will perform it on your timeline.")
@@ -81,7 +81,7 @@ function EmptyState({
           onClick={() =>
             useEditorWorkspaceStore.getState().setAIConnectionOpen(true)
           }
-          className="mt-4 h-7 rounded-[7px] border border-border bg-bg-2 px-2.5 text-[12px] font-semibold text-fg-2 hover:bg-bg-3 hover:text-fg"
+          className="mt-4 h-7 rounded-[7px] border border-border bg-bg-2 px-2.5 text-[13px] font-semibold text-fg-2 hover:bg-bg-3 hover:text-fg"
         >
           {t("Connect a model")}
         </ShadcnButton>
@@ -95,7 +95,7 @@ function EmptyState({
               variant="ghost"
               size="sm"
               onClick={() => void send(s)}
-              className="h-7 w-full min-w-0 rounded-md border border-border bg-bg-1/60 px-2.5 py-1.5 text-left text-[11px] font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:bg-hover hover:text-fg"
+              className="h-7 w-full min-w-0 rounded-md border border-border bg-bg-1/60 px-2.5 py-1.5 text-left text-[13px] font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:bg-hover hover:text-fg"
             >
               <span className="truncate">{t(s)}</span>
             </ShadcnButton>
@@ -194,7 +194,7 @@ export function ChatPanel({ onClose }: { onClose?: () => void }): JSX.Element {
               </DropdownMenuItem>
               {phone && <><DropdownMenuSeparator/><DropdownMenuLabel>{t("More edit ideas")}</DropdownMenuLabel>{SUGGESTIONS.map(text => <DropdownMenuItem key={text} disabled={busy || !hasOpenProject} onSelect={() => setDraft(text)}>{t(text)}</DropdownMenuItem>)}</>}
               {totalTokens > 0 && (
-                <DropdownMenuLabel className="text-[11px] font-normal text-fg-muted">
+                <DropdownMenuLabel className="text-[13px] font-normal text-fg-muted">
                   {t("{label} tokens · {input} in · {output} out", {
                     label: tokenLabel,
                     input: usage.inputTokens,
@@ -220,7 +220,7 @@ export function ChatPanel({ onClose }: { onClose?: () => void }): JSX.Element {
       : <ChatMessage key={message.id} message={message} pending={busy && index === messages.length - 1 && message.role === "assistant"}/>
     )}
     {keepGoing && <ShadcnButton type="button" variant="secondary" size="sm" disabled={busy} onClick={() => void useChatStore.getState().send("Continue where you left off.")}
-      className="mt-2 h-7 rounded-[7px] border border-border bg-bg-2 px-2.5 text-[12px] font-semibold text-fg-2 hover:bg-bg-3 hover:text-fg">{t("Keep going")}</ShadcnButton>}
+      className="mt-2 h-7 rounded-[7px] border border-border bg-bg-2 px-2.5 text-[13px] font-semibold text-fg-2 hover:bg-bg-3 hover:text-fg">{t("Keep going")}</ShadcnButton>}
     {pendingConfirm && <InlineConfirmCard call={pendingConfirm.call}/>}
     {error && <ChatErrorCard error={error} onDismiss={clearError} onOpenSettings={openSettings} onNewChat={() => { newChat(); setDraft(""); setHistoryOpen(false); }}/>}
   </>;

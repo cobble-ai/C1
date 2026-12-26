@@ -49,7 +49,7 @@ export function TrialReelsView({ onClose }: { onClose: () => void }) {
         <header className="mb-6 flex flex-wrap items-center gap-3 border-b border-border pb-4">
           <div className="min-w-0 flex-1">
             <h1 className="text-ui-lg font-semibold leading-7">{t("Trial reels")}</h1>
-            <p className="text-ui-xs text-fg-2">{t("Post each one by hand, then type or paste its numbers here. Nothing is posted or fetched for you.")}</p>
+            {trial && !making && <p className="text-ui-xs text-fg-2">{t("Post each one, then tell me how it did.")}</p>}
           </div>
           {sets.length > 0 && (
             <select aria-label={t("Trial set")} className="cb-input" style={{ width: "auto", maxWidth: 320 }} value={trial?.id ?? ""} onChange={(event) => { setSelected(event.target.value); setMaking(false); }}>
@@ -64,7 +64,7 @@ export function TrialReelsView({ onClose }: { onClose: () => void }) {
         ) : trial ? (
           <TrialSetView trial={trial} />
         ) : (
-          <PanelState kind="empty" icon={FlaskConical} title={t("No trial set yet")} text={t("Make one here, or ask your agent: “Test 3 hooks × 2 lengths.”")} />
+          <PanelState kind="empty" icon={FlaskConical} title={t("No trial set yet")} text={t("Make one here, or tell me: “Test 3 hooks × 2 lengths.”")} />
         )}
       </div>
     </div>,
@@ -107,7 +107,7 @@ function NewTest({ onMade, onCancel }: { onMade: (set: TrialSet) => void; onCanc
   return (
     <section data-testid="trial-new" className="max-w-[720px] space-y-4">
       <h2 className="text-ui-md font-semibold">{t("New test")}</h2>
-      <p className="text-ui-xs text-fg-2">{t("Pick what to compare, and list the options for each, separated by commas. Each version changes only these.")}</p>
+      <p className="text-ui-xs text-fg-2">{t("What shall we compare? Put commas between the options.")}</p>
       <label className="block text-ui-xs text-fg-2">
         {t("Name")}
         <input className="cb-input mt-1 w-full" value={name} placeholder={factors.length ? describeMatrix(factors) : ""} onChange={(event) => setName(event.target.value)} />
@@ -142,7 +142,6 @@ function NewTest({ onMade, onCancel }: { onMade: (set: TrialSet) => void; onCanc
         <button type="button" className="cb-btn" data-primary disabled={!!check} onClick={make}>{t("Make the versions")}</button>
         {onCancel && <button type="button" className="cb-btn" data-quiet onClick={onCancel}>{t("Cancel")}</button>}
       </div>
-      <p className="text-ui-xs text-fg-2">{t("Then ask your agent to make each version, for example: “Make the trial set.”")}</p>
     </section>
   );
 }
@@ -188,7 +187,7 @@ function TrialSetView({ trial }: { trial: TrialSet }) {
               </div>
               <div className="flex flex-1 flex-col gap-2 p-3 text-ui-xs">
                 <div className="text-ui-sm font-semibold">{cell.index}. {cell.name}</div>
-                <p data-testid="trial-difference" className="text-fg-2">{cell.spec}</p>
+                <p data-testid="trial-difference" className={trial.factors.length === 1 ? "sr-only" : "text-fg-2"}>{cell.spec}</p>
                 {trial.files?.[cell.index] && <p className="truncate text-fg-2" title={trial.files[cell.index]}>{trial.files[cell.index]}</p>}
                 <Results trial={trial} index={cell.index} />
               </div>
@@ -200,7 +199,7 @@ function TrialSetView({ trial }: { trial: TrialSet }) {
         <h3 className="font-semibold">{t("What won")}</h3>
         {verdicts.map((verdict) => (
           <p key={verdict.variable}>
-            {verdict.sentence}
+            <span title={verdict.sentence}>{verdict.sentence.startsWith("No winner") ? t("Numbers still missing.") : verdict.sentence}</span>
             {verdict.warning && <span data-testid="trial-warning" className="block text-fg-2">{verdict.warning}</span>}
           </p>
         ))}
@@ -208,7 +207,7 @@ function TrialSetView({ trial }: { trial: TrialSet }) {
           <button type="button" className="cb-btn" disabled={!verdicts.some((verdict) => verdict.conclusive) || !!trial.savedAt} onClick={keep}>
             {trial.savedAt ? t("Saved to your style") : t("Save winners to my style")}
           </button>
-          <span className="text-ui-xs text-fg-2" data-testid="trial-next">{nextTestText()}</span>
+          <span className="text-ui-xs text-fg-2" data-testid="trial-next" title={nextTestText()}>{nextTestText().split(". ")[0]}</span>
         </div>
       </div>
     </section>
@@ -229,12 +228,14 @@ function Results({ trial, index }: { trial: TrialSet; index: number }) {
     saved ? Object.fromEntries(FIELDS.map(([key]) => [key, String(saved[key])])) : {},
   );
   const [pasting, setPasting] = useState(false);
+  const [adding, setAdding] = useState(Boolean(saved));
   const [problem, setProblem] = useState("");
   const store = (result: Partial<TrialResult>) => {
     const done = useTrialStore.getState().setResult(trial.id, index, result as TrialResult);
     setProblem("error" in done ? done.error : "");
   };
   const typed = () => store(Object.fromEntries(FIELDS.map(([key]) => [key, values[key] === undefined || values[key] === "" ? undefined : Number(values[key])])));
+  if (!adding) return <button type="button" className="cb-btn mt-auto" data-quiet data-testid="trial-add-numbers" onClick={() => setAdding(true)}>{t("Add its numbers")}</button>;
   return (
     <div className="mt-auto space-y-2 border-t border-border pt-2" data-testid="trial-results">
       <div className="grid grid-cols-2 gap-2">

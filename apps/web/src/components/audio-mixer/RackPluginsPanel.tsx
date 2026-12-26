@@ -90,7 +90,7 @@ const ParameterRow = ({ target, rack, effect, parameter, disabled }: { target: s
         <Diamond className={cn("h-3 w-3", animated ? "fill-accent text-accent" : "text-fg-3")} />
       </Button>
       {animated && (
-        <Button variant="ghost" size="sm" type="button" disabled={disabled} className="h-6 px-1 text-[10px]" aria-label={t("Clear {name} keyframes", { name: parameter.name })} onClick={() => void clearRackNativeParameterKeyframes(target, effect.id, parameter.key)}>
+        <Button variant="ghost" size="sm" type="button" disabled={disabled} className="h-6 px-1 text-[13px]" aria-label={t("Clear {name} keyframes", { name: parameter.name })} onClick={() => void clearRackNativeParameterKeyframes(target, effect.id, parameter.key)}>
           {t("Clear")}
         </Button>
       )}
@@ -144,8 +144,8 @@ const PluginCard = ({ target, rack, effect, index, count, locked, plugins, scann
     <div className="space-y-2 rounded-[7px] border border-border bg-bg-1 p-2" data-testid={`rack-plugin-card-${effect.id}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-[12px] font-medium" data-testid="rack-plugin-name">{params.name}</p>
-          <p className="truncate text-[10px] text-fg-3">{params.vendor || t("Unknown vendor")} · {params.format.toUpperCase()}{latency ? t(" · latency {latency} samples (compensated)", { latency: String(latency) }) : ""}</p>
+          <p className="truncate text-[13px] font-medium" data-testid="rack-plugin-name">{params.name}</p>
+          <p className="truncate text-[13px] text-fg-3">{params.vendor || t("Unknown vendor")} · {params.format.toUpperCase()}{latency ? t(" · latency {latency} samples (compensated)", { latency: String(latency) }) : ""}</p>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           <Button type="button" variant="ghost" size="icon-sm" className="size-5" aria-label={t("Move {name} earlier", { name: params.name })} disabled={locked || index === 0} onClick={() => void moveRackNativePlugin(target, effect.id, index - 1)}>
@@ -154,25 +154,25 @@ const PluginCard = ({ target, rack, effect, index, count, locked, plugins, scann
           <Button type="button" variant="ghost" size="icon-sm" className="size-5" aria-label={t("Move {name} later", { name: params.name })} disabled={locked || index === count - 1} onClick={() => void moveRackNativePlugin(target, effect.id, index + 1)}>
             <ChevronDown size={11} aria-hidden />
           </Button>
-          <label className="ml-1 flex items-center gap-1 text-[10px] text-fg-3">
+          <label className="ml-1 flex items-center gap-1 text-[13px] text-fg-3">
             <input type="checkbox" checked={effect.enabled} disabled={locked} data-testid="rack-plugin-enabled" onChange={(event) => void updateRackNativePlugin(target, effect.id, { enabled: event.target.checked })} />
             {t("On")}
           </label>
         </div>
       </div>
       {((missing && effect.enabled) || bypassReason) && (
-        <p className="rounded border border-amber-500/40 px-2 py-1 text-[11px]" role="alert" data-testid="rack-plugin-missing">
+        <p className="rounded border border-amber-500/40 px-2 py-1 text-[13px]" role="alert" data-testid="rack-plugin-missing">
           {t("Bypassed:")} {bypassReason ?? reason} {t("Its settings stay in the project.")}
         </p>
       )}
-      {error && <p className="text-[11px] text-destructive" role="alert">{error}</p>}
+      {error && <p className="text-[13px] text-destructive" role="alert">{error}</p>}
       {usable && (
         <>
           <div className="flex flex-wrap gap-1.5">
             <Button
               size="sm"
               variant="outline"
-              className="h-6 text-[11px]"
+              className="h-6 text-[13px]"
               data-testid="rack-plugin-open-window"
               disabled={locked}
               onClick={async () => {
@@ -185,7 +185,7 @@ const PluginCard = ({ target, rack, effect, index, count, locked, plugins, scann
             <Button
               size="sm"
               variant={dry ? "default" : "outline"}
-              className="h-6 text-[11px]"
+              className="h-6 text-[13px]"
               data-testid="rack-plugin-hear-dry"
               aria-pressed={dry}
               onClick={() => {
@@ -200,13 +200,13 @@ const PluginCard = ({ target, rack, effect, index, count, locked, plugins, scann
             <ParameterRow key={parameter.key} target={target} rack={rack} effect={effect} parameter={parameter} disabled={locked || !effect.enabled} />
           ))}
           {parameters && parameters.length > MAX_SHOWN_PARAMS && (
-            <Button size="sm" variant="ghost" className="h-6 text-[11px]" onClick={() => setShowAll((value) => !value)}>
+            <Button size="sm" variant="ghost" className="h-6 text-[13px]" onClick={() => setShowAll((value) => !value)}>
               {showAll ? t("Show fewer parameters") : t("Show all {length} parameters", { length: String(parameters.length) })}
             </Button>
           )}
         </>
       )}
-      <Button size="sm" variant="outline" className="w-full text-[11px]" data-testid="rack-plugin-remove" disabled={locked} onClick={() => void removeRackNativePlugin(target, effect.id)}>
+      <Button size="sm" variant="outline" className="w-full text-[13px]" data-testid="rack-plugin-remove" disabled={locked} onClick={() => void removeRackNativePlugin(target, effect.id)}>
         {t("Remove plugin")}
       </Button>
     </div>
@@ -226,13 +226,13 @@ const LivePreviewControl = ({ target, rack, locked }: { target: string; rack: Au
   return (
     <div className="space-y-1 rounded-[7px] border border-border bg-bg-1 p-2" data-testid="rack-live-preview">
       <div className="flex items-center justify-between gap-2">
-        <label className="flex items-center gap-1.5 text-[11px] font-medium">
+        <label className="flex items-center gap-1.5 text-[13px] font-medium">
           <input type="checkbox" checked={live} disabled={locked} data-testid="rack-live-toggle" onChange={(event) => void setRackLivePreview(target, event.target.checked)} />
           {t("Live preview")}
         </label>
         {live && (
           <select
-            className="h-6 rounded-[6px] border border-border bg-bg-1 px-1 text-[10px]"
+            className="h-6 rounded-[6px] border border-border bg-bg-1 px-1 text-[13px]"
             aria-label={t("Live block size")}
             data-testid="rack-live-block-size"
             value={blockFrames}
@@ -248,7 +248,7 @@ const LivePreviewControl = ({ target, rack, locked }: { target: string; rack: Au
           </select>
         )}
       </div>
-      <p className="text-[10px] leading-relaxed text-fg-3" role="status" aria-live="polite" data-testid="rack-live-status">
+      <p className="text-[13px] leading-relaxed text-fg-3" role="status" aria-live="polite" data-testid="rack-live-status">
         {!live
           ? t("Rendered: the preview plays a cached render, so a change is heard after it re-renders. The export is always rendered.")
           : !status || status.phase === "opening"
@@ -265,7 +265,7 @@ const LivePreviewControl = ({ target, rack, locked }: { target: string; rack: Au
                 : t("Live insert stopped: {reason}. The rendered version plays instead.", { reason: status.reason ?? t("the plugin host is not available") })}
       </p>
       {live && status && status.phase === "failed" && (
-        <Button size="sm" variant="outline" className="h-6 text-[11px]" data-testid="rack-live-retry" onClick={() => retryLiveInsert(target)}>{t("Retry live")}</Button>
+        <Button size="sm" variant="outline" className="h-6 text-[13px]" data-testid="rack-live-retry" onClick={() => retryLiveInsert(target)}>{t("Retry live")}</Button>
       )}
     </div>
   );
@@ -299,13 +299,13 @@ export default function RackPluginsPanel({ target, label }: RackPluginsPanelProp
   }, [choice, target, usable]);
 
   if (!host.available && effects.length === 0) {
-    return <p className="text-[11px] leading-relaxed text-fg-3" data-testid="rack-plugins-panel">{t("Audio plugins (Audio Unit) are available in the OpenReel desktop app.")}</p>;
+    return <p className="text-[13px] leading-relaxed text-fg-3" data-testid="rack-plugins-panel">{t("Audio plugins (Audio Unit) are available in the OpenReel desktop app.")}</p>;
   }
   const bypassed = preview.bypassed[target] ?? {};
 
   return (
     <div className="space-y-2.5" data-testid="rack-plugins-panel" aria-label={t("{label} audio plugins", { label })}>
-      <p className="text-[11px] leading-relaxed text-fg-3">
+      <p className="text-[13px] leading-relaxed text-fg-3">
         {target === MASTER_RACK_TARGET
           ? t("Plugins process the whole mix (every track and bus) before the master fader and effects, and before any export loudness normalisation or true-peak limiting. They run")
           : t("Plugins process this track or bus as a whole, before its effects, fader and pan. They run")} {t("in a separate helper process; a plugin that crashes is blocked and never brings the editor down.")}
@@ -314,7 +314,7 @@ export default function RackPluginsPanel({ target, label }: RackPluginsPanelProp
         <>
           <div className="flex gap-1.5">
             <select
-              className="h-7 min-w-0 flex-1 rounded-[6px] border border-border bg-bg-1 px-1.5 text-[11px]"
+              className="h-7 min-w-0 flex-1 rounded-[6px] border border-border bg-bg-1 px-1.5 text-[13px]"
               aria-label={t("Plugin")}
               data-testid="rack-plugin-select"
               value={choice}
@@ -326,30 +326,30 @@ export default function RackPluginsPanel({ target, label }: RackPluginsPanelProp
                 <option key={plugin.id} value={plugin.id}>{plugin.name}{plugin.vendor ? ` (${plugin.vendor})` : ""}</option>
               ))}
             </select>
-            <Button size="sm" className="h-7 text-[11px]" data-testid="rack-plugin-add" disabled={locked || full || !choice} onClick={() => void add()}>{t("Add")}</Button>
-            <Button size="sm" variant="outline" className="h-7 text-[11px]" disabled={host.scanning} onClick={() => void scanNativePlugins(true)}>{t("Rescan")}</Button>
+            <Button size="sm" className="h-7 text-[13px]" data-testid="rack-plugin-add" disabled={locked || full || !choice} onClick={() => void add()}>{t("Add")}</Button>
+            <Button size="sm" variant="outline" className="h-7 text-[13px]" disabled={host.scanning} onClick={() => void scanNativePlugins(true)}>{t("Rescan")}</Button>
           </div>
           {host.scanning && host.scanProgress && <Progress value={Math.round((host.scanProgress.done / Math.max(1, host.scanProgress.total)) * 100)} className="h-1.5" />}
-          {host.helperError && <p className="text-[11px] text-destructive" role="alert">{host.helperError}</p>}
+          {host.helperError && <p className="text-[13px] text-destructive" role="alert">{host.helperError}</p>}
           {blocked.map((plugin) => (
-            <div key={plugin.id} className="flex items-center justify-between gap-2 rounded border border-border px-2 py-1 text-[10px]">
+            <div key={plugin.id} className="flex items-center justify-between gap-2 rounded border border-border px-2 py-1 text-[13px]">
               <span className="min-w-0 truncate" title={plugin.statusReason}>{plugin.name}: {plugin.statusReason}</span>
-              <Button size="sm" variant="ghost" className="h-5 px-1.5 text-[10px]" onClick={() => void unblockNativePlugin(plugin.id)}>{t("Unblock")}</Button>
+              <Button size="sm" variant="ghost" className="h-5 px-1.5 text-[13px]" onClick={() => void unblockNativePlugin(plugin.id)}>{t("Unblock")}</Button>
             </div>
           ))}
         </>
       )}
       {rack && effects.length > 0 && <LivePreviewControl target={target} rack={rack} locked={locked} />}
       {preview.status === "rendering" && !(rack && effects.length > 0 && rackIsLive(rack) && liveInsertsSupported()) && (
-        <p className="rounded-[7px] border border-border bg-bg-1 p-2 text-[11px]" role="status" aria-live="polite" data-testid="rack-plugin-rendering">{t("Rendering plugins… playback is dry until it is ready.")}</p>
+        <p className="rounded-[7px] border border-border bg-bg-1 p-2 text-[13px]" role="status" aria-live="polite" data-testid="rack-plugin-rendering">{t("Rendering plugins… playback is dry until it is ready.")}</p>
       )}
       {preview.status === "failed" && (
-        <p className="text-[11px] text-destructive" role="alert" data-testid="rack-plugin-render-failed">{t("A plugin failed while rendering:")} {preview.error}</p>
+        <p className="text-[13px] text-destructive" role="alert" data-testid="rack-plugin-render-failed">{t("A plugin failed while rendering:")} {preview.error}</p>
       )}
       {rack && effects.map((effect, index) => (
         <PluginCard key={effect.id} target={target} rack={rack} effect={effect} index={index} count={effects.length} locked={locked} plugins={host.plugins} scanned={host.scanned} hostAvailable={host.available} bypassReason={bypassed[effect.id]} />
       ))}
-      {error && <p className="text-[11px] text-destructive" role="alert">{error}</p>}
+      {error && <p className="text-[13px] text-destructive" role="alert">{error}</p>}
     </div>
   );
 }

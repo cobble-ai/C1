@@ -64,7 +64,7 @@ const COMMIT_AFTER_MS = 600;
 export function ScriptRow({ line, label, warnings, suggestion, focus, dragging, dropBefore, handlers, rowRef, seconds, notesInMargin }: Props) {
   const t = useT();
   const text = useRef<HTMLTextAreaElement>(null);
-  const note = useRef<HTMLInputElement>(null);
+  const note = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState(line.text);
   const draftRef = useRef(line.text);
   const dirty = useRef(false);
@@ -266,7 +266,7 @@ export function ScriptRow({ line, label, warnings, suggestion, focus, dragging, 
         )}
       </div>
       <div className="cb-script-shot">
-        <label className="cb-script-layout">
+        <label className="cb-script-layout" title={t(LAYOUT_NAMES[line.layout])}>
           <LayoutIcon layout={line.layout} />
           <select
             data-testid="script-layout"
@@ -278,15 +278,16 @@ export function ScriptRow({ line, label, warnings, suggestion, focus, dragging, 
             {LAYOUT_IDS.map((id) => <option key={id} value={id}>{t(LAYOUT_NAMES[id])}{id === line.layout && line.layoutSuggested ? ` (${t("suggested")})` : ""}</option>)}
           </select>
         </label>
-        <input
+        <textarea
+          rows={1}
           ref={note}
           className="cb-script-note"
           data-testid="script-note"
           aria-label={t("Shot note for {label}", { label: labelText })}
-          placeholder={t("Shot note (optional)")}
+          placeholder={t(LAYOUT_NAMES[line.layout])}
           defaultValue={line.shotNote ?? ""}
           key={`${line.id}:${line.shotNote ?? ""}`}
-          onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Enter") (event.target as HTMLInputElement).blur(); }}
+          onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Enter") { event.preventDefault(); (event.target as HTMLTextAreaElement).blur(); } }}
           onBlur={(event) => handlers.note(line.id, event.target.value)}
         />
       </div>

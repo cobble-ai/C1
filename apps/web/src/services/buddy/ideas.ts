@@ -5,7 +5,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { compareWithUsual, knownReels, type BuddyReel } from "@openreel/agent-bridge/buddy-types";
-import { allWords, contentWords, fold, numbersIn, overlap, sharedRun, stem } from "./words";
+import { allWords, contentWords, fold, isNonAnswer, numbersIn, overlap, sharedRun, stem } from "./words";
 
 /** Where an idea came from, as facts; the words on the card are made from them (sources.ts), never by the agent. */
 export type IdeaSource =
@@ -15,7 +15,7 @@ export type IdeaSource =
   | { kind: "questions"; id: string; handle: string; url: string; count: number; about: string }
   | { kind: "web"; id: string; host: string; about: string };
 
-export interface IdeaAsk { question: string; answers: string[]; answered?: string }
+export interface IdeaAsk { question: string; answers: string[]; answered?: string; /** They skipped it: not asked again. */ skipped?: boolean }
 
 export interface Idea {
   id: string;
@@ -31,11 +31,16 @@ export interface Idea {
 }
 
 export const MAX_IDEAS = 3;
+/** One idea is one short line (docs/design V12). One word over is let through: “DMs” and “TikTok's” count oddly. */
+export const MAX_IDEA_WORDS = 12;
 export const LATER_MS = 20 * 60 * 60 * 1000;
 const KEEP = 60;
 const KEY = "cobble-ideas";
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; value: Idea[] } | null = null;
+
+/** An idea built on “… Not right now” stood on nothing: it goes with the line (memory.ts). */
+const emptySource = (source: IdeaSource): boolean => source.kind === "memory" && typeof source.text === "string" && source.text.includes("?") && isNonAnswer(source.text.replace(/^.*\?\s*/, ""));
 
 function read(): Idea[] {
   let raw: string | null = null;
@@ -45,7 +50,7 @@ function read(): Idea[] {
   try {
     const stored = JSON.parse(raw ?? "[]") as unknown;
     // A card with no source is never shown, however it got here.
-    if (Array.isArray(stored)) value = stored.filter((idea): idea is Idea => typeof idea?.idea === "string" && Array.isArray(idea.sources) && idea.sources.length > 0);
+    if (Array.isArray(stored)) value = stored.filter((idea): idea is Idea => typeof idea?.idea === "string" && Array.isArray(idea.sources) && idea.sources.length > 0 && !idea.sources.some(emptySource));
   } catch { /* none */ }
   cache = { raw, value };
   return value;
@@ -75,6 +80,10 @@ export const plannedIdea = (id: string, projectId: string): void => change(id, {
 export function answerIdea(id: string, answer: string): void {
   const idea = ideaById(id);
   if (idea?.ask) change(id, { ask: { ...idea.ask, answered: answer.trim().slice(0, 200) } });
+}
+export function skipIdeaAsk(id: string): void {
+  const idea = ideaById(id);
+  if (idea?.ask) change(id, { ask: { ...idea.ask, skipped: true } });
 }
 /** A line was deleted: an idea that stood on it goes too. */
 export function dropIdeasFrom(kind: IdeaSource["kind"], id: string): void {
@@ -107,13 +116,13 @@ const YOUR_ANY = new Set(("video videos reel reels clip clips idea ideas story s
   "week day days month morning evening year weekend turn version take answer answers opinion side favourite favorite biggest best worst usual real whole actual current own work process experience name life build message messages inbox other reply replies").split(" ").map(stem));
 const PAST = "was were had did got made left quit lost won built launched shipped started stopped found met told said went came took gave saw sold bought broke spent thought felt knew became began wrote ran fell kept".split(" ");
 /** A number before one of these is how the video is built, not a claim. */
-const SHAPE = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)[- ](things?|ways?|reasons?|steps?|seconds?|sec|clips?|shots?|lines?|cuts?|parts?|mistakes?|lessons?|questions?|words?|items?|versions?|minutes?|sentences?|examples?)\b/gi;
+export const SHAPE = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)[- ](things?|ways?|reasons?|steps?|seconds?|sec|clips?|shots?|lines?|cuts?|parts?|mistakes?|lessons?|questions?|words?|items?|versions?|minutes?|sentences?|examples?)\b/gi;
 
 const TELLS_HOW = /\b(how (?:you|i|we|it)\b|why (?:you|i|we)\b|step[- ]by[- ]step|steps?\b|what (?:you|i|we) (?:learned|did|skipped)|walk(?:ing)?[- ]?through|behind the scenes)/;
 /** Saying something does well needs numbers that say so. */
-const DOES_WELL = /\b((?:is|are|that's|keeps?) (?:really |already )?working(?! (?:on|at|from|with|in)\b)|works (?:well|right now)|do(?:es|ing)? (?:really |so |very )?(?:well|great)|did (?:really |so |very )?(?:well|great)|popular|viral|trending|proven|taking off|blowing up|blew up|a hit|perform(?:s|ed|ing)? (?:well|better)|better than (?:usual|their|his|her))\b/;
+export const DOES_WELL = /\b((?:is|are|that's|keeps?) (?:really |already )?working(?! (?:on|at|from|with|in)\b)|works (?:well|right now)|do(?:es|ing)? (?:really |so |very )?(?:well|great)|did (?:really |so |very )?(?:well|great)|popular|viral|trending|proven|taking off|blowing up|blew up|a hit|perform(?:s|ed|ing)? (?:well|better)|better than (?:usual|their|his|her))\b/;
 
-function claimsAbout(words: string): string[] {
+export function claimsAbout(words: string): string[] {
   const plain = fold(words);
   const out: string[] = [];
   for (const match of plain.matchAll(/\b(?:you|you've|you'd|i|i've|we|we've)\s+(?:(?:just|have|had|also|really|finally|already|never|once|then|only)\s+)*([\p{L}']+)/gu)) {
@@ -122,14 +131,14 @@ function claimsAbout(words: string): string[] {
   }
   return out;
 }
-const PAST_OF: Record<string, string> = { quit: "quit", left: "leave", lost: "lose", won: "win", built: "build", made: "make", got: "get", met: "meet", told: "tell", said: "say", went: "go", came: "come", took: "take", gave: "give", saw: "see", sold: "sell", bought: "buy", broke: "break", spent: "spend", thought: "think", felt: "feel", knew: "know", became: "become", began: "begin", wrote: "write", ran: "run", fell: "fall", kept: "keep", found: "find", did: "do", had: "have", was: "be", were: "be" };
+export const PAST_OF: Record<string, string> = { quit: "quit", left: "leave", lost: "lose", won: "win", built: "build", made: "make", got: "get", met: "meet", told: "tell", said: "say", went: "go", came: "come", took: "take", gave: "give", saw: "see", sold: "sell", bought: "buy", broke: "break", spent: "spend", thought: "think", felt: "feel", knew: "know", became: "become", began: "begin", wrote: "write", ran: "run", fell: "fall", kept: "keep", found: "find", did: "do", had: "have", was: "be", were: "be" };
 
 /** One idea against what is known. The error is for the agent: what is wrong and what to do. */
 export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] = [], now = Date.now()): { idea: Idea } | { error: string } {
   const idea = text(raw.idea, 140);
   const why = text(raw.why, 120);
   if (idea.length < 8) return { error: "Pass the idea in one line." };
-  if (allWords(idea).length > 16) return { error: "The idea is too long for its card. Say it in at most 14 words." };
+  if (allWords(idea).length > MAX_IDEA_WORDS + 1) return { error: `The idea is too long. Say it in at most ${MAX_IDEA_WORDS} words.` };
   if (!why) return { error: "Pass why it might suit them, in one line." };
   const listed = Array.isArray(raw.sources) ? raw.sources.filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null).slice(0, 4) : [];
   if (!listed.length) return { error: "No source, no idea: name where it came from by id, or leave it out." };
@@ -190,7 +199,7 @@ export function checkIdea(raw: RawIdea, known: Known, existing: readonly Idea[] 
     const q = text(question, 120);
     const options = (Array.isArray(answers) ? answers : []).map((answer) => text(answer, 40)).filter(Boolean).slice(0, 3);
     if (!q || options.length < 2) return { error: "ask needs one short question and 2 or 3 short answers to tap." };
-    if (allWords(q).length > 16) return { error: "The question is too long. Keep it to 16 words." };
+    if (allWords(q).length > 14) return { error: "The question is too long. Keep it to 12 words." };
     ask = { question: q, answers: options };
   }
   if (!life.length && !ask) return { error: "Nothing in it comes from their own life. Add ask with one tiny question about them, or a memory line or past video as a source." };

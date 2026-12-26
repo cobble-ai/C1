@@ -65,7 +65,7 @@ test("Ask refuses an edit, Plan changes nothing until Apply, Apply is one undo s
     await expect(page.getByTestId("agent-bridge-chip")).toContainText("Connected · Claude Code");
     await expect(page.getByTestId("agent-bridge-chip")).toHaveAttribute("data-connected", "true");
     await expect(page.getByTestId("agent-connect")).toHaveCount(0);
-    await expect(panel(page).getByTestId("agent-panel-empty")).toContainText("Ask anything, or start with:");
+    await expect(panel(page).getByTestId("agent-panel-empty")).toContainText("What shall we change?");
 
     const [whole] = await clips(page);
     const steps0 = await undoSteps(page);

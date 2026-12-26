@@ -147,7 +147,7 @@ export const ExportStillPanel: React.FC<ExportStillPanelProps> = ({ range, onDon
       {mode === "sequence" ? (
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <Label htmlFor="still-format" className="text-[11px] text-fg-2">{t("Format")}</Label>
+            <Label htmlFor="still-format" className="text-[13px] text-fg-2">{t("Format")}</Label>
             <select
               id="still-format"
               value={format}
@@ -161,34 +161,34 @@ export const ExportStillPanel: React.FC<ExportStillPanelProps> = ({ range, onDon
           </div>
           {format === "jpg" && (
             <div className="space-y-1.5">
-              <Label htmlFor="still-quality" className="text-[11px] text-fg-2">{t("JPEG quality (1-100)")}</Label>
+              <Label htmlFor="still-quality" className="text-[13px] text-fg-2">{t("JPEG quality (1-100)")}</Label>
               <Input id="still-quality" type="number" min={1} max={100} value={quality} onChange={(event) => setQuality(event.currentTarget.value)} className="h-8 text-xs" data-testid="still-quality" />
             </div>
           )}
           <div className="space-y-1.5">
-            <Label htmlFor="still-pattern" className="text-[11px] text-fg-2">{t("File name pattern")}</Label>
+            <Label htmlFor="still-pattern" className="text-[13px] text-fg-2">{t("File name pattern")}</Label>
             <Input id="still-pattern" value={pattern} onChange={(event) => setPattern(event.currentTarget.value)} className="h-8 text-xs" data-testid="still-pattern" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="still-start-number" className="text-[11px] text-fg-2">{t("Start number")}</Label>
+            <Label htmlFor="still-start-number" className="text-[13px] text-fg-2">{t("Start number")}</Label>
             <Input id="still-start-number" type="number" min={0} value={startNumber} onChange={(event) => setStartNumber(event.currentTarget.value)} className="h-8 text-xs" data-testid="still-start-number" />
           </div>
-          <p className="col-span-2 text-[10px] leading-snug text-fg-muted" data-testid="still-summary">
+          <p className="col-span-2 text-[13px] leading-snug text-fg-muted" data-testid="still-summary">
             {plan.error ? null : t("{frames} frame{value}, e.g. {sample}, delivered as one zip.", { frames: String(plan.frames), value: String(plan.frames === 1 ? "" : "s"), sample: String(plan.sample) })} {t("The zeros in braces set the padding; the number is added to the project frame index.")}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <Label htmlFor="still-fps" className="text-[11px] text-fg-2">{t("Frame rate (1-50 fps)")}</Label>
+            <Label htmlFor="still-fps" className="text-[13px] text-fg-2">{t("Frame rate (1-50 fps)")}</Label>
             <Input id="still-fps" type="number" min={1} max={50} value={fps} onChange={(event) => setFps(event.currentTarget.value)} className="h-8 text-xs" data-testid="still-fps" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="still-colors" className="text-[11px] text-fg-2">{t("Palette colours (2-256)")}</Label>
+            <Label htmlFor="still-colors" className="text-[13px] text-fg-2">{t("Palette colours (2-256)")}</Label>
             <Input id="still-colors" type="number" min={2} max={256} value={colors} onChange={(event) => setColors(event.currentTarget.value)} className="h-8 text-xs" data-testid="still-colors" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="still-loop" className="text-[11px] text-fg-2">{t("Loop")}</Label>
+            <Label htmlFor="still-loop" className="text-[13px] text-fg-2">{t("Loop")}</Label>
             <select
               id="still-loop"
               value={loopMode}
@@ -203,16 +203,16 @@ export const ExportStillPanel: React.FC<ExportStillPanelProps> = ({ range, onDon
           </div>
           {loopMode === "count" ? (
             <div className="space-y-1.5">
-              <Label htmlFor="still-loop-count" className="text-[11px] text-fg-2">{t("Plays")}</Label>
+              <Label htmlFor="still-loop-count" className="text-[13px] text-fg-2">{t("Plays")}</Label>
               <Input id="still-loop-count" type="number" min={1} max={65535} value={loopCount} onChange={(event) => setLoopCount(event.currentTarget.value)} className="h-8 text-xs" data-testid="still-loop-count" />
             </div>
           ) : (
             <div className="space-y-1.5">
-              <Label htmlFor="still-gif-width" className="text-[11px] text-fg-2">{t("Width (px)")}</Label>
+              <Label htmlFor="still-gif-width" className="text-[13px] text-fg-2">{t("Width (px)")}</Label>
               <Input id="still-gif-width" type="number" min={2} max={4096} placeholder={String(gifSize.width)} value={gifWidth} onChange={(event) => setGifWidth(event.currentTarget.value)} className="h-8 text-xs" data-testid="still-gif-width" />
             </div>
           )}
-          <p className="col-span-2 text-[10px] leading-snug text-fg-muted" data-testid="still-summary">
+          <p className="col-span-2 text-[13px] leading-snug text-fg-muted" data-testid="still-summary">
             {plan.error ? null : t("{width} x {height}, {frames} frames at {value} fps. ", { width: String(gifSize.width), height: String(gifSize.height), frames: String(plan.frames), value: String(gifPlaybackFps(Math.min(50, Math.max(1, numberOrUndefined(fps) ?? 15))).toFixed(2)) })}
             {t("GIF delays are whole hundredths of a second, so the real rate is rounded; frames are sampled at that rate to keep the duration true. One palette for the whole GIF.")}
           </p>
@@ -220,20 +220,20 @@ export const ExportStillPanel: React.FC<ExportStillPanelProps> = ({ range, onDon
       )}
 
       {range && (
-        <p className="text-[11px] text-fg-muted">{t("Exporting the marked In/Out only.")}</p>
+        <p className="text-[13px] text-fg-muted">{t("Exporting the marked In/Out only.")}</p>
       )}
       {plan.error && (
-        <p className="text-[11px] text-red-400" role="alert" data-testid="still-error">{plan.error}</p>
+        <p className="text-[13px] text-red-400" role="alert" data-testid="still-error">{plan.error}</p>
       )}
       {message && (
-        <p className={message.tone === "error" ? "text-[11px] text-red-400" : "text-[11px] text-fg-muted"} role={message.tone === "error" ? "alert" : "status"} data-testid="still-message">
+        <p className={message.tone === "error" ? "text-[13px] text-red-400" : "text-[13px] text-fg-muted"} role={message.tone === "error" ? "alert" : "status"} data-testid="still-message">
           {message.text}
         </p>
       )}
       {running && (
         <div className="space-y-1" data-testid="still-progress">
           <Progress value={Math.round((progress?.progress ?? 0) * 100)} />
-          <p className="text-[10px] text-fg-muted">
+          <p className="text-[13px] text-fg-muted">
             {progress ? t("{phase}: frame {currentFrame} of {totalFrames}", { phase: String(progress.phase), currentFrame: String(progress.currentFrame), totalFrames: String(progress.totalFrames) }) : t("Starting...")}
           </p>
         </div>

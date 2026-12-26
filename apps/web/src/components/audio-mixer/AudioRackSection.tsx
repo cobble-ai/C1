@@ -49,12 +49,12 @@ const RackPluginsButton = memo(function RackPluginsButton({ target, label }: { t
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="h-6 w-full gap-1 px-1 text-[11px]" aria-label={t("Audio plugins on {label}", { label })} data-testid={`rack-plugins-${target === MASTER_RACK_TARGET ? "master" : target}`}>
+        <Button type="button" variant="outline" size="sm" className="h-6 w-full gap-1 px-1 text-[13px]" aria-label={t("Audio plugins on {label}", { label })} data-testid={`rack-plugins-${target === MASTER_RACK_TARGET ? "master" : target}`}>
           {t("Plugins")}{count > 0 ? ` ${count}` : ""}
         </Button>
       </PopoverTrigger>
       <PopoverContent side="right" align="start" className="max-h-[70vh] w-80 overflow-y-auto">
-        <Suspense fallback={<p className="text-[11px] text-fg-muted">{t("Loading plugins…")}</p>}>
+        <Suspense fallback={<p className="text-[13px] text-fg-muted">{t("Loading plugins…")}</p>}>
           <RackPluginsPanel target={target} label={label} />
         </Suspense>
       </PopoverContent>
@@ -143,7 +143,7 @@ const RackEffectParams = memo(function RackEffectParams({
   return (
     <div className="flex flex-col gap-3" data-testid={`rack-params-${effect.id}`}>
       <span className="text-xs font-semibold text-fg">{t(definition.label)}</span>
-      {t(definition.description ?? "") && <p className="text-[11px] text-fg-muted">{t(definition.description ?? "")}</p>}
+      {t(definition.description ?? "") && <p className="text-[13px] text-fg-muted">{t(definition.description ?? "")}</p>}
       {effect.type === "compressor" && (
         <label className="flex flex-col gap-1 text-xs text-fg-muted">
           <span>{t("Sidechain key")}</span>
@@ -275,12 +275,12 @@ export const AudioRackSection = memo(function AudioRackSection({
       data-testid={`audio-rack-${target}`}
     >
       <div className="flex items-center justify-between gap-1">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">
+        <span className="text-[13px] font-semibold uppercase tracking-wide text-fg-muted">
           {t("Effects")} {effects.length}/{maxEffects}
         </span>
         {rackLatencyMs > 0 && (
           <span
-            className="shrink-0 text-[9px] tabular-nums text-fg-muted"
+            className="shrink-0 text-[13px] tabular-nums text-fg-muted"
             title={t("This rack adds {value} ms of latency. It is compensated automatically so the audio stays in sync with the picture and with the other tracks.", { value: rackLatencyMs.toFixed(1) })}
             data-testid={`rack-latency-${target}`}
           >
@@ -321,7 +321,7 @@ export const AudioRackSection = memo(function AudioRackSection({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-5 min-w-0 flex-1 justify-start truncate px-1 text-[11px] font-normal"
+                  className="h-5 min-w-0 flex-1 justify-start truncate px-1 text-[13px] font-normal"
                   aria-label={t("Edit {label} parameters on {label2}", { label: definition.label, label2: label })}
                   title={latencyMs > 0 ? t("{label} adds {value} ms of latency (compensated)", { label: String(definition.label), value: String(latencyMs.toFixed(1)) }) : undefined}
                 >
@@ -330,7 +330,7 @@ export const AudioRackSection = memo(function AudioRackSection({
               </PopoverTrigger>
               <PopoverContent side="right" align="start" className="w-64">
                 {latencyMs > 0 && (
-                  <p className="mb-2 text-[11px] text-fg-muted" data-testid={`rack-latency-${target}-${index}`}>
+                  <p className="mb-2 text-[13px] text-fg-muted" data-testid={`rack-latency-${target}-${index}`}>
                     {t("Latency")} {latencyMs.toFixed(1)} {t("ms, compensated automatically")}
                   </p>
                 )}
@@ -386,7 +386,7 @@ export const AudioRackSection = memo(function AudioRackSection({
               type="button"
               variant="outline"
               size="sm"
-              className="h-6 w-full gap-1 px-1 text-[11px]"
+              className="h-6 w-full gap-1 px-1 text-[13px]"
               aria-label={t("Add effect to {label}", { label })}
             >
               <Plus size={11} aria-hidden />

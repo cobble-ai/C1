@@ -112,7 +112,7 @@ function CameraNumber({
   });
   return (
     <div className="min-w-0 space-y-1.5">
-      <Label htmlFor={id} className="text-[12px] text-fg-2">
+      <Label htmlFor={id} className="text-[13px] text-fg-2">
         {label}
       </Label>
       <div className="flex min-w-0 items-center gap-2">
@@ -121,9 +121,9 @@ function CameraNumber({
           type="text"
           inputMode="decimal"
           {...draft}
-          className="h-8 min-w-0 border-border bg-bg-1 text-[12px]"
+          className="h-8 min-w-0 border-border bg-bg-1 text-[13px]"
         />
-        <span className="text-[11px] text-fg-3">{t("sec")}</span>
+        <span className="text-[13px] text-fg-3">{t("sec")}</span>
       </div>
     </div>
   );
@@ -143,13 +143,13 @@ function CameraSelect<T extends string>({
   const id = React.useId();
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id} className="text-[12px] text-fg-2">
+      <Label htmlFor={id} className="text-[13px] text-fg-2">
         {label}
       </Label>
       <Select value={value} onValueChange={(next) => onChange(next as T)}>
         <SelectTrigger
           id={id}
-          className="h-8 min-w-0 border-border bg-bg-1 text-[12px]"
+          className="h-8 min-w-0 border-border bg-bg-1 text-[13px]"
         >
           <SelectValue />
         </SelectTrigger>
@@ -221,7 +221,7 @@ const AngleCard: React.FC<{
                 setIsEditing(false);
               }
             }}
-            className="h-7 min-w-0 flex-1 border-border bg-bg-1 px-1 text-[12px]"
+            className="h-7 min-w-0 flex-1 border-border bg-bg-1 px-1 text-[13px]"
           />
         ) : (
           <Button
@@ -230,7 +230,7 @@ const AngleCard: React.FC<{
             aria-label={t("Rename {name}", { name: angle.name })}
             onClick={beginRename}
             onDoubleClick={beginRename}
-            className="h-7 min-w-0 flex-1 justify-start px-1 text-[12px] font-medium"
+            className="h-7 min-w-0 flex-1 justify-start px-1 text-[13px] font-medium"
           >
             <span className="truncate">{angle.name}</span>
           </Button>
@@ -336,7 +336,7 @@ const GroupSection: React.FC<{
           type="button"
           variant="ghost"
           aria-label={group.name}
-          className="h-10 w-full justify-start gap-2 rounded-none bg-bg-2 px-3 text-[12px] text-fg"
+          className="h-10 w-full justify-start gap-2 rounded-none bg-bg-2 px-3 text-[13px] text-fg"
         >
           {isExpanded ? (
             <ChevronDown size={14} aria-hidden />
@@ -347,7 +347,7 @@ const GroupSection: React.FC<{
           <span className="min-w-0 flex-1 truncate text-left font-medium">
             {group.name}
           </span>
-          <span className="text-[11px] font-normal text-fg-3">
+          <span className="text-[13px] font-normal text-fg-3">
             {group.angles.length} {t("angles")}
           </span>
         </Button>
@@ -374,7 +374,7 @@ const GroupSection: React.FC<{
               size="sm"
               disabled={isProcessing}
               onClick={onSync}
-              className="flex-1 gap-1.5 border-border text-[12px]"
+              className="flex-1 gap-1.5 border-border text-[13px]"
             >
               <Link size={13} aria-hidden />
               {t("Sync Audio")}
@@ -384,7 +384,7 @@ const GroupSection: React.FC<{
               size="sm"
               disabled={group.angles.length < 2 || isProcessing}
               onClick={onAutoEdit}
-              className="flex-1 gap-1.5 bg-accent text-[12px] text-accent-fg hover:bg-accent/90"
+              className="flex-1 gap-1.5 bg-accent text-[13px] text-accent-fg hover:bg-accent/90"
             >
               <Sparkles size={13} aria-hidden />
               {t("Auto Edit")}
@@ -419,7 +419,7 @@ const GroupSection: React.FC<{
               variant="ghost"
               size="sm"
               onClick={() => input.current?.click()}
-              className="text-[12px] text-fg-2"
+              className="text-[13px] text-fg-2"
             >
               {t("Import manifest")}
             </Button>
@@ -429,20 +429,20 @@ const GroupSection: React.FC<{
                 variant="ghost"
                 size="sm"
                 onClick={onExportManifest}
-                className="text-[12px] text-fg-2"
+                className="text-[13px] text-fg-2"
               >
                 {t("Export manifest")}
               </Button>
             )}
           </div>
           {status && (
-            <p role="status" className="text-[12px] text-fg-2">
+            <p role="status" className="text-[13px] text-fg-2">
               {status}
             </p>
           )}
           {(group.switches?.length ?? 0) > 0 && (
             <Card className="space-y-2 rounded-[7px] border-border bg-bg-1 p-3 text-fg shadow-none">
-              <div className="flex items-center justify-between text-[12px]">
+              <div className="flex items-center justify-between text-[13px]">
                 <span className="font-medium">{t("Cut review")}</span>
                 <span className="text-fg-3">
                   {Math.max(0, (group.switches?.length ?? 1) - 1)} {t("cuts")}
@@ -458,7 +458,7 @@ const GroupSection: React.FC<{
                       key={cut.id}
                       role="group"
                       aria-label={t("Cut at {value} seconds", { value: cut.time.toFixed(2) })}
-                      className="space-y-1.5 text-[11px]"
+                      className="space-y-1.5 text-[13px]"
                     >
                       <div className="flex flex-wrap items-center gap-x-2">
                         <span className="tabular-nums text-fg-3">
@@ -481,7 +481,7 @@ const GroupSection: React.FC<{
                             variant="ghost"
                             size="sm"
                             onClick={() => onNudgeCut(cut.id, -0.1)}
-                            className="h-7 px-2 text-[11px]"
+                            className="h-7 px-2 text-[13px]"
                           >
                             {t("−100 ms")}
                           </Button>
@@ -490,7 +490,7 @@ const GroupSection: React.FC<{
                             variant="ghost"
                             size="sm"
                             onClick={() => onNudgeCut(cut.id, 0.1)}
-                            className="h-7 px-2 text-[11px]"
+                            className="h-7 px-2 text-[13px]"
                           >
                             {t("+100 ms")}
                           </Button>
@@ -499,7 +499,7 @@ const GroupSection: React.FC<{
                             variant="ghost"
                             size="sm"
                             onClick={() => onRejectCut(cut.id)}
-                            className="h-7 px-2 text-[11px] text-status-error"
+                            className="h-7 px-2 text-[13px] text-status-error"
                           >
                             {t("Reject")}
                           </Button>
@@ -509,7 +509,7 @@ const GroupSection: React.FC<{
                             size="sm"
                             disabled={cut.reviewStatus === "accepted"}
                             onClick={() => onAcceptCut(cut.id)}
-                            className="h-7 px-2 text-[11px] text-accent"
+                            className="h-7 px-2 text-[13px] text-accent"
                           >
                             {cut.reviewStatus === "accepted"
                               ? t("Accepted")
@@ -521,7 +521,7 @@ const GroupSection: React.FC<{
                   );
                 })}
               </div>
-              <p className="text-[11px] text-fg-3">
+              <p className="text-[13px] text-fg-3">
                 {t("The generated output track remains fully editable on the timeline.")}
               </p>
             </Card>
@@ -533,7 +533,7 @@ const GroupSection: React.FC<{
                 variant="ghost"
                 size="sm"
                 onClick={onExportOtio}
-                className="text-[12px] text-fg-2"
+                className="text-[13px] text-fg-2"
               >
                 {t("Export OTIO")}
               </Button>
@@ -542,7 +542,7 @@ const GroupSection: React.FC<{
                 variant="ghost"
                 size="sm"
                 onClick={onExportOrma}
-                className="text-[12px] text-fg-2"
+                className="text-[13px] text-fg-2"
               >
                 {t("Export .orma")}
               </Button>
@@ -551,7 +551,7 @@ const GroupSection: React.FC<{
                 variant="ghost"
                 size="sm"
                 onClick={onFindSocialClips}
-                className="text-[12px] text-fg-2"
+                className="text-[13px] text-fg-2"
               >
                 {t("Find clips")}
               </Button>
@@ -1660,7 +1660,7 @@ const MultiCameraSession: React.FC = () => {
           <span className="text-[13px] font-medium text-fg">
             {t("Multi-Camera Editing")}
           </span>
-          <span className="font-normal text-[12px] leading-5 text-fg-3">
+          <span className="font-normal text-[13px] leading-5 text-fg-3">
             {t("Choose recordings of the same event, create a group, then sync audio or cut between cameras at the playhead.")}
           </span>
         </div>
@@ -1668,7 +1668,7 @@ const MultiCameraSession: React.FC = () => {
 
       {groups.length > 0 && (
         <div className="space-y-2">
-          <span className="text-[12px] font-medium text-fg-2">
+          <span className="text-[13px] font-medium text-fg-2">
             {t("Camera Groups")}
           </span>
           {groups.map((group) => (
@@ -1708,17 +1708,17 @@ const MultiCameraSession: React.FC = () => {
       )}
 
       <div className="space-y-2 pt-2 border-t border-border">
-        <span className="block text-[12px] font-medium text-fg-2">
+        <span className="block text-[13px] font-medium text-fg-2">
           {t("Create New Group")}
         </span>
-        <span className="font-normal block text-[12px] leading-5 text-fg-3">
+        <span className="font-normal block text-[13px] leading-5 text-fg-3">
           {t("Choose 2 or more recordings of the same event. Use separate tracks for camera sources; source tracks are hidden and muted when the edit is created.")}
         </span>
 
         {availableClips.length === 0 ? (
           <div className="text-center py-4">
             <Video size={24} className="mx-auto mb-2 text-fg-3 opacity-50" />
-            <span className="font-normal text-[10px] text-fg-3">
+            <span className="font-normal text-[13px] text-fg-3">
               {t("Add video clips to unlocked timeline tracks to use multi-camera editing")}
             </span>
           </div>
@@ -1729,7 +1729,7 @@ const MultiCameraSession: React.FC = () => {
                 <Label
                   key={clip.id}
                   className={cn(
-                    "flex min-w-0 cursor-pointer items-center gap-2 rounded-[7px] border border-border bg-bg-2 p-3 text-[12px] font-normal has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                    "flex min-w-0 cursor-pointer items-center gap-2 rounded-[7px] border border-border bg-bg-2 p-3 text-[13px] font-normal has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
                     selectedClips.includes(clip.id) &&
                       "border-accent bg-selected",
                   )}
@@ -1742,7 +1742,7 @@ const MultiCameraSession: React.FC = () => {
                   <span className="min-w-0 flex-1 truncate text-fg">
                     {clip.name}
                   </span>
-                  <span className="shrink-0 text-[11px] text-fg-3">
+                  <span className="shrink-0 text-[13px] text-fg-3">
                     {clip.trackName}
                   </span>
                 </Label>
@@ -1760,7 +1760,7 @@ const MultiCameraSession: React.FC = () => {
                 selectedClips.length < 2 ||
                 Boolean(processingGroupId)
               }
-              className="w-full gap-2 bg-accent text-[12px] text-accent-fg hover:bg-accent/90"
+              className="w-full gap-2 bg-accent text-[13px] text-accent-fg hover:bg-accent/90"
             >
               <Plus size={14} aria-hidden />
               {t("Create Group ({length} selected)", { length: selectedClips.length })}
@@ -1774,7 +1774,7 @@ const MultiCameraSession: React.FC = () => {
           <Button
             type="button"
             variant="ghost"
-            className="h-10 w-full justify-between px-3 text-[12px] text-fg"
+            className="h-10 w-full justify-between px-3 text-[13px] text-fg"
           >
             {t("Automatic edit settings")}
             <ChevronDown size={14} aria-hidden />
@@ -1782,7 +1782,7 @@ const MultiCameraSession: React.FC = () => {
         </CollapsibleTrigger>
         <CollapsibleContent>
           <div className="space-y-4 p-3 pt-0">
-            <Label className="flex items-center gap-2 text-[12px] text-fg-2">
+            <Label className="flex items-center gap-2 text-[13px] text-fg-2">
               <Checkbox
                 aria-label={t("Sync cameras before Auto Edit")}
                 className="size-3.5 [&_svg]:size-3"
@@ -1793,7 +1793,7 @@ const MultiCameraSession: React.FC = () => {
               />
               {t("Sync cameras before Auto Edit (turn off to use manual offsets)")}
             </Label>
-            <span className="text-[12px] font-medium text-fg-2">
+            <span className="text-[13px] font-medium text-fg-2">
               {t("Automatic edit policy")}
             </span>
             <CameraSelect
@@ -1867,10 +1867,10 @@ const MultiCameraSession: React.FC = () => {
                 onChange={(value) => setMaxShotSeconds(value ?? 0)}
               />
             </div>
-            <span className="font-normal block text-[12px] text-fg-3">
+            <span className="font-normal block text-[13px] text-fg-3">
               {t("Maximum shot length triggers a listener reaction or wide reset.")}
             </span>
-            <Label className="flex items-center gap-2 text-[12px] text-fg-2">
+            <Label className="flex items-center gap-2 text-[13px] text-fg-2">
               <Checkbox
                 aria-label={t("Add per-channel local Whisper transcripts")}
                 className="size-3.5 [&_svg]:size-3"
@@ -1881,7 +1881,7 @@ const MultiCameraSession: React.FC = () => {
               />
               {t("Add per-channel local Whisper transcripts to the .orma artifact")}
             </Label>
-            <Label className="flex items-center gap-2 text-[12px] text-fg-2">
+            <Label className="flex items-center gap-2 text-[13px] text-fg-2">
               <Checkbox
                 aria-label={t("Add local MediaPipe face/reaction cues")}
                 className="size-3.5 [&_svg]:size-3"
@@ -1895,7 +1895,7 @@ const MultiCameraSession: React.FC = () => {
           </div>
         </CollapsibleContent>
       </Collapsible>
-      <span className="font-normal text-[12px] leading-5 text-fg-3 text-center">
+      <span className="font-normal text-[13px] leading-5 text-fg-3 text-center">
         {t("Automatic edits create an editable timeline track and undo in one step")}
       </span>
     </fieldset>

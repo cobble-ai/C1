@@ -68,7 +68,7 @@ function SliderValueInput({ value, onChange, min, max, step, format, parse, onRe
     onDoubleClick={onReset}
     onFocus={event => { input.onFocus?.(event); event.currentTarget.select(); }}
     onBlur={event => { try { input.onBlur?.(event); } finally { onClose(); } }}
-    className="h-5 w-full min-w-[4ch] rounded border border-border bg-background-tertiary px-1 py-0 text-right font-mono text-[11px] leading-5 text-text-primary outline-none focus:border-primary md:text-[11px]"
+    className="h-5 w-full min-w-[4ch] rounded border border-border bg-background-tertiary px-1 py-0 text-right font-mono text-[13px] leading-5 text-text-primary outline-none focus:border-primary md:text-[13px]"
   />;
 }
 
@@ -105,7 +105,7 @@ export const PropertySlider: React.FC<PropertySliderProps> = ({
     <div className={cn("min-w-0", className)}>
       <div className="min-w-0 space-y-1.5">
         {(label || showValueLabel) && <div className="flex min-w-0 items-center justify-between gap-3">
-          {label ? <span className="min-w-0 truncate text-[11px] font-medium text-text-secondary">{label}</span> : <span aria-hidden className="min-w-0" />}
+          {label ? <span className="min-w-0 truncate text-[13px] font-medium text-text-secondary">{label}</span> : <span aria-hidden className="min-w-0" />}
           {showValueLabel && <span className="inline-grid h-5 min-w-[4ch] shrink-0 place-items-center">
             {editingScope === scope && !isDisabled ? <SliderValueInput key={scope}
               value={normalized} onChange={onChange} min={min} max={max} step={step} format={format} parse={parseValue} label={accessibleLabel}
@@ -115,7 +115,7 @@ export const PropertySlider: React.FC<PropertySliderProps> = ({
               aria-label={t("Edit {accessibleLabel} value", { accessibleLabel })} disabled={isDisabled} title={t("Click to edit")}
               onClick={() => setEditingScope(scope)}
               onDoubleClick={typeof defaultValue === "number" ? () => { commit(defaultValue); setEditingScope(null); } : undefined}
-              className="h-5 min-w-[4ch] cursor-text justify-end rounded border border-transparent px-1 py-0 text-right font-mono text-[11px] font-normal leading-5 tabular-nums text-text-muted transition-colors hover:border-border hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-5 min-w-[4ch] cursor-text justify-end rounded border border-transparent px-1 py-0 text-right font-mono text-[13px] font-normal leading-5 tabular-nums text-text-muted transition-colors hover:border-border hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
             >{display}</Button>}
           </span>}
         </div>}
@@ -123,7 +123,7 @@ export const PropertySlider: React.FC<PropertySliderProps> = ({
           min={min} max={max} step={step} disabled={isDisabled} aria-label={accessibleLabel} aria-valuetext={display} className="h-2"
         />
       </div>
-      {description && <p className="mt-1 text-[11px] text-fg-muted">{description}</p>}
+      {description && <p className="mt-1 text-[13px] text-fg-muted">{description}</p>}
     </div>
   );
 };

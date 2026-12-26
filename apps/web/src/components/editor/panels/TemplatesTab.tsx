@@ -163,7 +163,7 @@ export function TemplatesTab() {
               key={category.id}
               value={category.id}
               aria-label={category.name}
-              className="h-7 rounded-full border border-border bg-bg-2 px-2.5 text-[10px] text-fg-3 data-[state=on]:border-primary data-[state=on]:bg-primary/20 data-[state=on]:text-primary"
+              className="h-7 rounded-full border border-border bg-bg-2 px-2.5 text-[13px] text-fg-3 data-[state=on]:border-primary data-[state=on]:bg-primary/20 data-[state=on]:text-primary"
             >
               {category.name}
             </ToggleGroupItem>
@@ -196,10 +196,10 @@ export function TemplatesTab() {
               <span className="mb-2 block aspect-video w-full overflow-hidden rounded bg-bg-1">
                 <TemplateThumb template={template} />
               </span>
-              <span className="w-full truncate text-[10px] font-medium text-fg">
+              <span className="w-full truncate text-[13px] font-medium text-fg">
                 {template.name}
               </span>
-              <span className="mt-1 flex flex-wrap items-center gap-2 text-[9px] text-fg-3">
+              <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-fg-3">
                 <span className="capitalize">
                   {template.category.replace("-", " ")}
                 </span>

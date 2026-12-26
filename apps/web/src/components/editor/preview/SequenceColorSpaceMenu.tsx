@@ -63,7 +63,7 @@ export const SequenceColorSpaceMenu: React.FC = () => {
           </>
         ) : null}
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="max-w-[260px] whitespace-normal text-[10px] font-normal leading-snug">
+        <DropdownMenuLabel className="max-w-[260px] whitespace-normal text-[13px] font-normal leading-snug">
           {t("Rec.2020 and Rec.2100 switch to the HDR working mode: compositing and grading run in half-float scene-linear Rec.2020 (highlights above SDR white are kept). The preview shows a tone-mapped SDR view, scopes read in nits, and the export defaults to the sequence transfer (HEVC Main10 or ProRes, tagged BT.2020 with PQ or HLG).")}
         </DropdownMenuLabel>
       </DropdownMenuSubContent>

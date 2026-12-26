@@ -100,7 +100,7 @@ export const AdjustmentLayerTimelineItem: React.FC<AdjustmentLayerTimelineItemPr
       aria-pressed={isSelected}
       onPointerDown={touchGesture.bodyPointerDown}
       aria-label={t("{name}, adjustment layer", { name: layer.name })}
-      className={`absolute top-1 z-20 flex h-5 min-w-[12px] items-center overflow-hidden rounded border text-[9px] font-semibold shadow-sm ${
+      className={`absolute top-1 z-20 flex h-5 min-w-[12px] items-center overflow-hidden rounded border text-[13px] font-semibold shadow-sm ${
         layer.enabled
           ? "border-violet-300/70 bg-violet-500/85 text-white"
           : "border-violet-400/30 bg-violet-500/30 text-violet-100/60"

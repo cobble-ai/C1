@@ -164,10 +164,10 @@ export function ChatErrorCard({
           <CircleAlert size={15} aria-hidden />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[12px] font-semibold text-fg">
+          <div className="text-[13px] font-semibold text-fg">
             {presentation.title}
           </div>
-          <div className="mt-1 whitespace-pre-wrap break-words text-[11px] leading-relaxed text-fg-2">
+          <div className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-fg-2">
             {presentation.message}
           </div>
         </div>
@@ -184,10 +184,10 @@ export function ChatErrorCard({
 
       {presentation.details && (
         <Collapsible className="mt-2 rounded-lg bg-bg-2/70 px-2.5 py-2">
-          <CollapsibleTrigger asChild><Button type="button" variant="ghost" size="sm" className="group flex h-auto w-full select-none items-center justify-between gap-2 whitespace-normal p-0 text-left text-[10px] font-medium leading-[inherit] text-fg-muted hover:bg-transparent hover:text-fg-2 [&_svg]:size-3">
+          <CollapsibleTrigger asChild><Button type="button" variant="ghost" size="sm" className="group flex h-auto w-full select-none items-center justify-between gap-2 whitespace-normal p-0 text-left text-[13px] font-medium leading-[inherit] text-fg-muted hover:bg-transparent hover:text-fg-2 [&_svg]:size-3">
             <span className="min-w-0">{t("Technical details")}</span><ChevronRight size={12} aria-hidden className="shrink-0 transition-transform group-data-[state=open]:rotate-90" />
           </Button></CollapsibleTrigger>
-          <CollapsibleContent><pre className="mt-2 max-h-28 overflow-auto whitespace-pre-wrap break-words font-mono text-[10px] leading-relaxed text-fg-muted">
+          <CollapsibleContent><pre className="mt-2 max-h-28 overflow-auto whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-fg-muted">
             {presentation.details}
           </pre></CollapsibleContent>
         </Collapsible>
@@ -203,7 +203,7 @@ export function ChatErrorCard({
             if (action === "new-chat") onNewChat();
             else if (action) onOpenSettings(action);
           }}
-          className="mt-2.5 h-7 w-full rounded-[7px] border border-border bg-bg-2 px-2.5 text-[12px] font-semibold text-fg-2 hover:bg-bg-3 hover:text-fg"
+          className="mt-2.5 h-7 w-full rounded-[7px] border border-border bg-bg-2 px-2.5 text-[13px] font-semibold text-fg-2 hover:bg-bg-3 hover:text-fg"
         >{presentation.actionLabel ?? t("Fix issue")}</Button>
       )}
     </div>

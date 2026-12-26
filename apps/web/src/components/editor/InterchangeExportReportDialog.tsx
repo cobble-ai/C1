@@ -58,7 +58,7 @@ export function InterchangeExportReportDialog() {
       >
         <DialogHeader className="border-b border-border px-5 py-4 text-left">
           <DialogTitle className="text-[15px] font-semibold text-fg">{t("Export report")}</DialogTitle>
-          <DialogDescription id="interchange-report-desc" className="text-[12px] text-fg-muted">
+          <DialogDescription id="interchange-report-desc" className="text-[13px] text-fg-muted">
             {t(view.label)} · {view.filenames.join(", ")}
           </DialogDescription>
         </DialogHeader>
@@ -66,7 +66,7 @@ export function InterchangeExportReportDialog() {
           <p data-testid="interchange-report-summary">
             <span data-testid="report-dropped-count" className="font-medium">{report.dropped}</span> {t("dropped,")}{" "}
             <span data-testid="report-approximated-count" className="font-medium">{report.approximated}</span> approximated.
-            <span className="block text-[12px] text-fg-muted">
+            <span className="block text-[13px] text-fg-muted">
               {t("The file was saved. These parts of the project could not be carried into this format.")}
             </span>
           </p>
@@ -81,11 +81,11 @@ export function InterchangeExportReportDialog() {
               >
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="font-medium">{group.feature}</span>
-                  <span className="shrink-0 text-[11px] uppercase tracking-wide text-fg-muted">
+                  <span className="shrink-0 text-[13px] uppercase tracking-wide text-fg-muted">
                     {group.severity} · {group.items.length}
                   </span>
                 </div>
-                <ul className="mt-2 space-y-1.5 text-[12px]">
+                <ul className="mt-2 space-y-1.5 text-[13px]">
                   {group.items.map((item, i) => (
                     <li key={`${i}-${item.clipId ?? item.trackName ?? ""}`} data-testid="interchange-report-item">
                       {(item.trackName || item.clipName) && (
@@ -101,7 +101,7 @@ export function InterchangeExportReportDialog() {
             ))}
           </ul>
           {report.notes.length > 0 && (
-            <ul className="space-y-1 text-[12px] text-fg-muted" data-testid="interchange-report-notes">
+            <ul className="space-y-1 text-[13px] text-fg-muted" data-testid="interchange-report-notes">
               {report.notes.map((note) => (
                 <li key={note}>{note}</li>
               ))}

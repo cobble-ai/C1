@@ -1,6 +1,6 @@
 /**
- * The first run, once per browser: Welcome, About you, Connect Claude Code and Show Cobble your style. At most four
- * short screens; each can be skipped and saves as the person goes, so a reload comes back to the same screen. It ends
+ * The first run, once per browser: Cobble says hello, asks three things one at a time, asks for Claude, and asks to see
+ * how the person cuts. One question on the screen at once; each can be skipped and saves as the person goes, so a reload comes back to the same screen. It ends
  * on Home. A returning person never sees it again (profile.firstRunDone); Settings > Run setup again shows it.
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -8,20 +8,25 @@ import { useT } from "@openreel/i18n/react";
 import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
 import { usePanel } from "../../agent-bridge/agent-panel";
 import { agentReachable, skipSetup } from "../../services/first-run";
-import { CADENCES, CADENCE_LABEL, FIRST_RUN_STEPS, MAKING, MAKING_LABEL, useProfileStore, type FirstRunStep } from "../../stores/profile-store";
+import { CADENCES, CADENCE_LABEL, MAKING, MAKING_LABEL, useProfileStore, type FirstRunStep } from "../../stores/profile-store";
 import { useStyleStore } from "../../stores/style-store";
+import { heard } from "../../services/cobble-state";
+import { Cobble } from "../brand/Cobble";
 import { SetupSteps } from "../setup/SetupScreen";
 import "./journey.css";
 
-const STEP_NAME: Record<FirstRunStep, string> = { welcome: "Welcome", about: "About you", connect: "Connect Claude Code", style: "Your style" };
+/** Which of the first run's questions is showing, over all steps: a dot each, no numbers to read. */
+const DOTS: Record<FirstRunStep, number> = { welcome: 0, about: 1, connect: 4, style: 5 };
+const DOT_COUNT = 6;
 
-function Top({ step, onSkipAll }: { step: FirstRunStep; onSkipAll: () => void }) {
+function Top({ at, onSkipAll, first }: { at: number; onSkipAll: () => void; first: boolean }) {
   const t = useT();
-  const index = FIRST_RUN_STEPS.indexOf(step);
   return (
     <div className="cb-fr-top">
-      <span data-testid="first-run-count">{t("{n} of {total}", { n: index + 1, total: FIRST_RUN_STEPS.length })} · {t(STEP_NAME[step])}</span>
-      {step !== "welcome" && <button type="button" className="cb-fr-link" data-testid="first-run-skip-all" onClick={onSkipAll}>{t("Skip setup")}</button>}
+      <span className="cb-fr-dots" role="img" data-testid="first-run-count" aria-label={t("{n} of {total}", { n: at + 1, total: DOT_COUNT })}>
+        {Array.from({ length: DOT_COUNT }, (_, index) => <i key={index} data-on={index <= at || undefined} />)}
+      </span>
+      {!first && <button type="button" className="cb-fr-link" data-testid="first-run-skip-all" onClick={onSkipAll}>{t("Skip setup")}</button>}
     </div>
   );
 }
@@ -30,18 +35,18 @@ function Welcome({ onNext }: { onNext: () => void }) {
   const t = useT();
   return (
     <>
-      <img className="cb-fr-logo" src="/favicon.svg" alt={t("Cobble")} width={56} height={56} />
-      <h1>Cobble</h1>
-      <p className="cb-fr-lead">{t("Plan your video, film it, and Cobble cuts it to your plan.")}</p>
-      <p className="cb-fr-quiet">{t("Your footage stays on your computer.")}</p>
+      <h1>{t("Hi, I'm Cobble")}</h1>
+      <p className="cb-fr-lead">{t("You film it. I cut it.")}</p>
       <div className="cb-fr-actions">
         <button type="button" className="cb-btn cb-main" data-primary data-testid="first-run-start" autoFocus onClick={onNext}>{t("Start")}</button>
       </div>
+      <p className="cb-fr-quiet">{t("Your footage stays on this computer.")}</p>
     </>
   );
 }
 
-function About({ onNext }: { onNext: () => void }) {
+/** Three questions, one at a time. Each saves as it is answered, and each can be skipped. */
+function About({ at, onAt, onNext }: { at: number; onAt: (at: number) => void; onNext: () => void }) {
   const t = useT();
   const name = useProfileStore((s) => s.name);
   const makes = useProfileStore((s) => s.makes);
@@ -49,28 +54,42 @@ function About({ onNext }: { onNext: () => void }) {
   const store = useProfileStore.getState();
   const [draft, setDraft] = useState(name);
   useEffect(() => setDraft(name), [name]);
-  const filled = Boolean(name.trim() || makes.length || cadence);
+  const next = () => (at < 2 ? onAt(at + 1) : onNext());
+  const answered = at === 0 ? Boolean(name.trim()) : at === 1 ? makes.length > 0 : Boolean(cadence);
   return (
     <>
-      <h1>{t("About you")}</h1>
-      <p>{t("So the script help sounds like you. All optional.")}</p>
-      <h2><label htmlFor="fr-name">{t("What should we call you?")}</label></h2>
-      <input id="fr-name" className="cb-fr-input" data-testid="first-run-name" autoComplete="given-name" value={draft} maxLength={60} onChange={(event) => { setDraft(event.target.value); store.setName(event.target.value); }} />
-      <h2 id="fr-makes">{t("What do you make?")}</h2>
-      <ul className="cb-chips" aria-labelledby="fr-makes">
-        {MAKING.map((making) => (
-          <li key={making}><button type="button" className="cb-chip-pick" data-testid={`first-run-make-${making}`} aria-pressed={makes.includes(making)} onClick={() => store.toggleMaking(making)}>{t(MAKING_LABEL[making])}</button></li>
-        ))}
-      </ul>
-      <h2 id="fr-cadence">{t("How often do you post?")}</h2>
-      <div className="cb-chips" role="radiogroup" aria-labelledby="fr-cadence">
-        {CADENCES.map((value) => (
-          <button key={value} type="button" role="radio" className="cb-chip-pick" data-testid={`first-run-cadence-${value}`} aria-checked={cadence === value} onClick={() => store.setCadence(cadence === value ? null : value)}>{t(CADENCE_LABEL[value])}</button>
-        ))}
-      </div>
+      {at === 0 && (
+        <>
+          <h1><label htmlFor="fr-name">{t("What should I call you?")}</label></h1>
+          <input id="fr-name" className="cb-fr-input" data-testid="first-run-name" autoComplete="given-name" autoFocus value={draft} maxLength={60}
+            onChange={(event) => { setDraft(event.target.value); store.setName(event.target.value); heard(event.target.value); }}
+            onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) next(); }} />
+        </>
+      )}
+      {at === 1 && (
+        <>
+          <h1 id="fr-makes">{t("What do you make?")}</h1>
+          <ul className="cb-chips" aria-labelledby="fr-makes">
+            {MAKING.map((making) => (
+              <li key={making}><button type="button" className="cb-chip-pick" data-testid={`first-run-make-${making}`} aria-pressed={makes.includes(making)} onClick={() => store.toggleMaking(making)}>{t(MAKING_LABEL[making])}</button></li>
+            ))}
+          </ul>
+        </>
+      )}
+      {at === 2 && (
+        <>
+          <h1 id="fr-cadence">{t("How often do you post?")}</h1>
+          <div className="cb-chips" role="radiogroup" aria-labelledby="fr-cadence">
+            {CADENCES.map((value) => (
+              <button key={value} type="button" role="radio" className="cb-chip-pick" data-testid={`first-run-cadence-${value}`} aria-checked={cadence === value} onClick={() => store.setCadence(cadence === value ? null : value)}>{t(CADENCE_LABEL[value])}</button>
+            ))}
+          </div>
+        </>
+      )}
       <div className="cb-fr-actions">
-        <button type="button" className="cb-btn cb-main" data-primary data-testid="first-run-next" onClick={onNext}>{t("Next")}</button>
-        {!filled && <button type="button" className="cb-fr-link" data-testid="first-run-skip" onClick={onNext}>{t("Skip")}</button>}
+        {answered
+          ? <button type="button" className="cb-btn cb-main" data-primary data-testid="first-run-next" onClick={next}>{t("Next")}</button>
+          : <button type="button" className="cb-btn" data-testid="first-run-skip" onClick={next}>{t("Skip")}</button>}
       </div>
     </>
   );
@@ -83,8 +102,8 @@ function Connect({ onNext, onLater }: { onNext: () => void; onLater: () => void 
   const ready = agentReachable({ status: bridge.status, agents: bridge.agents, skills: bridge.skills, cli });
   return (
     <>
-      <h1>{t("Connect Claude Code")}</h1>
-      <p>{t("Cobble uses your own Claude to help write scripts and edit by chat.")}</p>
+      <h1>{ready ? t("I'm awake") : t("Wake me up")}</h1>
+      <p>{ready ? t("Connected to your own Claude.") : t("I think with your own Claude.")}</p>
       <div className="cb-fr-setup" data-testid="first-run-setup"><SetupSteps /></div>
       <div className="cb-fr-actions">
         {ready && <button type="button" className="cb-btn cb-main" data-primary data-testid="first-run-next" onClick={onNext}>{t("Next")}</button>}
@@ -118,21 +137,20 @@ function Style({ onDone, laterNote }: { onDone: () => void; laterNote: boolean }
       const made = useStyleStore.getState().create("My style", analysis.values, analysis.basis, analysis.sources);
       useStyleStore.getState().setActive(made.id);
       setFound(true);
-      setMessage(t("Found your style in {count} of your videos. You can check it any time in Your style.", { count: analysis.sources.length }));
+      setMessage(t("Got it. That's how I'll cut."));
     } catch (error) {
-      setMessage(error instanceof Error && error.name === "AbortError" ? t("Stopped.") : t("That did not work: {reason}. Skip this for now; you can do it later in Your style.", { reason: error instanceof Error ? error.message : t("unknown error") }));
+      setMessage(error instanceof Error && error.name === "AbortError" ? t("Stopped.") : t("That did not work: {reason}. Skip it for now; it's under Your style later.", { reason: error instanceof Error ? error.message : t("unknown error") }));
     } finally {
       setProgress("");
     }
   };
   return (
     <>
-      {laterNote && <p className="cb-fr-note" data-testid="first-run-later-note" role="status">{t("Scripting help needs Claude Code. Everything else works without it: you can connect it any time from Home.")}</p>}
-      <h1>{t("Show Cobble your style")}</h1>
-      <p>{t("Drop 1–3 videos you're proud of. Cobble works out how you cut them, and your first cut follows it. Nothing leaves your computer.")}</p>
+      {laterNote && <p className="cb-fr-note" data-testid="first-run-later-note" role="status">{t("I'll doze till you connect Claude, from Home. The editor works without me.")}</p>}
+      <h1>{t("Show me how you cut")}</h1>
+      <p>{t("Up to three videos you're proud of. They stay on this computer.")}</p>
       <div
-        className="cb-start-card"
-        style={{ marginTop: 20, minHeight: 120, alignItems: "center", justifyContent: "center", textAlign: "center" }}
+        className="cb-fr-drop"
         data-testid="first-run-style-drop"
         data-over={over || undefined}
         onDragOver={(event) => { event.preventDefault(); setOver(true); }}
@@ -150,8 +168,8 @@ function Style({ onDone, laterNote }: { onDone: () => void; laterNote: boolean }
           <button type="button" className="cb-btn cb-main" data-primary data-testid="first-run-done" onClick={onDone}>{t("Go to Home")}</button>
         ) : (
           <>
-            <button type="button" className="cb-btn cb-main" data-primary data-testid="first-run-find-style" disabled={!files.length || Boolean(progress)} onClick={() => void find()}>{t("Find my style")}</button>
-            <button type="button" className="cb-fr-link" data-testid="first-run-skip" onClick={onDone}>{t("Skip")}</button>
+            {files.length > 0 && <button type="button" className="cb-btn cb-main" data-primary data-testid="first-run-find-style" disabled={Boolean(progress)} onClick={() => void find()}>{t("Find my style")}</button>}
+            <button type="button" className={files.length ? "cb-fr-link" : "cb-btn"} data-testid="first-run-skip" onClick={onDone}>{t("Skip")}</button>
           </>
         )}
       </div>
@@ -164,6 +182,7 @@ export function FirstRun({ onFinish }: { onFinish: () => void }) {
   const step = useProfileStore((s) => s.firstRunStep);
   const connectSkipped = useProfileStore((s) => s.connectSkipped);
   const [laterNote, setLaterNote] = useState(false);
+  const [asked, setAsked] = useState(0);
   const go = (next: FirstRunStep) => useProfileStore.getState().setStep(next);
   const finish = () => {
     useProfileStore.getState().finishFirstRun();
@@ -179,9 +198,11 @@ export function FirstRun({ onFinish }: { onFinish: () => void }) {
   return (
     <div className="cb-fr" role="dialog" aria-modal="true" aria-label={t("Welcome to Cobble")} data-testid="first-run" data-step={step}>
       <div className="cb-fr-inner">
-        <Top step={step} onSkipAll={finish} />
+        <Top at={DOTS[step] + (step === "about" ? asked : 0)} first={step === "welcome"} onSkipAll={finish} />
+        {/* Cobble greets awake; from the Claude question on it shows the truth: asleep until Claude is connected. */}
+        <Cobble size={step === "welcome" ? 160 : 84} place="first-run" className="cb-fr-cobble" here={step === "welcome" || step === "about" ? { awake: true } : undefined} />
         {step === "welcome" && <Welcome onNext={() => go("about")} />}
-        {step === "about" && <About onNext={() => go("connect")} />}
+        {step === "about" && <About at={asked} onAt={setAsked} onNext={() => go("connect")} />}
         {step === "connect" && <Connect onNext={() => go("style")} onLater={later} />}
         {step === "style" && <Style onDone={finish} laterNote={laterNote && connectSkipped} />}
       </div>

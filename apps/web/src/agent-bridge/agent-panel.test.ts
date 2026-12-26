@@ -31,6 +31,8 @@ const checkpoints = vi.hoisted(() => ({ saved: [] as string[], restored: [] as s
 
 const { changeInWords, chatContext, installAgentPanel, isToolDenial, plainWords, shortElapsed, summaryOf, usePanel } = await import("./agent-panel");
 
+const { useProjectStore } = await import("../stores/project-store");
+
 // The panel appears after the editor paired, so the "paired" message has already gone by.
 installAgentPanel();
 const sentAtInstall = [...sent];
@@ -54,6 +56,21 @@ describe("agent panel", () => {
     companion({ type: "paired" });
     expect(sent).toEqual([{ type: "mode", mode: "plan" }, { type: "cli-check" }]);
     expect(card(id).state).toBe("failed");
+  });
+
+  it("says nothing changed only when the video itself is the same, whatever the tool was called", () => {
+    const ended = (tool: string, touch: boolean) => {
+      expect(usePanel.getState().send("Add a title")).toBe(true);
+      const id = usePanel.getState().cards.at(-1)!.id;
+      run(id, { kind: "step", id: "t", tool, state: "running" });
+      if (touch) useProjectStore.setState((state) => ({ project: { ...state.project, modifiedAt: state.project.modifiedAt + 1 } }));
+      run(id, { kind: "step-end", id: "t", ok: true });
+      run(id, { kind: "end", ok: true, exitCode: 0, text: "Done." });
+      return card(id);
+    };
+    expect(ended("read_timeline", false).untouched).toBe(true);
+    expect(ended("a_tool_added_later", true).untouched).toBe(false);
+    expect(ended("add_texts", true).edits).toBe(1);
   });
 
   it("asks which agent is there when it appears after the editor already paired", () => {
@@ -142,7 +159,7 @@ describe("agent panel", () => {
     expect(changeInWords(before, work([item("a", 0, { duration: 2, outPoint: 2 }), item("a2", 2, { duration: 2, inPoint: 2 }), item("b", 4, { inPoint: 4, outPoint: 8 })], "[1]"))).toBe("Now 3 clips (was 2), changed the captions.");
     expect(changeInWords(before, work([item("a", 0, { duration: 3, outPoint: 3 }), item("b", 4, { inPoint: 4, outPoint: 8 })]))).toBe("Trimmed or retimed 1 clip.");
     expect(changeInWords(before, before)).toBe("Nothing on the timeline changed.");
-    expect(changeInWords(before, before, true)).toBe("Changed settings that move nothing on the timeline, such as volume.");
+    expect(changeInWords(before, before, true)).toBe("Changed settings, such as volume.");
     expect(plainWords("Use `some_unknown_thing`.")).toBe("Use `some_unknown_thing`.");
   });
 

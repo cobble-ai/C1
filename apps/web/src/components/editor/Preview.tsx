@@ -1,4 +1,5 @@
 import { selectVoiceOverPlaybackMuted, useVoiceOverStore } from "../../services/voiceover/voiceover-recorder";
+import { useBeside } from "../video-plan/check/BesideLast";
 import { cssVar } from "../../brand/css-var";
 import { followWarpFootage } from "../../services/warp-footage";
 import { consumedMaskId } from "@openreel/core/video/content-aware-fill/apply";
@@ -853,6 +854,7 @@ export const Preview: React.FC = () => {
   const phone = usePhoneEditor();
   // The desktop layout's viewer card: a plain head, the frame, a thin scrubber and the transport.
   const cards = !useCompactEditor();
+  const sequences = useProjectStore((state) => state.project.sequences?.length ?? 1);
   const sequenceName = useProjectStore((state) => state.project.sequences?.find((sequence) => sequence.id === state.project.activeSequenceId)?.name ?? "");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -1111,7 +1113,9 @@ export const Preview: React.FC = () => {
   const [userMuted, setIsMuted] = useState(false);
   // Voice-over recording silences playback (when asked to) so speakers cannot feed back into the microphone.
   const recordMuted = useVoiceOverStore(selectVoiceOverPlaybackMuted);
-  const isMuted = userMuted || recordMuted;
+  // Beside your last video, listening to the other one (prompt 27).
+  const besideQuiet = useBeside((state) => state.quiet);
+  const isMuted = userMuted || recordMuted || besideQuiet;
   const [isRenderBridgeReady, setIsRenderBridgeReady] = useState(false);
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
   const [videoAreaSize, setVideoAreaSize] = useState({ width: 0, height: 0 });
@@ -8806,8 +8810,8 @@ export const Preview: React.FC = () => {
       {!isMaximized && !isFullscreen && (
         <div className="workspace-preview-header" data-cards={cards || undefined}>
           {cards ? <>
-            <h3 className="cb-title"><MonitorPlay aria-hidden />{t("Viewer")}</h3>
-            <span data-testid="viewer-sequence">{sequenceName || t("Sequence 1")}</span>
+            <h3 className="cb-title"><MonitorPlay aria-hidden /><span className="sr-only">{t("Viewer")}</span></h3>
+            <span data-testid="viewer-sequence" className={sequences > 1 ? undefined : "sr-only"}>{sequenceName || t("Sequence 1")}</span>
           </> : <><MonitorTabs active="program" /><span>{t("Timeline 1")}</span></>}
           <div className="workspace-preview-options">
             <CanvasRatioMenu compact={!cards} />
@@ -8891,12 +8895,12 @@ export const Preview: React.FC = () => {
                 ))}
                 <DropdownMenuItem data-testid="ocio-open-dialog" onSelect={() => setOcioDialogOpen(true)}>{t("OpenColorIO configuration…")}</DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuLabel className="text-[10px] font-normal text-fg-3">{t("ACES output transform")}</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-[13px] font-normal text-fg-3">{t("ACES output transform")}</DropdownMenuLabel>
                 {([["srgb", "sRGB (RRT + ODT)"], ["rec709", "Rec.709 (BT.1886)"]] as const).map(([value, label]) => (
                   <DropdownMenuCheckboxItem key={value} data-testid={`aces-output-${value}`} disabled={settings.colorManagement !== "aces"} checked={(settings.acesOutput ?? "srgb") === value} onCheckedChange={() => { void updateSettings({ acesOutput: value === "srgb" ? undefined : value }); }}>{t(label)}</DropdownMenuCheckboxItem>
                 ))}
                 <DropdownMenuSeparator />
-                <DropdownMenuLabel className="max-w-[260px] whitespace-normal text-[10px] font-normal leading-snug">{t("OpenColorIO: a config you load (with its LUT files) decides how each clip is read, the working space, and the display, view and looks the monitor and exports show. Settings are stored in the project and are one undo step. ACES: footage enters through an input transform (Interpret footage picks it per footage item), compositing runs in ACEScg half float, grading in ACEScct, and the picture leaves through the ACES RRT and the output transform above. HDR10 and HLG exports use the Rec.2020 1000 nit transforms. The monitor, scopes and SDR exports show the output transform. Frames with adjustment layers or text behind subject still render display-referred.")}</DropdownMenuLabel>
+                <DropdownMenuLabel className="max-w-[260px] whitespace-normal text-[13px] font-normal leading-snug">{t("OpenColorIO: a config you load (with its LUT files) decides how each clip is read, the working space, and the display, view and looks the monitor and exports show. Settings are stored in the project and are one undo step. ACES: footage enters through an input transform (Interpret footage picks it per footage item), compositing runs in ACEScg half float, grading in ACEScct, and the picture leaves through the ACES RRT and the output transform above. HDR10 and HLG exports use the Rec.2020 1000 nit transforms. The monitor, scopes and SDR exports show the output transform. Frames with adjustment layers or text behind subject still render display-referred.")}</DropdownMenuLabel>
               </DropdownMenuSubContent></DropdownMenuSub>
               <SequenceColorSpaceMenu />
               <DropdownMenuSub><DropdownMenuSubTrigger disabled={(settings.workingColorSpace ?? "rec709") !== "rec2020" && settings.colorManagement !== "aces" && settings.colorManagement !== "ocio"}>{t("HDR graphics white")}</DropdownMenuSubTrigger><DropdownMenuSubContent>
@@ -8904,7 +8908,7 @@ export const Preview: React.FC = () => {
                   <DropdownMenuCheckboxItem key={nits} checked={(settings.graphicsWhiteNits ?? DEFAULT_GRAPHICS_WHITE_NITS) === nits} onCheckedChange={() => { void updateSettings({ graphicsWhiteNits: nits === DEFAULT_GRAPHICS_WHITE_NITS ? undefined : nits }); }}>{t(label)}</DropdownMenuCheckboxItem>
                 ))}
                 <DropdownMenuSeparator />
-                <DropdownMenuLabel className="max-w-[240px] whitespace-normal text-[10px] font-normal leading-snug">{t("Where titles, shapes, stickers and subtitles sit in an HDR project: the brightness of their white. 203 nits is ITU-R BT.2408 graphics white. Video is not affected.")}</DropdownMenuLabel>
+                <DropdownMenuLabel className="max-w-[240px] whitespace-normal text-[13px] font-normal leading-snug">{t("Where titles, shapes, stickers and subtitles sit in an HDR project: the brightness of their white. 203 nits is ITU-R BT.2408 graphics white. Video is not affected.")}</DropdownMenuLabel>
               </DropdownMenuSubContent></DropdownMenuSub>
               <DropdownMenuSub><DropdownMenuSubTrigger>{t("Sequence start timecode")}</DropdownMenuSubTrigger><DropdownMenuSubContent>
                 {SEQUENCE_START_TIMECODES.map(({ label, hours }) => {
@@ -8912,7 +8916,7 @@ export const Preview: React.FC = () => {
                   return <DropdownMenuCheckboxItem key={label} checked={(settings.startTimecode ?? "").replace(";", ":") === (value ?? "").replace(";", ":")} onCheckedChange={() => { void updateSettings({ startTimecode: value }); }}>{t(label)}</DropdownMenuCheckboxItem>;
                 })}
                 <DropdownMenuSeparator />
-                <DropdownMenuLabel className="max-w-[240px] whitespace-normal text-[10px] font-normal leading-snug">{t("Written into MOV and MXF exports from the desktop app and used as the record timecode of EDL, XML and FCPXML exports. Set a custom value in the Export dialog.")}</DropdownMenuLabel>
+                <DropdownMenuLabel className="max-w-[240px] whitespace-normal text-[13px] font-normal leading-snug">{t("Written into MOV and MXF exports from the desktop app and used as the record timecode of EDL, XML and FCPXML exports. Set a custom value in the Export dialog.")}</DropdownMenuLabel>
               </DropdownMenuSubContent></DropdownMenuSub>
               <DropdownMenuSub><DropdownMenuSubTrigger>{t("Aspect ratio")}</DropdownMenuSubTrigger><DropdownMenuSubContent>{CANVAS_RATIOS.filter((opt) => opt.value !== undefined).map((opt) => <DropdownMenuItem key={opt.id} onSelect={() => { if (opt.id !== "custom") void setCanvas({ ratio: opt.id }); }}>{opt.label}</DropdownMenuItem>)}</DropdownMenuSubContent></DropdownMenuSub>
               <DropdownMenuItem onSelect={handleMaximize}>{t(isMaximized ? "Restore Size" : "Maximize Preview")}</DropdownMenuItem>
@@ -8989,7 +8993,7 @@ export const Preview: React.FC = () => {
           containerRef.current?.focus({ preventScroll: true });
         }
       }}
-      className="w-full h-full min-h-0 min-w-0 bg-stage-bg flex flex-col relative group overflow-hidden outline-none"
+      className="w-full h-full min-h-0 min-w-0 bg-stage-bg flex flex-col relative group overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emph"
     >
       {!phone && previewHeader}
       {ocioDialogOpen && (
@@ -9093,7 +9097,7 @@ export const Preview: React.FC = () => {
           )}
 
           {decoderLimitHit && (
-            <div role="status" aria-live="polite" data-testid="decoder-limit-notice" className="absolute left-1/2 top-3 z-30 w-max max-w-[min(92%,34rem)] -translate-x-1/2 rounded-md border border-border bg-bg-2 px-2.5 py-1.5 text-[11px] text-fg-2 shadow-sm">
+            <div role="status" aria-live="polite" data-testid="decoder-limit-notice" className="absolute left-1/2 top-3 z-30 w-max max-w-[min(92%,34rem)] -translate-x-1/2 rounded-md border border-border bg-bg-2 px-2.5 py-1.5 text-[13px] text-fg-2 shadow-sm">
               {decoderLimitMessage(decoderFallback)}
             </div>
           )}
@@ -9126,7 +9130,7 @@ export const Preview: React.FC = () => {
             >
               <span className="absolute inset-[5%] border border-dashed border-white/60 shadow-[0_0_1px_rgba(0,0,0,0.9)]" />
               <span className="absolute inset-[10%] border border-white/75 shadow-[0_0_1px_rgba(0,0,0,0.9)]" />
-              <span className="absolute left-[10%] top-[10%] rounded-br bg-black/55 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/80">
+              <span className="absolute left-[10%] top-[10%] rounded-br bg-black/55 px-1.5 py-0.5 text-[13px] font-semibold uppercase tracking-wide text-white/80">
                 {t("Title safe")}
               </span>
             </div>
@@ -9259,7 +9263,7 @@ export const Preview: React.FC = () => {
             >
               {/* Selection border - yellow/orange for subtitles */}
               <div className="absolute inset-0 border-2 border-yellow-500 rounded-lg pointer-events-none" />
-              <div className="absolute -top-6 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-yellow-500 rounded text-[10px] font-medium text-black whitespace-nowrap">
+              <div className="absolute -top-6 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-yellow-500 rounded text-[13px] font-medium text-black whitespace-nowrap">
                 {t("Subtitle Selected - Edit in Inspector")}
               </div>
             </div>
@@ -9287,7 +9291,7 @@ export const Preview: React.FC = () => {
                   <div className="absolute inset-0 border-2 border-dashed border-white/80 rounded-sm" />
                   <div
                     aria-hidden="true"
-                    className="absolute -top-6 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-black/70 rounded text-[10px] text-white whitespace-nowrap"
+                    className="absolute -top-6 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-black/70 rounded text-[13px] text-white whitespace-nowrap"
                   >
                     {t("Click to select")}
                   </div>

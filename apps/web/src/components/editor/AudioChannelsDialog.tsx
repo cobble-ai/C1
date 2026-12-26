@@ -147,7 +147,7 @@ export function AudioChannelsDialog() {
               <ToggleGroupItem key={name} value={name} data-testid={`audio-channels-preset-${name}`} className="h-8 px-3 text-xs">{CHANNEL_PRESET_LABELS[name]}</ToggleGroupItem>
             ))}
           </ToggleGroup>
-          {preset === null && <p className="text-[11px] text-fg-muted" data-testid="audio-channels-custom">{t("Custom mapping")}</p>}
+          {preset === null && <p className="text-[13px] text-fg-muted" data-testid="audio-channels-custom">{t("Custom mapping")}</p>}
         </div>
 
         <div className="space-y-1.5">
@@ -164,14 +164,14 @@ export function AudioChannelsDialog() {
             <div className="text-xs font-medium text-fg-2">{t("Source channel for each clip channel")}</div>
             {sourceChannels >= 2 && draft.format !== "5.1" && (
               <div className="flex gap-1">
-                <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[11px]" data-testid="audio-channels-left-only" onClick={() => setDraft({ format: "mono", sources: [0] })}>{t("Left only")}</Button>
-                <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[11px]" data-testid="audio-channels-right-only" onClick={() => setDraft({ format: "mono", sources: [1] })}>{t("Right only")}</Button>
-                <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[11px]" data-testid="audio-channels-swap" onClick={() => setDraft({ format: "stereo", sources: [1, 0] })}>{t("Swap L/R")}</Button>
+                <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[13px]" data-testid="audio-channels-left-only" onClick={() => setDraft({ format: "mono", sources: [0] })}>{t("Left only")}</Button>
+                <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[13px]" data-testid="audio-channels-right-only" onClick={() => setDraft({ format: "mono", sources: [1] })}>{t("Right only")}</Button>
+                <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[13px]" data-testid="audio-channels-swap" onClick={() => setDraft({ format: "stereo", sources: [1, 0] })}>{t("Swap L/R")}</Button>
               </div>
             )}
           </div>
           <div role="grid" aria-label={t("Channel mapping")} className="overflow-x-auto rounded-md border border-border bg-bg-2" data-testid="audio-channels-grid">
-            <div role="row" className="grid items-center border-b border-border text-[10px] uppercase tracking-wide text-fg-muted" style={{ gridTemplateColumns: `minmax(64px,auto) repeat(${columns.length}, minmax(34px,1fr))` }}>
+            <div role="row" className="grid items-center border-b border-border text-[13px] uppercase tracking-wide text-fg-muted" style={{ gridTemplateColumns: `minmax(64px,auto) repeat(${columns.length}, minmax(34px,1fr))` }}>
               <div role="columnheader" className="px-2 py-1.5">{t("Clip")}</div>
               {columns.map((column) => <div key={column.key} role="columnheader" className="px-1 py-1.5 text-center">{t(column.label)}</div>)}
             </div>
@@ -197,10 +197,10 @@ export function AudioChannelsDialog() {
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-fg-muted" data-testid="audio-channels-summary">
+          <p className="text-[13px] text-fg-muted" data-testid="audio-channels-summary">
             {matrix.map((row, index) => `${outputNames[index]}: ${row.every((gain) => gain === 0) ? "silent" : row.every((gain) => gain === row[0]) && row.length > 1 ? "mix of all channels" : row.map((gain, source) => (gain > 0 ? sourceChannelName(source, sourceChannels) : null)).filter(Boolean).join(" + ")}`).join("  ·  ")}
           </p>
-          {draft.format === "5.1" && sourceChannels < 6 && <p className="text-[11px] text-fg-muted">{t("This source has")} {sourceChannels} {t("channel")}{sourceChannels === 1 ? "" : "s"}{t("; the other 5.1 channels stay silent.")}</p>}
+          {draft.format === "5.1" && sourceChannels < 6 && <p className="text-[13px] text-fg-muted">{t("This source has")} {sourceChannels} {t("channel")}{sourceChannels === 1 ? "" : "s"}{t("; the other 5.1 channels stay silent.")}</p>}
         </div>
 
         <DialogFooter className="flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">

@@ -104,16 +104,16 @@ const PresetCard = memo(function PresetCard({
             className="absolute right-2 top-2 text-primary"
           />
         ) : (
-          <span className="pointer-events-none absolute bottom-1 right-1 rounded bg-primary px-1.5 py-0.5 text-[9px] font-medium text-white opacity-0 group-hover/card:opacity-100">
+          <span className="pointer-events-none absolute bottom-1 right-1 rounded bg-primary px-1.5 py-0.5 text-[13px] font-medium text-white opacity-0 group-hover/card:opacity-100">
             {t("Apply")}
           </span>
         )}
       </div>
       <div className="p-2">
-        <span className="block truncate text-[10px] font-medium text-fg">
+        <span className="block truncate text-[13px] font-medium text-fg">
           {preset.name}
         </span>
-        <span className="text-[8px] font-normal text-fg-2">
+        <span className="text-[13px] font-normal text-fg-2">
           {Number(duration.toFixed(2))}s
         </span>
       </div>
@@ -172,7 +172,7 @@ export const MotionPresetsPanel: React.FC<MotionPresetsPanelProps> = ({
     return (
       <div className="p-4 text-center">
         <Zap size={24} aria-hidden className="mx-auto mb-2 text-fg-3" />
-        <span className="text-[10px] font-normal text-fg-2">
+        <span className="text-[13px] font-normal text-fg-2">
           {targetId
             ? t("Clip not found")
             : t("Select a clip to apply motion presets")}
@@ -377,7 +377,7 @@ function MotionPresetControls({
     <div className="space-y-4">
       {CATEGORY_CONFIG.some((item) => applied[item.id]) && (
         <Card className="space-y-1 rounded-[7px] border-border bg-bg-2 p-2 shadow-none">
-          <span className="text-[10px] font-medium text-fg-2">
+          <span className="text-[13px] font-medium text-fg-2">
             {t("Applied Animations")}
           </span>
           <div className="flex flex-wrap gap-1">
@@ -390,7 +390,7 @@ function MotionPresetControls({
                 disabled={disabled}
                 aria-label={t("Remove {id} presets", { id: item.id })}
                 onClick={() => remove(item.id)}
-                className="h-6 gap-1 px-2 text-[9px]"
+                className="h-6 gap-1 px-2 text-[13px]"
               >
                 <item.icon size={10} aria-hidden />
                 {item.name} ×
@@ -416,7 +416,7 @@ function MotionPresetControls({
             <TabsTrigger
               key={item.id}
               value={item.id}
-              className="relative min-w-0 gap-1 px-1 text-[10px]"
+              className="relative min-w-0 gap-1 px-1 text-[13px]"
             >
               <item.icon size={11} aria-hidden />
               <span>{item.name}</span>
@@ -428,7 +428,7 @@ function MotionPresetControls({
           <div className="flex items-center justify-between gap-3">
             <Label
               htmlFor="motion-preset-duration"
-              className="text-[11px] font-medium text-text-secondary"
+              className="text-[13px] font-medium text-text-secondary"
             >
               {t("Duration")}
             </Label>
@@ -469,7 +469,7 @@ function MotionPresetControls({
                       );
                     }
                   }}
-                  className="h-5 w-14 min-w-0 px-1 py-0 text-right font-mono text-[11px] md:text-[11px]"
+                  className="h-5 w-14 min-w-0 px-1 py-0 text-right font-mono text-[13px] md:text-[13px]"
                 />
               ) : (
                 <Button
@@ -483,7 +483,7 @@ function MotionPresetControls({
                     setDraft(`${Number(duration.toFixed(2))}s`);
                     setEditing(true);
                   }}
-                  className="h-5 min-w-[4ch] justify-end rounded px-1 py-0 font-mono text-[11px] font-normal text-text-muted"
+                  className="h-5 min-w-[4ch] justify-end rounded px-1 py-0 font-mono text-[13px] font-normal text-text-muted"
                 >
                   {Number(duration.toFixed(2))}s
                 </Button>
@@ -503,7 +503,7 @@ function MotionPresetControls({
             onValueCommit={([value]) => changeDuration(value, true)}
             className="h-2"
           />
-          <span className="text-[9px] font-normal text-fg-2">
+          <span className="text-[13px] font-normal text-fg-2">
             {t("Sets how long")} {category} {t("presets run. The last applied preset updates after you stop dragging.")}
           </span>
         </Card>
@@ -528,7 +528,7 @@ function MotionPresetControls({
               />
             ))}
           </div>
-          <Badge variant="secondary" className="text-[9px] font-normal">
+          <Badge variant="secondary" className="text-[13px] font-normal">
             {presets.length} {t("presets in")} {category}
           </Badge>
         </TabsContent>

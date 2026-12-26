@@ -23,7 +23,7 @@ export function ReelAbove({ found, scale }: { found: Pick<NonNullable<ReturnType
     <div className="cb-pv-reel" data-testid="preview-reel" data-reel-id={reel.id}>
       <p className="cb-pv-numbers" data-testid="preview-pacing-numbers">
         <b>{reel.name}</b>{" · "}
-        {t("theirs cuts every {theirs} s, yours every {yours} s; their payoff lands at {theirPayoff}, yours at {yourPayoff}", {
+        {t("cuts every {theirs} s, yours {yours} s. Payoff at {theirPayoff}, yours {yourPayoff}.", {
           theirs: String(comparison.theirs.cutEvery), yours: String(comparison.yours.cutEvery), theirPayoff: clockTime(comparison.theirs.payoffAt), yourPayoff: clockTime(comparison.yours.payoffAt),
         })}
       </p>

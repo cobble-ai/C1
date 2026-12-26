@@ -58,7 +58,7 @@ const RowNameEditor: React.FC<{ sequence: Sequence; onDone: () => void }> = ({ s
         else if (event.key === "Escape") finish(false);
       }}
       onBlur={() => finish(true)}
-      className="h-[18px] min-w-0 flex-1 rounded-[3px] border border-accent bg-bg-0 px-1 text-[11.5px] text-fg outline-none"
+      className="h-[18px] min-w-0 flex-1 rounded-[3px] border border-accent bg-bg-0 px-1 text-[13px] text-fg outline-none"
     />
   );
 };
@@ -103,7 +103,7 @@ export const SequencesSection: React.FC<{ data: ProjectPanelData; trailing?: Rea
 
   return (
     <section data-testid="sequences-section" className="shrink-0 border-b border-border/60 px-2 py-1.5">
-      <div className="flex h-5 items-center gap-1 text-[10.5px] font-medium uppercase tracking-wide text-fg-muted">
+      <div className="flex h-5 items-center gap-1 text-[13px] font-medium uppercase tracking-wide text-fg-muted">
         <button
           type="button"
           aria-expanded={!collapsed}
@@ -155,7 +155,7 @@ export const SequencesSection: React.FC<{ data: ProjectPanelData; trailing?: Rea
                         if (event.key === "Enter") void openSequence(sequence.id);
                         else if (event.key === "F2") setRenamingId(sequence.id);
                       }}
-                      className={`flex h-[26px] cursor-pointer items-center gap-2 rounded-[4px] px-1.5 text-[11.5px] ${
+                      className={`flex h-[26px] cursor-pointer items-center gap-2 rounded-[4px] px-1.5 text-[13px] ${
                         active ? "bg-accent-soft text-fg" : "text-fg-2 hover:bg-bg-2 hover:text-fg"
                       }`}
                     >
@@ -170,9 +170,9 @@ export const SequencesSection: React.FC<{ data: ProjectPanelData; trailing?: Rea
                       ) : (
                         <span className="min-w-0 flex-1 truncate" title={sequence.name}>{sequence.name}</span>
                       )}
-                      <span className="shrink-0 font-mono text-[10px] text-fg-muted">{formatFrameTimecode(duration, sequence.id === project.activeSequenceId ? settings.frameRate : sequence.settings.frameRate)}</span>
+                      <span className="shrink-0 font-mono text-[13px] text-fg-muted">{formatFrameTimecode(duration, sequence.id === project.activeSequenceId ? settings.frameRate : sequence.settings.frameRate)}</span>
                       {instances > 0 && (
-                        <span className="shrink-0 rounded-[3px] bg-bg-3 px-1 text-[9.5px] text-fg-3" title={instances === 1 ? t("Nested {instances} time", { instances }) : t("Nested {instances} times", { instances })}>
+                        <span className="shrink-0 rounded-[3px] bg-bg-3 px-1 text-[13px] text-fg-3" title={instances === 1 ? t("Nested {instances} time", { instances }) : t("Nested {instances} times", { instances })}>
                           ×{instances}
                         </span>
                       )}

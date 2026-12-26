@@ -74,7 +74,7 @@ describe("pacing against a studied reel (prompt 23)", () => {
     expect(reorder.lineIds[0]).toBe("h");
     expect(reorder.lineIds.indexOf("e")).toBeLessThan(4);
     expect(proposals[0].why).toContain("0:18");
-    expect(proposals[1].why).toMatch(/Theirs cuts every 2 s/);
+    expect(proposals[1].why).toMatch(/theirs cuts every 2 s/i);
   });
 
   it("refuses words copied from the reel", () => {

@@ -239,7 +239,7 @@ const PropertySelector: React.FC<{
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
-      <Button type="button" aria-label={(selectedLabel).trim() || undefined} className="inline-flex min-w-0 items-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg w-full justify-between">
+      <Button type="button" aria-label={(selectedLabel).trim() || undefined} className="inline-flex min-w-0 items-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg w-full justify-between">
         {(selectedLabel) ? <span className="truncate">{selectedLabel}</span> : null}
         <span className="flex shrink-0 items-center justify-center">{<ChevronDown
             size={12}
@@ -253,7 +253,7 @@ const PropertySelector: React.FC<{
           {categories.map((category) => (
             <div key={category} className="space-y-1">
               <div className="px-2 py-1 bg-bg-2">
-                <span className="text-[12px] leading-5 text-fg-2 font-bold">
+                <span className="text-[13px] leading-5 text-fg-2 font-bold">
                   {category}
                 </span>
               </div>
@@ -267,7 +267,7 @@ const PropertySelector: React.FC<{
                       setIsOpen(false);
                     }} type="button" aria-pressed={selectedProperty === prop.id} aria-label={t("Select {label}", { label: prop.label })} className={cn("group/card block h-auto min-w-0 whitespace-normal rounded-[7px] border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", (selectedProperty === prop.id ? "" : "border-transparent bg-transparent hover:bg-bg-2"), "p-2", "w-full")}>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[12px] leading-5 text-fg font-normal">
+                      <span className="text-[13px] leading-5 text-fg font-normal">
                         {t(prop.label)}
                       </span>
                       {hasKeyframes && (
@@ -287,7 +287,7 @@ const PropertySelector: React.FC<{
             <p
               role="note"
               data-testid="keyframes-effect-hint"
-              className="px-2 py-1.5 text-[11px] leading-4 text-fg-3"
+              className="px-2 py-1.5 text-[13px] leading-4 text-fg-3"
             >
               {t("Effect parameters only appear for effects on this clip. Add the effect first, then animate it here.")}
             </p>
@@ -352,7 +352,7 @@ const EasingSelector: React.FC<{
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
-      <Button type="button" aria-label={(currentLabel).trim() || undefined} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg">
+      <Button type="button" aria-label={(currentLabel).trim() || undefined} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg">
         <span className="flex h-4 w-4 shrink-0 items-center justify-center">{<EasingCurvePreview easing={value} size={14} />}</span>
         {(currentLabel) ? <span className="truncate">{currentLabel}</span> : null}
         <span className="flex shrink-0 items-center justify-center">{<ChevronDown size={10} aria-hidden />}</span>
@@ -363,7 +363,7 @@ const EasingSelector: React.FC<{
           {EASING_CATEGORIES.map((category) => (
             <div key={category.name} className="space-y-1">
               <div className="sticky top-0 px-2 py-1 bg-bg-2">
-                <span className="text-[12px] leading-5 text-fg-2 font-bold">
+                <span className="text-[13px] leading-5 text-fg-2 font-bold">
                   {category.name}
                 </span>
               </div>
@@ -374,7 +374,7 @@ const EasingSelector: React.FC<{
                   }} type="button" aria-pressed={value === easing} aria-label={t("Use {easingLabel} easing", { easingLabel: formatEasingLabel(easing) })} className={cn("group/card block h-auto min-w-0 whitespace-normal rounded-[7px] border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", (value === easing ? "" : "border-transparent bg-transparent hover:bg-bg-2"), "p-2")}>
                   <div className="flex items-center gap-2">
                     <EasingCurvePreview easing={easing} size={14} />
-                    <span className="text-[12px] leading-5 text-fg font-normal">
+                    <span className="text-[13px] leading-5 text-fg font-normal">
                       {formatEasingLabel(easing)}
                     </span>
                   </div>
@@ -415,10 +415,10 @@ const KeyframeItem: React.FC<{
       />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <span className="text-[12px] leading-5 text-fg-2 font-normal">
+          <span className="text-[13px] leading-5 text-fg-2 font-normal">
             {keyframe.time.toFixed(2)}s
           </span>
-          <span className="text-[12px] leading-5 text-fg-2 font-normal">
+          <span className="text-[13px] leading-5 text-fg-2 font-normal">
             •
           </span>
           <KeyframeNumberInput
@@ -625,7 +625,7 @@ export const KeyframesSection: React.FC<KeyframesSectionProps> = ({
 
   if (!clip) {
     return (
-      <span className="text-[12px] leading-5 text-fg-2 font-normal block text-center py-4">
+      <span className="text-[13px] leading-5 text-fg-2 font-normal block text-center py-4">
         {t("No clip selected")}
       </span>
     );
@@ -634,7 +634,7 @@ export const KeyframesSection: React.FC<KeyframesSectionProps> = ({
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <span className="text-[12px] leading-5 text-fg-2 font-bold block">
+        <span className="text-[13px] leading-5 text-fg-2 font-bold block">
           {t("Animate Property")}
         </span>
         <PropertySelector
@@ -649,10 +649,10 @@ export const KeyframesSection: React.FC<KeyframesSectionProps> = ({
       {selectedProperty && (
         <Card className="min-w-0 rounded-[7px] shadow-none bg-bg-2 text-fg p-2 flex items-center justify-between gap-3 border border-border"
         >
-          <span className="text-[12px] leading-5 text-fg-2 font-normal">
+          <span className="text-[13px] leading-5 text-fg-2 font-normal">
             {t("Clip time")} {localTime.toFixed(2)}s
           </span>
-          <span className="text-[12px] leading-5 text-fg font-normal font-mono">
+          <span className="text-[13px] leading-5 text-fg font-normal font-mono">
             {typeof currentValue === "number"
               ? currentValue.toFixed(2)
               : String(currentValue)}
@@ -663,7 +663,7 @@ export const KeyframesSection: React.FC<KeyframesSectionProps> = ({
       {selectedProperty && (
         <Button onClick={handleAddKeyframe} type="button" aria-label={(hasKeyframeAtPlayhead
               ? `Keyframe exists at ${localTime.toFixed(2)}s`
-              : `Add Keyframe at ${localTime.toFixed(2)}s`).trim() || undefined} disabled={hasKeyframeAtPlayhead || !insideClip} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[12px]", (hasKeyframeAtPlayhead ? "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg" : "bg-accent text-accent-fg hover:bg-accent/90"), "w-full")}>
+              : `Add Keyframe at ${localTime.toFixed(2)}s`).trim() || undefined} disabled={hasKeyframeAtPlayhead || !insideClip} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[13px]", (hasKeyframeAtPlayhead ? "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg" : "bg-accent text-accent-fg hover:bg-accent/90"), "w-full")}>
           <span className="flex h-4 w-4 shrink-0 items-center justify-center">{hasKeyframeAtPlayhead ? (
               <Key size={12} aria-hidden />
             ) : (
@@ -678,7 +678,7 @@ export const KeyframesSection: React.FC<KeyframesSectionProps> = ({
       {selectedProperty && propertyKeyframes.length > 0 && (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[12px] leading-5 text-fg-2 font-bold">
+            <span className="text-[13px] leading-5 text-fg-2 font-bold">
               {t("Keyframes (")}{propertyKeyframes.length})
             </span>
           </div>
@@ -700,14 +700,14 @@ export const KeyframesSection: React.FC<KeyframesSectionProps> = ({
       {!selectedProperty && (
         <div className="text-center py-4">
           <Key size={24} className="mx-auto text-fg-3 mb-2" aria-hidden />
-          <span className="text-[12px] leading-5 text-fg-2 font-normal">
+          <span className="text-[13px] leading-5 text-fg-2 font-normal">
             {t("Select a property to animate")}
           </span>
         </div>
       )}
 
       {selectedProperty && propertyKeyframes.length === 0 && (
-        <span className="text-[12px] leading-5 text-fg-2 font-normal block text-center py-2">
+        <span className="text-[13px] leading-5 text-fg-2 font-normal block text-center py-2">
           {t("No keyframes for this property. Add one to start animating.")}
         </span>
       )}

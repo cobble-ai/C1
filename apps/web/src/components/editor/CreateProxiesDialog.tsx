@@ -72,16 +72,16 @@ export const CreateProxiesDialog: React.FC<CreateProxiesDialogProps> = ({ open, 
               )}
             >
               <RadioGroupItem id={`proxy-preset-${preset.id}`} value={preset.id} aria-label={preset.name} className="sr-only" />
-              <span className="block text-[12px] font-semibold text-fg">{preset.name}</span>
-              <span className="mt-0.5 block text-[10px] leading-snug text-fg-muted">{describeDesktopProxyProfile(preset.profile)}</span>
+              <span className="block text-[13px] font-semibold text-fg">{preset.name}</span>
+              <span className="mt-0.5 block text-[13px] leading-snug text-fg-muted">{describeDesktopProxyProfile(preset.profile)}</span>
             </Label>
           ))}
         </RadioGroup>
-        <label className="flex items-center gap-1.5 text-[11px] text-fg-2">
+        <label className="flex items-center gap-1.5 text-[13px] text-fg-2">
           <input type="checkbox" aria-label={t("Use as the project's preset")} checked={keep} onChange={(event) => setKeep(event.target.checked)} />
           {t("Also use it as this project's preset for new imports")}
         </label>
-        <p className="text-[10px] leading-snug text-fg-muted">{t("Proxies are for editing only. Exports always read the full-resolution media.")}</p>
+        <p className="text-[13px] leading-snug text-fg-muted">{t("Proxies are for editing only. Exports always read the full-resolution media.")}</p>
         <DialogFooter>
           {onManage && <Button type="button" variant="secondary" onClick={onManage}>{t("Manage presets…")}</Button>}
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>

@@ -129,19 +129,19 @@ function AngleTile({
           className="h-full w-full object-contain"
         />
       ) : (
-        <span className="grid h-full w-full place-items-center text-[11px] text-fg-3">{t("Media offline")}</span>
+        <span className="grid h-full w-full place-items-center text-[13px] text-fg-3">{t("Media offline")}</span>
       )}
       {url && mediaTime !== null && !inRange && (
-        <span className="absolute inset-0 grid place-items-center bg-black/70 text-[11px] text-fg-3">{t("No footage here")}</span>
+        <span className="absolute inset-0 grid place-items-center bg-black/70 text-[13px] text-fg-3">{t("No footage here")}</span>
       )}
-      <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold text-white">
-        <span className="grid h-4 min-w-4 place-items-center rounded-sm px-1 text-[10px] font-black text-black" style={{ background: angle.color }}>
+      <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 text-[13px] font-semibold text-white">
+        <span className="grid h-4 min-w-4 place-items-center rounded-sm px-1 text-[13px] font-black text-black" style={{ background: angle.color }}>
           {index + 1}
         </span>
         <span className="max-w-[140px] truncate">{angle.name}</span>
       </span>
       {active && (
-        <span className="absolute right-1.5 top-1.5 rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent-fg">
+        <span className="absolute right-1.5 top-1.5 rounded bg-accent px-1.5 py-0.5 text-[13px] font-bold uppercase tracking-wide text-accent-fg">
           {t("Active")}
         </span>
       )}
@@ -213,7 +213,7 @@ export function MulticamMonitor() {
         <span className="truncate">{source ? source.name : t("No multi-camera source")}</span>
         <div className="workspace-preview-options">
           {recording && (
-            <span data-testid="multicam-rec-status" className="flex items-center gap-1.5 text-[11px] font-semibold text-status-error">
+            <span data-testid="multicam-rec-status" className="flex items-center gap-1.5 text-[13px] font-semibold text-status-error">
               <span className="h-2 w-2 animate-pulse rounded-full bg-status-error" aria-hidden="true" />
               REC · {pending.length} {t("cut")}{pending.length === 1 ? "" : "s"}
             </span>
@@ -226,7 +226,7 @@ export function MulticamMonitor() {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-3 py-1.5" data-testid="multicam-toolbar">
             {sources.length > 1 && (
               <Select value={source.id} onValueChange={(id) => setSourceId(id)}>
-                <SelectTrigger aria-label={t("Multi-camera source")} className="h-7 w-[150px] px-2 text-[11px]">
+                <SelectTrigger aria-label={t("Multi-camera source")} className="h-7 w-[150px] px-2 text-[13px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -239,7 +239,7 @@ export function MulticamMonitor() {
               </Select>
             )}
             <Select value={grid} onValueChange={(next) => setGrid(next as MulticamGrid)}>
-              <SelectTrigger aria-label={t("Angle grid")} data-testid="multicam-grid" className="h-7 w-[96px] px-2 text-[11px]">
+              <SelectTrigger aria-label={t("Angle grid")} data-testid="multicam-grid" className="h-7 w-[96px] px-2 text-[13px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -253,7 +253,7 @@ export function MulticamMonitor() {
               disabled={recording || disabled}
               onValueChange={(next) => void setAudioModeCommand(source.id, next === FOLLOW ? { mode: "follow" } : { mode: "fixed", angleId: next })}
             >
-              <SelectTrigger aria-label={t("Multicam audio")} data-testid="multicam-audio" className="h-7 w-[170px] px-2 text-[11px]">
+              <SelectTrigger aria-label={t("Multicam audio")} data-testid="multicam-audio" className="h-7 w-[170px] px-2 text-[13px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -322,7 +322,7 @@ export function MulticamMonitor() {
             ))}
           </div>
           {clipsOfSource.length === 0 && (
-            <p className="px-3 pb-1 text-[11px] text-fg-3" data-testid="multicam-hint">
+            <p className="px-3 pb-1 text-[13px] text-fg-3" data-testid="multicam-hint">
               {t("Place this source on the timeline to cut between angles with the number keys 1-")}{source.angles.length}.
             </p>
           )}

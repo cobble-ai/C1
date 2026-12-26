@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { FIXTURE_PATH } from "./global-setup";
 import { clickClip, clipsOf, openEditor, openHookPage, press, programMean, readState, seek, settle, splitIntoThree, undo } from "./helpers";
 import { E2E_FFMPEG, E2E_FFPROBE, SOFTWARE_GPU } from "./env";
+import { openBlank } from "./home-doors";
 
 /**
  * Smart render + export isolation, checked in real Chrome.
@@ -283,7 +284,7 @@ test("on a long timeline with one 2 s effect, smart render is much faster than a
     }
   });
   await page.goto("/");
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await page.locator('input[type="file"]').first().setInputFiles(longFile);
   await page.getByLabel(`Select media long-${SECONDS}s.mp4`).waitFor({ timeout: 60_000 });
@@ -431,7 +432,7 @@ test("smart render copies a source whose start_time is nonzero and off the frame
     }
   });
   await page.goto("/");
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await page.locator('input[type="file"]').first().setInputFiles(startFile);
   const name = `start-offset-${SECONDS}s.mp4`;

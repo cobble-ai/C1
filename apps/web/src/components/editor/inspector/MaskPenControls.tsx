@@ -34,7 +34,7 @@ export function MaskPenLauncher({ clipId }: { clipId: string }) {
         else pen.arm(clipId, null);
       }}
       className={cn(
-        "h-8 w-full min-w-0 justify-center gap-1.5 rounded-md bg-bg-2 px-2 text-[11px] hover:border-primary/40",
+        "h-8 w-full min-w-0 justify-center gap-1.5 rounded-md bg-bg-2 px-2 text-[13px] hover:border-primary/40",
         active && "border-primary bg-primary/10 text-primary",
       )}
     >
@@ -68,7 +68,7 @@ export function MaskPathTools({ mask }: { mask: Mask }) {
   return (
     <div className="space-y-2 rounded-md border border-border bg-bg-1 p-2" data-testid="mask-path-tools">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] text-fg-2">{t("Path ·")} {shown.points.length} {t("points")}</span>
+        <span className="text-[13px] text-fg-2">{t("Path ·")} {shown.points.length} {t("points")}</span>
         <Button
           type="button"
           variant={editing ? "secondary" : "outline"}
@@ -79,7 +79,7 @@ export function MaskPathTools({ mask }: { mask: Mask }) {
             if (editing) useMaskPenStore.getState().disarm();
             else useMaskPenStore.getState().arm(mask.clipId, mask.id);
           }}
-          className="h-7 gap-1 px-2 text-[10px]"
+          className="h-7 gap-1 px-2 text-[13px]"
         >
           <Pen size={12} aria-hidden />
           {editing ? t("Editing on monitor") : t("Edit on monitor")}
@@ -97,7 +97,7 @@ export function MaskPathTools({ mask }: { mask: Mask }) {
               if (vertex === null) return;
               void commitMaskEdit(mask.clipId, mask.id, (m) => editMaskStructure(m, (p) => toggleSmooth(p, vertex)));
             }}
-            className="h-7 flex-1 px-1.5 text-[10px]"
+            className="h-7 flex-1 px-1.5 text-[13px]"
           >
             {smooth ? t("To corner") : t("To smooth")}
           </Button>
@@ -112,7 +112,7 @@ export function MaskPathTools({ mask }: { mask: Mask }) {
               void commitMaskEdit(mask.clipId, mask.id, (m) => editMaskStructure(m, (p) => deletePoint(p, vertex)));
               useMaskPenStore.getState().setVertex(null);
             }}
-            className="h-7 gap-1 px-1.5 text-[10px]"
+            className="h-7 gap-1 px-1.5 text-[13px]"
           >
             <Trash2 size={12} aria-hidden />
             {t("Delete point")}
@@ -130,7 +130,7 @@ export function MaskPathTools({ mask }: { mask: Mask }) {
               upsertMaskKeyframe(m, playhead, maskPathAtTime(m, playhead), maskKeyTolerance()),
             );
           }}
-          className="h-7 flex-1 gap-1 px-1.5 text-[10px]"
+          className="h-7 flex-1 gap-1 px-1.5 text-[13px]"
         >
           <Diamond size={12} aria-hidden className={cn(here && "fill-current")} />
           {here ? t("Update keyframe") : t("Keyframe path")}
@@ -144,12 +144,12 @@ export function MaskPathTools({ mask }: { mask: Mask }) {
           onClick={() => {
             void commitMaskEdit(mask.clipId, mask.id, (m) => removeMaskKeyframeAt(m, playhead, maskKeyTolerance()));
           }}
-          className="h-7 px-1.5 text-[10px]"
+          className="h-7 px-1.5 text-[13px]"
         >
           {t("Remove")}
         </Button>
       </div>
-      <p className="text-[10px] leading-4 text-fg-3" data-testid="mask-keyframe-summary">
+      <p className="text-[13px] leading-4 text-fg-3" data-testid="mask-keyframe-summary">
         {times.length
           ? (times.length === 1 ? t("{length} path keyframe at {value2}. Edits at the playhead write a keyframe.", { length: String(times.length), value2: String(times.map((t) => `${t.toFixed(2)}s`).join(", ")) }) : t("{length} path keyframes at {value2}. Edits at the playhead write a keyframe.", { length: String(times.length), value2: String(times.map((t) => `${t.toFixed(2)}s`).join(", ")) }))
           : t("No path keyframes. Move the playhead and press Keyframe path to animate the shape.")}

@@ -214,6 +214,7 @@ test("1 and 2: See it as a video, play, read 2 lines into the mic, then a voice 
     await expect(page.getByTestId("script-length")).toContainText(String(Math.round(header)));
 
     // 2: a voice reads the rest (the Mac's own, through the bridge; no network).
+    await page.getByTestId("preview-more").click();
     await expect(page.getByTestId("preview-voice")).toHaveCount(3, { timeout: 15_000 });
     await page.getByTestId("preview-voice").nth(1).click();
     await expect(page.getByTestId("preview-read-rest")).toHaveText(/Read the rest \(3\)/);
@@ -307,8 +308,8 @@ test("3: compare with a studied reel, Match its pacing, accept 1 of 3", async ({
     await expect(page.getByTestId("preview-reel")).toBeVisible();
     await expect(page.getByTestId("preview-reel-beat")).toHaveCount(8);
     await expect(page.getByTestId("preview-reel-beat").first()).toHaveAttribute("data-kind", "hook");
-    await expect(page.getByTestId("preview-pacing-numbers")).toContainText("theirs cuts every 1.5 s, yours every");
-    await expect(page.getByTestId("preview-pacing-numbers")).toContainText("their payoff lands at 0:09");
+    await expect(page.getByTestId("preview-pacing-numbers")).toContainText("cuts every 1.5 s, yours ");
+    await expect(page.getByTestId("preview-pacing-numbers")).toContainText("Payoff at 0:09, yours ");
     expect(await page.getByTestId("preview-pacing-links").locator("line").count()).toBeGreaterThanOrEqual(3);
     await shot(page, "compare-with-reel");
 
@@ -391,6 +392,7 @@ test("5: a draft export before filming", async ({ page }) => {
     });
     await page.getByTestId("see-it-as-a-video").click();
     // One line read by a voice, so the draft has a voice under it.
+    await page.getByTestId("preview-more").click();
     await expect(page.getByTestId("preview-voice")).toHaveCount(3, { timeout: 15_000 });
     await page.getByTestId("preview-read-rest").click();
     await expect(page.getByTestId("preview-length")).toHaveAttribute("data-spoken", "5", { timeout: 60_000 });

@@ -102,7 +102,7 @@ export const VrPropertiesDialog: React.FC<{
           <input id="vr-roll" data-testid="vr-roll" disabled={off} inputMode="decimal" value={roll} onChange={(e) => setRoll(e.target.value)} className="h-7 w-full rounded border border-border bg-bg-2 px-1 disabled:opacity-50" />
         </div>
         {error ? <p role="alert" className="text-xs text-red-400">{error}</p> : null}
-        <p className="text-[11px] text-fg-3">
+        <p className="text-[13px] text-fg-3">
           {t("A VR sequence exports with spherical metadata (MP4 / MOV, V2 and V1) so YouTube and 360 players recognise it; the initial view is where a player first looks. The VR view in the Program and Source monitors never changes the export.")}
         </p>
         <DialogFooter>

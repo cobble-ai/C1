@@ -13,7 +13,7 @@ import { applyFootageInterpretation, runOrganize } from "../../../../services/pr
 import OcioClipInputPicker from "../../ocio/OcioClipInputPicker";
 import { useT } from "@openreel/i18n/react";
 
-const sectionTitle = "text-[10px] font-semibold uppercase tracking-wide text-fg-3";
+const sectionTitle = "text-[13px] font-semibold uppercase tracking-wide text-fg-3";
 
 /**
  * "Camera input": the camera log transform for the footage under the selected clip. It is the same setting as
@@ -57,7 +57,7 @@ const CameraInputPicker: React.FC<{ clipId: string }> = ({ clipId }) => {
         aria-label={t("Camera input")}
         value={value}
         onChange={(e) => change(e.target.value)}
-        className="h-7 w-full min-w-0 rounded-[6px] border border-border bg-bg-1 px-2 text-[11px] text-fg"
+        className="h-7 w-full min-w-0 rounded-[6px] border border-border bg-bg-1 px-2 text-[13px] text-fg"
         data-testid="camera-input-select"
       >
         <option value="tagged">{t("None (as tagged)")}</option>
@@ -77,7 +77,7 @@ const CameraInputPicker: React.FC<{ clipId: string }> = ({ clipId }) => {
         aria-label={t("Input color space for this clip")}
         value={clipOverride ?? "footage"}
         onChange={(e) => changeClip(e.target.value)}
-        className="h-7 w-full min-w-0 rounded-[6px] border border-border bg-bg-1 px-2 text-[11px] text-fg"
+        className="h-7 w-full min-w-0 rounded-[6px] border border-border bg-bg-1 px-2 text-[13px] text-fg"
         data-testid="clip-input-select"
       >
         <option value="footage">{t("Use the footage setting")}</option>
@@ -87,7 +87,7 @@ const CameraInputPicker: React.FC<{ clipId: string }> = ({ clipId }) => {
           </option>
         ))}
       </select>
-      <div className="text-[9px] leading-snug text-fg-3" data-testid="camera-input-status">
+      <div className="text-[13px] leading-snug text-fg-3" data-testid="camera-input-status">
         {camera
           ? t("{source} to {destination}. A built-in formula, applied to every clip of \"{name}\" before the Input LUT and the grade, in the preview, scopes and export.", {
               source: describeSourceColor(camera.space),

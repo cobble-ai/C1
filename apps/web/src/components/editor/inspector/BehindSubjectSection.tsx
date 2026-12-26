@@ -72,10 +72,10 @@ export const BehindSubjectSection: React.FC<BehindSubjectSectionProps> = ({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex flex-1 flex-col gap-0.5">
-          <span className="text-[12px] leading-5 text-fg font-normal block">
+          <span className="text-[13px] leading-5 text-fg font-normal block">
             {t("Place Behind Subject")}
           </span>
-          <span className="text-fg-2 font-normal block text-[9px]">
+          <span className="text-fg-2 font-normal block text-[13px]">
             {t("Text appears behind people in the video")}
           </span>
         </div>
@@ -90,12 +90,12 @@ export const BehindSubjectSection: React.FC<BehindSubjectSectionProps> = ({
         )}
       </div>
       {isLoading && (
-        <span className="text-fg-2 font-normal text-[9px]">
+        <span className="text-fg-2 font-normal text-[13px]">
           {t("Loading AI model...")}
         </span>
       )}
       {error && (
-        <span className="font-normal text-[9px] text-red-400">
+        <span className="font-normal text-[13px] text-red-400">
           {error}
         </span>
       )}

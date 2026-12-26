@@ -250,10 +250,10 @@ const ComparisonOverlay: React.FC = () => {
         aria-label={t("Comparison view")}
         className="h-full w-full object-contain"
       />
-      <span className="absolute left-2 top-2 rounded bg-black/65 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/85">
+      <span className="absolute left-2 top-2 rounded bg-black/65 px-1.5 py-0.5 text-[13px] font-semibold uppercase tracking-wide text-white/85">
         {referenceLabel}
       </span>
-      <span className="absolute right-2 top-2 rounded bg-black/65 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/85">
+      <span className="absolute right-2 top-2 rounded bg-black/65 px-1.5 py-0.5 text-[13px] font-semibold uppercase tracking-wide text-white/85">
         {t("Current")}
       </span>
       {showDivider ? (
@@ -378,7 +378,7 @@ const FalseColorOverlay: React.FC = () => {
         {FALSE_COLOR_BANDS.map((band) => (
           <span
             key={band.label}
-            className="rounded bg-black/65 px-1 py-0.5 text-[9px] text-white/85"
+            className="rounded bg-black/65 px-1 py-0.5 text-[13px] text-white/85"
           >
             <span
               className="mr-1 inline-block h-2 w-2 rounded-sm align-middle"
@@ -405,8 +405,8 @@ const FalseColorToggle: React.FC = () => {
         aria-pressed={on}
         title={t("False colour (IRE bands)")}
         onClick={() => set(!on)}
-        className={`absolute right-2 top-2 z-[12] rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${
-          on ? "bg-accent text-white" : "bg-black/55 text-white/70 hover:text-white"
+        className={`absolute right-2 top-2 z-[12] rounded px-1.5 py-0.5 text-[13px] font-semibold uppercase tracking-wide ${
+          on ? "bg-accent text-white" : "bg-black/55 text-white/70 opacity-0 hover:text-white focus-visible:opacity-100 group-hover:opacity-100"
         }`}
       >
         FC

@@ -167,11 +167,11 @@ export const InterpretFootageDialog: React.FC<{ media: MediaItem; onClose: () =>
               type="file"
               accept=".ocio,.yaml,.yml,text/plain"
               onChange={(e) => { void importOcio(e.target.files?.[0]); e.target.value = ""; }}
-              className="min-w-0 text-[11px]"
+              className="min-w-0 text-[13px]"
               data-testid="interpret-ocio-file"
             />
           </div>
-          {ocioError && <p className="text-[10px] text-red-400" data-testid="interpret-ocio-error">{ocioError}</p>}
+          {ocioError && <p className="text-[13px] text-red-400" data-testid="interpret-ocio-error">{ocioError}</p>}
           {ocio && (
             <div className="space-y-1" data-testid="interpret-ocio-result">
               <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-3">
@@ -192,7 +192,7 @@ export const InterpretFootageDialog: React.FC<{ media: MediaItem; onClose: () =>
                 </select>
               </div>
               {ocio.mapping.unsupported.length > 0 && (
-                <details className="text-[10px] leading-snug text-fg-3" data-testid="interpret-ocio-unsupported">
+                <details className="text-[13px] leading-snug text-fg-3" data-testid="interpret-ocio-unsupported">
                   <summary className="cursor-pointer">{ocio.mapping.unsupported.length} {t("colour spaces are not supported")}</summary>
                   <ul className="mt-1 space-y-0.5">
                     {ocio.mapping.unsupported.map((space) => (
@@ -203,7 +203,7 @@ export const InterpretFootageDialog: React.FC<{ media: MediaItem; onClose: () =>
               )}
             </div>
           )}
-          <p className="text-[10px] leading-snug text-fg-3">
+          <p className="text-[13px] leading-snug text-fg-3">
             {t("Reads the colour space list of an .ocio file and applies the matching built-in preset. The config's own transforms and LUTs are not run.")}
           </p>
         </div>
@@ -221,7 +221,7 @@ export const InterpretFootageDialog: React.FC<{ media: MediaItem; onClose: () =>
               className="h-7 w-full min-w-0 rounded border border-border bg-bg-2 px-2"
               data-testid="interpret-fps"
             />
-            {draftError && <p className="col-span-2 text-[10px] text-red-400" data-testid="interpret-error">{draftError}</p>}
+            {draftError && <p className="col-span-2 text-[13px] text-red-400" data-testid="interpret-error">{draftError}</p>}
             <label htmlFor="interpret-par" className="text-fg-3">{t("Pixel aspect")}</label>
             <div className="flex min-w-0 items-center gap-2">
               <select
@@ -254,7 +254,7 @@ export const InterpretFootageDialog: React.FC<{ media: MediaItem; onClose: () =>
                 data-testid="interpret-par"
               />
             </div>
-            {parError && <p className="col-span-2 text-[10px] text-red-400" data-testid="interpret-par-error">{parError}</p>}
+            {parError && <p className="col-span-2 text-[13px] text-red-400" data-testid="interpret-par-error">{parError}</p>}
             <dt className="text-fg-3">{t("Display size")}</dt>
             <dd data-testid="interpret-display-size">
               {display.width} x {display.height}
@@ -289,12 +289,12 @@ export const InterpretFootageDialog: React.FC<{ media: MediaItem; onClose: () =>
               <input type="checkbox" checked={retime} onChange={(e) => setRetime(e.target.checked)} data-testid="interpret-retime" />
               {t("Apply to clips already on the timeline")}
             </label>
-            <p className="col-span-2 text-[10px] leading-snug text-fg-3">
+            <p className="col-span-2 text-[13px] leading-snug text-fg-3">
               {t("A frame rate override conforms the footage: it plays at the interpreted rate, so a 30 fps file read as 24 fps runs 25% longer. Clips of this footage are retimed and later clips on the same track move to follow. Pixel aspect ratio stretches the frame to its display shape; field order with Blend or Bob removes combing from interlaced footage. Both apply to preview, the Program monitor, scopes and export.")}
             </p>
           </div>
         )}
-        <p className="text-[10px] leading-snug text-fg-3">
+        <p className="text-[13px] leading-snug text-fg-3">
           {t("Use an override when a file is untagged or tagged wrongly (a flat, washed-out clip). On the web build the browser converts tagged HDR and wide-gamut files itself, so only an override changes them there; the desktop app decodes them through ffmpeg and applies the file's own tags.")}
         </p>
         <DialogFooter className="sticky bottom-0 -mb-6 bg-bg-1 pb-6 pt-2">

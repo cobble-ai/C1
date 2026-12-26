@@ -197,7 +197,7 @@ export const MoGraphTour: React.FC = () => {
             </div>
             <div className="flex-1">
               <span className="font-semibold text-white text-sm">{t(step.title)}</span>
-              <span className="font-normal text-white/60 text-[10px]">
+              <span className="font-normal text-white/60 text-[13px]">
                 {t("Motion Graphics Tour • Step")} {currentStep + 1} {t("of")} {totalSteps}
               </span>
             </div>

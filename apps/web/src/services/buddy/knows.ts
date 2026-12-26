@@ -13,10 +13,9 @@ import { useProjectStore } from "../../stores/project-store";
 import { useProfileStore } from "../../stores/profile-store";
 import { useInspirationStore } from "../../stores/inspiration-store";
 import { useTrialStore, verdictsOf } from "../../stores/trial-store";
-import { creatorsNow, forgetBuddy, removeCreator } from "./buddy-api";
+import { creatorReels, creatorsNow, forgetBuddy, othersNow, removeCreator, useBuddy } from "./buddy-api";
 import { dropIdeasFrom, forgetIdeas, type Known } from "./ideas";
-import { deleteLine, editLine, forgetMemory, memoryLines, noteVideo, videoNotes } from "./memory";
-import { reelsNow } from "./buddy-api";
+import { deleteLine, editLine, forgetMemory, memoryLine, memoryLines, noteVideo, restoreLine, videoNotes } from "./memory";
 import { forgetTheirWords } from "./their-words";
 
 export type KnownKind = "life" | "preference" | "video" | "creator";
@@ -31,10 +30,13 @@ export interface KnownLine {
   where: "chat" | "answer" | "idea" | "you" | "cuts" | "project" | "saved";
   /** Their exact words, when the line says it another way. */
   said?: string;
+  /** The tiny question it answers. */
+  question?: string;
 }
 
 export interface VideoMade { id: string; name: string; at: number; angle?: string; format?: string; hook?: string; posted?: string; numbers?: string }
 
+const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 let videos: VideoMade[] = [];
 
 /** The videos they finished (exported, or marked as posted), newest first. Read fresh from the projects. */
@@ -77,18 +79,29 @@ export function lastVideoMade(journeys: Record<string, Journey> = allJourneys())
 const videoText = (video: VideoMade): string => videoNotes()[video.id]?.text
   ?? [video.name, video.format && `format: ${video.format}`, video.angle && `angle: ${video.angle}`, video.hook && `hook: “${video.hook}”`, video.posted ? `posted ${video.posted}` : "", video.numbers].filter(Boolean).join(" · ");
 
+/** What to call a posted reel: the start of its caption, or its date. */
+export const reelName = (reel: { caption: string; postedAt: number | null }): string =>
+  reel.caption.split(/\n/)[0].trim().split(/\s+/).slice(0, 8).join(" ") || (reel.postedAt ? `Reel from ${day.format(reel.postedAt * 1000)}` : "Your reel");
+
 /** The list, from what was last read. `readKnown` reads the projects first. */
 export function knownLines(list: readonly VideoMade[] = videos): KnownLine[] {
   const hidden = videoNotes();
   const lines = memoryLines().map((line): KnownLine => ({
     id: line.id, kind: line.kind, text: line.text, at: line.at, where: line.from.where, ...(line.from.project ? { from: line.from.project } : {}),
-    ...(line.said && line.said !== line.text ? { said: line.said } : {}),
+    ...(line.said && line.said !== line.text ? { said: line.said } : {}), ...(line.question ? { question: line.question } : {}),
   }));
   const notes = allStyleNotes().map((note): KnownLine => ({ id: `note:${note.id}`, kind: "preference", text: note.text, at: note.at, where: note.said ? "chat" : "cuts" }));
   const made = list.filter((video) => !hidden[video.id]?.hidden).map((video): KnownLine => ({ id: `video:${video.id}`, kind: "video", text: videoText(video), at: video.at, where: "project", from: video.name }));
-  const saved = creatorsNow().map((creator): KnownLine => ({ id: `creator:${creator.handle}`, kind: "creator", text: `@${creator.handle}`, at: creator.savedAt, where: "saved" }));
+  // The reels on their own account are videos they made, with the real numbers Cobble read.
+  const { creators, reels } = useBuddy.getState();
+  const me = creators.find((creator) => creator.own);
+  const posted = me ? reels.filter((reel) => reel.handle === me.handle && reel.opened && !hidden[`ig-${reel.code}`]?.hidden).map((reel): KnownLine => ({
+    id: `video:ig-${reel.code}`, kind: "video", at: reel.postedAt ? reel.postedAt * 1000 : reel.foundAt, where: "project", from: reelName(reel),
+    text: hidden[`ig-${reel.code}`]?.text ?? [`“${reelName(reel)}”`, "posted on their own Instagram", reel.likes !== null && `${reel.likes} likes`].filter(Boolean).join(" · "),
+  })) : [];
+  const saved = othersNow(creatorsNow()).map((creator): KnownLine => ({ id: `creator:${creator.handle}`, kind: "creator", text: `@${creator.handle}`, at: creator.savedAt, where: "saved" }));
   const byDate = (a: KnownLine, b: KnownLine) => b.at - a.at;
-  return [...lines.filter((line) => line.kind === "life").sort(byDate), ...[...lines.filter((line) => line.kind === "preference"), ...notes].sort(byDate), ...made.sort(byDate), ...saved.sort(byDate)];
+  return [...lines.filter((line) => line.kind === "life").sort(byDate), ...[...lines.filter((line) => line.kind === "preference"), ...notes].sort(byDate), ...[...made, ...posted].sort(byDate), ...saved.sort(byDate)];
 }
 export async function readKnown(): Promise<KnownLine[]> {
   return knownLines(await videosMade());
@@ -102,6 +115,13 @@ export function editKnown(id: string, text: string): boolean {
   if (id.startsWith("video:")) { noteVideo(id.slice(6), { text: words.slice(0, 300) }); return true; }
   if (id.startsWith("creator:")) return false;
   return editLine(id, words);
+}
+
+/** What it takes to undo deleting a line. Style notes and creators have no undo: they are saved again where they came from. */
+export function undoOf(id: string): (() => void) | null {
+  if (id.startsWith("video:")) return () => noteVideo(id.slice(6), { hidden: false });
+  const line = memoryLine(id);
+  return line ? () => restoreLine(line) : null;
 }
 
 /** Delete one line, for good, with the ideas that stood on it. */
@@ -123,8 +143,6 @@ export async function forgetEverything(): Promise<void> {
   try { localStorage.removeItem("cobble-nudge"); } catch { /* nothing kept */ }
   await forgetBuddy();
 }
-
-const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 /**
  * The short summary a Plan run starts with: at most 8 things they said, 5 preferences that aren't style notes (those
@@ -165,7 +183,7 @@ export function knownForIdeas(lines: readonly KnownLine[], web: readonly string[
   return {
     memory: lines.filter((line) => line.kind === "life" || line.kind === "preference").map((line) => ({ id: line.id, kind: line.kind as "life" | "preference", text: line.text, said: line.said ?? line.text, at: line.at })),
     videos: lines.filter((line) => line.kind === "video").map((line) => ({ id: line.id.slice(6), name: line.from ?? line.text, text: line.text })),
-    reels: reelsNow(),
+    reels: creatorReels(),
     transcripts,
     web,
     about: profile.makes.join(" "),

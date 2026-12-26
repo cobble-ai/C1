@@ -111,6 +111,19 @@ describe("AutoSaveManager", () => {
     manager.stop();
   });
 
+  it("keeps a video's date and picture when it was only opened, and takes the new date once it is changed", async () => {
+    const manager = new AutoSaveManager();
+    const saveRecord = vi.fn().mockResolvedValue(undefined);
+    const latest = project("Fifty bugs");
+    const kept = { projectId: latest.id, timestamp: 5, data: serializeProjectForAutoSave(latest), preview: { duration: 41, modifiedAt: 1, thumbnailUrl: "data:image/jpeg;base64,kept" } };
+    const internals = manager as unknown as { db: unknown; saveRecord: typeof saveRecord; newestOf: () => Promise<unknown> };
+    internals.db = {}; internals.saveRecord = saveRecord; internals.newestOf = async () => kept;
+    await manager.forceSave({ ...latest, generatedShaders: [] } as unknown as Project);
+    expect(saveRecord.mock.calls[0][0]).toMatchObject({ timestamp: 5, preview: { thumbnailUrl: "data:image/jpeg;base64,kept" } });
+    await manager.forceSave({ ...latest, name: "Fifty bugs, again" });
+    expect(saveRecord.mock.calls[1][0].timestamp).toBeGreaterThan(5);
+  });
+
   it("saves content changes even when timestamps and item counts are identical", async () => {
     const manager = new AutoSaveManager();
     const save = vi.fn().mockResolvedValue(undefined);

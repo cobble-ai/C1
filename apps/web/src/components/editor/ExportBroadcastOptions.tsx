@@ -37,8 +37,8 @@ export function ExportBroadcastOptions({ settings, onChange, isDesktop, sequence
   if (!isDesktop) {
     return (
       <div className="col-span-2 space-y-1 rounded-md border border-border bg-bg-2 px-3 py-2" data-testid="export-broadcast-web-note">
-        <p className="text-[11px] font-medium text-fg-2">{t("Broadcast delivery needs the desktop app")}</p>
-        <p className="text-[10px] leading-snug text-fg-3">
+        <p className="text-[13px] font-medium text-fg-2">{t("Broadcast delivery needs the desktop app")}</p>
+        <p className="text-[13px] leading-snug text-fg-3">
           {t("XDCAM HD422 and AVC-Intra 100 in MXF OP1a, MXF OP-Atom, per-channel mono audio tracks and a start timecode are written by the OpenReel desktop app. In the browser, export H.264 / MP4.")}
         </p>
       </div>
@@ -51,11 +51,11 @@ export function ExportBroadcastOptions({ settings, onChange, isDesktop, sequence
   const timecodeInvalid = timecode !== "" && !normalizeStartTimecode(timecode, settings.frameRate);
   return (
     <div className="col-span-2 grid grid-cols-2 gap-4 rounded-md border border-border bg-bg-2 p-3" data-testid="export-broadcast-options">
-      <p className="col-span-2 text-[11px] font-medium text-fg-2">{t("Broadcast delivery")}</p>
+      <p className="col-span-2 text-[13px] font-medium text-fg-2">{t("Broadcast delivery")}</p>
 
       {broadcastCodec && (
         <div className="space-y-1.5">
-          <Label htmlFor="export-scan" className="text-[11px] text-fg-2">{t("Scan")}</Label>
+          <Label htmlFor="export-scan" className="text-[13px] text-fg-2">{t("Scan")}</Label>
           <Select
             value={broadcast.scan ?? "progressive"}
             onValueChange={(value) => onChange(withBroadcast(settings, { scan: value === "interlaced-tff" ? "interlaced-tff" : undefined }))}
@@ -73,7 +73,7 @@ export function ExportBroadcastOptions({ settings, onChange, isDesktop, sequence
 
       {settings.format === "mxf" && (
         <div className="space-y-1.5">
-          <Label htmlFor="export-mxf-pattern" className="text-[11px] text-fg-2">{t("MXF wrapper")}</Label>
+          <Label htmlFor="export-mxf-pattern" className="text-[13px] text-fg-2">{t("MXF wrapper")}</Label>
           <Select
             value={broadcast.mxfPattern ?? "op1a"}
             onValueChange={(value) => onChange(withBroadcast(settings, { mxfPattern: value === "opatom" ? "opatom" : undefined }))}
@@ -87,7 +87,7 @@ export function ExportBroadcastOptions({ settings, onChange, isDesktop, sequence
             </SelectContent>
           </Select>
           {broadcast.mxfPattern === "opatom" && (
-            <p className="text-[10px] leading-snug text-fg-3" data-testid="export-opatom-note">
+            <p className="text-[13px] leading-snug text-fg-3" data-testid="export-opatom-note">
               {t("Writes name_V01.mxf for the picture and name_A01.mxf, name_A02.mxf... for each mono audio track beside the chosen file name.")}
             </p>
           )}
@@ -95,7 +95,7 @@ export function ExportBroadcastOptions({ settings, onChange, isDesktop, sequence
       )}
 
       <div className="space-y-1.5">
-        <Label htmlFor="export-audio-tracks" className="text-[11px] text-fg-2">{t("Audio tracks")}</Label>
+        <Label htmlFor="export-audio-tracks" className="text-[13px] text-fg-2">{t("Audio tracks")}</Label>
         <Select
           value={tracks === undefined ? "stereo" : String(tracks)}
           onValueChange={(value) => onChange(withBroadcast(settings, { audioTracks: value === "stereo" ? undefined : Number(value) }))}
@@ -114,7 +114,7 @@ export function ExportBroadcastOptions({ settings, onChange, isDesktop, sequence
 
       {tracks !== undefined && tracks > 2 && (
         <div className="space-y-1.5">
-          <Label htmlFor="export-extra-tracks" className="text-[11px] text-fg-2">{t("Tracks 3-")}{tracks}</Label>
+          <Label htmlFor="export-extra-tracks" className="text-[13px] text-fg-2">{t("Tracks 3-")}{tracks}</Label>
           <Select
             value={broadcast.extraTracks ?? "silence"}
             onValueChange={(value) => onChange(withBroadcast(settings, { extraTracks: value === "stems" ? "stems" : undefined }))}
@@ -130,14 +130,14 @@ export function ExportBroadcastOptions({ settings, onChange, isDesktop, sequence
         </div>
       )}
       {tracks !== undefined && (
-        <p className="col-span-2 -mt-2 text-[10px] leading-snug text-fg-3" data-testid="export-audio-tracks-note">
+        <p className="col-span-2 -mt-2 text-[13px] leading-snug text-fg-3" data-testid="export-audio-tracks-note">
           {t("Tracks 1 and 2 carry the stereo mix (left, right).")}{" "}
           {tracks > 2 ? (broadcast.extraTracks === "stems" ? t("Following tracks carry the mono Essential Sound stems, in that order.") : t("The remaining tracks are silent.")) : ""}
         </p>
       )}
 
       <div className="space-y-1.5">
-        <Label htmlFor="export-start-timecode" className="text-[11px] text-fg-2">{t("Start timecode")}</Label>
+        <Label htmlFor="export-start-timecode" className="text-[13px] text-fg-2">{t("Start timecode")}</Label>
         <Input
           id="export-start-timecode"
           aria-label={t("Start timecode")}
@@ -148,7 +148,7 @@ export function ExportBroadcastOptions({ settings, onChange, isDesktop, sequence
           onChange={(event) => onChange(withBroadcast(settings, { startTimecode: event.currentTarget.value.trim() || undefined }))}
           className="h-8 w-full font-mono text-xs"
         />
-        <p className="text-[10px] leading-snug text-fg-3">
+        <p className="text-[13px] leading-snug text-fg-3">
           {timecodeInvalid
             ? t("Use HH:MM:SS:FF (a semicolon before the frames for drop frame).")
             : sequenceStartTimecode

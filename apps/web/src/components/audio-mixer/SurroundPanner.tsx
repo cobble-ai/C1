@@ -98,7 +98,7 @@ export const SurroundPanner: React.FC<SurroundPannerProps> = ({ label, pan, onCh
 
   return (
     <div className={cn("flex w-full flex-col items-center gap-1.5", className)} data-testid={testId} role="group" aria-label={label}>
-      <div className="flex w-full items-center justify-between gap-1 text-[10px] text-fg-muted">
+      <div className="flex w-full items-center justify-between gap-1 text-[13px] text-fg-muted">
         <span className="font-semibold uppercase tracking-wide">{t("Surround")}{source ? ` · ${source}` : ""}</span>
         <span className="font-mono" data-testid={`${testId}-position`}>{formatSurroundPosition(current)}</span>
       </div>
@@ -157,12 +157,12 @@ export const SurroundPanner: React.FC<SurroundPannerProps> = ({ label, pan, onCh
             <div className="flex h-8 w-2 items-end rounded-sm bg-bg-1">
               <div className="w-full rounded-sm bg-accent" style={{ height: `${Math.round(Math.min(1, gains[index]) * 100)}%` }} data-testid={`${testId}-gain-${name}`} data-gain={gains[index].toFixed(3)} />
             </div>
-            <span className="text-[8px] text-fg-muted">{name}</span>
+            <span className="text-[13px] text-fg-muted">{name}</span>
           </div>
         ))}
       </div>
       <div className="flex w-full flex-col gap-1">
-        <label className="flex items-center justify-between text-[10px] text-fg-muted">
+        <label className="flex items-center justify-between text-[13px] text-fg-muted">
           <span>{t("Divergence")}</span>
           <span className="font-mono">{Math.round(current.divergence * 100)}%</span>
         </label>
@@ -176,7 +176,7 @@ export const SurroundPanner: React.FC<SurroundPannerProps> = ({ label, pan, onCh
           onValueChange={([next]) => onChange(sanitizeSurroundPan({ ...current, divergence: next }))}
           className={SLIDER_CLASS}
         />
-        <label className="flex items-center justify-between text-[10px] text-fg-muted">
+        <label className="flex items-center justify-between text-[13px] text-fg-muted">
           <span>{t("LFE send")}</span>
           <span className="font-mono">{Math.round(current.lfeSend * 100)}%</span>
         </label>
@@ -192,7 +192,7 @@ export const SurroundPanner: React.FC<SurroundPannerProps> = ({ label, pan, onCh
         />
       </div>
       {onReset && (
-        <Button type="button" variant="outline" size="sm" className="h-6 px-2 text-[10px]" disabled={disabled} onClick={onReset} data-testid={`${testId}-reset`}>
+        <Button type="button" variant="outline" size="sm" className="h-6 px-2 text-[13px]" disabled={disabled} onClick={onReset} data-testid={`${testId}-reset`}>
           {source ? t("Follow track") : t("Reset")}
         </Button>
       )}

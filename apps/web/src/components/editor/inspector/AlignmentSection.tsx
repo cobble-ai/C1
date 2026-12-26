@@ -63,7 +63,7 @@ export const AlignmentSection: React.FC<AlignmentSectionProps> = ({
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <span className="text-[12px] leading-5 text-fg-2 font-normal w-16">
+        <span className="text-[13px] leading-5 text-fg-2 font-normal w-16">
           {t("Horizontal")}
         </span>
         <div className="flex gap-1">
@@ -79,7 +79,7 @@ export const AlignmentSection: React.FC<AlignmentSectionProps> = ({
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <span className="text-[12px] leading-5 text-fg-2 font-normal w-16">
+        <span className="text-[13px] leading-5 text-fg-2 font-normal w-16">
           {t("Vertical")}
         </span>
         <div className="flex gap-1">
@@ -94,10 +94,10 @@ export const AlignmentSection: React.FC<AlignmentSectionProps> = ({
           </Button>
         </div>
       </div>
-      <Button onClick={handleCenterBoth} type="button" aria-label={t("Center on Canvas")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg w-full">
+      <Button onClick={handleCenterBoth} type="button" aria-label={t("Center on Canvas")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg w-full">
         <span className="truncate">{t("Center on Canvas")}</span>
       </Button>
-      <span className="font-normal block text-center text-[9px] text-fg-muted">
+      <span className="font-normal block text-center text-[13px] text-fg-muted">
         {usesNormalizedPosition
           ? t("Aligns the overlay anchor in canvas space")
           : t("Aligns the media anchor using pixel offsets from center")}

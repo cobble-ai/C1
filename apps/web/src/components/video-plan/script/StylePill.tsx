@@ -53,8 +53,8 @@ export function StylePill() {
 
   return (
     <span className="cb-pb-plus">
-      <button ref={button} type="button" className="cb-pb-pill" data-testid="style-pill" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((on) => !on)}>
-        {t("Style: {name}", { name })}<ChevronDown aria-hidden />
+      <button ref={button} type="button" className="cb-pb-pill" data-testid="style-pill" aria-label={t("Style: {name}", { name })} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((on) => !on)}>
+        {current === NO_STYLE ? t("Style") : name}<ChevronDown aria-hidden />
       </button>
       {open && (
         <>
@@ -68,7 +68,7 @@ export function StylePill() {
               </button>
             ))}
             <button type="button" role="menuitemradio" aria-checked={current === NO_STYLE} data-testid="style-pill-none" onClick={() => pick(NO_STYLE)}>
-              <span><b>{t("No style")}</b><small>{t("Claude decides from the format")}</small></span>
+              <span><b>{t("No style")}</b><small>{t("Cobble decides")}</small></span>
               {current === NO_STYLE && <Check aria-hidden className="cb-pb-tick" />}
             </button>
             <hr className="cb-pb-menu-rule" />

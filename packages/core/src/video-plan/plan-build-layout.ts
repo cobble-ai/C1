@@ -7,7 +7,7 @@
 import type { Action } from "../types/actions";
 import type { Project } from "../types/project";
 import type { Clip, Track } from "../types/timeline";
-import { layoutFrame, type LayoutPoint } from "./plan-layouts";
+import { fillRect, halfOf, layoutFrame, splitRects, type HalfView, type LayoutPoint, type SplitChoice } from "./plan-layouts";
 import { pictureTrackOf } from "./plan-build";
 import { PICTURE_LAYOUTS, type LayoutId } from "./plan-types";
 
@@ -18,6 +18,7 @@ export interface LayoutRequest {
   readonly picture?: { readonly clipId: string } | { readonly mediaId: string; readonly sourceIn?: number };
   readonly face?: LayoutPoint;
   readonly centreFace?: boolean;
+  readonly split?: SplitChoice;
   readonly newId?: (hint: string) => string;
   readonly now?: number;
 }
@@ -94,6 +95,7 @@ export function planLayoutForClip(project: Project, request: LayoutRequest): Lay
     pictureSize: pictureMedia ? { width: pictureMedia.metadata.width, height: pictureMedia.metadata.height } : undefined,
     face: request.face,
     centreFace: request.centreFace,
+    split: request.split,
   });
   actions.push(act("transform/update", { clipId: speaker.clip.id, transform: frame.speaker, replace: true }));
   if (frame.faceAssumed) notes.push("No face detection: the face was taken to be in the upper third of the frame.");
@@ -133,4 +135,37 @@ export function planLayoutForClip(project: Project, request: LayoutRequest): Lay
     if (above) notes.push(`Clip ${above.id} is above the speaker there and still covers it; remove it with edit_delete if the face should show.`);
   }
   return { actions, notes, faceAssumed: frame.faceAssumed, pictureClipId, start, end };
+}
+
+/** Moves or zooms what shows in one half of a split (prompt 27): the box stays, the footage in it moves. Never past the footage's edge. */
+export function frameInHalf(project: Project, clipId: string, wanted: Partial<HalfView>): { transform: Clip["transform"]; view: HalfView } | { error: string } {
+  const clip = project.timeline.tracks.flatMap((track) => track.clips).find((item) => item.id === clipId);
+  if (!clip) return { error: `There is no clip ${clipId} on the timeline.` };
+  const media = project.mediaLibrary.items.find((item) => item.id === clip.mediaId);
+  const source = { width: media?.metadata.width ?? 0, height: media?.metadata.height ?? 0 };
+  const canvas = { width: project.settings.width, height: project.settings.height };
+  const now = halfOf(clip.transform, source, canvas);
+  if (!now) return { error: "That clip does not fill one half of the picture. Put two clips side by side first." };
+  const view = { ...now.view, ...wanted };
+  const transform = { ...clip.transform, ...fillRect(source, now.rect, canvas, { x: view.x, y: view.y }, view.zoom) };
+  // Without a crop the whole of the footage shows; an old one must not stay behind.
+  if (!fillRect(source, now.rect, canvas, { x: view.x, y: view.y }, view.zoom).crop) delete (transform as { crop?: unknown }).crop;
+  return { transform, view: halfOf(transform, source, canvas)?.view ?? view };
+}
+
+/** The same split another way round: top and bottom, side by side, or the two swapped, for every clip in a half between two moments. */
+export function arrangeSplit(project: Project, start: number, end: number, change: { orientation?: SplitChoice["orientation"]; swap?: boolean }): Array<{ clipId: string; transform: Clip["transform"] }> {
+  const canvas = { width: project.settings.width, height: project.settings.height };
+  return project.timeline.tracks.filter((track) => track.type === "video" || track.type === "image").flatMap((track) => track.clips).flatMap((clip) => {
+    if (clip.startTime >= end - 1e-3 || clip.startTime + clip.duration <= start + 1e-3) return [];
+    const media = project.mediaLibrary.items.find((item) => item.id === clip.mediaId);
+    const source = { width: media?.metadata.width ?? 0, height: media?.metadata.height ?? 0 };
+    const now = halfOf(clip.transform, source, canvas);
+    if (!now) return [];
+    const orientation = change.orientation ?? (now.half === "top" || now.half === "bottom" ? "stacked" : "side-by-side");
+    const first = (now.half === "top" || now.half === "left") !== Boolean(change.swap);
+    const halves = splitRects(canvas, { orientation });
+    const next = fillRect(source, first ? halves.speaker : halves.picture, canvas, { x: now.view.x, y: now.view.y }, now.view.zoom);
+    return [{ clipId: clip.id, transform: { ...clip.transform, crop: undefined, ...next } }];
+  });
 }

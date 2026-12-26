@@ -16,6 +16,7 @@ import {
 import { defaultCompanionDeps } from "../../services/source-transcripts/speech-companion";
 import { hostedEditor } from "../../services/hosted";
 import { HostedSetup } from "./HostedSetup";
+import { Cobble } from "../brand/Cobble";
 
 type Agent = "claude" | "codex" | "cursor";
 const AGENTS: Record<Agent, string> = { claude: "Claude Code", codex: "Codex", cursor: "Cursor" };
@@ -32,12 +33,12 @@ function Copyable({ text, label }: { text: string; label: string }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   return (
-    <div className="mt-2 flex items-start gap-2">
-      <pre className="min-w-0 flex-1 select-text overflow-x-auto whitespace-pre-wrap break-all rounded bg-bg px-2 py-1.5 font-mono text-[11px] text-fg">{text}</pre>
+    <div className="mt-2 flex items-center gap-2">
+      <pre title={text} className="min-w-0 flex-1 select-text overflow-hidden text-ellipsis whitespace-nowrap rounded bg-surface-2 px-3 py-2 font-mono text-[13px] text-fg">{text}</pre>
       <button
         type="button"
         aria-label={label}
-        className="shrink-0 py-1 text-xs text-fg-2 hover:text-fg"
+        className="cb-btn shrink-0"
         onClick={() => {
           void navigator.clipboard?.writeText(text).then(() => {
             setCopied(true);
@@ -51,16 +52,17 @@ function Copyable({ text, label }: { text: string; label: string }) {
   );
 }
 
-function Step({ done, title, id, children }: { done: boolean; title: string; id: SetupItem; children?: React.ReactNode }) {
+/** A step. Only the first one that is missing is open; what comes after it is its name. */
+function Step({ done, open, title, id, children }: { done: boolean; open: boolean; title: string; id: SetupItem; children?: React.ReactNode }) {
   const t = useT();
   return (
     <li data-testid={`setup-${id}`} data-done={done} className="rounded-lg border border-border p-4">
       <div className="flex items-center gap-2 text-sm font-medium">
-        <span aria-hidden className={`grid h-5 w-5 place-items-center rounded-full text-[11px] ${done ? "bg-fg text-bg" : "border border-border"}`}>{done ? "✓" : ""}</span>
+        <span aria-hidden className={`grid h-5 w-5 place-items-center rounded-full text-[13px] ${done ? "bg-fg text-bg" : "border border-border"}`}>{done ? "✓" : ""}</span>
         <span>{title}</span>
         {done && <span className="sr-only">{t("Done")}</span>}
       </div>
-      {!done && children}
+      {!done && open && children}
     </li>
   );
 }
@@ -72,8 +74,10 @@ function SpeechModelLine() {
   useEffect(() => {
     void startSpeechModelPrep(defaultSpeechPrepDeps(defaultCompanionDeps()));
   }, []);
+  // Nothing to say when nothing is happening: ready, or it comes with the first clip.
+  const quiet = prep.phase !== "downloading" && prep.phase !== "failed" && prep.phase !== "ask";
   return (
-    <div className="mt-3 flex items-center gap-2">
+    <div className={quiet ? "sr-only" : "mt-3 flex items-center gap-2"}>
       <p data-testid="setup-speech" data-phase={prep.phase} role="status" className="text-xs text-fg-2">{speechPrepMessage(prep)}</p>
       {prep.phase === "ask" && (
         <button type="button" className="shrink-0 text-xs text-fg underline underline-offset-4 hover:text-fg-2" onClick={() => void agreeAndStartSpeechModelPrep(defaultSpeechPrepDeps(defaultCompanionDeps()))}>
@@ -109,6 +113,7 @@ function LocalSetup({ requested = false, embedded = false }: { requested?: boole
   const [forced, setForced] = useState(requested);
   const [hidden, setHidden] = useState(false);
   const [agent, setAgent] = useState<Agent>("claude");
+  const [others, setOthers] = useState(false);
 
   const active = wanted || forced || embedded;
   useEffect(() => (active ? startAgentBridge() : undefined), [active]);
@@ -166,18 +171,19 @@ function LocalSetup({ requested = false, embedded = false }: { requested?: boole
   const steps = (
     <>
         <ol className="space-y-3">
-          <Step id="agent" done={agentDone} title={agentDone ? (agentName ? t("Your agent is connected ({name})", { name: agentName }) : t("Your agent is connected")) : t("Connect your agent")}>
-            <div role="group" aria-label={t("Agent")} className="mt-3 flex gap-3 text-xs">
+          <Step id="agent" done={agentDone} open title={agentDone ? (agentName ? t("Your agent is connected ({name})", { name: agentName }) : t("Your agent is connected")) : t("Connect Claude Code")}>
+            {!others && <button type="button" className="mt-3 min-h-[32px] text-xs text-fg-2 underline underline-offset-4 hover:text-fg" data-testid="setup-others" onClick={() => setOthers(true)}>{t("Not Claude Code?")}</button>}
+            {others && <div role="group" aria-label={t("Agent")} className="mt-3 flex gap-3 text-xs">
               {(Object.keys(AGENTS) as Agent[]).map((id) => (
                 <button key={id} type="button" aria-pressed={agent === id} className={agent === id ? "text-fg underline underline-offset-4" : "text-fg-2 hover:text-fg"} onClick={() => setAgent(id)}>{AGENTS[id]}</button>
               ))}
-            </div>
-            <p className="mt-2 text-xs text-fg-2">{agent === "cursor" ? t("Add this to ~/.cursor/mcp.json, then open Cursor’s agent.") : t("Run this in a terminal, then start {agent} in a new window.", { agent: AGENTS[agent] })}</p>
+            </div>}
+            <p className="mt-2 text-sm text-fg-2">{agent === "cursor" ? t("Add this to ~/.cursor/mcp.json, then open Cursor’s agent.") : t("Paste this in a terminal, then start {agent}.", { agent: AGENTS[agent] })}</p>
             <Copyable text={commands[agent]} label={t("Copy connect command")} />
-            <p className="mt-2 text-xs text-fg-2">{bridge.status === "paired" ? t("Waiting for an agent…") : bridge.status === "refused" ? t("Cobble is open in another tab. Close that one.") : t("Looking for pnpm cobble…")}</p>
+            <p className="mt-2 text-xs text-fg-2">{bridge.status === "paired" ? t("Waiting for Claude…") : bridge.status === "refused" ? t("Cobble is open in another tab. Close that one.") : t("Looking for pnpm cobble…")}</p>
           </Step>
-          <Step id="skill" done={skillDone} title={skillDone ? t("The editing skill is installed") : t("Add the editing skill")}>
-            <p className="mt-3 text-xs text-fg-2">{t("It shows your agent how to cut a reel.")}</p>
+          <Step id="skill" done={skillDone} open={agentDone} title={skillDone ? t("The editing skill is installed") : t("Add the editing skill")}>
+            <p className="mt-3 text-sm text-fg-2">{t("Paste this too. It's how I cut a reel.")}</p>
             <Copyable text={skillCommand(agent, bridge.root)} label={t("Copy skill command")} />
           </Step>
         </ol>
@@ -189,8 +195,8 @@ function LocalSetup({ requested = false, embedded = false }: { requested?: boole
   return (
     <div data-testid="setup-screen" data-missing={missing.join(",")} role="dialog" aria-label={t("Set up Cobble")} className="fixed inset-0 z-[55] overflow-y-auto bg-background text-fg">
       <div className="mx-auto w-full max-w-xl px-6 py-10">
-        <h1 className="text-2xl font-semibold">{t("Set up Cobble")}</h1>
-        <p className="mb-6 mt-1 text-sm text-fg-2">{allDone ? t("Everything is set up.") : t("Each one turns green by itself.")}</p>
+        <Cobble size={84} place="setup" />
+        <h1 className="cb-display mb-6 mt-4 text-3xl">{allDone ? t("All set") : t("Wake me up")}</h1>
         {steps}
         <Button type="button" variant="secondary" className="mt-6" onClick={close}>{allDone ? t("Continue") : t("Skip for now")}</Button>
       </div>

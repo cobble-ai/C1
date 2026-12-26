@@ -90,7 +90,7 @@ export const AutomateToSequenceDialog: React.FC<{ onClose: () => void }> = ({ on
             {t("Ignore video")}
           </label>
         </fieldset>
-        <p className="min-h-4 text-[11px] text-fg-3" data-testid="assembly-summary" role="status">
+        <p className="min-h-4 text-[13px] text-fg-3" data-testid="assembly-summary" role="status">
           {blocked ?? (preview?.ok && <>
             {preview.placed.length === 1 ? t("1 clip") : t("{count} clips", { count: preview.placed.length })}
             {", "}{(preview.end - preview.start).toFixed(1)}s

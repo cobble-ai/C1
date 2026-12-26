@@ -18,7 +18,7 @@ export const VrFillSequenceButton: React.FC<{ effectId: string; onChange: (param
       variant="outline"
       disabled={disabled}
       data-testid="vr-fill-sequence"
-      className="h-[26px] w-full text-[10px]"
+      className="h-[26px] w-full text-[13px]"
       onClick={() => {
         onChange({ aspect: Math.round((width / height) * 1000) / 1000 });
         void updateClipTransform(clipId, { fitMode: "cover" });

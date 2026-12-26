@@ -244,7 +244,7 @@ export function pacingProposals(comparison: PacingComparison, timeline: Placehol
       out.push({
         id: `broll-${longest.lineId}`,
         title: `Cut to B-roll over Line ${longest.label}`,
-        why: `Theirs cuts every ${comparison.theirs.cutEvery} s, yours every ${comparison.yours.cutEvery} s; Line ${longest.label} holds one shot for ${round1(longest.seconds)} s.`,
+        why: `One shot for ${round1(longest.seconds)} s; theirs cuts every ${comparison.theirs.cutEvery} s.`,
         change: { kind: "layout", lineId: longest.lineId, layout: "broll-over-voice", shotNote: "B-roll of what this line is about, over your voice" },
       });
     }

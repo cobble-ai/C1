@@ -135,7 +135,7 @@ function pickFiles(multiple: boolean): Promise<File[]> {
   });
 }
 
-const smallButton = "h-7 min-w-0 rounded border border-border px-2 text-[11px] text-fg-2";
+const smallButton = "h-7 min-w-0 rounded border border-border px-2 text-[13px] text-fg-2";
 
 export const ProxyIngestPanel: React.FC = () => {
   const t = useT();
@@ -228,7 +228,7 @@ export const ProxyIngestPanel: React.FC = () => {
   };
 
   return (
-    <section aria-label={t("Proxies and ingest")} data-testid="proxy-panel" className={`min-w-0 text-[11px] ${quiet ? "mx-2 mb-0.5" : "mx-3 mb-2 rounded-md border border-border bg-bg-2"}`}>
+    <section aria-label={t("Proxies and ingest")} data-testid="proxy-panel" className={`min-w-0 text-[13px] ${quiet ? "mx-2 mb-0.5" : "mx-3 mb-2 rounded-md border border-border bg-bg-2"}`}>
       <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
       <button
@@ -242,19 +242,19 @@ export const ProxyIngestPanel: React.FC = () => {
         <ChevronRight size={12} aria-hidden />
         <span className="font-semibold">{t("Proxies")}</span>
         <span className="min-w-0 flex-1 truncate text-fg-muted" data-testid="proxy-summary">{summary}</span>
-        {attention.length > 0 && <span className="shrink-0 rounded bg-yellow-500/20 px-1 text-[10px] text-yellow-500" data-testid="proxy-attention">{attention.length} {t("need attention")}</span>}
-        {offlineCount > 0 && <span className="shrink-0 rounded bg-yellow-500/20 px-1 text-[10px] text-yellow-500" data-testid="offline-count">{offlineCount} {t("offline")}</span>}
-        {mode === "proxies" && <span className="shrink-0 rounded bg-accent-soft px-1 text-[10px] text-accent">{t("Ingest on")}</span>}
-        {(mode === "copy" || mode === "copy-proxies") && desktop && <span className="shrink-0 rounded bg-accent-soft px-1 text-[10px] text-accent">{mode === "copy" ? t("Copy on") : t("Copy + proxies")}</span>}
+        {attention.length > 0 && <span className="shrink-0 rounded bg-yellow-500/20 px-1 text-[13px] text-yellow-500" data-testid="proxy-attention">{attention.length} {t("need attention")}</span>}
+        {offlineCount > 0 && <span className="shrink-0 rounded bg-yellow-500/20 px-1 text-[13px] text-yellow-500" data-testid="offline-count">{offlineCount} {t("offline")}</span>}
+        {mode === "proxies" && <span className="shrink-0 rounded bg-accent-soft px-1 text-[13px] text-accent">{t("Ingest on")}</span>}
+        {(mode === "copy" || mode === "copy-proxies") && desktop && <span className="shrink-0 rounded bg-accent-soft px-1 text-[13px] text-accent">{mode === "copy" ? t("Copy on") : t("Copy + proxies")}</span>}
       </button>
       </PopoverTrigger>
-      <PopoverContent side="right" align="start" collisionPadding={8} className="w-[22rem] max-w-[calc(100vw-1rem)] border-border bg-bg-2 p-0 text-[11px]" aria-label={t("Proxies and ingest settings")}>
+      <PopoverContent side="right" align="start" collisionPadding={8} className="w-[22rem] max-w-[calc(100vw-1rem)] border-border bg-bg-2 p-0 text-[13px]" aria-label={t("Proxies and ingest settings")}>
         <div className="max-h-[min(36rem,var(--radix-popover-content-available-height,36rem))] space-y-2 overflow-y-auto p-2" data-testid="proxy-panel-body">
           <dl className="grid grid-cols-4 gap-1 text-center" data-testid="proxy-counts" aria-label={t("Proxy state counts")}>
             {([["Ready", counts.ready, "ready"], ["Building", counts.building, "building"], ["Missing", counts.missing, "missing"], ["Failed", counts.failed, "failed"]] as const).map(([label, value, key]) => (
               <div key={key} className="min-w-0 rounded border border-border bg-bg-1 px-1 py-1" data-testid={`proxy-count-${key}`}>
                 <dd className={`text-[13px] font-semibold ${key === "failed" && value ? "text-status-warning" : key === "missing" && value ? "text-status-warning" : "text-fg-2"}`}>{value}</dd>
-                <dt className="truncate text-[10px] text-fg-muted">{label}</dt>
+                <dt className="truncate text-[13px] text-fg-muted">{label}</dt>
               </div>
             ))}
           </dl>
@@ -262,7 +262,7 @@ export const ProxyIngestPanel: React.FC = () => {
             <label className="min-w-0 text-fg-muted">
               {t("Ingest preset")}
               <Select value={!desktop && (mode === "copy" || mode === "copy-proxies") ? "none" : mode} onValueChange={(value) => void setProjectIngestMode(value as IngestMode)}>
-                <SelectTrigger aria-label={t("Ingest preset")} className="mt-1 h-8 min-w-0 text-[11px]"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label={t("Ingest preset")} className="mt-1 h-8 min-w-0 text-[13px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {presetEntries(desktop).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                 </SelectContent>
@@ -271,7 +271,7 @@ export const ProxyIngestPanel: React.FC = () => {
             <label className="min-w-0 text-fg-muted">
               {t("This import")}
               <Select value={override ?? "default"} onValueChange={(value) => setImportOverride(value === "default" ? null : (value as IngestMode))}>
-                <SelectTrigger aria-label={t("Ingest for this import")} className="mt-1 h-8 min-w-0 text-[11px]"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label={t("Ingest for this import")} className="mt-1 h-8 min-w-0 text-[13px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="default">{t("Project default")}</SelectItem>
                   {presetEntries(desktop).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
@@ -290,7 +290,7 @@ export const ProxyIngestPanel: React.FC = () => {
                     if (chosen) void setDesktopProxyProfile(chosen.profile, chosen.id);
                   }}
                 >
-                  <SelectTrigger aria-label={t("Proxy preset")} className="mt-1 h-8 min-w-0 text-[11px]"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label={t("Proxy preset")} className="mt-1 h-8 min-w-0 text-[13px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {allIngestPresets(userPresets).map((entry) => <SelectItem key={entry.id} value={entry.id}>{entry.name}</SelectItem>)}
                     {!matched && <SelectItem value="custom" disabled>{t("Custom")}</SelectItem>}
@@ -304,7 +304,7 @@ export const ProxyIngestPanel: React.FC = () => {
               <label className="block min-w-0 text-fg-muted">
                 {t("Copy checksum")}
                 <Select value={checksum} onValueChange={(value) => void updateDesktopIngestConfig({ checksum: value as IngestChecksumAlgorithm }, "Set copy checksum")}>
-                  <SelectTrigger aria-label={t("Copy checksum")} className="mt-1 h-8 min-w-0 text-[11px]"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label={t("Copy checksum")} className="mt-1 h-8 min-w-0 text-[13px]"><SelectValue /></SelectTrigger>
                   <SelectContent>{INGEST_CHECKSUMS.map((entry) => <SelectItem key={entry.id} value={entry.id}>{t(entry.label)}</SelectItem>)}</SelectContent>
                 </Select>
               </label>
@@ -317,14 +317,14 @@ export const ProxyIngestPanel: React.FC = () => {
               >
                 {moreOpen ? <ChevronDown size={11} aria-hidden /> : <ChevronRight size={11} aria-hidden />}
                 <span>{t("Jobs and folders")}</span>
-                <span className="min-w-0 flex-1 truncate text-right text-[10px]">{concurrency} {t("at once")}</span>
+                <span className="min-w-0 flex-1 truncate text-right text-[13px]">{concurrency} {t("at once")}</span>
               </button>
               {moreOpen && (<>
               <div className="grid grid-cols-1 gap-2">
                 <label className="min-w-0 text-fg-muted">
                   {t("Build at once")}
                   <Select value={String(concurrency)} onValueChange={(value) => void updateDesktopIngestConfig({ concurrency: Number(value) === 2 ? 2 : 1 }, "Set proxy jobs at once")}>
-                    <SelectTrigger aria-label={t("Proxy jobs at once")} className="mt-1 h-8 min-w-0 text-[11px]"><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label={t("Proxy jobs at once")} className="mt-1 h-8 min-w-0 text-[13px]"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="1">1 job</SelectItem>
                       <SelectItem value="2">2 jobs</SelectItem>
@@ -353,7 +353,7 @@ export const ProxyIngestPanel: React.FC = () => {
             <label className="block text-fg-muted">
               {t("Proxy size")}
               <Select value={quality} onValueChange={(value) => setProxyQuality(value as PreviewProxyPreset)}>
-                <SelectTrigger aria-label={t("Proxy size")} className="mt-1 h-8 min-w-0 text-[11px]"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label={t("Proxy size")} className="mt-1 h-8 min-w-0 text-[13px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {Object.entries(QUALITY_LABELS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                 </SelectContent>
@@ -390,13 +390,13 @@ export const ProxyIngestPanel: React.FC = () => {
               <input
                 aria-label={t("Proxy name pattern")}
                 data-testid="proxy-pattern"
-                className="mt-1 h-8 w-full min-w-0 rounded border border-border bg-bg-1 px-2 text-[11px] text-fg-2"
+                className="mt-1 h-8 w-full min-w-0 rounded border border-border bg-bg-1 px-2 text-[13px] text-fg-2"
                 placeholder={t("{name}_proxy  (blank: _proxy, -prx, _lowres)")}
                 value={pattern}
                 onChange={(event) => setPattern(event.target.value)}
                 maxLength={120}
               />
-              <span className="mt-0.5 block text-[10px] leading-snug">{t("Find proxies matches name, duration and frame rate, and reports what does not fit.")}</span>
+              <span className="mt-0.5 block text-[13px] leading-snug">{t("Find proxies matches name, duration and frame rate, and reports what does not fit.")}</span>
             </label>
           )}
           {desktop && lastRelink?.kind === "proxy" && (
@@ -435,7 +435,7 @@ export const ProxyIngestPanel: React.FC = () => {
           {desktop && lastCopy && (lastCopy.copied.length > 0 || lastCopy.skipped.length > 0) && copyJobList.length === 0 && (
             <div className="min-w-0 space-y-1 rounded border border-border bg-bg-1 p-1.5" data-testid="copy-report">
               <div className="text-fg-2">{lastCopy.copied.length} {t("copied")}{lastCopy.copied[0] ? t(" and verified ({value})", { value: String(describeChecksum(lastCopy.copied[0].algorithm)) }) : ""}{lastCopy.skipped.length ? t(" · {length} not copied", { length: String(lastCopy.skipped.length) }) : ""}</div>
-              {lastCopy.copied.slice(0, 8).map((entry) => <p key={entry.mediaId} className="break-all font-mono text-[10px] text-fg-muted" title={entry.path}>{entry.name} {entry.checksum.slice(0, 16)}</p>)}
+              {lastCopy.copied.slice(0, 8).map((entry) => <p key={entry.mediaId} className="break-all font-mono text-[13px] text-fg-muted" title={entry.path}>{entry.name} {entry.checksum.slice(0, 16)}</p>)}
               {lastCopy.skipped.map((entry) => <p key={entry.name} className="break-words text-status-warning">{entry.name}: {entry.reason}</p>)}
             </div>
           )}
@@ -522,7 +522,7 @@ export const ProxyStateBadge: React.FC<{ mediaId: string }> = ({ mediaId }) => {
   });
   if (state !== "missing-proxy" && state !== "missing-full" && state !== "failed") return null;
   return (
-    <span data-testid="proxy-badge" data-state={state} className="pointer-events-none absolute bottom-1 right-1 z-10 max-w-[calc(100%-8px)] truncate rounded bg-yellow-600/90 px-1.5 py-0.5 text-[9px] text-white">
+    <span data-testid="proxy-badge" data-state={state} className="pointer-events-none absolute bottom-1 right-1 z-10 max-w-[calc(100%-8px)] truncate rounded bg-yellow-600/90 px-1.5 py-0.5 text-[13px] text-white">
       {PROXY_STATE_LABEL[state]}
     </span>
   );

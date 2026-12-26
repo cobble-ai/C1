@@ -18,17 +18,29 @@ const LOCAL_ONLY = /pnpm|claude mcp add|--scope user|your cobble folder|Looking 
 async function expectHostedSetup(page: Page, where: string): Promise<void> {
   const setup = page.getByTestId("hosted-setup").last();
   await expect(setup, `${where}: the hosted setup shows`).toBeVisible({ timeout: 20_000 });
+  // One step is open at a time (prompt 28): Claude Code, the download, then the command. None of them says how to run it from the code.
+  const words = async () => {
+    const text = await page.evaluate(() => document.body.textContent ?? "");
+    expect(text, `${where}: nothing for running Cobble from the code`).not.toMatch(LOCAL_ONLY);
+    return text;
+  };
+  // Opened again on the same page, it is at the step that was left open; the first one is a tap back.
+  const claude = setup.getByTestId("hosted-step-claude");
+  if ((await claude.getAttribute("data-open")) !== "true") await claude.getByRole("button", { name: "Install Claude Code" }).click();
+  await expect(setup.getByTestId("hosted-agent-line")).toBeVisible();
+  await words();
+  await setup.getByTestId("hosted-have-it").click();
   await expect(setup.getByTestId("hosted-download")).toHaveAttribute("href", "/bridge/cobble-bridge.mjs");
+  await words();
+  await setup.getByTestId("hosted-step-run").getByRole("button", { name: "Run one command" }).click();
   await expect(setup.getByTestId("hosted-connect")).toBeVisible();
-  const text = await page.evaluate(() => document.body.textContent ?? "");
-  expect(text, `${where}: nothing for running Cobble from the code`).not.toMatch(LOCAL_ONLY);
+  const text = await words();
   // The pairing token is in no text on the page, screen-reader-only text included.
   const token = await page.evaluate(() => (window as unknown as { __openreelE2E: { bridgeToken: () => string } }).__openreelE2E.bridgeToken());
   expect(token).toMatch(/^[0-9a-f]{48}$/);
   expect(text.includes(token), `${where}: the token is not in the page`).toBe(false);
   expect(await page.evaluate((value) => document.documentElement.outerHTML.includes(value), token), `${where}: nor in any attribute`).toBe(false);
   // Copy puts the real command on the clipboard and says so.
-  await setup.getByRole("button", { name: "Mac or Linux (Terminal)" }).click();
   await setup.getByTestId("hosted-command-unix-copy").click();
   await expect(setup.getByRole("status").filter({ hasText: "Command copied" })).toHaveCount(1);
   const copied = await page.evaluate(() => navigator.clipboard.readText());
@@ -49,7 +61,7 @@ test("the first run's Connect step is the hosted setup", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("openreel-onboarding-complete", "true"));
   await page.goto("/?welcome");
   await page.getByTestId("first-run-start").click();
-  await page.getByTestId("first-run-next").click();
+  for (let question = 0; question < 3; question += 1) await page.getByTestId("first-run-skip").click();
   await expect(page.getByTestId("first-run-setup")).toBeVisible();
   await expectHostedSetup(page, "first run");
 });
@@ -95,6 +107,8 @@ test("with no bridge, it says what's missing after 20 seconds instead of waiting
   await page.addInitScript(() => localStorage.setItem("openreel-onboarding-complete", "true"));
   await page.goto("/?bridgePort=1");
   const status = page.getByTestId("hosted-status");
+  // Said beside the command, the step it is about.
+  await page.getByTestId("hosted-step-run").getByRole("button", { name: "Run one command" }).click();
   await expect(status).toHaveText("Waiting for the bridge…", { timeout: 20_000 });
   await expect(status).toHaveAttribute("data-stuck", "true", { timeout: 30_000 });
   await expect(status).toHaveText(/No bridge yet\. Copy the command above, paste it in Terminal/);

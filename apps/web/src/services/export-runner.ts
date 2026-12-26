@@ -594,7 +594,8 @@ export function useExportRunner(options: ExportRunnerOptions): UseExportRunner {
           const lightLevel = finalResult.stats?.hdrLightLevel;
           const lightNote = lightLevel ? `Measured from the rendered frames: MaxCLL ${lightLevel.maxCll} nits, MaxFALL ${lightLevel.maxFall} nits.` : "";
           const note = [smartRender?.summary, sourceMedia ? describeExportSource(sourceMedia, window.openreel?.platform === "desktop") : "", lightNote].filter(Boolean).join(" ");
-          if (note) toast.info(translateNow("Export finished"), note);
+          // How the frames were made is for people who opened every setting; HDR light levels are for everyone who exports HDR.
+          if (note && (lightNote || everySetting())) toast.info(translateNow("Export finished"), note);
           reportExportLoudness(finalResult.stats?.loudness);
           activeWritable.current = null;
           setState((prev) => ({ ...prev, isExporting: false, progress: 100, complete: true, phase: "Saved!" }));
@@ -734,4 +735,9 @@ export function useExportRunner(options: ExportRunnerOptions): UseExportRunner {
     cancel,
     resetError,
   };
+}
+
+/** The person keeps every export setting open (ExportDialog's "More settings"). */
+function everySetting(): boolean {
+  try { return localStorage.getItem("cobble-export-full") === "1"; } catch { return false; }
 }

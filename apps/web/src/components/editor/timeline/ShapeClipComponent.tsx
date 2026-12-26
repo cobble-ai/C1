@@ -331,7 +331,7 @@ const ShapeClipComponentImpl: React.FC<ShapeClipComponentProps> = ({
               className={`text-${colorClass}-400 flex-shrink-0`}
             />
             <span
-              className={`text-[10px] font-medium text-${colorClass}-200 truncate`}
+              className={`text-[13px] font-medium text-${colorClass}-200 truncate`}
             >
               {shapeLabel}
             </span>

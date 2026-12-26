@@ -133,7 +133,7 @@ export const TransformTab: React.FC<TransformTabProps> = ({
                 ]}
               />
               <div className="flex items-center gap-2">
-                <span className="w-[90px] flex-none text-[11px] font-medium text-fg-muted">
+                <span className="w-[90px] flex-none text-[13px] font-medium text-fg-muted">
                   {usesNormalizedPosition ? t("Canvas pixels") : t("Offset pixels")}
                 </span>
                 <div className="grid flex-1 grid-cols-4 gap-1" role="group" aria-label={t("Nudge position by one pixel")}>
@@ -316,7 +316,7 @@ export const TransformTab: React.FC<TransformTabProps> = ({
 
               {(clipType === "image" || clipType === "video") && (
                 <div className="space-y-2 border-t border-border pt-3">
-                  <span className="font-normal text-[11px] text-fg-3"
+                  <span className="font-normal text-[13px] text-fg-3"
                   >
                     {t("Fit Mode")}
                   </span>
@@ -330,7 +330,7 @@ export const TransformTab: React.FC<TransformTabProps> = ({
                         return (
                           <ShadcnButton variant="ghost" key={mode} onClick={() =>
                               handleTransformChange({ fitMode: mode })
-                            } type="button" aria-label={t("Set fit mode to {mode}", { mode })} className={cn("group/card block h-auto min-w-0 whitespace-normal rounded-[7px] border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", "border-border bg-bg-1 hover:bg-bg-2", "p-3", `py-2 rounded-lg text-[12px] font-medium text-center capitalize transition-colors ${
+                            } type="button" aria-label={t("Set fit mode to {mode}", { mode })} className={cn("group/card block h-auto min-w-0 whitespace-normal rounded-[7px] border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", "border-border bg-bg-1 hover:bg-bg-2", "p-3", `py-2 rounded-lg text-[13px] font-medium text-center capitalize transition-colors ${
                               activeMode === mode
                                 ? "bg-accent text-accent-fg"
                                 : "bg-bg-2 border border-border text-fg-3 hover:text-fg"

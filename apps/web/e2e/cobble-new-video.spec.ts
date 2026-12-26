@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { openBlank } from "./home-doors";
 
 /**
  * Part 4: New video, clips and plan together. Six clips (made here with ffmpeg and say, in a temp folder) dropped on
@@ -121,9 +122,10 @@ test.describe("New video", () => {
     // No agent here: the tidy button is not offered.
     await expect(page.getByTestId("nv-tidy")).toHaveCount(0);
     await expect(page.getByTestId("nv-use-with")).toBeVisible();
+    await expect(page.getByTestId("nv-plan").getByRole("tab")).toHaveCount(0);
 
     await page.getByTestId("nv-paste").fill(PLAN);
-    await expect(page.getByTestId("nv-parse").getByRole("status")).toHaveText("Found 6 lines, 6 shots, 4 layouts");
+    await expect(page.getByTestId("nv-parse").getByRole("status")).toHaveText("Found 6 lines, 6 shots");
     await expect(page.getByTestId("nv-unsure")).toHaveCount(0);
 
     await expect(page.getByTestId("nv-continue")).toBeEnabled();
@@ -151,20 +153,22 @@ test.describe("New video", () => {
     expect(state.media).toHaveLength(6);
   });
 
-  test("clips with No plan, Continue: the plan view drafts a plan from the clips", async ({ page }) => {
+  test("clips with no script pasted, Continue: the plan view drafts a plan from the clips", async ({ page }) => {
     test.setTimeout(240_000);
     await toHome(page);
     await page.getByTestId("home-new-video").click();
     await expect(page.getByTestId("new-video-screen")).toBeVisible();
-    // Nothing to continue with yet, and the screen says why.
+    // Nothing to continue with yet: Cobble waits in the drop area, which says what comes first.
     await expect(page.getByTestId("nv-continue")).toBeDisabled();
-    await expect(page.getByTestId("nv-why")).toHaveText("Add at least one clip to continue.");
+    await expect(page.getByTestId("nv-drop")).toContainText("Drop your clips here");
+    await expect(page.getByTestId("nv-why")).toHaveText("");
 
     await page.getByTestId("nv-files").setInputFiles(["talk-1.mp4", "talk-2.mp4", "broll-1.mp4"].map(clip));
     await expect(page.getByTestId("nv-clip")).toHaveCount(3, { timeout: 120_000 });
     await adoptWords(page, { "talk-1.mp4": 0.9, "talk-2.mp4": 0.8 });
-    await page.getByTestId("nv-tab-none").click();
-    await expect(page.getByTestId("nv-none")).toHaveText("Cobble will draft a plan from your clips on the next screen.");
+    // An empty box is "no plan": there is nothing to choose, and it says what happens then (prompt 28).
+    await expect(page.getByTestId("nv-paste")).toHaveAttribute("placeholder", "Paste it here. Or skip it, and I'll plan from your clips.");
+    await expect(page.getByTestId("nv-paste")).toHaveValue("");
     await expect(page.getByTestId("nv-continue")).toBeEnabled();
     await page.getByTestId("nv-continue").click();
     await expect(page.getByTestId("plan-screen")).toBeAttached({ timeout: 30_000 });
@@ -245,7 +249,7 @@ test.describe("New video", () => {
   test("a project with a script and no clips says Add clips; the script is filled in on My script; kinds keep the script", async ({ page }) => {
     test.setTimeout(240_000);
     await toHome(page);
-    await page.getByTestId("home-new").click();
+    await openBlank(page);
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     const id = await page.evaluate(async () => {
       const s = (window as unknown as Hook).__openreelE2E.project.getState();

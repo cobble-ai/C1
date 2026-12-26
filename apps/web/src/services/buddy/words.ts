@@ -9,6 +9,16 @@ export const fold = (text: string): string => text.normalize("NFKC").toLowerCase
 /** Every word, lower case, apostrophes split off ("carl's" → carl, s). */
 export const allWords = (text: string): string[] => fold(text).match(/[\p{L}\p{N}]+/gu) ?? [];
 
+/**
+ * "Not right now", "Skip", "no", "-": an answer that says nothing about the person, so it is never kept as a fact.
+ * Only when that is the whole answer: "No money left in March" and "nothing worked until Tuesday" are answers.
+ */
+const NON_ANSWER = /^(?:(?:no|nope|nah|not?|ok|okay|hm+|um+)[ ,]*)*(?:skip(?: (?:it|this|that|for now))?|later|maybe later|pass|none(?: of (?:these|those|them))?|nothing(?: (?:yet|much|really|new|special|comes to mind))?|never ?mind|not (?:right now|now|today|yet|really|sure|this (?:week|time|one)|for me|that i know of|applicable)|no (?:thanks?|thank you|idea|answer|comment)|(?:i )?(?:do not|don't|dont) (?:know|want to (?:say|answer))|idk|dunno|not? ?sure|n ?a|na|something else|type it|)$/;
+export function isNonAnswer(text: string): boolean {
+  const plain = fold(text).replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/g, " ").trim();
+  return !/[\p{L}\p{N}]/u.test(plain) || NON_ANSWER.test(plain);
+}
+
 /** A light stem: keeps, keep; shipped, ship; DMing, DMs. Good enough to match someone's own words to themselves. */
 export function stem(word: string): string {
   if (/\d/.test(word) || word.length < 4) return word.replace(/^(dm|pr|ai)s$/, "$1");

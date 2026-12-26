@@ -3,6 +3,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { clickClip, clipsOf, importInput, openEditor, programMean, readState, seek, settle, splitIntoThree, track } from "./helpers";
+import { openBlank } from "./home-doors";
 
 /**
  * Effects panel live previews: every card renders its effect on real pixels of the footage under the
@@ -634,7 +635,7 @@ export function registerEffectPreviewTests(): void {
       }
     });
     await page.goto("/");
-    await page.getByTestId("home-new").click();
+    await openBlank(page);
     await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     await placeRealFootage(page, ["Interview_Office.mp4", "Ocean_Gold.mp4"]);
     const state = await readState(page);

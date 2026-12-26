@@ -130,7 +130,10 @@ test("stand-in bridge: paste a profile link, grid, Show more, reel, Use as inspi
     await shot(page, "3-studying");
     const card = pane.getByTestId("ig-studied").first();
     await expect(card).toBeVisible({ timeout: 240_000 });
-    await expect(card.getByTestId("insp-breakdown")).toContainText("Why it may have worked", { timeout: 360_000 });
+    // The hook first; the rest of the breakdown, and deleting, are behind More (prompt 28).
+    await expect(card.getByTestId("insp-breakdown")).toContainText("Hook", { timeout: 360_000 });
+    await card.getByTestId("insp-more").click();
+    await expect(card.getByTestId("insp-breakdown")).toContainText("Why it may have worked");
     await expect(card.getByTestId("insp-breakdown")).toContainText("A guess: it is short");
     await shot(page, "4-studied-card", card);
 
@@ -147,6 +150,7 @@ test("stand-in bridge: paste a profile link, grid, Show more, reel, Use as inspi
     // Delete the video, keep the notes: the file leaves the bridge's data folder, the card stays.
     await pane.getByRole("button", { name: /back/i }).first().click().catch(() => undefined);
     const studied = page.getByTestId("ig-studied").first();
+    if ((await studied.getByTestId("insp-more").getAttribute("aria-expanded")) === "false") await studied.getByTestId("insp-more").click();
     await studied.getByTestId("insp-delete-video").click();
     await expect(studied.getByTestId("insp-delete-video")).toHaveCount(0, { timeout: 15_000 });
     await expect(studied.getByTestId("insp-breakdown")).toBeVisible();
@@ -167,7 +171,7 @@ test("no bridge: the Inspiration tab says to connect it first, and a dropped mp4
   await planAVideo(page, await freePort());
   await page.getByTestId("script-start-inspiration").click();
   const pane = page.getByTestId("ig-pane");
-  await expect(pane.getByTestId("ig-no-bridge")).toContainText("Instagram opens through your Cobble bridge. Connect it first");
+  await expect(pane.getByTestId("ig-no-bridge")).toContainText("Connect Claude to open Instagram here.");
   await expect(pane.getByTestId("ig-paste")).toHaveCount(0);
   await shot(page, "6-no-bridge");
 
@@ -176,7 +180,7 @@ test("no bridge: the Inspiration tab says to connect it first, and a dropped mp4
   const card = pane.getByTestId("ig-studied").first();
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card).toContainText("three-scenes.mp4");
-  await expect(card).toContainText("Connect Claude Code to get the full breakdown", { timeout: 240_000 });
+  await expect(card).toContainText("Connect Claude for the full breakdown", { timeout: 240_000 });
   await expect(card.getByTestId("insp-delete-video")).toHaveCount(0);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("cobble-inspiration") ?? "{}").state?.items?.[0]);
   expect(saved).toMatchObject({ status: "ready", source: { platform: "file" } });

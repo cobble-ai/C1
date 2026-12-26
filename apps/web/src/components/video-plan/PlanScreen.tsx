@@ -3,7 +3,7 @@
  * layout needs, and what is left over. The path bar's Check the plan step.
  */
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Sparkles } from "lucide-react";
+import { Palette, Sparkles } from "lucide-react";
 import { lineLabels, matchCounts, needsPicture, unusedMedia, type ClipSpan, type LineMatch } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import { useProjectStore } from "../../stores/project-store";
@@ -20,6 +20,7 @@ import { ClipThumb } from "./plan/ClipThumb";
 import { CLIP_DRAG, PlanRow, type RowActions } from "./plan/PlanRow";
 import "./plan/plan.css";
 import { PathBar } from "./PathBar";
+import { Cobble } from "../brand/Cobble";
 import { TourMark } from "./TourMark";
 
 const StyleHost = lazy(() => import("../editor/StyleView").then((m) => ({ default: m.StyleHost })));
@@ -125,20 +126,15 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
     const sent = usePanel.getState().send(
       "Improve this video plan, which Cobble drafted from the clips: pick a better hook and end, and merge lines that are fragments of one sentence. Change it only through the plan tools, keep the line order otherwise, and keep the person's words.",
     );
-    setMessage(sent ? t("Asked your agent to improve the draft.") : t("Your agent is not connected. Connect it in the editor, then try again."));
+    setMessage(sent ? t("On it.") : t("I'm asleep. Connect Claude, then try again."));
   };
 
   return (
     <div data-testid="plan-screen" className="flex h-full w-full flex-col bg-bg text-fg">
       <header className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
         <h1 className="min-w-0 truncate text-[18px] font-semibold" data-testid="plan-project-name">{project.name}</h1>
-        {state && (
-          <span data-testid="plan-source" className="rounded-full bg-bg-2 px-3 py-1 text-[12px] text-fg-2">{sourceBadge}</span>
-        )}
-        <span className="ml-auto text-[13px] text-fg-2">
-          {t("Style: {style}", { style: styleName ?? t("none") })} ·{" "}
-          <button type="button" aria-label={t("Change style")} className="min-h-[44px] min-w-[44px] text-accent underline" onClick={() => window.dispatchEvent(new Event("cobble:style"))}>{t("Change")}</button>
-        </span>
+        {state && <span data-testid="plan-source" className="sr-only">{sourceBadge}</span>}
+        <button type="button" aria-label={t("Change style")} title={t("Style: {style}", { style: styleName ?? t("none") })} className="ml-auto grid h-[44px] w-[44px] place-items-center rounded-[8px] text-fg-2 hover:bg-hover hover:text-fg" onClick={() => window.dispatchEvent(new Event("cobble:style"))}><Palette size={18} aria-hidden /></button>
       </header>
       <PathBar current="check-plan" />
       <TourMark mark="plan" />
@@ -153,12 +149,10 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
 
       {noLines ? (
         <main className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-          <h2 className="text-[18px] font-semibold">{t("This video has no plan yet")}</h2>
-          <p className="max-w-[440px] text-[13px] text-fg-2">
-            {talkingReady ? t("Cobble can draft one from what your clips say. You can change every line after.") : t("Cobble drafts a plan once your clips are transcribed.")}
-          </p>
+          <Cobble size={160} place="check-plan" />
+          <h2 className="text-[18px] font-semibold">{talkingReady ? t("No plan yet. I can draft one.") : t("I'll draft a plan when I've heard your clips.")}</h2>
           <button type="button" data-testid="plan-draft" disabled={!talkingReady} className="min-h-[44px] rounded-[8px] bg-brand-accent px-4 text-[14px] font-semibold text-brand-on-accent disabled:opacity-50" onClick={() => void draftFromClips().then(report)}>
-            {t("Draft a plan from my clips")}
+            {t("Draft it")}
           </button>
         </main>
       ) : (
@@ -166,20 +160,12 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
           <main className="min-w-0 flex-1 overflow-y-auto">
             {source === "drafted-from-clips" && agentConnected && (
               <div className="flex items-center gap-2 border-b border-border px-4 py-2 text-[13px] text-fg-2">
-                {t("Cobble drafted this plan from your clips.")}
                 <button type="button" data-testid="plan-improve" className="flex min-h-[44px] items-center gap-1 text-accent" onClick={() => void improveDraft()}>
                   <Sparkles size={14} aria-hidden />
                   {t("Improve the draft")}
                 </button>
               </div>
             )}
-            <div className="grid grid-cols-[44px_48px_minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,1.4fr)] gap-2 border-b border-border px-2 py-2 text-[12px] font-medium text-fg-2" aria-hidden>
-              <span />
-              <span>{t("Line")}</span>
-              <span>{t("Words")}</span>
-              <span>{t("Layout")}</span>
-              <span>{t("Clip")}</span>
-            </div>
             <ol data-testid="plan-table" aria-label={t("Plan lines")}>
               {lines.map((line, i) => (
                 <PlanRow key={line.id} line={line} label={labels[i]} match={matchOf.get(line.id)} clips={clipsById} actions={actions} index={i} count={lines.length} />
@@ -187,11 +173,9 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
             </ol>
           </main>
 
-          <aside className="w-[300px] shrink-0 overflow-y-auto border-l border-border p-3" aria-label={t("Clips and lines left over")}>
-            <h2 className="mb-2 text-[14px] font-semibold">{t("Unused clips")}</h2>
-            {unused.length === 0 ? (
-              <p className="mb-4 text-[13px] text-fg-2">{t("Every clip is used.")}</p>
-            ) : (
+          {(unused.length > 0 || missingLines.length > 0) && <aside className="w-[300px] shrink-0 overflow-y-auto border-l border-border p-3" aria-label={t("Clips and lines left over")}>
+            {unused.length > 0 && <h2 className="mb-2 text-[14px] font-semibold">{t("Unused clips")}</h2>}
+            {unused.length > 0 && (
               <ul data-testid="plan-unused" className="mb-4 flex flex-col gap-2">
                 {unused.map((id) => {
                   const clip = clipsById.get(id);
@@ -210,8 +194,8 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
                     >
                       <ClipThumb media={clip.media} kind={clip.kind} span={{ sourceIn: 0, sourceOut: Math.min(4, clip.media.metadata.duration ?? 4) }} small />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px]">{clip.media.name}</span>
-                        <span className="block text-[11px] text-fg-2">{KIND_WORD(t, clip.kind)}</span>
+                        <span data-own className="block truncate text-[13px]">{clip.media.name}</span>
+                        <span className="block text-[13px] text-fg-2">{KIND_WORD(t, clip.kind)}</span>
                       </span>
                     </li>
                   );
@@ -220,13 +204,13 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
             )}
             {missingLines.length > 0 && (
               <>
-                <h2 className="mb-2 text-[14px] font-semibold">{t("Missing lines")}</h2>
+                <h2 className="mb-2 text-[14px] font-semibold">{t("No clip yet")}</h2>
                 <ul data-testid="plan-missing-lines" className="flex flex-col gap-2">
                   {missingLines.map((line) => {
                     const label = labels[lines.indexOf(line)];
                     return (
                       <li key={line.id} className="rounded-[8px] border border-border p-2">
-                        <p className="mb-1 text-[13px]"><span className="font-semibold">{label}</span> {line.text}</p>
+                        <p className="mb-1 text-[13px]"><span className="font-semibold">{label}</span> <span data-own>{line.text}</span></p>
                         <div className="flex flex-wrap gap-2">
                           <button type="button" className="min-h-[44px] rounded-[6px] border border-border px-3 text-[13px] hover:bg-hover" onClick={() => setPicker({ lineId: line.id, label, slot: "speech", candidates: matchOf.get(line.id)?.candidates ?? [] })}>{t("Add a clip")}</button>
                           <button type="button" className="min-h-[44px] rounded-[6px] border border-border px-3 text-[13px] hover:bg-hover" onClick={() => actions.drop(line.id)}>{t("Drop the line")}</button>
@@ -237,22 +221,24 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
                 </ul>
               </>
             )}
-          </aside>
+          </aside>}
         </div>
       )}
 
       {state && (
         <footer className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">
-          <span data-testid="plan-counts" data-transcribing={waiting > 0 || undefined} className="text-[13px]">
+          <span className="-my-3 self-end"><Cobble size={56} place="check-plan" here={{ asking: waiting === 0 && counts.needsYou + counts.missing > 0, working: waiting > 0 }} /></span>
+          <span data-testid="plan-counts" data-transcribing={waiting > 0 || undefined} data-matched={counts.matched} data-needs={counts.needsYou} data-missing={counts.missing} className="text-[14px]">
             {waiting > 0 && counts.matched === 0
-              ? t("Transcribing… {done} of {total}. Lines find their clips as each one finishes.", { done: transcribing.done, total: transcribing.total })
-              : t("{matched} matched · {needs} needs you · {missing} missing", { matched: counts.matched, needs: counts.needsYou, missing: counts.missing })}
+              ? t("Listening… {done} of {total}", { done: transcribing.done, total: transcribing.total })
+              : counts.needsYou + counts.missing === 0 ? t("Every line has a clip.")
+              : [counts.needsYou > 0 ? t("{count} to pick", { count: counts.needsYou }) : "", counts.missing > 0 ? t("{count} without a clip", { count: counts.missing }) : ""].filter(Boolean).join(" · ")}
           </span>
-          <span className="ml-auto text-[12px] text-fg-2" data-testid="plan-cut-note">
+          <span className="ml-auto text-[13px] text-fg-2" data-testid="plan-cut-note">
             {withSpeech === 0
-              ? t("The cut needs at least one line with a clip.")
+              ? t("One line needs a clip first.")
               : waiting > 0
-                ? t("Still transcribing {count} clips. Lines may still find their clips.", { count: waiting })
+                ? t("Still listening to {count}.", { count: waiting })
                 : ""}
           </span>
           {waiting > 0 ? (

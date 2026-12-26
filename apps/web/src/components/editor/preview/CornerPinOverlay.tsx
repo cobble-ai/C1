@@ -81,7 +81,7 @@ export const CornerPinOverlay: React.FC = () => {
           onKeyDown={nudge(i)}
         />
       ))}
-      <span className="pointer-events-none absolute rounded bg-black/65 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/85" style={{ left: `${points[0].x}%`, top: `calc(${points[0].y}% - 18px)` }}>
+      <span className="pointer-events-none absolute rounded bg-black/65 px-1 py-0.5 text-[13px] font-semibold uppercase tracking-wide text-white/85" style={{ left: `${points[0].x}%`, top: `calc(${points[0].y}% - 18px)` }}>
         {t("Corner pin")}
       </span>
     </div>

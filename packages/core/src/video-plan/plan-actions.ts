@@ -260,7 +260,7 @@ export const PLAN_ACTION_HANDLERS: readonly ActionHandler[] = [
       if (missing) return missing;
       const patch = p.patch as Record<string, unknown> | undefined;
       if (!patch || typeof patch !== "object") return bad("patch is required.");
-      const allowed = new Set(["autoChanges", "mediaKinds", "mediaDescriptions", "checklist", "built", "checkKept", "radio", "voiceOver", "preview", "pacing"]);
+      const allowed = new Set(["autoChanges", "mediaKinds", "mediaDescriptions", "checklist", "built", "checkKept", "radio", "voiceOver", "preview", "pacing", "made"]);
       const unknownKey = Object.keys(patch).find((k) => !allowed.has(k));
       return unknownKey ? bad(`The plan state has no field ${unknownKey}.`) : null;
     },

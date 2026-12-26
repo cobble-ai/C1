@@ -19,7 +19,7 @@ test("an exported cut has no clicks at its cuts, no gaps, no doubled sound, and 
   await page.addInitScript(() => localStorage.setItem("openreel-onboarding-complete", "true"));
   await page.goto(`/?firstRun=1&bridgePort=${port}`);
   // The sample shoot straight into the editor (Home's "Try the sample shoot" is now the guided tour).
-  await page.getByTestId("home-sample").waitFor({ timeout: 60_000 });
+  await page.getByTestId("home-more").waitFor({ timeout: 60_000 });
   await page.evaluate(async () => {
     const { openSampleShoot } = await import("/src/services/footage.ts" as string);
     await openSampleShoot();

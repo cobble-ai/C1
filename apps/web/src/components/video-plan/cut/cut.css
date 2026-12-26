@@ -1,5 +1,5 @@
 /* Making the cut. Uses the app's tokens (index.css, cobble-ui.css); touch targets are at least 44 px. */
-.cb-cut { margin: 0 auto; width: 100%; max-width: 560px; padding: 48px 24px; color: var(--fg); }
+.cb-cut { margin: 0 auto; width: 100%; max-width: 560px; padding: max(48px, 14vh) 24px 48px; color: var(--fg); }
 .cb-cut h1 { margin: 0 0 20px; font-size: 22px; font-weight: 600; }
 .cb-cut h2 { margin: 0 0 12px; font-size: 17px; font-weight: 600; line-height: 1.35; }
 .cb-cut .cb-btn { min-height: 44px; height: auto; padding: 8px 14px; white-space: normal; text-align: left; }
@@ -15,13 +15,13 @@
 .cb-cut-note { margin: 12px 0 0; font-size: 13px; color: var(--fg-2); }
 .cb-cut-error { margin: 12px 0 0; font-size: 13px; color: var(--danger); }
 .cb-cut-question, .cb-cut-done, .cb-cut-failed, .cb-cut-again { margin-top: 28px; border-top: 1px solid var(--border); padding-top: 20px; }
-.cb-cut-count { margin: 0 0 6px; font-size: 12px; color: var(--fg-2); }
+.cb-cut-count { margin: 0 0 6px; font-size: 13px; color: var(--fg-2); }
 .cb-cut-thumbs { display: flex; gap: 8px; margin: 0 0 14px; flex-wrap: wrap; }
 .cb-cut-thumb { margin: 0; width: 112px; }
 .cb-cut-thumb img, .cb-cut-thumb > span { display: block; width: 112px; height: 63px; object-fit: cover; border-radius: 6px; background: var(--bg-2); }
-.cb-cut-thumb figcaption { margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--fg-2); }
+.cb-cut-thumb figcaption { margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--fg-2); }
 .cb-cut-options { display: flex; flex-direction: column; gap: 8px; }
-.cb-cut-rec { margin-left: auto; padding-left: 12px; font-size: 12px; font-weight: 500; }
+.cb-cut-rec { margin-left: auto; padding-left: 12px; font-size: 13px; font-weight: 500; }
 .cb-cut-options .cb-btn { justify-content: flex-start; }
 .cb-cut-other { margin-top: 16px; }
 .cb-cut-other label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--fg-2); }
@@ -29,7 +29,7 @@
 .cb-cut-other .cb-input { min-height: 44px; }
 .cb-cut-skip { margin-top: 12px; }
 .cb-cut-primary { margin-top: 16px; }
-.cb-cut-card-line { color: var(--fg-2); font-size: 12px; }
+.cb-cut-card-line { color: var(--fg-2); font-size: 13px; }
 
 /* Brand v2: the progress bar (orange fill on surface-2) with the mascot sitting at its fill point. */
 .cb-cut-bar { position: relative; margin: 40px 0 20px; }
@@ -39,3 +39,14 @@
 .cb-cut-bar-pin .cb-mascot { position: static; translate: none; }
 .cb-cut h1 { font-family: var(--font-display); font-weight: var(--font-display-weight); letter-spacing: var(--display-tracking); color: var(--bone); font-size: 28px; line-height: 1.05; }
 .cb-cut-stages li[data-state="done"] .cb-cut-tick { border-color: var(--accent); color: var(--accent); }
+/* When the cut fails, Cobble stands over what went wrong; the stages are for screen readers then, and once it is done. */
+.cb-cut-sorry { display: block; width: 96px; height: 96px; margin-top: 24px; }
+.cb-cut-sorry .cb-mascot { position: static; translate: none; }
+.cb-cut-again { border-top: 0; }
+.cb-cut-again .cb-cut-sorry { height: 84px; }
+/* What is in and what is not is the news, so it is not small print. */
+.cb-cut-done .cb-cut-note { font-size: 15px; color: var(--fg); }
+.cb-cut-again .cb-cut-note { margin: 4px 0 16px; }
+/* What to do next is a button, not a band across the page. */
+:is(.cb-cut-failed, .cb-cut-again) .cb-cut-options { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+:is(.cb-cut-failed, .cb-cut-again) .cb-cut-options .cb-btn { width: auto; min-height: 44px; }

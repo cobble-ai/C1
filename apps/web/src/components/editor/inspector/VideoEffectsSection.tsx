@@ -103,7 +103,7 @@ const EffectColorField: React.FC<{
   const t = useT();
   return (
   <div className="flex items-center justify-between gap-2">
-    <span className="text-fg-2 font-normal text-[10px]">
+    <span className="text-fg-2 font-normal text-[13px]">
       {label}
     </span>
     <div className="flex max-w-[150px] items-center">
@@ -170,7 +170,7 @@ const BurnInTextField: React.FC<{
   };
   return (
     <div className="flex items-center justify-between gap-2">
-      <span className="text-fg-2 font-normal text-[10px]">{t(spec.label)}</span>
+      <span className="text-fg-2 font-normal text-[13px]">{t(spec.label)}</span>
       <Input
         aria-label={t(spec.label)}
         value={draft}
@@ -182,7 +182,7 @@ const BurnInTextField: React.FC<{
         onKeyDown={(event) => {
           if (event.key === "Enter") commit();
         }}
-        className="h-6 max-w-[150px] text-[10px] md:text-[10px]"
+        className="h-6 max-w-[150px] text-[13px] md:text-[13px]"
       />
     </div>
   );
@@ -213,14 +213,14 @@ const BurnInControls: React.FC<{
         if (specs.length === 0) return null;
         return (
           <section key={group} aria-label={t("{group} options", { group })} className="space-y-2">
-            <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-fg-muted">{group}</div>
+            <div className="text-[13px] font-bold uppercase tracking-[0.12em] text-fg-muted">{group}</div>
             {specs.map((spec) => {
               const value = values[spec.key];
               switch (spec.kind) {
                 case "toggle":
                   return (
                     <div key={spec.key} className="flex items-center justify-between gap-2">
-                      <span className="text-fg-2 font-normal text-[10px]">{t(spec.label)}</span>
+                      <span className="text-fg-2 font-normal text-[13px]">{t(spec.label)}</span>
                       <Switch
                         aria-label={t(spec.label)}
                         checked={value === true}
@@ -232,9 +232,9 @@ const BurnInControls: React.FC<{
                 case "select":
                   return (
                     <div key={spec.key} className="flex items-center justify-between gap-2">
-                      <span className="text-fg-2 font-normal text-[10px]">{t(spec.label)}</span>
+                      <span className="text-fg-2 font-normal text-[13px]">{t(spec.label)}</span>
                       <Select value={String(value)} disabled={disabled} onValueChange={(next) => onChange({ [spec.key]: next })}>
-                        <SelectTrigger aria-label={t(spec.label)} className="h-6 max-w-[150px] text-[10px]">
+                        <SelectTrigger aria-label={t(spec.label)} className="h-6 max-w-[150px] text-[13px]">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -299,7 +299,7 @@ const CornerPinMonitorToggle: React.FC<{ clipId: string; effectId: string }> = (
     <Button
       type="button"
       variant={active ? "default" : "outline"}
-      className="h-[26px] w-full text-[10px]"
+      className="h-[26px] w-full text-[13px]"
       aria-pressed={active}
       onClick={() => (active ? useCornerPinOverlayStore.getState().close() : useCornerPinOverlayStore.getState().open(clipId, effectId))}
     >
@@ -326,7 +326,7 @@ const ProEffectControls: React.FC<{
         if (spec.kind === "toggle") {
           return (
             <div key={spec.key} className="flex items-center justify-between gap-2">
-              <span className="text-fg-2 font-normal text-[10px]">{t(spec.label)}</span>
+              <span className="text-fg-2 font-normal text-[13px]">{t(spec.label)}</span>
               <Switch
                 aria-label={t(spec.label)}
                 checked={values[spec.key] === true}
@@ -339,13 +339,13 @@ const ProEffectControls: React.FC<{
         if (spec.kind === "select") {
           return (
             <div key={spec.key} className="flex items-center justify-between gap-2">
-              <span className="text-fg-2 font-normal text-[10px]">{t(spec.label)}</span>
+              <span className="text-fg-2 font-normal text-[13px]">{t(spec.label)}</span>
               <Select
                 value={String(values[spec.key])}
                 disabled={disabled}
                 onValueChange={(value) => onChange({ [spec.key]: value })}
               >
-                <SelectTrigger aria-label={t(spec.label)} className="h-6 max-w-[150px] text-[10px]">
+                <SelectTrigger aria-label={t(spec.label)} className="h-6 max-w-[150px] text-[13px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -396,11 +396,11 @@ const PluginEffectControls: React.FC<{
     const shown = Object.entries(effect.params).filter(([key]) => !key.startsWith("__"));
     return (
       <div className="space-y-2" data-testid="plugin-missing-placeholder">
-        <p className="text-fg-2 font-normal text-[10px] leading-4">
+        <p className="text-fg-2 font-normal text-[13px] leading-4">
           {t("The plugin \"")}{status.id}&quot;{status.storedVersion ? ` (v${status.storedVersion})` : ""} {t("is not installed, so this effect is not rendered. Its settings are kept and will apply again once you install it.")}
         </p>
         {shown.length > 0 && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[10px] text-fg-2">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[13px] text-fg-2">
             {shown.map(([key, value]) => (
               <React.Fragment key={key}>
                 <dt>{key}</dt>
@@ -424,12 +424,12 @@ const PluginEffectControls: React.FC<{
   return (
     <>
       {status.kind === "version-mismatch" && (
-        <p className="text-fg-2 font-normal text-[10px] leading-4" data-testid="plugin-version-note">
+        <p className="text-fg-2 font-normal text-[13px] leading-4" data-testid="plugin-version-note">
           {t("Saved with v")}{status.storedVersion}; v{manifest.version} {t("is installed.")}
         </p>
       )}
       {health.state !== "ok" && (
-        <p role="status" data-testid="plugin-effect-error" className="whitespace-pre-wrap text-[10px] leading-4 text-fg-2">
+        <p role="status" data-testid="plugin-effect-error" className="whitespace-pre-wrap text-[13px] leading-4 text-fg-2">
           {health.state === "failed"
             ? `${health.tripped ? "Bypassed after repeated failures" : "Last frame failed"}: ${health.error ?? "unknown error"}`
             : t("Shader error, using the CPU fallback: {value}", { value: String(health.gpuError ?? "") })}
@@ -446,7 +446,7 @@ const PluginEffectControls: React.FC<{
           case "bool":
             return (
               <div key={def.key} className="flex items-center justify-between gap-2">
-                <span className="text-fg-2 font-normal text-[10px]">{t(def.label)}</span>
+                <span className="text-fg-2 font-normal text-[13px]">{t(def.label)}</span>
                 <Switch
                   aria-label={t(def.label)}
                   checked={value === true}
@@ -458,9 +458,9 @@ const PluginEffectControls: React.FC<{
           case "choice":
             return (
               <div key={def.key} className="flex items-center justify-between gap-2">
-                <span className="text-fg-2 font-normal text-[10px]">{t(def.label)}</span>
+                <span className="text-fg-2 font-normal text-[13px]">{t(def.label)}</span>
                 <Select value={String(value)} disabled={disabled} onValueChange={(next) => onChange({ [def.key]: next })}>
-                  <SelectTrigger aria-label={t(def.label)} className="h-6 max-w-[150px] text-[10px]">
+                  <SelectTrigger aria-label={t(def.label)} className="h-6 max-w-[150px] text-[13px]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -595,7 +595,7 @@ const EffectItem: React.FC<{
     if (effect.type === "shader") {
       if (!shaderDef) {
         return (
-          <span className="text-fg-2 font-normal text-[10px]">
+          <span className="text-fg-2 font-normal text-[13px]">
             {t("Unknown shader")}
           </span>
         );
@@ -645,7 +645,7 @@ const EffectItem: React.FC<{
     }
     if (effect.type === "hsl-secondary") {
       return (
-        <span className="text-fg-2 font-normal text-[10px]">
+        <span className="text-fg-2 font-normal text-[13px]">
           {t("Edit this secondary in the Color tab, HSL Secondary.")}
         </span>
       );
@@ -1089,17 +1089,17 @@ function VisualEffectPreview({
         >
           {t("Aa")}
         </span>
-        <span className="absolute bottom-1 left-1 rounded bg-black/45 px-1 py-0.5 text-[8px] font-semibold uppercase text-white/75">
+        <span className="absolute bottom-1 left-1 rounded bg-black/45 px-1 py-0.5 text-[13px] font-semibold uppercase text-white/75">
           {t("Before")}
         </span>
-        <span className="absolute bottom-1 right-1 rounded bg-black/55 px-1 py-0.5 text-[8px] font-semibold uppercase text-white/90">
+        <span className="absolute bottom-1 right-1 rounded bg-black/55 px-1 py-0.5 text-[13px] font-semibold uppercase text-white/90">
           {t("Effect")}
         </span>
       </span>
-      <span className="mt-1.5 block truncate text-[11px] font-semibold text-fg-2">
+      <span className="mt-1.5 block truncate text-[13px] font-semibold text-fg-2">
         {t(def.label)}
       </span>
-      <span className="block truncate text-[9px] text-fg-4">
+      <span className="block truncate text-[13px] text-fg-4">
         {def.category} · {t(def.description)}
       </span>
     </Button>
@@ -1132,8 +1132,8 @@ function EffectPickerContent({
 
   return <Tabs defaultValue="effects" className="min-w-0">
     <TabsList aria-label={t("Effect picker categories")} layoutId={tabId} className="grid h-8 shrink-0 grid-cols-2 bg-bg-2 p-0.5">
-      <TabsTrigger value="effects" className="h-7 text-[11px]">{t("Effects ·")} {availableEffects.length}</TabsTrigger>
-      <TabsTrigger value="shaders" className="h-7 text-[11px]">{t("Shaders ·")} {shaderDefs.length}</TabsTrigger>
+      <TabsTrigger value="effects" className="h-7 text-[13px]">{t("Effects ·")} {availableEffects.length}</TabsTrigger>
+      <TabsTrigger value="shaders" className="h-7 text-[13px]">{t("Shaders ·")} {shaderDefs.length}</TabsTrigger>
     </TabsList>
     <TabsContent value="effects" className="mt-2.5 min-w-0 space-y-2.5">
       <label className="relative block shrink-0">
@@ -1147,7 +1147,7 @@ function EffectPickerContent({
             const effects = visibleEffects.filter(effect => effect.category === category);
             if (!effects.length) return null;
             return <section key={category} aria-label={t("{category} effects", { category })}>
-              <div className="mb-1.5 flex items-center justify-between px-0.5 text-[9px] text-fg-muted">
+              <div className="mb-1.5 flex items-center justify-between px-0.5 text-[13px] text-fg-muted">
                 <span className="font-bold uppercase tracking-[0.12em]">{category}</span>
                 <span className="tabular-nums">{effects.length}</span>
               </div>
@@ -1346,21 +1346,21 @@ export const VideoEffectsSection: React.FC<VideoEffectsSectionProps> = React.mem
   return (
     <div key={`${projectId}:${clipId}`} role="group" aria-label={t("Visual effect stack")} className="space-y-3">
       <div className="grid grid-cols-2 gap-1.5">
-        <Button onClick={handleCopyStack} type="button" aria-label={t("Copy effect stack")} disabled={(effects.length === 0)} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg">
+        <Button onClick={handleCopyStack} type="button" aria-label={t("Copy effect stack")} disabled={(effects.length === 0)} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg">
           <span className="truncate">{t("Copy effect stack")}</span>
         </Button>
-        <Button onClick={() => handlePasteStack("append")} type="button" aria-label={t("Paste effect stack")} disabled={editingDisabled || !hasStackClipboard} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg">
+        <Button onClick={() => handlePasteStack("append")} type="button" aria-label={t("Paste effect stack")} disabled={editingDisabled || !hasStackClipboard} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg">
           <span className="truncate">{t("Paste effect stack")}</span>
         </Button>
-        <Button onClick={() => handlePasteStack("replace")} type="button" aria-label={t("Paste and replace effects")} disabled={editingDisabled || !hasStackClipboard} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg">
+        <Button onClick={() => handlePasteStack("replace")} type="button" aria-label={t("Paste and replace effects")} disabled={editingDisabled || !hasStackClipboard} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg">
           <span className="truncate">{t("Paste & replace")}</span>
         </Button>
-        <Button onClick={handleClearStack} type="button" aria-label={t("Clear effect stack")} disabled={editingDisabled || effects.length === 0} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg">
+        <Button onClick={handleClearStack} type="button" aria-label={t("Clear effect stack")} disabled={editingDisabled || effects.length === 0} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg">
           <span className="truncate">{t("Clear effect stack")}</span>
         </Button>
       </div>
       {effects.length === 0 ? (
-        <span className="text-fg-2 font-normal block py-2 text-center text-[10px]"
+        <span className="text-fg-2 font-normal block py-2 text-center text-[13px]"
         >
           {t("No effects applied")}
         </span>

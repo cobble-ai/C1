@@ -32,9 +32,9 @@ export function questionText(t: T, decision: PlanDecision): string {
 
 export function optionText(t: T, label: string): string {
   const known: Record<string, string> = {
-    "The first watch needs Claude. Connect Claude first.": t("The first watch needs Claude. Connect Claude first."),
-    "This fix needs Claude. Connect Claude first, or change it by hand.": t("This fix needs Claude. Connect Claude first, or change it by hand."),
-    "Claude is busy with something else. Try again when it has finished.": t("Claude is busy with something else. Try again when it has finished."),
+    "I need Claude to watch it. Connect Claude first.": t("I need Claude to watch it. Connect Claude first."),
+    "I need Claude for that. Connect Claude first, or change it by hand.": t("I need Claude for that. Connect Claude first, or change it by hand."),
+    "I'm busy with something else. Try again when I've finished.": t("I'm busy with something else. Try again when I've finished."),
     "That moment is not in the cut any more. Run it again.": t("That moment is not in the cut any more. Run it again."),
     "You changed the cut after this fix. Undo those changes first, with Undo in the top bar.": t("You changed the cut after this fix. Undo those changes first, with Undo in the top bar."),
     "That part could not be cut. Nothing changed. Try it by hand on the timeline.": t("That part could not be cut. Nothing changed. Try it by hand on the timeline."),
@@ -58,9 +58,9 @@ export function optionText(t: T, label: string): string {
  */
 export function errorText(t: T, message: string): string {
   const known: Record<string, string> = {
-    "The first watch needs Claude. Connect Claude first.": t("The first watch needs Claude. Connect Claude first."),
-    "This fix needs Claude. Connect Claude first, or change it by hand.": t("This fix needs Claude. Connect Claude first, or change it by hand."),
-    "Claude is busy with something else. Try again when it has finished.": t("Claude is busy with something else. Try again when it has finished."),
+    "I need Claude to watch it. Connect Claude first.": t("I need Claude to watch it. Connect Claude first."),
+    "I need Claude for that. Connect Claude first, or change it by hand.": t("I need Claude for that. Connect Claude first, or change it by hand."),
+    "I'm busy with something else. Try again when I've finished.": t("I'm busy with something else. Try again when I've finished."),
     "That moment is not in the cut any more. Run it again.": t("That moment is not in the cut any more. Run it again."),
     "You changed the cut after this fix. Undo those changes first, with Undo in the top bar.": t("You changed the cut after this fix. Undo those changes first, with Undo in the top bar."),
     "No clip on the timeline has sound.": t("No clip on the timeline has sound."),

@@ -70,7 +70,7 @@ export function MixerLevelMeters({
       {bars}
       <div className="flex w-full gap-0.5" aria-hidden>
         {names.map((name) => (
-          <span key={name} className="min-w-0 flex-1 text-center font-mono text-[8px] leading-none text-fg-muted">
+          <span key={name} className="min-w-0 flex-1 text-center font-mono text-[13px] leading-none text-fg-muted">
             {name}
           </span>
         ))}

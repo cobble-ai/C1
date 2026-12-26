@@ -89,7 +89,7 @@ export default function RenderCachePanel() {
           <h4 id="scratch-heading" className="text-xs font-medium">{t("Scratch disk")}</h4>
           <p className="leading-5 text-fg-2">{t("Render files go to a folder named &ldquo;OpenReel Render Cache&rdquo; inside this location. Choose a fast drive with room to spare.")}</p>
           <div className="flex flex-wrap items-center gap-2">
-            <code data-testid="scratch-dir" className="min-w-0 max-w-full flex-1 truncate rounded-md border border-border bg-bg-2 px-2 py-1.5 text-[11px]" title={settings?.scratchDir}>
+            <code data-testid="scratch-dir" className="min-w-0 max-w-full flex-1 truncate rounded-md border border-border bg-bg-2 px-2 py-1.5 text-[13px]" title={settings?.scratchDir}>
               {settings?.scratchDir ?? "…"}
             </code>
             <Button type="button" variant="outline" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => void pick()}>
@@ -127,7 +127,7 @@ export default function RenderCachePanel() {
         <div className="flex items-center justify-between gap-3">
           <div>
             <h4 id="idle-heading" className="text-xs font-medium">{t("Render in background when idle")}</h4>
-            <p className="text-[11px] text-text-secondary">
+            <p className="text-[13px] text-text-secondary">
               {t("After a few quiet seconds, renders the yellow and red parts of the render bar nearest the playhead. Any edit, playback or scrub stops it at once. It also pauses under memory pressure and on a low battery.")}
             </p>
           </div>

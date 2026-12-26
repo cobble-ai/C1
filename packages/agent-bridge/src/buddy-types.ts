@@ -27,7 +27,12 @@ export interface SavedCreator {
   checkedAt?: number;
   /** Why the last check of this one creator failed (private, renamed): the others go on. */
   problem?: string;
+  /** The person's own account: their videos, not a creator to learn from. False: they said it isn't theirs. */
+  own?: boolean;
 }
+
+/** The most reels of one creator opened in a day while another saved creator still has some to open. */
+export const ONE_CREATOR_REELS = 3;
 
 /** One reel of a saved creator. `opened`: its page was read, so its numbers are known. */
 export interface BuddyReel {
@@ -60,6 +65,8 @@ export interface BuddyDay {
   profileChecks: number;
   reelStudies: number;
   requests: number;
+  /** Reels opened today, by creator, so one doesn't use up the day while others wait. */
+  studied?: Record<string, number>;
   /** Instagram said no: nothing more until tomorrow. */
   stopped?: { at: number; kind: IgErrorKind; message: string };
 }

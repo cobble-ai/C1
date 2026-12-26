@@ -92,7 +92,7 @@ test("media while planning: a video and an image are references for Claude, Stud
     const before = await projectNow(page);
     const box = page.getByTestId("script-start-box");
     await page.getByTestId("plan-box-plus").click();
-    await expect(page.getByTestId("plan-box-menu")).toContainText("For Claude to see. Never used as clips.");
+    await expect(page.getByTestId("plan-box-menu")).toContainText("To look at. Never used as clips.");
     await shot(page, "E3-plus-menu");
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("plan-box-menu")).toHaveCount(0);
@@ -275,11 +275,12 @@ test("style pill: pick a style for this video, the agent is told with the next m
       styles.create("Fast cuts");
     });
     const pill = page.getByTestId("style-pill");
-    await expect(pill).toHaveText(/Style: Calm talk/);
+    await expect(pill).toHaveText("Calm talk");
+    await expect(pill).toHaveAccessibleName("Style: Calm talk");
     await pill.click();
     const menu = page.getByTestId("style-pill-menu");
     await expect(menu).toContainText("Your styles");
-    await expect(page.getByTestId("style-pill-none")).toContainText("Claude decides from the format");
+    await expect(page.getByTestId("style-pill-none")).toContainText("Cobble decides");
     await expect(menu.getByTestId("style-pill-make")).toHaveText("Make a style from videos I like…");
     await expect(menu.getByTestId("style-pill-manage")).toHaveText("Manage styles");
     await expect(menu.locator('[aria-checked="true"]')).toContainText("Calm talk");
@@ -290,7 +291,7 @@ test("style pill: pick a style for this video, the agent is told with the next m
     await expect(menu).toHaveCount(0);
     await pill.click();
     await menu.getByRole("menuitemradio", { name: /Fast cuts/ }).click();
-    await expect(pill).toHaveText(/Style: Fast cuts/);
+    await expect(pill).toHaveAccessibleName("Style: Fast cuts");
     // The model, in the same toolbar: Sonnet for this run (and the editor chat, which shares it).
     const model = page.getByTestId("model-pill");
     await model.click();
@@ -307,7 +308,7 @@ test("style pill: pick a style for this video, the agent is told with the next m
   // A new video starts with the last pick.
   await page.goto("/");
   await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
-  await expect(page.getByTestId("style-pill")).toHaveText(/Style: Fast cuts/, { timeout: 60_000 });
+  await expect(page.getByTestId("style-pill")).toHaveAccessibleName("Style: Fast cuts", { timeout: 60_000 });
 });
 
 test("@ in the box: Inspiration › an item becomes a chip, and the agent gets its data", async ({ page }) => {
@@ -406,6 +407,8 @@ test("the whole way: a profile link, Open profile, tick 2, Study, a summary tied
     // Two breakdown cards, each with the rows the prompt names.
     const cards = pane.getByTestId("insp-breakdown");
     await expect(cards).toHaveCount(2, { timeout: 600_000 });
+    // The hook shows; the other rows are one tap in.
+    await pane.getByTestId("insp-more").first().click();
     await expect(cards.first()).toContainText("A-roll / B-roll");
     await expect(cards.first()).toContainText("Why it may have worked (a guess)");
     await shot(page, "E6-breakdown", pane.getByTestId("ig-studied").first());

@@ -61,6 +61,7 @@ export function CobbleLanes({ pixelsPerSecond, width, frameRate }: { pixelsPerSe
                 data-testid="caption-timeline-item"
                 data-timeline-item-id={cue.id}
                 aria-pressed={on}
+                aria-label={cue.text}
                 title={cue.text}
                 className="cb-lane-chip absolute top-1 flex h-6 items-center overflow-hidden border px-2 text-ui-xs text-fg transition-colors hover:border-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 style={{
@@ -72,7 +73,8 @@ export function CobbleLanes({ pixelsPerSecond, width, frameRate }: { pixelsPerSe
                 }}
                 onClick={(event) => { event.stopPropagation(); select({ type: "subtitle", id: cue.id }); }}
               >
-                <span className="truncate">{cue.text}</span>
+                {/* Under 44 px a word is a scrap ("N.."): the chip alone says one is there, and its title says which. */}
+                {(cue.endTime - cue.startTime) * pixelsPerSecond >= 44 && <span className="truncate">{cue.text}</span>}
               </button>
             );
           })}

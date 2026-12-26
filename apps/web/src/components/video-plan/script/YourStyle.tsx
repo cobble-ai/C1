@@ -21,7 +21,7 @@ function StyleNotes() {
     <section data-testid="style-notes" aria-label={t("What you change")}>
       <h3>{t("What you change")}</h3>
       {notes.length === 0 ? (
-        <p className="cb-s2-muted">{t("Nothing yet. After a few videos, what you change in Cobble's cuts shows here, and the next cut starts that way.")}</p>
+        <p className="cb-s2-muted">{t("Nothing yet. I learn from what you change.")}</p>
       ) : (
         <ul className="cb-style-notes">
           {notes.map((note) => (
@@ -49,11 +49,11 @@ function noteText(t: ReturnType<typeof useT>, note: StyleNote): string {
 }
 
 export const RULE_TEXT: Record<ScriptRuleId, string> = {
-  connector: "A line does not start with “and then”, “and”, “also” or “plus”",
-  hookWords: "The hook has at most this many words",
-  numbers: "The whole script has at most this many spoken numbers",
-  length: "The script runs at most this many seconds",
-  lineWords: "No line has more than this many words",
+  connector: "No line starts with “and then”",
+  hookWords: "Words in the hook",
+  numbers: "Numbers in the script",
+  length: "Seconds long, at most",
+  lineWords: "Words in a line",
 };
 
 export function YourStyle({ onClose }: { onClose: () => void }) {
@@ -73,7 +73,7 @@ export function YourStyle({ onClose }: { onClose: () => void }) {
           <h2>{t("Your style")}</h2>
           <button type="button" className="cb-s2-icon" aria-label={t("Close")} onClick={onClose}><X aria-hidden /></button>
         </div>
-        <p className="cb-s2-muted" data-testid="your-style-rate">{rate.source === "measured" ? t("You speak {rate} words a second, measured from {count} of your clips.", { rate: String(rate.wordsPerSecond), count: String(rate.clips) }) : t("{rate} words a second, the usual rate, until Cobble has heard enough of your clips.", { rate: String(rate.wordsPerSecond) })}</p>
+        <p className="cb-s2-muted" data-testid="your-style-rate">{rate.source === "measured" ? t("You speak {rate} words a second.", { rate: String(rate.wordsPerSecond), count: String(rate.clips) }) : t("{rate} words a second, until I've heard you more.", { rate: String(rate.wordsPerSecond) })}</p>
         <h3>{t("Script rules")}</h3>
         {SCRIPT_RULE_IDS.map((id) => (
           <div key={id} className="cb-script-rule">
@@ -90,9 +90,9 @@ export function YourStyle({ onClose }: { onClose: () => void }) {
         ))}
         <StyleNotes />
         <YourInstagram />
-        <p className="cb-s2-muted" data-testid="your-style-kept">{keptWith === "style" ? t("Kept with your style “{name}”.", { name: styleName ?? "" }) : t("Kept on this device.")}</p>
+        <p className="sr-only" data-testid="your-style-kept">{keptWith === "style" ? t("Kept with your style “{name}”.", { name: styleName ?? "" }) : t("Kept on this device.")}</p>
         <p className="cb-s2-muted" title={rateSource(rate)}>
-          <button type="button" className="cb-link" onClick={() => { onClose(); window.dispatchEvent(new Event("cobble:style")); }}>{t("Open your whole style")}</button>
+          <button type="button" className="cb-link" onClick={() => { onClose(); window.dispatchEvent(new Event("cobble:style")); }}>{t("How you cut")}</button>
         </p>
       </div>
     </div>,

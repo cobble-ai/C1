@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openBlank } from "./home-doors";
 
 test("switching to Simplified Chinese translates the editor menus", async ({ page }) => {
   await page.addInitScript(() => {
@@ -11,7 +12,7 @@ test("switching to Simplified Chinese translates the editor menus", async ({ pag
   });
 
   await page.goto("/");
-  await page.getByTestId("home-new").click();
+  await openBlank(page);
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
 
   await page.evaluate(() => {

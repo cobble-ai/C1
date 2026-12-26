@@ -40,7 +40,7 @@ function useDroppedFrames(source: DroppedFrameSource | null): number {
 /**
  * Premiere's dropped frame indicator for the Program monitor: a dot that is green while playback
  * has dropped nothing and turns yellow with the running count from the first dropped frame. The count
- * restarts with every playback run. Clicking it opens the monitor setting that turns it off (and back on).
+ * restarts with every playback run. With nothing dropped it waits for the pointer: nothing is on the footage at rest. Clicking it opens the monitor setting that turns it off (and back on).
  */
 export const DroppedFrameIndicator: React.FC<{ source?: DroppedFrameSource | null }> = ({ source }) => {
   const t = useT();
@@ -59,7 +59,7 @@ export const DroppedFrameIndicator: React.FC<{ source?: DroppedFrameSource | nul
             type="button"
             aria-label={t(view.label)}
             title={t(view.label)}
-            className="flex h-5 items-center gap-1 rounded-full bg-black/40 px-1.5 text-[10px] font-medium leading-none text-white/90 hover:bg-black/60"
+            className={`flex h-5 items-center gap-1 rounded-full bg-black/40 px-1.5 text-[13px] font-medium leading-none text-white/90 hover:bg-black/60 ${view.tone === "yellow" ? "" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"}`}
           >
             <span aria-hidden="true" className={`inline-block h-2 w-2 rounded-full ${TONE_CLASS[view.tone]}`} />
             {view.text ? <span data-testid="dropped-frame-count">{view.text}</span> : null}

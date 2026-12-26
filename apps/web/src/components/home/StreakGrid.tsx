@@ -3,12 +3,13 @@
  * column a week (Monday at the top), and the streak counted in weeks. A posted day is a little stronger than a made
  * one. Quiet on purpose: no orange (Home's one orange is Plan a video), not clickable. Hidden until the first export.
  */
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLanguage, useT } from "@openreel/i18n/react";
 import { allExports, allJourneys } from "../../services/journey";
 import { dayKey, usePostedMarks } from "../../services/posted";
 import { GRID_WEEKS, gridTotals, streakGrid, weekStreak, type GridDay } from "../../services/streak";
 import { useJourneys } from "../../video-plan/stage-facts";
+import { useAway } from "../../hooks/use-away";
 import "./streak.css";
 
 type Translate = (source: string, vars?: Record<string, string | number>) => string;
@@ -73,5 +74,29 @@ export function StreakGrid({ now = Date.now() }: { now?: number }) {
         ))}
       </div>
     </section>
+  );
+}
+
+/** In the line above the videos: a dot for each of the last weeks, no words. A tap shows the days and the streak. */
+export function StreakDots({ now = Date.now() }: { now?: number }) {
+  const t = useT();
+  const journeys = useJourneys();
+  const posted = usePostedMarks();
+  const [open, setOpen] = useState(false);
+  const box = useAway(open, useCallback(() => setOpen(false), []));
+  const exports = useMemo(() => allExports(allJourneys()), [journeys]); // eslint-disable-line react-hooks/exhaustive-deps
+  const todayKey = dayKey(now);
+  const weeks = useMemo(() => streakGrid(exports, posted, now).slice(-12), [exports, posted, todayKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const streak = useMemo(() => weekStreak(exports.map((record) => record.at), now), [exports, todayKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!exports.length) return null;
+  const label = streakLabel(streak, t);
+  return (
+    <div className="cb-hm" ref={box}>
+      <button type="button" className="cb-streak-dots" data-testid="streak-open" data-weeks={streak} aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen((on) => !on)}>
+        {weeks.map((week) => <span key={week[0].day} aria-hidden data-level={week.some((day) => day.posted) ? "posted" : week.some((day) => day.videos > 0) ? "made" : "none"} />)}
+        {streak > 0 && <small>{label}</small>}
+      </button>
+      {open && <div className="cb-streak-pop"><StreakGrid now={now} /></div>}
+    </div>
   );
 }

@@ -72,13 +72,13 @@ export const EnhanceSpeechSection: React.FC<EnhanceSpeechSectionProps> = ({ clip
 
   return (
     <div className="space-y-2.5" data-testid="enhance-speech-section">
-      <p className="text-[11px] leading-relaxed text-fg-3">
+      <p className="text-[13px] leading-relaxed text-fg-3">
         {t("Removes background noise and room reverb from dialogue. Runs on this device; the first use downloads a 9 MB model.")}
       </p>
       {!hasEffect ? (
         <Button
           size="sm"
-          className="w-full text-[11px]"
+          className="w-full text-[13px]"
           data-testid="enhance-speech-apply"
           disabled={locked}
           onClick={() => void guard(() => applyEnhanceSpeech([clipId]))}
@@ -89,20 +89,20 @@ export const EnhanceSpeechSection: React.FC<EnhanceSpeechSectionProps> = ({ clip
         <>
           {running && (
             <div className="space-y-1.5 rounded-[7px] border border-border bg-bg-1 p-2.5" data-testid="enhance-speech-progress" role="status" aria-live="polite">
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-[13px]">
                 <span>{t("Enhancing speech…")} {percent}%</span>
-                <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" data-testid="enhance-speech-cancel" onClick={() => void guard(() => cancelEnhanceSpeech(clipId))}>
+                <Button size="sm" variant="ghost" className="h-6 px-2 text-[13px]" data-testid="enhance-speech-cancel" onClick={() => void guard(() => cancelEnhanceSpeech(clipId))}>
                   {t("Cancel")}
                 </Button>
               </div>
               <Progress value={percent} className="h-1.5" />
-              <p className="text-[10px] text-fg-3">{t("You can keep editing and playing; the enhanced voice is swapped in when it is ready.")}</p>
+              <p className="text-[13px] text-fg-3">{t("You can keep editing and playing; the enhanced voice is swapped in when it is ready.")}</p>
             </div>
           )}
           {status.state === "failed" && (
-            <div className="space-y-1.5 rounded-[7px] border border-destructive/40 bg-bg-1 p-2.5 text-[11px]" role="alert" data-testid="enhance-speech-failed">
+            <div className="space-y-1.5 rounded-[7px] border border-destructive/40 bg-bg-1 p-2.5 text-[13px]" role="alert" data-testid="enhance-speech-failed">
               <p>{t("Enhance Speech could not run")}{status.error ? `: ${status.error}` : "."}</p>
-              <Button size="sm" variant="outline" className="h-6 text-[11px]" onClick={() => void startEnhanceJob(clipId)}>
+              <Button size="sm" variant="outline" className="h-6 text-[13px]" onClick={() => void startEnhanceJob(clipId)}>
                 {t("Try again")}
               </Button>
             </div>
@@ -138,25 +138,25 @@ export const EnhanceSpeechSection: React.FC<EnhanceSpeechSectionProps> = ({ clip
               pendingBalance.current = setTimeout(() => void guard(() => setEnhanceSpeechBalance(clipId, value)), 250);
             }}
           />
-          <p className="text-[10px] leading-relaxed text-fg-3" data-testid="enhance-speech-balance-note">
+          <p className="text-[13px] leading-relaxed text-fg-3" data-testid="enhance-speech-balance-note">
             {t("Background is what the model removed (original minus enhanced). Moving this remixes the two; the model does not run again.")}
           </p>
           <div className="space-y-2 rounded-[7px] border border-border bg-bg-1 p-2.5">
-            <p className="text-[11px] font-medium">{t("Before / After")}</p>
+            <p className="text-[13px] font-medium">{t("Before / After")}</p>
             <Tabs value={previewingOriginal ? "original" : "enhanced"} onValueChange={(value) => setEnhancePreviewOriginal(clipId, value === "original")}>
               <TabsList className="grid h-7 w-full grid-cols-2">
-                <TabsTrigger value="original" className="text-[11px]" data-testid="enhance-speech-hear-original">{t("Hear Original")}</TabsTrigger>
-                <TabsTrigger value="enhanced" className="text-[11px]" data-testid="enhance-speech-hear-enhanced" disabled={running}>{t("Hear Enhanced")}</TabsTrigger>
+                <TabsTrigger value="original" className="text-[13px]" data-testid="enhance-speech-hear-original">{t("Hear Original")}</TabsTrigger>
+                <TabsTrigger value="enhanced" className="text-[13px]" data-testid="enhance-speech-hear-enhanced" disabled={running}>{t("Hear Enhanced")}</TabsTrigger>
               </TabsList>
             </Tabs>
-            <p className="text-[10px] leading-relaxed text-fg-3">{t("Preview only. Export always uses the enhanced audio at this Mix.")}</p>
+            <p className="text-[13px] leading-relaxed text-fg-3">{t("Preview only. Export always uses the enhanced audio at this Mix.")}</p>
           </div>
-          <Button size="sm" variant="outline" className="w-full text-[11px]" data-testid="enhance-speech-remove" disabled={locked} onClick={() => void guard(() => removeEnhanceSpeech(clipId))}>
+          <Button size="sm" variant="outline" className="w-full text-[13px]" data-testid="enhance-speech-remove" disabled={locked} onClick={() => void guard(() => removeEnhanceSpeech(clipId))}>
             {t("Remove Enhance Speech")}
           </Button>
         </>
       )}
-      {error && <p className="text-[11px] text-destructive" role="alert">{error}</p>}
+      {error && <p className="text-[13px] text-destructive" role="alert">{error}</p>}
     </div>
   );
 };

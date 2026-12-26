@@ -114,7 +114,7 @@ export const UltraKeyControls: React.FC<{
           disabled={disabled}
           aria-pressed={current === option.value}
           className={cn(
-            "flex-1 px-2 py-1 text-[10px] font-medium transition-colors disabled:opacity-50",
+            "flex-1 px-2 py-1 text-[13px] font-medium transition-colors disabled:opacity-50",
             current === option.value ? "bg-accent text-white" : "bg-bg-1 text-fg-2 hover:bg-bg-3",
           )}
           onClick={() => onPick(option.value)}
@@ -128,7 +128,7 @@ export const UltraKeyControls: React.FC<{
   return (
     <div className="flex flex-col gap-2" data-testid="ultra-key-controls" data-effect-id={effectId}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] font-normal text-fg-2">{t("Key color")}</span>
+        <span className="text-[13px] font-normal text-fg-2">{t("Key color")}</span>
         <div className="flex items-center gap-1">
           <input
             type="color"
@@ -167,12 +167,12 @@ export const UltraKeyControls: React.FC<{
         </div>
       </div>
       {armed ? (
-        <p role="status" className="text-[10px] leading-snug text-accent">
+        <p role="status" className="text-[13px] leading-snug text-accent">
           {t("Click the screen colour on the Program monitor. Esc cancels.")}
         </p>
       ) : null}
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] font-normal text-fg-2">{t("Setting")}</span>
+        <span className="text-[13px] font-normal text-fg-2">{t("Setting")}</span>
         <div className="w-[170px]">
           {segmented(
             "Ultra Key setting",
@@ -186,14 +186,14 @@ export const UltraKeyControls: React.FC<{
         </div>
       </div>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] font-normal text-fg-2">{t("Output")}</span>
+        <span className="text-[13px] font-normal text-fg-2">{t("Output")}</span>
         <div className="w-[170px]">
           {segmented("Ultra Key output", OUTPUTS, output, (value) => onChange({ output: value }))}
         </div>
       </div>
       {GROUPS.map((group) => (
         <div key={group.title} className="flex flex-col gap-1.5 border-t border-border pt-2">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-3">{t(group.title)}</span>
+          <span className="text-[13px] font-semibold uppercase tracking-wide text-fg-3">{t(group.title)}</span>
           {group.keys.map(slider)}
         </div>
       ))}

@@ -90,7 +90,7 @@ const MASK: SliderSpec[] = [
 ];
 
 const BLOCK = "flex flex-col gap-2 rounded-[7px] border border-border bg-bg-1 p-2";
-const BLOCK_TITLE = "text-[10px] font-semibold uppercase tracking-wide text-fg-3";
+const BLOCK_TITLE = "text-[13px] font-semibold uppercase tracking-wide text-fg-3";
 
 /** Mini colour wheel: drag the puck towards a hue to push the matte that way. */
 const MiniWheel: React.FC<{
@@ -161,7 +161,7 @@ const MiniWheel: React.FC<{
           }}
         />
       </div>
-      <span className="text-[10px] leading-snug text-fg-3">
+      <span className="text-[13px] leading-snug text-fg-3">
         {t("Push the matte towards a hue. Double-click to reset.")}
       </span>
     </div>
@@ -283,7 +283,7 @@ const SecondaryCard: React.FC<{
       className="flex flex-col gap-2 rounded-[8px] border border-border bg-bg-2 p-2"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold text-fg">{t("Secondary")} {index + 1}</span>
+        <span className="text-[13px] font-semibold text-fg">{t("Secondary")} {index + 1}</span>
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
@@ -369,7 +369,7 @@ const SecondaryCard: React.FC<{
                   aria-pressed={matteView === view.value}
                   aria-label={t("Show mask {label} {value}", { label: view.label, value: index + 1 })}
                   className={cn(
-                    "px-1.5 py-1 text-[9px] font-medium transition-colors disabled:opacity-50",
+                    "px-1.5 py-1 text-[13px] font-medium transition-colors disabled:opacity-50",
                     matteView === view.value ? "bg-accent text-white" : "bg-bg-1 text-fg-2 hover:bg-bg-3",
                   )}
                   onClick={() =>
@@ -387,19 +387,19 @@ const SecondaryCard: React.FC<{
             </div>
           </div>
         </div>
-        <span className="text-[9px] leading-snug text-fg-3">
+        <span className="text-[13px] leading-snug text-fg-3">
           {t("Pick, then +/- to widen or narrow the key. The matte view is preview only.")}
         </span>
 
-        <span className="text-[10px] font-medium text-fg-2">{t("Hue")}</span>
+        <span className="text-[13px] font-medium text-fg-2">{t("Hue")}</span>
         {HUE.map((spec) => slider(spec))}
-        <span className="text-[10px] font-medium text-fg-2">{t("Saturation")}</span>
+        <span className="text-[13px] font-medium text-fg-2">{t("Saturation")}</span>
         {SAT.map((spec) => slider(spec))}
-        <span className="text-[10px] font-medium text-fg-2">{t("Luma")}</span>
+        <span className="text-[13px] font-medium text-fg-2">{t("Luma")}</span>
         {LUM.map((spec) => slider(spec))}
         {REFINE.map((spec) => slider(spec))}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] text-fg-2">{t("Invert matte")}</span>
+          <span className="text-[13px] text-fg-2">{t("Invert matte")}</span>
           <Switch
             aria-label={t("Invert matte {value}", { value: index + 1 })}
             checked={values.invert === true}
@@ -430,7 +430,7 @@ const SecondaryCard: React.FC<{
               disabled={locked}
               aria-pressed={values.maskShape === shape.value}
               className={cn(
-                "flex-1 px-2 py-1 text-[10px] font-medium transition-colors disabled:opacity-50",
+                "flex-1 px-2 py-1 text-[13px] font-medium transition-colors disabled:opacity-50",
                 values.maskShape === shape.value ? "bg-accent text-white" : "bg-bg-1 text-fg-2 hover:bg-bg-3",
               )}
               onClick={() => update({ maskShape: shape.value })}
@@ -443,7 +443,7 @@ const SecondaryCard: React.FC<{
           <>
             {MASK.map((spec) => slider(spec))}
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] text-fg-2">{t("Invert shape")}</span>
+              <span className="text-[13px] text-fg-2">{t("Invert shape")}</span>
               <Switch
                 aria-label={t("Invert shape {value}", { value: index + 1 })}
                 checked={values.maskInvert === true}
@@ -508,7 +508,7 @@ export const HslSecondarySection: React.FC<{ clipId: string }> = ({ clipId }) =>
   return (
     <div className="flex flex-col gap-2" data-testid="hsl-secondary-section">
       {secondaries.length === 0 ? (
-        <p className="text-[10px] leading-snug text-fg-3">
+        <p className="text-[13px] leading-snug text-fg-3">
           {t("Key a colour range with the eyedropper, then correct only that range.")}
         </p>
       ) : null}
@@ -519,7 +519,7 @@ export const HslSecondarySection: React.FC<{ clipId: string }> = ({ clipId }) =>
         type="button"
         variant="outline"
         size="sm"
-        className="h-7 text-[10px]"
+        className="h-7 text-[13px]"
         disabled={locked}
         onClick={() => void add()}
       >

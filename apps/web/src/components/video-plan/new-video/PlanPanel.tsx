@@ -56,22 +56,22 @@ export function PlanPanel({ tab, onTab, text, onText, parsed, existing, projectI
 
   return (
     <section className="cb-nv-card" aria-labelledby="nv-plan-heading" data-testid="nv-plan">
-      <h2 id="nv-plan-heading">{t("Your plan")} <small>{t("Optional")}</small></h2>
-      <div className="cb-nv-tabs" role="tablist" aria-label={t("Where your plan comes from")}>
+      <h2 id="nv-plan-heading">{t("Got a script?")}</h2>
+      {hasScript && <div className="cb-nv-tabs" role="tablist" aria-label={t("Where your plan comes from")}>
         {tabs.map((entry) => (
           <button key={entry.id} type="button" role="tab" id={`nv-tab-${entry.id}`} aria-selected={tab === entry.id} aria-controls="nv-tab-panel" data-testid={`nv-tab-${entry.id}`} className="cb-nv-tab" onClick={() => onTab(entry.id)}>
             {entry.label}
           </button>
         ))}
-      </div>
-      <div id="nv-tab-panel" role="tabpanel" aria-labelledby={`nv-tab-${tab}`} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      </div>}
+      <div id="nv-tab-panel" role={hasScript ? "tabpanel" : undefined} aria-labelledby={hasScript ? `nv-tab-${tab}` : undefined} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {tab === "paste" && (
           <>
             <textarea
               className="cb-nv-paste"
               data-testid="nv-paste"
               aria-label={t("Paste your script or plan")}
-              placeholder={t("Paste your script or plan here. A chat answer, a Google Doc or a note all work.")}
+              placeholder={t("Paste it here. Or skip it, and I'll plan from your clips.")}
               value={text}
               onChange={(event) => onText(event.target.value)}
             />
@@ -87,14 +87,14 @@ export function PlanPanel({ tab, onTab, text, onText, parsed, existing, projectI
             )}
             {hasScript && parsed && parsed.counts.lines > 0 && <p className="cb-nv-note" data-testid="nv-replaces">{t("This replaces your script. Undo in the editor brings it back.")}</p>}
             <div className="cb-nv-actions">
-              <button type="button" className="cb-nv-btn" data-testid="nv-use-with" onClick={() => void copyInstruction()}>{t("Use with Claude or ChatGPT")}</button>
-              {agent && (
-                <button type="button" className="cb-nv-btn" data-testid="nv-tidy" disabled={!text.trim()} onClick={() => void onTidy(text)}>{t("Tidy with my agent")}</button>
+              {!text.trim() && <button type="button" className="cb-nv-btn" data-quiet data-testid="nv-use-with" onClick={() => void copyInstruction()}>{t("Write one with another AI")}</button>}
+              {agent && text.trim() && (
+                <button type="button" className="cb-nv-btn" data-testid="nv-tidy" onClick={() => void onTidy(text)}>{t("Tidy it up")}</button>
               )}
             </div>
-            {copied === "yes" && <p className="cb-nv-note" role="status" data-testid="nv-copied">{t("Copied. Paste it into Claude or ChatGPT with your idea, then paste the answer here.")}</p>}
+            {copied === "yes" && <p className="cb-nv-note" role="status" data-testid="nv-copied">{t("Copied. Paste it in that chat with your idea, then paste the answer here.")}</p>}
             {copied === "no" && <p className="cb-nv-error" role="alert">{t("Cobble could not copy it. Select the text in your browser and try again.")}</p>}
-            {tidied && <p className="cb-nv-note" role="status" data-testid="nv-tidied">{t("Sent to your agent. Its plan appears under My script.")}</p>}
+            {tidied && <p className="cb-nv-note" role="status" data-testid="nv-tidied">{t("Tidying it. It lands under My script.")}</p>}
           </>
         )}
         {tab === "script" && hasScript && (
@@ -110,7 +110,7 @@ export function PlanPanel({ tab, onTab, text, onText, parsed, existing, projectI
         )}
         {tab === "none" && (
           <p className="cb-nv-note" data-testid="nv-none">
-            {hasScript ? t("You have a script, so it stays. Cobble drafts a plan only when there is none.") : t("Cobble will draft a plan from your clips on the next screen.")}
+            {hasScript ? t("Your script stays as it is.") : t("I'll plan it from your clips.")}
           </p>
         )}
       </div>

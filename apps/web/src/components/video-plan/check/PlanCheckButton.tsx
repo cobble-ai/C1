@@ -35,7 +35,8 @@ const PlanCheckButtonInner: React.FC = () => {
       onClick={() => openCheck()}
     >
       <ListChecks aria-hidden />
-      {t("Check the cut")}
+      {/* Open, its name is on the panel. */}
+      <span className={panelOpen ? "sr-only" : undefined}>{t("Check the cut")}</span>
       {open > 0 && (
         <span className="cb-plan-count" data-testid="plan-check-count" aria-label={t("{count} open", { count: String(open) })}>{open}</span>
       )}

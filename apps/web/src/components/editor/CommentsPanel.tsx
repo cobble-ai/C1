@@ -68,7 +68,7 @@ function CommentCard({ marker, fps, selected }: { marker: Marker; fps: number; s
       <div className="flex items-center gap-2">
         <button
           type="button"
-          className="rounded bg-bg-2 px-1.5 py-0.5 font-mono text-[11px] text-fg-2 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded bg-bg-2 px-1.5 py-0.5 font-mono text-[13px] text-fg-2 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
           data-testid="comment-timecode"
           aria-label={t("Go to {frameTimecode}", { frameTimecode: formatFrameTimecode(marker.time, fps) })}
           onClick={() => {
@@ -78,10 +78,10 @@ function CommentCard({ marker, fps, selected }: { marker: Marker; fps: number; s
         >
           {formatFrameTimecode(marker.time, fps)}
         </button>
-        <span className="truncate text-[12px] font-medium" data-testid="comment-author">
+        <span className="truncate text-[13px] font-medium" data-testid="comment-author">
           {marker.author ?? t("Unknown")}
         </span>
-        <span className="ml-auto shrink-0 text-[11px] text-fg-muted">{formatWhen(marker.createdAt)}</span>
+        <span className="ml-auto shrink-0 text-[13px] text-fg-muted">{formatWhen(marker.createdAt)}</span>
       </div>
 
       {editing ? (
@@ -95,19 +95,19 @@ function CommentCard({ marker, fps, selected }: { marker: Marker; fps: number; s
               if (event.key === "Enter") void saveEdit();
               if (event.key === "Escape") setEditing(false);
             }}
-            className="h-7 text-[12px]"
+            className="h-7 text-[13px]"
           />
           <div className="flex justify-end gap-1">
-            <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px]" onClick={() => setEditing(false)}>
+            <Button variant="ghost" size="sm" className="h-6 px-2 text-[13px]" onClick={() => setEditing(false)}>
               {t("Cancel")}
             </Button>
-            <Button size="sm" className="h-6 px-2 text-[11px]" onClick={() => void saveEdit()}>
+            <Button size="sm" className="h-6 px-2 text-[13px]" onClick={() => void saveEdit()}>
               {t("Save")}
             </Button>
           </div>
         </div>
       ) : (
-        <p className="mt-1 whitespace-pre-wrap break-words text-[12px] text-fg" data-testid="comment-text">
+        <p className="mt-1 whitespace-pre-wrap break-words text-[13px] text-fg" data-testid="comment-text">
           {text}
         </p>
       )}
@@ -115,9 +115,9 @@ function CommentCard({ marker, fps, selected }: { marker: Marker; fps: number; s
       {(marker.replies?.length ?? 0) > 0 && (
         <ul className="mt-2 flex flex-col gap-1.5 border-l-2 border-border pl-2" aria-label={t("Replies")}>
           {marker.replies!.map((r) => (
-            <li key={r.id} data-testid="comment-reply" className="text-[12px]">
+            <li key={r.id} data-testid="comment-reply" className="text-[13px]">
               <span className="font-medium">{r.author}</span>
-              <span className="ml-1.5 text-[11px] text-fg-muted">{formatWhen(r.createdAt)}</span>
+              <span className="ml-1.5 text-[13px] text-fg-muted">{formatWhen(r.createdAt)}</span>
               <p className="whitespace-pre-wrap break-words text-fg-2">{r.text}</p>
             </li>
           ))}
@@ -138,9 +138,9 @@ function CommentCard({ marker, fps, selected }: { marker: Marker; fps: number; s
               if (event.key === "Enter") void sendReply();
               if (event.key === "Escape") setReplying(false);
             }}
-            className="h-7 flex-1 text-[12px]"
+            className="h-7 flex-1 text-[13px]"
           />
-          <Button size="sm" className="h-7 px-2 text-[11px]" data-testid="comment-reply-send" disabled={!reply.trim()} onClick={() => void sendReply()}>
+          <Button size="sm" className="h-7 px-2 text-[13px]" data-testid="comment-reply-send" disabled={!reply.trim()} onClick={() => void sendReply()}>
             {t("Reply")}
           </Button>
         </div>
@@ -150,7 +150,7 @@ function CommentCard({ marker, fps, selected }: { marker: Marker; fps: number; s
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 gap-1 px-1.5 text-[11px]"
+          className="h-6 gap-1 px-1.5 text-[13px]"
           data-testid="comment-resolve"
           aria-pressed={resolved}
           onClick={() => void setCommentStatus(marker.id, resolved ? "open" : "resolved")}
@@ -158,13 +158,13 @@ function CommentCard({ marker, fps, selected }: { marker: Marker; fps: number; s
           <Check size={11} aria-hidden />
           {resolved ? t("Reopen") : t("Resolve")}
         </Button>
-        <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" data-testid="comment-reply-toggle" onClick={() => setReplying((open) => !open)}>
+        <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[13px]" data-testid="comment-reply-toggle" onClick={() => setReplying((open) => !open)}>
           {t("Reply")}
         </Button>
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 px-1.5 text-[11px]"
+          className="h-6 px-1.5 text-[13px]"
           onClick={() => {
             setDraft(text);
             setEditing(true);
@@ -230,7 +230,7 @@ export function CommentsPanel() {
       key={kind}
       variant="secondary"
       size="sm"
-      className="h-7 gap-1 px-2 text-[12px]"
+      className="h-7 gap-1 px-2 text-[13px]"
       title={title}
       disabled={summary.total === 0}
       data-testid={`comments-export-${kind}`}
@@ -248,7 +248,7 @@ export function CommentsPanel() {
           <h2 className="flex items-center gap-1.5 text-[13px] font-semibold">
             <MessageCircle size={14} aria-hidden />
             {t("Comments")}
-            <span className="rounded-full bg-bg-2 px-1.5 text-[11px] font-normal text-fg-muted" data-testid="comments-count">
+            <span className="rounded-full bg-bg-2 px-1.5 text-[13px] font-normal text-fg-muted" data-testid="comments-count">
               {summary.open} {t("open /")} {summary.resolved} {t("resolved")}
             </span>
           </h2>
@@ -272,9 +272,9 @@ export function CommentsPanel() {
               onChange={(event) => setAuthor(event.target.value)}
               onBlur={() => setReviewAuthor(author)}
               onKeyDown={stop}
-              className="h-7 w-28 text-[12px]"
+              className="h-7 w-28 text-[13px]"
             />
-            <span className="self-center font-mono text-[11px] text-fg-muted" data-testid="comment-at">
+            <span className="self-center font-mono text-[13px] text-fg-muted" data-testid="comment-at">
               {t("at")} {formatFrameTimecode(playhead, fps)}
             </span>
           </div>
@@ -292,9 +292,9 @@ export function CommentsPanel() {
                   void submit();
                 }
               }}
-              className="h-7 flex-1 text-[12px]"
+              className="h-7 flex-1 text-[13px]"
             />
-            <Button size="sm" className="h-7 px-2.5 text-[12px]" data-testid="comment-add" disabled={!text.trim()} onClick={() => void submit()}>
+            <Button size="sm" className="h-7 px-2.5 text-[13px]" data-testid="comment-add" disabled={!text.trim()} onClick={() => void submit()}>
               {t("Comment")}
             </Button>
           </div>
@@ -307,12 +307,12 @@ export function CommentsPanel() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={stop}
-            className="h-7 flex-1 text-[12px]"
+            className="h-7 flex-1 text-[13px]"
           />
           <select
             aria-label={t("Filter by status")}
             data-testid="comments-filter"
-            className="h-7 rounded-md border border-border bg-bg-2 px-1.5 text-[12px] text-fg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-7 rounded-md border border-border bg-bg-2 px-1.5 text-[13px] text-fg outline-none focus-visible:ring-2 focus-visible:ring-ring"
             value={filter}
             onChange={(event) => setFilter(event.target.value as Filter)}
           >
@@ -325,11 +325,11 @@ export function CommentsPanel() {
 
       <div className="min-h-0 flex-1 overflow-auto">
         {summary.total === 0 ? (
-          <p className="px-4 py-8 text-center text-[12px] text-fg-muted" data-testid="comments-empty">
+          <p className="px-4 py-8 text-center text-[13px] text-fg-muted" data-testid="comments-empty">
             {t("No comments yet. Type one above to pin it to the playhead, or import a Frame.io-style CSV.")}
           </p>
         ) : rows.length === 0 ? (
-          <p className="px-4 py-8 text-center text-[12px] text-fg-muted">{t("No comments match.")}</p>
+          <p className="px-4 py-8 text-center text-[13px] text-fg-muted">{t("No comments match.")}</p>
         ) : (
           <ul aria-label={t("Comment list")}>
             {rows.map((marker) => (
@@ -343,7 +343,7 @@ export function CommentsPanel() {
         <Button
           variant="secondary"
           size="sm"
-          className="h-7 gap-1 px-2 text-[12px]"
+          className="h-7 gap-1 px-2 text-[13px]"
           data-testid="comments-import"
           onClick={() => fileRef.current?.click()}
         >
@@ -366,14 +366,14 @@ export function CommentsPanel() {
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 px-2 text-[12px]"
+          className="h-7 px-2 text-[13px]"
           disabled={summary.open === 0}
           data-testid="comments-resolve-all"
           onClick={() => void resolveAllComments()}
         >
           {t("Resolve all")}
         </Button>
-        <span className="ml-auto text-[11px] text-fg-muted">{t("Export")}</span>
+        <span className="ml-auto text-[13px] text-fg-muted">{t("Export")}</span>
         {exportButton("csv", "CSV", "Frame.io-style: Timecode, Author, Comment, Status, Replies")}
         {exportButton("premiere", "Markers", "Premiere marker CSV with the author in the name")}
         {exportButton("edl", "EDL", "EDL locators")}

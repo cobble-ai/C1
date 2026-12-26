@@ -35,17 +35,25 @@ Intent and key numbers. The code holds the exact implementation.
 
 - Clip blocks `surface-2`, `radius-s`; selected clip: 2px `accent` ring; playhead: 2px `accent`, full height, `ease-linear`.
 - Captions and music tracks: `line` blocks, thinner.
-- **U9 Never** texture, mascot or display type on the timeline.
+- **U9 Never** texture or display type on the timeline. The mascot may sit on its top edge while Cobble edits, clear of clips, ruler and controls (K13).
 
 ## Chat
 
 | Speaker | Look |
 |---|---|
 | The person | `surface-2` bubble, right-aligned |
-| Claude (the person's own) | No bubble, left-aligned text, labelled "Claude" in `text-muted` |
+| Cobble | No bubble, left-aligned text. Its face is the label (K4), so its name isn't repeated |
 | Cobble (system actions, e.g. "I cut 5 silences") | A result row: `accent-text` check icon, the result in `text`, an Undo quiet button |
 
-- **U10 Never** the mascot in chat (K4). **U11 Always** results with real numbers (V2) and an Undo.
+- **U10 Always** one mascot in the chat, where Cobble is now, carrying the state: no spinner, no second status icon. **U11 Always** results with real numbers (V2) and an Undo.
+
+## Cobble's line
+
+The one place Cobble says something outside the chat: the mascot, one line of up to 20 words, then two or three taps.
+
+- The mascot sits on the edge of the box or card the line belongs to (K2).
+- Every question has 2 or 3 taps, plus **Type it** and **Skip**. Skipping saves nothing.
+- An idea shows its source small: a thumbnail and "@handle", or the person's own words. Tapping it shows the rest.
 
 ## Cards and lists
 

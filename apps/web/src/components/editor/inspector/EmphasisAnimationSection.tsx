@@ -182,7 +182,7 @@ const EmphasisTile = memo(function EmphasisTile({
       aria-pressed={selected}
       {...handlers}
       className={cn(
-        "block h-auto min-w-0 overflow-hidden whitespace-normal rounded-lg border p-1.5 text-left text-[10px] font-normal transition-colors",
+        "block h-auto min-w-0 overflow-hidden whitespace-normal rounded-lg border p-1.5 text-left text-[13px] font-normal transition-colors",
         selected ? "border-primary bg-primary/10 text-fg" : "border-border bg-bg-2 text-fg-2 hover:border-primary/50 hover:text-fg",
       )}
     >
@@ -213,7 +213,7 @@ const Slider: React.FC<{
 );
 
 const ValueText: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <span className="text-fg font-normal font-mono text-[10px] bg-bg-2 px-1.5 py-0.5 rounded border border-border"
+  <span className="text-fg font-normal font-mono text-[13px] bg-bg-2 px-1.5 py-0.5 rounded border border-border"
   >
     {children as any}
   </span>
@@ -344,14 +344,14 @@ export const EmphasisAnimationSection: React.FC<
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2">
-        <Button onClick={() => handleTypeChange("none")} type="button" aria-label={t("None")} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[12px]", (currentAnimation.type === "none" ? "bg-accent text-accent-fg hover:bg-accent/90" : "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"), `py-2 rounded-lg text-[10px] font-medium transition-all ${
+        <Button onClick={() => handleTypeChange("none")} type="button" aria-label={t("None")} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[13px]", (currentAnimation.type === "none" ? "bg-accent text-accent-fg hover:bg-accent/90" : "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"), `py-2 rounded-lg text-[13px] font-medium transition-all ${
             currentAnimation.type === "none"
               ? "bg-primary text-white"
               : "bg-bg-2 border border-border text-fg-2 hover:text-fg"
           }`)}>
           <span className="truncate">{t("None")}</span>
         </Button>
-        <Button onClick={handleReset} type="button" aria-label={t("Reset")} className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 hover:bg-bg-3 py-2 rounded-lg text-[10px] font-medium bg-bg-2 border border-border text-fg-2 hover:text-fg transition-all flex items-center justify-center gap-1">
+        <Button onClick={handleReset} type="button" aria-label={t("Reset")} className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 hover:bg-bg-3 py-2 rounded-lg text-[13px] font-medium bg-bg-2 border border-border text-fg-2 hover:text-fg transition-all flex items-center justify-center gap-1">
           <span className="flex h-4 w-4 shrink-0 items-center justify-center">{<RotateCcw size={10} />}</span>
           <span className="truncate">{t("Reset")}</span>
         </Button>
@@ -360,7 +360,7 @@ export const EmphasisAnimationSection: React.FC<
       <EffectPreviewProvider>
         {EMPHASIS_ANIMATIONS.map((category) => (
           <div key={category.category}>
-            <span className="text-fg-2 mb-2 block text-[10px] font-medium">
+            <span className="text-fg-2 mb-2 block text-[13px] font-medium">
               {category.category}
             </span>
             <div className="grid grid-cols-2 gap-1.5">
@@ -384,14 +384,14 @@ export const EmphasisAnimationSection: React.FC<
         <>
           <div className="pt-3 border-t border-border space-y-3">
             {selectedAnimation && (
-              <span className="text-fg-2 font-normal text-[10px] italic">
+              <span className="text-fg-2 font-normal text-[13px] italic">
                 {t(selectedAnimation.description)}
               </span>
             )}
 
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-fg-2 font-normal text-[10px]">
+                <span className="text-fg-2 font-normal text-[13px]">
                   {t("Speed")}
                 </span>
                 <ValueText>
@@ -412,7 +412,7 @@ export const EmphasisAnimationSection: React.FC<
 
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-fg-2 font-normal text-[10px]">
+                <span className="text-fg-2 font-normal text-[13px]">
                   {t("Intensity")}
                 </span>
                 <ValueText>
@@ -434,7 +434,7 @@ export const EmphasisAnimationSection: React.FC<
             </div>
 
             <div className="flex items-center justify-between">
-              <span className="text-fg-2 font-normal text-[10px]">
+              <span className="text-fg-2 font-normal text-[13px]">
                 {t("Loop Animation")}
               </span>
               <InspectorToggle
@@ -450,17 +450,17 @@ export const EmphasisAnimationSection: React.FC<
           <div className="pt-3 border-t border-border space-y-3">
             <div className="flex items-center gap-2 text-primary">
               <Clock size={12} />
-              <span className="text-[10px] font-medium text-primary">
+              <span className="text-[13px] font-medium text-primary">
                 {t("Timing")}
               </span>
-              <span className="text-fg-2 font-normal ml-auto text-[9px]">
+              <span className="text-fg-2 font-normal ml-auto text-[13px]">
                 {t("Clip:")} {formatTime(clipDuration)}
               </span>
             </div>
 
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-fg-2 font-normal text-[10px]">
+                <span className="text-fg-2 font-normal text-[13px]">
                   {t("Start Time")}
                 </span>
                 <ValueText>
@@ -483,7 +483,7 @@ export const EmphasisAnimationSection: React.FC<
 
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-fg-2 font-normal text-[10px]">
+                <span className="text-fg-2 font-normal text-[13px]">
                   {t("Duration")}
                 </span>
                 <ValueText>
@@ -508,8 +508,8 @@ export const EmphasisAnimationSection: React.FC<
                   });
                 }}
               />
-              <div className="flex justify-between text-[9px] text-fg-3">
-                <span className="text-[12px] leading-5 text-fg-2 font-normal">
+              <div className="flex justify-between text-[13px] text-fg-3">
+                <span className="text-[13px] leading-5 text-fg-2 font-normal">
                   0s
                 </span>
                 <Button onClick={() =>
@@ -517,10 +517,10 @@ export const EmphasisAnimationSection: React.FC<
                       startTime: 0,
                       animationDuration: undefined,
                     })
-                  } type="button" aria-label={t("Reset to full clip")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] bg-transparent hover:bg-bg-2 hover:text-fg text-primary hover:underline">
+                  } type="button" aria-label={t("Reset to full clip")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] bg-transparent hover:bg-bg-2 hover:text-fg text-primary hover:underline">
                   <span className="truncate">{t("Reset to full clip")}</span>
                 </Button>
-                <span className="text-[12px] leading-5 text-fg-2 font-normal">
+                <span className="text-[13px] leading-5 text-fg-2 font-normal">
                   {formatTime(clipDuration - (currentAnimation.startTime ?? 0))}
                 </span>
               </div>
@@ -531,14 +531,14 @@ export const EmphasisAnimationSection: React.FC<
             <div className="pt-3 border-t border-border space-y-3">
             <div className="flex items-center gap-2 text-primary">
               <Target size={12} />
-              <span className="text-[10px] font-medium text-primary">
+              <span className="text-[13px] font-medium text-primary">
                 {t("Focus Zoom Settings")}
               </span>
             </div>
 
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                  <span className="text-fg-2 font-normal text-[10px]">
+                  <span className="text-fg-2 font-normal text-[13px]">
                     {t("Zoom Scale")}
                   </span>
                   <ValueText>
@@ -561,7 +561,7 @@ export const EmphasisAnimationSection: React.FC<
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-fg-2 font-normal text-[10px]">
+                  <span className="text-fg-2 font-normal text-[13px]">
                     {t("Hold Duration")}
                   </span>
                   <ValueText>
@@ -583,12 +583,12 @@ export const EmphasisAnimationSection: React.FC<
               </div>
 
               <div className="space-y-2">
-                <span className="text-fg-2 font-normal text-[10px]">
+                <span className="text-fg-2 font-normal text-[13px]">
                   {t("Focus Point")}
                 </span>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <span className="text-fg-2 font-normal text-[9px]">
+                    <span className="text-fg-2 font-normal text-[13px]">
                       {t("X Position")}
                     </span>
                     <Slider
@@ -608,7 +608,7 @@ export const EmphasisAnimationSection: React.FC<
                     />
                   </div>
                   <div className="space-y-1">
-                    <span className="text-fg-2 font-normal text-[9px]">
+                    <span className="text-fg-2 font-normal text-[13px]">
                       {t("Y Position")}
                     </span>
                     <Slider
@@ -645,7 +645,7 @@ export const EmphasisAnimationSection: React.FC<
                         handleAnimationChange({
                           focusPoint: { x: preset.x, y: preset.y },
                         })
-                      } type="button" aria-label={t("Focus {label}", { label: preset.label })} className={cn("group/card block h-auto min-w-0 whitespace-normal rounded-[7px] border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", "border-border bg-bg-1 hover:bg-bg-2", "p-3", `py-1.5 rounded text-[9px] transition-all ${
+                      } type="button" aria-label={t("Focus {label}", { label: preset.label })} className={cn("group/card block h-auto min-w-0 whitespace-normal rounded-[7px] border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", "border-border bg-bg-1 hover:bg-bg-2", "p-3", `py-1.5 rounded text-[13px] transition-all ${
                         currentAnimation.focusPoint?.x === preset.x &&
                         currentAnimation.focusPoint?.y === preset.y
                           ? "bg-primary text-white"
@@ -664,7 +664,7 @@ export const EmphasisAnimationSection: React.FC<
       <div className="pt-3 border-t border-border">
         <div className="flex items-center gap-2 text-fg-3">
           <Zap size={10} />
-          <span className="text-fg-2 font-normal text-[9px]">
+          <span className="text-fg-2 font-normal text-[13px]">
             {t("Emphasis animations play while the clip is visible (not during entry/exit)")}
           </span>
         </div>

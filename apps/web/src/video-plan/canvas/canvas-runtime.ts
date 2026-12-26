@@ -149,7 +149,8 @@ var api = {
   updateLine: function(id, patch){ return call("updateLine", { id: id, patch: patch }); },
   setShot: function(lineId, shot){ return call("setShot", { lineId: lineId, shot: shot }); },
   reorder: function(ids){ return call("reorder", { ids: ids }); },
-  ask: function(text){ return call("ask", { text: text }); }
+  ask: function(text){ return call("ask", { text: text }); },
+  playBeside: function(){ return call("playBeside", {}); }
 };
 Object.defineProperty(api, "data", { get: function(){ return current; }, enumerable: true });
 Object.freeze(api);

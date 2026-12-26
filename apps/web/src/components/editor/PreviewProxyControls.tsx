@@ -37,7 +37,7 @@ export const PreviewProxyBadge: React.FC<{ mediaId: string }> = ({
           ? "Proxy queued"
           : "Original preview";
   return (
-    <span className="absolute z-10 left-1 top-1 max-w-[calc(100%-8px)] truncate rounded bg-black/75 px-1.5 py-0.5 text-[9px] text-white pointer-events-none">
+    <span className="absolute z-10 left-1 top-1 max-w-[calc(100%-8px)] truncate rounded bg-black/75 px-1.5 py-0.5 text-[13px] text-white pointer-events-none">
       {label}
     </span>
   );
@@ -70,10 +70,10 @@ export const PreviewProxyControls: React.FC<{ item: MediaItem }> = ({
           <span className="font-normal text-accent">{t("· Recommended")}</span>
         )}
       </div>
-      <p className="text-[11px] text-fg-muted leading-relaxed">
+      <p className="text-[13px] text-fg-muted leading-relaxed">
         {t("Create a smaller copy for editing. Exports always use your original video. Cached in this tab, up to 256 MB.")}
       </p>
-      <label className="block text-[11px] text-fg-muted">
+      <label className="block text-[13px] text-fg-muted">
         {t("Preview quality")}
         <Select
           value={preset}
@@ -96,14 +96,14 @@ export const PreviewProxyControls: React.FC<{ item: MediaItem }> = ({
         </Select>
       </label>
       {entry?.status === "ready" && entry.width && entry.height && (
-        <p className="text-[11px] text-fg-muted">
+        <p className="text-[13px] text-fg-muted">
           {t("Proxy ready ·")} {entry.width} × {entry.height} ·{" "}
           {((entry.blob?.size ?? 0) / 1024 / 1024).toFixed(1)} MB
         </p>
       )}
       {busy ? (
         <>
-          <div role="status" className="text-[11px] text-fg-muted">
+          <div role="status" className="text-[13px] text-fg-muted">
             {entry.status === "queued"
               ? t("Queued — one video at a time")
               : t("Creating proxy · {value}%", { value: String(Math.round(entry.progress * 100)) })}
@@ -153,7 +153,7 @@ export const PreviewProxyControls: React.FC<{ item: MediaItem }> = ({
           {entry?.error && (
             <p
               role="status"
-              className="text-[11px] text-status-warning break-words"
+              className="text-[13px] text-status-warning break-words"
             >
               {entry.error}
             </p>
@@ -173,7 +173,7 @@ export const PreviewProxyControls: React.FC<{ item: MediaItem }> = ({
               variant="secondary"
               type="button"
               onClick={() => previewProxyCache.remove(item.id)}
-              className="min-h-[40px] w-full text-[11px] text-fg-muted"
+              className="min-h-[40px] w-full text-[13px] text-fg-muted"
             >
               {t("Remove cached proxy")}
             </Button>

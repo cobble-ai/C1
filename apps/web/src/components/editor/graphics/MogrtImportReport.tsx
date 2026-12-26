@@ -16,7 +16,7 @@ export const MogrtImportReportPanel: React.FC<{
   const shown = report.items.filter((item) => item.severity !== "info" || failure || report.items.length <= 6);
   return (
     <section
-      className="flex flex-col gap-2 rounded-[4px] border border-border/60 bg-bg-2 p-2 text-[11px]"
+      className="flex flex-col gap-2 rounded-[4px] border border-border/60 bg-bg-2 p-2 text-[13px]"
       data-testid="mogrt-import-report"
       aria-label={t("Motion Graphics Template import report")}
     >
@@ -38,7 +38,7 @@ export const MogrtImportReportPanel: React.FC<{
           {shown.map((item, index) => (
             <li key={`${item.feature}-${index}`} className="flex gap-1.5" data-severity={item.severity}>
               <span
-                className={`mt-px shrink-0 rounded-[3px] px-1 text-[10px] uppercase ${
+                className={`mt-px shrink-0 rounded-[3px] px-1 text-[13px] uppercase ${
                   item.severity === "dropped" ? "bg-red-500/20 text-red-300" : item.severity === "approximated" ? "bg-amber-500/20 text-amber-300" : "bg-bg-3 text-fg-muted"
                 }`}
               >

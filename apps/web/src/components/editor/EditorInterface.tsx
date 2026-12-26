@@ -542,7 +542,7 @@ export const EditorInterface: React.FC = () => {
             <div role="alert" className="max-w-md space-y-4 px-6">
               <span className="text-[13px] leading-5 text-fg-2 font-bold">{t("The editor couldn't start")}</span>
               <span className="font-normal text-status-error text-xs">{initError}</span>
-              <Button onClick={retry} type="button" aria-label={t("Try again")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[12px] bg-accent text-accent-fg hover:bg-accent/90">
+              <Button onClick={retry} type="button" aria-label={t("Try again")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[13px] bg-accent text-accent-fg hover:bg-accent/90">
                 <span className="truncate">{t("Try again")}</span>
               </Button>
             </div>
@@ -696,7 +696,7 @@ export const EditorInterface: React.FC = () => {
           className="editor-panel cb-card bg-bg-1 min-w-0 min-h-0 overflow-hidden workspace-surface flex flex-col"
           style={{ gridArea: "inspector" }}
         >
-          {!compact && <header className="cb-card-head"><h3><SlidersHorizontal aria-hidden />{t("Inspector")}</h3></header>}
+          {!compact && <header className="cb-card-head"><h3><SlidersHorizontal aria-hidden /><span className="sr-only">{t("Inspector")}</span></h3></header>}
           <div className="min-h-0 flex-1 overflow-hidden">
           <PanelErrorBoundary name="Inspector">
             {chatVisible && !compact ? <React.Suspense fallback={null}><ChangesPanel /></React.Suspense> : <InspectorPanel />}

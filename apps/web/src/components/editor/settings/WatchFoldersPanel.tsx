@@ -83,7 +83,7 @@ function FolderCard({ config, status, items, bridge }: { config: OpenReelWatchFo
         <code className="min-w-0 flex-1 truncate font-mono text-xs text-fg" title={config.path}>
           {config.path}
         </code>
-        <span className="shrink-0 rounded bg-bg-3 px-1.5 text-[11px] font-semibold uppercase tracking-wide text-fg-muted" data-testid="watch-folder-state">
+        <span className="shrink-0 rounded bg-bg-3 px-1.5 text-[13px] font-semibold uppercase tracking-wide text-fg-muted" data-testid="watch-folder-state">
           {STATE_LABEL[status.state]}
         </span>
         <button type="button" className={iconButton} aria-label={config.paused ? t("Resume {path}", { path: String(config.path) }) : t("Pause {path}", { path: String(config.path) })} title={config.paused ? t("Resume") : t("Pause")} onClick={() => patch({ paused: !config.paused })}>
@@ -193,11 +193,11 @@ export const WatchFoldersPanel: React.FC = () => {
         ))}
       </ul>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" onClick={() => void add("ingest")} className="inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-border bg-bg-2 px-2.5 text-[12px] font-semibold text-fg-2 hover:bg-bg-3 hover:text-fg">
+        <Button type="button" onClick={() => void add("ingest")} className="inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-border bg-bg-2 px-2.5 text-[13px] font-semibold text-fg-2 hover:bg-bg-3 hover:text-fg">
           <Plus size={14} aria-hidden />
           {t("Add ingest folder")}
         </Button>
-        <Button type="button" onClick={() => void add("export")} className="inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-border bg-bg-2 px-2.5 text-[12px] font-semibold text-fg-2 hover:bg-bg-3 hover:text-fg">
+        <Button type="button" onClick={() => void add("export")} className="inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-border bg-bg-2 px-2.5 text-[13px] font-semibold text-fg-2 hover:bg-bg-3 hover:text-fg">
           <Plus size={14} aria-hidden />
           {t("Add export folder")}
         </Button>

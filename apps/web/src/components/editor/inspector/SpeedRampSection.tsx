@@ -375,7 +375,7 @@ const SpeedCurveCanvas: React.FC<{
               : "cursor-crosshair"
         }`}
       />
-      <div className="absolute bottom-1 right-1 text-[8px] text-fg-3 pointer-events-none">
+      <div className="absolute bottom-1 right-1 text-[13px] text-fg-3 pointer-events-none">
         {t("Click to add • Drag to move • Click a point to remove")}
       </div>
     </div>
@@ -603,7 +603,7 @@ export const SpeedRampSection: React.FC<SpeedRampSectionProps> = ({ clip }) => {
   return (
     <fieldset className="min-w-0 space-y-3 border-0 p-0">
       <Card className="min-w-0 rounded-[7px] shadow-none bg-bg-2 text-fg p-2 border border-border">
-        <span className="text-fg-2 font-normal text-[10px]">
+        <span className="text-fg-2 font-normal text-[13px]">
           {t("Effective duration:")} {formatDuration(effectiveDuration)}
         </span>
       </Card>
@@ -619,44 +619,44 @@ export const SpeedRampSection: React.FC<SpeedRampSectionProps> = ({ clip }) => {
           formatValue={value => `${value.toFixed(2)}x`}
         />
         <div className="flex justify-between">
-          <span className="text-fg-2 font-normal text-[8px]">0.1x</span>
-          <span className="text-fg-2 font-normal text-[8px]">1x</span>
-          <span className="text-fg-2 font-normal text-[8px]">20x</span>
+          <span className="text-fg-2 font-normal text-[13px]">0.1x</span>
+          <span className="text-fg-2 font-normal text-[13px]">1x</span>
+          <span className="text-fg-2 font-normal text-[13px]">20x</span>
         </div>
       </div>
 
       <div className="grid grid-cols-4 gap-1">
         {SPEED_PRESETS.map((preset) => (
-          <Button key={preset.id} onClick={() => handleSpeedChange(preset.speed)} type="button" aria-label={(preset.name).trim() || undefined} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[12px]", (Math.abs(currentSpeed - preset.speed) < 0.01 ? "bg-accent text-accent-fg hover:bg-accent/90" : "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"), "text-[9px]")}>
+          <Button key={preset.id} onClick={() => handleSpeedChange(preset.speed)} type="button" aria-label={(preset.name).trim() || undefined} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[13px]", (Math.abs(currentSpeed - preset.speed) < 0.01 ? "bg-accent text-accent-fg hover:bg-accent/90" : "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"), "text-[13px]")}>
             {(preset.name) ? <span className="truncate">{preset.name}</span> : null}
           </Button>
         ))}
       </div>
 
       <div className="flex gap-2">
-        <Button onClick={handleReverseToggle} type="button" aria-label={t("Reverse")} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[12px]", (isReverse ? "bg-accent text-accent-fg hover:bg-accent/90" : "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"), "flex-1")}>
+        <Button onClick={handleReverseToggle} type="button" aria-label={t("Reverse")} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[13px]", (isReverse ? "bg-accent text-accent-fg hover:bg-accent/90" : "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"), "flex-1")}>
           <span className="flex h-4 w-4 shrink-0 items-center justify-center">{<RotateCcw size={12} aria-hidden />}</span>
           <span className="truncate">{t("Reverse")}</span>
         </Button>
-        <Button onClick={handlePitchCorrectionToggle} type="button" aria-label={t("Pitch Correct")} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[12px]", (pitchCorrection ? "bg-accent text-accent-fg hover:bg-accent/90" : "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"), "flex-1")}>
+        <Button onClick={handlePitchCorrectionToggle} type="button" aria-label={t("Pitch Correct")} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[13px]", (pitchCorrection ? "bg-accent text-accent-fg hover:bg-accent/90" : "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"), "flex-1")}>
           <span className="truncate">{t("Pitch Correct")}</span>
         </Button>
       </div>
 
       <div className="space-y-1.5">
-        <span className="text-fg-2 font-bold text-[10px]">
+        <span className="text-fg-2 font-bold text-[13px]">
           {t("Speed Curve Presets")}
         </span>
         <div className="grid grid-cols-2 gap-1">
           {SPEED_CURVE_PRESETS.map((preset) => (
-            <Button key={preset.id} onClick={() => handleApplyCurvePreset(preset.id)} type="button" aria-label={(preset.name).trim() || undefined} className="inline-flex min-w-0 items-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg justify-start text-[9px]">
+            <Button key={preset.id} onClick={() => handleApplyCurvePreset(preset.id)} type="button" aria-label={(preset.name).trim() || undefined} className="inline-flex min-w-0 items-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg justify-start text-[13px]">
               {(preset.name) ? <span className="truncate">{preset.name}</span> : null}
             </Button>
           ))}
         </div>
       </div>
 
-      <Button onClick={() => setShowCurve(!showCurve)} type="button" aria-label={(`Speed Ramping${keyframes.length > 0 ? ` (${keyframes.length} keyframes)` : ""}`).trim() || undefined} className="inline-flex min-w-0 items-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] bg-transparent text-fg-2 hover:bg-bg-2 hover:text-fg w-full justify-start">
+      <Button onClick={() => setShowCurve(!showCurve)} type="button" aria-label={(`Speed Ramping${keyframes.length > 0 ? ` (${keyframes.length} keyframes)` : ""}`).trim() || undefined} className="inline-flex min-w-0 items-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] bg-transparent text-fg-2 hover:bg-bg-2 hover:text-fg w-full justify-start">
         <span className="flex h-4 w-4 shrink-0 items-center justify-center">{showCurve ? (
             <ChevronDown size={12} aria-hidden />
           ) : (
@@ -681,13 +681,13 @@ export const SpeedRampSection: React.FC<SpeedRampSectionProps> = ({ clip }) => {
               {keyframes.map((kf, index) => (
                 <Card key={kf.id} className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-2 flex items-center gap-2"
                 >
-                  <span className="text-fg-2 font-normal text-[9px]">
+                  <span className="text-fg-2 font-normal text-[13px]">
                     #{index + 1}
                   </span>
-                  <span className="text-fg-2 font-normal text-[9px]">
+                  <span className="text-fg-2 font-normal text-[13px]">
                     {kf.time.toFixed(2)}s
                   </span>
-                  <span className="text-fg font-normal text-[9px] font-mono">
+                  <span className="text-fg font-normal text-[13px] font-mono">
                     {kf.speed.toFixed(2)}x
                   </span>
                   <Button variant="ghost" size="icon-sm" onClick={() => handleRemoveKeyframe(kf.id)} type="button" aria-label={t("Remove speed keyframe")} title={t("Remove speed keyframe")} className="inline-flex shrink-0 items-center justify-center rounded-[7px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 w-7 bg-transparent hover:bg-bg-2 ml-auto text-fg-3 hover:text-red-400">
@@ -700,7 +700,7 @@ export const SpeedRampSection: React.FC<SpeedRampSectionProps> = ({ clip }) => {
         </div>
       )}
 
-      <Button onClick={() => setIsExpanded(!isExpanded)} type="button" aria-label={(`Freeze Frames${freezeFrames.length > 0 ? ` (${freezeFrames.length} freeze)` : ""}`).trim() || undefined} className="inline-flex min-w-0 items-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] bg-transparent text-fg-2 hover:bg-bg-2 hover:text-fg w-full justify-start">
+      <Button onClick={() => setIsExpanded(!isExpanded)} type="button" aria-label={(`Freeze Frames${freezeFrames.length > 0 ? ` (${freezeFrames.length} freeze)` : ""}`).trim() || undefined} className="inline-flex min-w-0 items-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] bg-transparent text-fg-2 hover:bg-bg-2 hover:text-fg w-full justify-start">
         <span className="flex h-4 w-4 shrink-0 items-center justify-center">{isExpanded ? (
             <ChevronDown size={12} aria-hidden />
           ) : (
@@ -711,7 +711,7 @@ export const SpeedRampSection: React.FC<SpeedRampSectionProps> = ({ clip }) => {
 
       {isExpanded && (
         <div className="space-y-2">
-          <Button onClick={handleCreateFreezeFrame} type="button" aria-label={t("Add Freeze Frame at Playhead")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] bg-accent text-accent-fg hover:bg-accent/90 w-full">
+          <Button onClick={handleCreateFreezeFrame} type="button" aria-label={t("Add Freeze Frame at Playhead")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] bg-accent text-accent-fg hover:bg-accent/90 w-full">
             <span className="flex h-4 w-4 shrink-0 items-center justify-center">{<Pause size={12} aria-hidden />}</span>
             <span className="truncate">{t("Add Freeze Frame at Playhead")}</span>
           </Button>
@@ -722,11 +722,11 @@ export const SpeedRampSection: React.FC<SpeedRampSectionProps> = ({ clip }) => {
                 <Card key={ff.id} className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-2 flex items-center gap-2"
                 >
                   <Pause size={10} className="text-primary" aria-hidden />
-                  <span className="text-fg-2 font-normal text-[9px]">
+                  <span className="text-fg-2 font-normal text-[13px]">
                     {ff.startTime.toFixed(2)}s
                   </span>
-                  <span className="text-fg-2 font-normal text-[9px]">{t("for")}</span>
-                  <span className="text-fg font-normal text-[9px] font-mono">
+                  <span className="text-fg-2 font-normal text-[13px]">{t("for")}</span>
+                  <span className="text-fg font-normal text-[13px] font-mono">
                     {ff.duration.toFixed(1)}s
                   </span>
                   <Button variant="ghost" size="icon-sm" onClick={() => handleRemoveFreezeFrame(ff.id)} type="button" aria-label={t("Remove freeze frame")} title={t("Remove freeze frame")} className="inline-flex shrink-0 items-center justify-center rounded-[7px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 w-7 bg-transparent hover:bg-bg-2 ml-auto text-fg-3 hover:text-red-400">
@@ -739,7 +739,7 @@ export const SpeedRampSection: React.FC<SpeedRampSectionProps> = ({ clip }) => {
         </div>
       )}
 
-      <Button onClick={handleReset} type="button" aria-label={t("Reset Speed & Effects")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] border border-border bg-bg-2 hover:bg-bg-3 hover:text-fg w-full text-red-400">
+      <Button onClick={handleReset} type="button" aria-label={t("Reset Speed & Effects")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] border border-border bg-bg-2 hover:bg-bg-3 hover:text-fg w-full text-red-400">
         <span className="flex h-4 w-4 shrink-0 items-center justify-center">{<RotateCcw size={12} aria-hidden />}</span>
         <span className="truncate">{t("Reset Speed & Effects")}</span>
       </Button>

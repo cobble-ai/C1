@@ -98,6 +98,13 @@ export function serializeProjectForAutoSave(project: Project): string {
   });
 }
 
+/** What Cobble itself fills in when a video opens. None of it is an edit. */
+const BOOKKEEPING = new Set(["isPlaceholder", "thumbnailUrl", "filmstripThumbnails", "waveformData", "generatedShaders", "modifiedAt"]);
+const authored = (data: string): string => {
+  try { return JSON.stringify(JSON.parse(data), (key, value) => (BOOKKEEPING.has(key) ? undefined
+    : value && typeof value === "object" && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) : value)); } catch { return data; }
+};
+
 type AutoSaveEventType = "saved" | "restored" | "error" | "recoveryAvailable";
 type AutoSaveEventCallback = (data?: unknown) => void;
 
@@ -109,6 +116,9 @@ export class AutoSaveManager {
   private intervalId: ReturnType<typeof setInterval> | null = null;
   private debounceTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private lastSavedData: string = "";
+  private lastSavedId: string = "";
+  /** The open project as it was kept, for as long as nothing in it was changed. */
+  private untouched: { authored: string; timestamp: number; thumbnailUrl?: string } | null = null;
   private currentSlot: number = 0;
   private listeners: Map<AutoSaveEventType, Set<AutoSaveEventCallback>> =
     new Map();
@@ -332,21 +342,30 @@ export class AutoSaveManager {
       throw new Error("Auto-save database not initialized");
     }
 
+    // Opening a video is not editing it: until something in it is changed, its saves keep the date and the picture it had.
+    if (this.lastSavedId !== project.id) {
+      const kept = await this.newestOf(project.id);
+      this.untouched = kept && { authored: authored(kept.data), timestamp: kept.timestamp, thumbnailUrl: kept.preview?.thumbnailUrl };
+    }
+    if (this.untouched && this.untouched.authored !== authored(data)) this.untouched = null;
+    const picture = this.untouched?.thumbnailUrl;
     const record: AutoSaveRecord = {
       id: `${project.id}-slot-${this.currentSlot}`,
       projectId: project.id,
       projectName: project.name,
-      timestamp: Date.now(),
+      timestamp: this.untouched?.timestamp ?? Date.now(),
       slot: this.currentSlot,
       data,
       preview: getProjectPreview(project.id, project.modifiedAt) ?? {
         duration: project.timeline.duration,
         modifiedAt: project.modifiedAt,
+        ...(picture ? { thumbnailUrl: picture } : {}),
       },
       plan: summarisePlan(project),
     };
 
     await this.saveRecord(record);
+    this.lastSavedId = project.id;
 
     this.currentSlot = (this.currentSlot + 1) % this.config.maxSlots;
 
@@ -389,6 +408,19 @@ export class AutoSaveManager {
         reject(new Error(`Failed to save: ${request.error?.message}`));
       keys.onerror = () => reject(keys.error ?? new Error("Failed to prune auto-saves"));
     });
+  }
+
+  /** The newest save of one project, or null when there is none (or it can't be read: the new save must not wait on it). */
+  private async newestOf(projectId: string): Promise<AutoSaveRecord | null> {
+    try {
+      const tx = await this.createTransaction("readonly");
+      const saves = await new Promise<AutoSaveRecord[]>((resolve, reject) => {
+        const request = tx.objectStore(AUTO_SAVE_STORE).index("projectId").getAll(projectId);
+        request.onsuccess = () => resolve(request.result as AutoSaveRecord[]);
+        request.onerror = () => reject(request.error);
+      });
+      return saves.reduce<AutoSaveRecord | null>((newest, save) => (!newest || save.timestamp > newest.timestamp ? save : newest), null);
+    } catch { return null; }
   }
 
   private async getAllSaves(): Promise<AutoSaveRecord[]> {

@@ -256,7 +256,7 @@ export function WorkspaceTextPanel({
         </div>
       </ScrollArea>
       {tab === "transcript" && (
-        <Suspense fallback={<div className="min-h-[160px] p-3 text-[11px] text-fg-muted" role="status">{t("Loading transcript…")}</div>}>
+        <Suspense fallback={<div className="min-h-[160px] p-3 text-[13px] text-fg-muted" role="status">{t("Loading transcript…")}</div>}>
           <TranscriptPanel />
         </Suspense>
       )}
@@ -357,13 +357,13 @@ function SavedTextStyles({
         {t("Save selected text style")}
       </Button>
       {!clip && (
-        <p className="text-[11px] text-fg-muted mt-2">
+        <p className="text-[13px] text-fg-muted mt-2">
           {t("Select a title on the timeline to save its style.")}
         </p>
       )}
       {styles.length === 0 && (
         <div className="mt-3" data-testid="saved-styles-empty">
-          <p className="text-[11px] text-fg-muted">
+          <p className="text-[13px] text-fg-muted">
             {t("Styles you save appear here. Until then, start from one of these.")}
           </p>
           <div className="workspace-library-label">

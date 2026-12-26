@@ -94,7 +94,7 @@ export const TwoUpPanes: React.FC<TwoUpPanesProps> = ({ outgoing, incoming, refr
           aria-label={t("Outgoing clip, last frame")}
           className="h-full w-full bg-[var(--screen-bg)] object-contain"
         />
-        <figcaption className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white/85">
+        <figcaption className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[13px] font-semibold uppercase tracking-wide text-white/85">
           {t("Outgoing")}
         </figcaption>
       </figure>
@@ -105,7 +105,7 @@ export const TwoUpPanes: React.FC<TwoUpPanesProps> = ({ outgoing, incoming, refr
           aria-label={t("Incoming clip, first frame")}
           className="h-full w-full bg-[var(--screen-bg)] object-contain"
         />
-        <figcaption className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white/85">
+        <figcaption className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[13px] font-semibold uppercase tracking-wide text-white/85">
           {t("Incoming")}
         </figcaption>
       </figure>

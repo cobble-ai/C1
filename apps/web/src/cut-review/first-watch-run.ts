@@ -3,7 +3,7 @@
  * started by the bridge with no tools and no memory (see BlindStart): it cannot read the plan, so nothing here has to
  * trust it not to.
  */
-import { insideVideo, readFirstWatch, viewerFindings, watchText, watchTimes, type Finding, type FirstWatch, type Project, type SoundReport, type WatchPack } from "@openreel/core";
+import { insideVideo, madeFindings, readFirstWatch, viewerFindings, watchText, watchTimes, type Finding, type FirstWatch, type Project, type SoundReport, type WatchPack } from "@openreel/core";
 import type { BlindTask, RunEvent } from "@openreel/agent-bridge";
 import { getBridgeSnapshot, onCompanionControl, sendToCompanion } from "../agent-bridge/client";
 import { bridgeBehind, usePanel } from "../agent-bridge/agent-panel";
@@ -47,7 +47,7 @@ const LIMIT_MS = 4 * 60_000;
 
 /** Why the first watch cannot run now, in plain words; null when it can. */
 export function watchBlocked(): string | null {
-  if (getBridgeSnapshot().status !== "paired") return "The first watch needs Claude. Connect Claude first.";
+  if (getBridgeSnapshot().status !== "paired") return "I need Claude to watch it. Connect Claude first.";
   if (bridgeBehind()) return "Cobble was updated, so the bridge needs a restart. Press Restart in the chat, then run this again.";
   const { cli } = usePanel.getState();
   if (cli?.state === "missing") return "The first watch needs Claude Code on this computer.";
@@ -71,16 +71,16 @@ export function askBlind(task: BlindTask, text: string, images: WatchImage[] = [
     };
     const aborted = () => { stop(); finish(() => reject(new DOMException("Stopped", "AbortError"))); };
     const off = onCompanionControl((message) => {
-      if (message.type === "paired") return finish(() => reject(new Error("The bridge restarted while Claude was watching. Run it again.")));
+      if (message.type === "paired") return finish(() => reject(new Error("The bridge restarted while I was watching. Run it again.")));
       if (message.type !== "run" || message.runId !== runId) return;
       const event = message.event as RunEvent;
       if (event.kind !== "end") return;
-      finish(() => (event.ok ? resolve(event.text) : reject(new Error(event.text || "Claude stopped before it finished watching. Run it again."))));
+      finish(() => (event.ok ? resolve(event.text) : reject(new Error(event.text || "I stopped before the end. Run it again."))));
     });
-    const timer = window.setTimeout(() => { stop(); finish(() => reject(new Error("Claude took too long to watch it. Run it again."))); }, LIMIT_MS);
+    const timer = window.setTimeout(() => { stop(); finish(() => reject(new Error("That took too long to watch. Run it again."))); }, LIMIT_MS);
     signal?.addEventListener("abort", aborted);
     if (signal?.aborted) return aborted();
-    if (!sendToCompanion({ type: "blind-start", runId, task, text, images, model: usePanel.getState().model })) finish(() => reject(new Error("The first watch needs Claude. Connect Claude first.")));
+    if (!sendToCompanion({ type: "blind-start", runId, task, text, images, model: usePanel.getState().model })) finish(() => reject(new Error("I need Claude to watch it. Connect Claude first.")));
   });
 }
 
@@ -109,5 +109,8 @@ export async function runFirstWatch(project: Project, sound: SoundReport | null,
     matches = same === undefined ? null : same === "true";
   }
   const findings = viewerFindings(watch, pack.seconds, { ...(meant ? { meant } : {}), matches, words: pack.words }).filter((finding) => insideVideo(finding, pack.seconds));
+  // What can be measured is measured: made clips too small, too short, or over the face (prompt 27).
+  const { lookAtMade } = await import("../agent-bridge/made-clips");
+  findings.push(...madeFindings(await lookAtMade(project)));
   return { watch, ...(meant ? { meant } : {}), matches, findings };
 }

@@ -37,11 +37,11 @@ describe("MarkersPanel", () => {
     setMarkers([]);
   });
 
-  it("says when there are no markers and disables export", () => {
+  it("says when there are no markers and offers nothing to export", () => {
     setMarkers([]);
     render(<MarkersPanel />);
     expect(screen.getByTestId("markers-empty")).toBeTruthy();
-    expect((screen.getByTestId("markers-export-chapters") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByTestId("markers-export-chapters")).toBeNull();
   });
 
   it("lists markers sorted by time with in, duration and comment", () => {

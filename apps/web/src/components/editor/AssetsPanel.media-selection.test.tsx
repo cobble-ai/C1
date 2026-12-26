@@ -32,6 +32,8 @@ describe("asset selection and insertion", () => {
   it("refreshes the total through actual media deletion and Undo", async () => {
     const view = render(<AssetsPanel />);
     const footer = () => view.container.querySelector(".workspace-panel-footer");
+    // The count shows with the search, not at rest.
+    if (!footer()) fireEvent.click(view.getByTestId("media-search"));
     expect(footer()).toHaveTextContent("2 items · 2.0 KB");
     await act(async () => { await useProjectStore.getState().deleteMedia(media[1].id); });
     expect(footer()).toHaveTextContent("1 item · 1.0 KB");

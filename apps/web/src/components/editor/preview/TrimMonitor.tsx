@@ -28,7 +28,7 @@ import { translateNow } from "@openreel/i18n/translate";
 const STEPS = [-5, -1, 1, 5] as const;
 
 const buttonClass =
-  "rounded border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-semibold text-white/90 hover:bg-white/20 disabled:opacity-40";
+  "rounded border border-white/15 bg-white/10 px-2 py-1 text-[13px] font-semibold text-white/90 hover:bg-white/20 disabled:opacity-40";
 
 const MODE_HINTS: Record<TrimMonitorMode, string> = {
   roll: "Move the cut: the outgoing clip's tail and the incoming clip's head change together",
@@ -189,7 +189,7 @@ const TrimMonitorView: React.FC = () => {
               }
               event.stopPropagation();
             }}
-            className="w-16 rounded border border-white/20 bg-black/40 px-1.5 py-1 text-[11px] text-white placeholder:text-white/40"
+            className="w-16 rounded border border-white/20 bg-black/40 px-1.5 py-1 text-[13px] text-white placeholder:text-white/40"
           />
           <button type="button" className={buttonClass} data-testid="trim-monitor-apply" onClick={submitOffset}>
             {t("Apply")}
@@ -205,7 +205,7 @@ const TrimMonitorView: React.FC = () => {
         >
           {playingAround ? t("Stop") : t("Play Around Edit")}
         </button>
-        <span data-testid="trim-monitor-readout" role="status" aria-live="polite" className="ml-auto text-[11px] tabular-nums text-white/80">
+        <span data-testid="trim-monitor-readout" role="status" aria-live="polite" className="ml-auto text-[13px] tabular-nums text-white/80">
           {formatFrameTimecode(edit.time, frameRate)} · {TRIM_MONITOR_MODE_LABELS[mode]}
           {live !== null ? t(" · {value}f live", { value: String(signed(live)) }) : lastOffset !== null ? ` · ${signed(lastOffset)}f` : ""}
           {notice ? ` · ${notice}` : ""}

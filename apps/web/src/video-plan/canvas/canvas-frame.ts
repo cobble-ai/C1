@@ -89,6 +89,13 @@ function hasReview(): boolean {
   }
 }
 
+async function besideNumbers(): Promise<CanvasExtras["beside"]> {
+  const [{ lastVideoBefore }, { readCut }, { shapeRows }, { cutShape }, { translateNow }] = await Promise.all([import("../../services/last-video"), import("../../cut-review/cut-shape"), import("../../components/video-plan/check/BesideLast"), import("@openreel/core"), import("@openreel/i18n/translate")]);
+  const { project } = useProjectStore.getState();
+  const last = await lastVideoBefore(project.id);
+  return last?.shape ? { name: last.name, rows: shapeRows(translateNow, cutShape(readCut(project)), last.shape) } : undefined;
+}
+
 export async function canvasExtras(): Promise<CanvasExtras> {
   const { project } = useProjectStore.getState();
   const style = useStyleStore.getState();
@@ -104,7 +111,9 @@ export async function canvasExtras(): Promise<CanvasExtras> {
   // Lazy: the review reaches the bridge client, which reaches the agent tools, which reach this file.
   // Only for a video that has one: waiting for that code would redraw every other view a moment after it opens.
   const review = hasReview() ? await import("../../cut-review/review-page").then(({ reviewForPage }) => reviewForPage(), () => undefined) : undefined;
-  return { ...(review ? { review } : {}), style: styleForCanvas(active), reels: reelList, lastVideo: last, ...(username ? { username } : {}), thumbs: thumbs as unknown as Record<string, string> };
+  // This cut's numbers beside the last finished video's, once there is a cut and a kept video.
+  const beside = project.timeline.tracks.some((track) => track.clips.length > 0) ? await besideNumbers().catch(() => undefined) : undefined;
+  return { ...(beside ? { beside } : {}), ...(review ? { review } : {}), style: styleForCanvas(active), reels: reelList, lastVideo: last, ...(username ? { username } : {}), thumbs: thumbs as unknown as Record<string, string> };
 }
 
 export interface CanvasFrameHandle {

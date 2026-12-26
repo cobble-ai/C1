@@ -35,7 +35,7 @@ export const TrackAutomationHeaderRows = memo(function TrackAutomationHeaderRows
         <div
           key={lane}
           data-automation-header-lane={lane}
-          className="flex items-center justify-between gap-2 border-b border-border bg-bg-1 px-4 text-[10px] font-medium uppercase tracking-wide text-fg-muted"
+          className="flex items-center justify-between gap-2 border-b border-border bg-bg-1 px-4 text-[13px] font-medium uppercase tracking-wide text-fg-muted"
           style={{ height: AUTOMATION_LANE_HEIGHT }}
         >
           <span>{LANE_LABEL[lane]}</span>

@@ -39,7 +39,7 @@ export const GainReductionMeter = memo(function GainReductionMeter({ effectId, a
   }, [effectId, active]);
   const width = Math.min(100, (reduction / 24) * 100);
   return (
-    <div className="flex items-center gap-2 text-[10px] text-fg-muted" data-testid={`gr-meter-${effectId}`}>
+    <div className="flex items-center gap-2 text-[13px] text-fg-muted" data-testid={`gr-meter-${effectId}`}>
       <span className="w-[46px] shrink-0">{t("Reduction")}</span>
       <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded bg-bg-3">
         <div className="h-full rounded bg-accent transition-[width] duration-75" style={{ width: `${width}%` }} />
@@ -101,7 +101,7 @@ export const RepairEffectEditor = memo(function RepairEffectEditor({
             }
           }}
         >
-          <SelectTrigger className="h-6 min-w-0 flex-1 text-[11px]" aria-label={t("{label} presets", { label: definition.label })} data-testid={`repair-presets-${effectId}`}>
+          <SelectTrigger className="h-6 min-w-0 flex-1 text-[13px]" aria-label={t("{label} presets", { label: definition.label })} data-testid={`repair-presets-${effectId}`}>
             <SelectValue placeholder={t("Presets")} />
           </SelectTrigger>
           <SelectContent>
@@ -113,7 +113,7 @@ export const RepairEffectEditor = memo(function RepairEffectEditor({
           </SelectContent>
         </Select>
       </div>
-      {definition.caveat && <p className="text-[10px] leading-snug text-fg-muted">{definition.caveat}</p>}
+      {definition.caveat && <p className="text-[13px] leading-snug text-fg-muted">{definition.caveat}</p>}
       {definition.params.map((spec) => {
         const value = draft[spec.key] ?? spec.default;
         if (spec.toggle) {

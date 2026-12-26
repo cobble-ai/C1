@@ -50,6 +50,11 @@ function seed(extra: Partial<Project> = {}): void {
 beforeEach(() => { runControl.mockClear(); window.localStorage.removeItem("cobble-show-openreel-extras"); seed(); });
 afterEach(() => { cleanup(); useUIStore.getState().clearSelection(); });
 
+/** Sections start folded: open one from its heading, as a person does. */
+const unfold = (title: string) => {
+  const toggle = within(screen.getByRole("region", { name: title })).getByRole("button", { name: title });
+  if (toggle.getAttribute("aria-expanded") === "false") fireEvent.click(toggle);
+};
 const release = (label: string, value: string) => {
   const slider = screen.getByLabelText(label);
   fireEvent.change(slider, { target: { value } });
@@ -65,6 +70,7 @@ describe("clip inspector", () => {
   it("shows trim, speed, volume and fades, with no id on screen", () => {
     const { container } = render(<CobbleClipInspector clipId={CLIP} />);
     for (const title of ["Trim", "Speed", "Volume and fades"]) expect(screen.getByRole("region", { name: title })).toBeInTheDocument();
+    unfold("Volume and fades");
     expect(screen.getByRole("group", { name: "Fades" })).toBeInTheDocument();
     expect(screen.getByText("three-scenes.mp4")).toBeInTheDocument();
     expect(container.textContent).not.toContain(CLIP);
@@ -79,6 +85,7 @@ describe("clip inspector", () => {
     expect(runControl).toHaveBeenLastCalledWith("edit_trim", { clipId: CLIP, outPoint: 4 }, expect.any(String));
     fireEvent.click(screen.getByRole("radio", { name: "2×" }));
     expect(runControl).toHaveBeenLastCalledWith("edit_speed", { clipId: CLIP, speed: 2 }, expect.any(String));
+    unfold("Volume and fades");
     release("Volume level", "0.5");
     expect(runControl).toHaveBeenLastCalledWith("edit_volume", { clipId: CLIP, volume: 0.5 }, expect.any(String));
     release("Fade in", "1.5");
@@ -149,15 +156,15 @@ describe("motion graphic inspector", () => {
 });
 
 describe("inspector panel", () => {
-  it("shows the project and its captions, and what to do, when nothing is selected", () => {
+  it("shows the project and its captions when nothing is selected", () => {
     render(<InspectorPanel />);
     expect(screen.getByTestId("cobble-project-inspector")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Project" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Captions" })).toBeInTheDocument();
+    unfold("Project");
     const settings = useProjectStore.getState().project.settings;
     expect(screen.getByLabelText("Resolution")).toHaveValue(`${settings.width}×${settings.height}`);
     expect(screen.getByLabelText("Frame rate")).toHaveValue(String(settings.frameRate));
-    expect(screen.getByTestId("panel-empty")).toHaveTextContent("Click a clip, a caption or a motion graphic");
     expect(screen.queryByText("Nothing selected")).toBeNull();
     expect(screen.queryByRole("region", { name: "What differs" })).toBeNull();
   });
@@ -165,6 +172,8 @@ describe("inspector panel", () => {
   it("changes the frame from the Project section, and the captions through the agent's tool", async () => {
     const updateSettings = vi.spyOn(useProjectStore.getState(), "updateSettings").mockResolvedValue({ success: true } as never);
     render(<InspectorPanel />);
+    unfold("Project");
+    unfold("Captions");
     fireEvent.change(screen.getByLabelText("Frame rate"), { target: { value: "24" } });
     expect(updateSettings).toHaveBeenLastCalledWith({ frameRate: 24 });
     useProjectStore.setState({ hasOpenProject: true });
@@ -180,6 +189,7 @@ describe("inspector panel", () => {
   it("folds a section away from its heading and opens it again", () => {
     render(<InspectorPanel />);
     const toggle = within(screen.getByRole("region", { name: "Project" })).getByRole("button", { name: "Project" });
+    unfold("Project");
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByLabelText("Resolution")).toBeNull();

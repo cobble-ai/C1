@@ -3,6 +3,7 @@
  * outside, like Claude's: the words, attachments as cards above them, and a toolbar under them (+, the style pill,
  * the mic, send). Images and videos added here (drop, +, paste) are references for Claude, never clips (part 6).
  */
+import { focusInside } from "../../../utils/focus-inside";
 import { ModelPill } from "./ModelPill";
 import { AtMenu, MentionChips, useMentionSources } from "./AtMenu";
 import { atQueryAt, dropAtQuery, insertMention, mentionContext, menuRows, type Mention, type MentionKind, type MenuRow } from "../../../services/mentions/mentions";
@@ -20,6 +21,7 @@ import { attachmentOf, usePlanRefs, type MessageAttachment, type PlanRef } from 
 import { addPlanFiles, isPlanMedia, referencesContext, studyRefAsInspiration } from "../../../services/plan-refs/plan-refs";
 import { breakdownPrompt } from "../../../services/instagram/study";
 import { agentReady } from "../../../video-plan/script-context";
+import { heard } from "../../../services/cobble-state";
 import { MicButton } from "./MicButton";
 import { LinkCards } from "./LinkCards";
 import { carded, findPastedLinks, type PastedLink } from "../../../services/links/pasted-links";
@@ -252,6 +254,7 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, disab
   return (
     <form
       className="cb-pb"
+      onMouseDown={focusInside}
       data-variant={variant}
       data-drop={dragging || undefined}
       data-testid={testId ?? "plan-box"}
@@ -280,7 +283,7 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, disab
         placeholder={placeholder}
         aria-controls={atOpen ? "cb-pb-atmenu" : undefined}
         aria-activedescendant={atOpen && atPickable.length ? `cb-pb-at-${atActive}` : undefined}
-        onChange={(event) => { setText(event.target.value); findAt(event.target.value, event.target.selectionStart ?? event.target.value.length); }}
+        onChange={(event) => { setText(event.target.value); heard(event.target.value); findAt(event.target.value, event.target.selectionStart ?? event.target.value.length); }}
         onSelect={(event) => { const el = event.currentTarget; if (el.selectionStart === el.selectionEnd) { const found = atQueryAt(el.value, el.selectionStart ?? 0); if ((found?.start ?? null) !== (atWord?.start ?? null)) findAt(el.value, el.selectionStart ?? 0); } }}
         onBlur={() => setAtWord(null)}
         onPaste={(event) => {
@@ -334,21 +337,21 @@ export function PlanBox({ variant, placeholder, label, onSend, fill, pill, disab
                     </button>
                     {CANVAS_TEMPLATES.map((template) => (
                       <button key={template.id} type="button" role="menuitem" data-testid="plan-box-view" data-template={template.id} onClick={() => { setMenu(false); setViews(false); createCanvas({ template: template.id }); }}>
-                        <LayoutGrid aria-hidden /><span><b>{t(template.title)}</b><small>{t(template.description)}</small></span>
+                        <LayoutGrid aria-hidden /><span title={t(template.description)}><b>{t(template.title)}</b></span>
                       </button>
                     ))}
                     {myTemplates.map((template) => (
                       <button key={template.id} type="button" role="menuitem" data-testid="plan-box-view" data-template={template.id} onClick={() => { setMenu(false); setViews(false); createCanvas({ template: template.id }); }}>
-                        <LayoutGrid aria-hidden /><span><b>{template.title}</b><small>{t("Your template")}</small></span>
+                        <LayoutGrid aria-hidden /><span><b>{template.title}</b></span>
                       </button>
                     ))}
                     <button type="button" role="menuitem" data-testid="plan-box-view-describe" onClick={() => { setMenu(false); setViews(false); setText(t("Make me a view of this plan: ")); window.setTimeout(() => input.current?.focus(), 0); }}>
-                      <PenLine aria-hidden /><span><b>{t("Describe your own…")}</b><small>{t("Claude makes it for you")}</small></span>
+                      <PenLine aria-hidden /><span><b>{t("Describe your own…")}</b><small>{t("Cobble makes it")}</small></span>
                     </button>
                   </>
                 ) : (<>
                 <button type="button" role="menuitem" data-testid="plan-box-add-media" onClick={() => { setMenu(false); mediaPicker.current?.click(); }}>
-                  <ImageIcon aria-hidden /><span><b>{t("Images or videos")}</b><small>{t("For Claude to see. Never used as clips.")}</small></span>
+                  <ImageIcon aria-hidden /><span><b>{t("Images or videos")}</b><small>{t("To look at. Never used as clips.")}</small></span>
                 </button>
                 <button type="button" role="menuitem" data-testid="plan-box-add-script" onClick={() => { setMenu(false); scriptPicker.current?.click(); }}>
                   <FileText aria-hidden /><span><b>{t("Script from a file")}</b><small>{t(".txt or .md")}</small></span>

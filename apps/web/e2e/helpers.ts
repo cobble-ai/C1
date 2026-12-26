@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { basename } from "node:path";
 import { FIXTURE_PATH } from "./global-setup";
+import { openBlank } from "./home-doors";
 
 export const FPS = 30;
 export const FRAME = 1 / FPS;
@@ -98,6 +99,13 @@ export const shape = (clips: ClipState[]) =>
  */
 export const importInput = (page: Page): Locator => page.locator('[data-tour="assets"] input[type="file"]');
 
+/**
+ * The panels that came with the editor (comments, markers, text, graphics, the export queue, workspaces…) are hidden
+ * in Cobble unless this is on (src/cobble-extras.ts). Specs about them turn it on before the page opens.
+ */
+export const showExtras = (page: Page): Promise<unknown> =>
+  page.addInitScript(() => localStorage.setItem("cobble-show-openreel-extras", "1"));
+
 export async function openEditor(page: Page, fixturePath = FIXTURE_PATH, entry = "/"): Promise<void> {
   await page.addInitScript(() => {
     try {
@@ -119,7 +127,7 @@ export async function openEditor(page: Page, fixturePath = FIXTURE_PATH, entry =
     page.on("load", onLoad);
     try {
       await page.goto(entry);
-      await page.getByTestId("home-new").click();
+      await openBlank(page);
       entered = true;
       await openEditorBody(page, fixturePath);
       return;

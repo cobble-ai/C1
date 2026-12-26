@@ -1,106 +1,143 @@
 /*
- * Home. Same look as the editor: one background shade, thin lines, white and grey text, no colour but the
- * connection dot. Cards are the editor's cards (1px line, 10px radius).
+ * Home (prompt 28): somewhere to start, one thing from Cobble, and the person's videos. Dark, flat, the brand surfaces;
+ * the one solid orange is Plan a video. Three ways the first two can meet: data-home 1, 2, 3.
  */
-.cb-home {
-  --cb-ok: var(--accent);
-  --cb-bad: var(--danger);
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  overflow-y: auto;
-  background: var(--bg);
-  color: var(--fg);
-  font-size: 13px;
-}
-.cb-home-inner { margin: 0 auto; width: 100%; max-width: 1080px; padding: 0 24px 40px; }
-.cb-home-bar {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 20px;
-}
-.cb-home-bar h1 { font-size: 15px; font-weight: 600; margin: 0; }
+.cb-home { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; overflow-y: auto; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.45; }
+.cb-home-inner { flex: 1; margin: 0 auto; width: 100%; max-width: 1120px; padding: var(--space-3) var(--space-5) var(--space-7); }
+.cb-home-inner[data-over] { outline: 2px solid var(--accent); outline-offset: -8px; border-radius: var(--radius-card); }
+.cb-home-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: var(--space-1); min-height: 56px; padding: 0 var(--space-5); background: var(--bg); }
+.cb-home-bar h1 { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 18px; letter-spacing: var(--display-tracking); color: var(--bone); }
 .cb-home-grow { flex: 1; }
-.cb-home-search {
-  width: 220px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--fg);
-  font-size: 13px;
+.cb-home-quiet { margin: 0; color: var(--text-muted); font-size: 15px; }
+.cb-home-error { margin: 0 0 var(--space-2); color: var(--danger); font-size: 13px; }
+
+/* Round icon buttons and the taps. 44 px each. */
+.cb-round { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: transparent; color: var(--text-muted); transition: background-color var(--dur) var(--ease); }
+.cb-round:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.cb-round.cb-main.cb-main.cb-main { border-radius: 50%; }
+.cb-round svg, .cb-tap svg { width: 18px; height: 18px; flex: none; }
+.cb-tap { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-button); background: var(--surface-2); color: var(--text); font-size: 15px; font-weight: 500; white-space: nowrap; transition: background-color var(--dur) var(--ease); }
+.cb-tap:hover:not(:disabled) { background: var(--surface-3); }
+.cb-tap[data-quiet] { background: transparent; color: var(--text-muted); }
+.cb-tap[data-quiet]:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.cb-tap[data-icon] { width: 44px; padding: 0; background: transparent; color: var(--text-muted); }
+.cb-tap[data-first] { background: var(--surface-3); font-weight: 600; }
+.cb-tap:disabled, .cb-round:disabled { opacity: 0.5; }
+.cb-main:disabled { opacity: 1 !important; }
+.cb-taps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+:is(.cb-home, .cb-knows, .cb-settings) :is(.cb-round, .cb-tap, .cb-source-chip):focus-visible { outline: 2px solid var(--emph); outline-offset: 2px; }
+
+/* The box a video starts from. */
+.cb-box { position: relative; display: flex; flex-direction: column; gap: var(--space-0); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-card); background: var(--surface-1); transition: border-color var(--dur) var(--ease); }
+.cb-box:focus-within { border-color: var(--text-muted); }
+.cb-box textarea { width: 100%; field-sizing: content; max-height: 8lh; resize: none; padding: var(--space-1) 0 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 18px; line-height: 1.45; }
+.cb-box textarea::placeholder, .cb-hthread-box textarea::placeholder { color: var(--text-muted); opacity: 1; }
+.cb-box-row { display: flex; align-items: center; gap: var(--space-0); margin-left: calc(-1 * var(--space-1)); }
+.cb-box-row > .cb-tap:not(.cb-main) { background: transparent; color: var(--text-muted); padding: 0 var(--space-2); }
+.cb-box-row > .cb-tap:not(.cb-main):hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+/* Cobble sits on the box's top edge, clear of the words. */
+.cb-perch { position: absolute; right: var(--space-5); bottom: 100%; margin-bottom: -3px; pointer-events: none; }
+
+/* What Cobble says: the idea is the biggest thing, the source the smallest. */
+.cb-says p { margin: 0; }
+.cb-says-reply { color: var(--text-muted); font-size: 15px; }
+.cb-says-idea, .cb-says-line { color: var(--text); font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; overflow-wrap: anywhere; text-wrap: balance; }
+.cb-source { position: relative; }
+.cb-source-chip { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; min-height: 44px; border-radius: var(--radius-control); color: var(--text-muted); font-size: 13px; text-align: left; }
+.cb-source-chip:hover { color: var(--text); }
+.cb-source-chip svg { width: 16px; height: 16px; flex: none; }
+.cb-source-words { display: block; max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-source-thumb { width: 24px; height: 32px; border-radius: 4px; object-fit: cover; background: var(--surface-2); }
+.cb-source-more { position: absolute; left: 0; top: 44px; z-index: 5; width: min(360px, 80vw); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface-1); font-size: 13px; }
+.cb-source-more ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.cb-source-more a { text-decoration: underline; text-underline-offset: 3px; }
+.cb-source-more p { margin: var(--space-2) 0 0; color: var(--text-muted); }
+
+/* Home 1: one box, Cobble on it, its one thing under it. */
+.cb-one { width: 100%; max-width: 720px; margin: 64px auto var(--space-1); }
+.cb-one-talk { display: grid; justify-items: start; gap: var(--space-0); min-height: 128px; padding: var(--space-3) var(--space-3) 0; }
+/* While it thinks, the next idea's room is kept, so the videos below stay where they are. */
+.cb-one-talk[data-beat="thinking"] { min-height: 176px; }
+.cb-one-talk .cb-taps { margin-top: var(--space-1); }
+
+/* Home 2: the conversation beside the videos. */
+.cb-home[data-home="3"] .cb-home-inner { max-width: 1280px; }
+.cb-home[data-home="2"] .cb-home-inner { max-width: 1280px; padding-bottom: var(--space-3); }
+.cb-two { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-5); align-items: start; }
+.cb-two-main { padding-top: var(--space-1); }
+.cb-two .cb-box { margin-bottom: var(--space-4); }
+.cb-hthread { position: sticky; top: 64px; display: flex; flex-direction: column; max-height: calc(100vh - 96px); border-radius: var(--radius-card); background: var(--surface-1); overflow: hidden; }
+.cb-hthread-turns { flex: 1; display: flex; flex-direction: column; gap: var(--space-2); overflow-y: auto; padding: var(--space-3); }
+.cb-hturn { align-self: flex-start; max-width: 85%; margin: 0; color: var(--text-muted); font-size: 15px; overflow-wrap: anywhere; }
+.cb-hturn[data-who="you"] { align-self: flex-end; padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); background: var(--surface-3); color: var(--text); }
+.cb-hthread-now { display: grid; gap: var(--space-2); }
+.cb-hthread .cb-says-idea, .cb-hthread .cb-says-line { font-size: 20px; }
+.cb-hthread-box { display: flex; align-items: center; gap: var(--space-0); margin: 0 var(--space-2) var(--space-2); padding: 0 var(--space-0) 0 var(--space-2); border-radius: var(--radius-control); background: var(--surface-2); }
+.cb-hthread-box textarea { flex: 1; min-width: 0; resize: none; padding: 11px 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 15px; }
+.cb-hthread-box:focus-within { outline: 2px solid var(--emph); outline-offset: 1px; }
+@media (max-width: 900px) { .cb-two { grid-template-columns: 1fr; } .cb-hthread { position: static; } }
+
+/* Home 3: the next video is the first tile, with Cobble in it, and the ones they made beside it. */
+.cb-three { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: var(--space-4); align-items: start; padding-top: var(--space-1); }
+.cb-three .cb-home-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.cb-slot { position: sticky; top: 64px; display: flex; flex-direction: column; justify-content: space-between; gap: 84px; min-height: min(520px, calc(100vh - 152px)); padding: var(--space-4) var(--space-2) var(--space-2); border-radius: var(--radius-card); background: var(--surface-1); }
+.cb-slot-talk { display: grid; justify-items: start; gap: var(--space-0); padding: 0 var(--space-1); }
+.cb-slot .cb-taps { margin-top: var(--space-1); }
+.cb-slot .cb-says-idea, .cb-slot .cb-says-line { font-size: 32px; line-height: 1.15; }
+.cb-slot .cb-box { border-color: transparent; background: var(--surface-2); }
+.cb-slot .cb-box:focus-within { border-color: var(--text-muted); }
+.cb-slot .cb-box textarea { font-size: 15px; }
+@media (max-width: 760px) { .cb-three { grid-template-columns: 1fr; } .cb-slot { position: relative; top: 0; } }
+
+/* The person's videos. */
+.cb-home-section { display: flex; align-items: center; gap: var(--space-1); min-height: 44px; margin: 0 0 var(--space-1); }
+.cb-home-section h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.cb-home-search { display: flex; align-items: center; gap: var(--space-1); min-height: 44px; padding: 0 var(--space-2); border-radius: var(--radius-control); background: var(--surface-1); color: var(--text-muted); }
+.cb-home-search svg { width: 16px; height: 16px; }
+.cb-home-search input { width: 160px; min-height: 44px; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; }
+.cb-home-search:focus-within { outline: 2px solid var(--emph); outline-offset: 1px; }
+.cb-home-empty-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius-card); background: var(--surface-1); }
+.cb-three .cb-home-empty-row { min-height: min(520px, calc(100vh - 152px)); flex-direction: column; justify-content: center; }
+.cb-home-empty-row .cb-tap { background: var(--surface-2); }
+.cb-home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.cb-home-card { position: relative; min-width: 0; }
+.cb-home-thumb { display: block; width: 100%; aspect-ratio: 8 / 9; overflow: hidden; border-radius: var(--radius-control); background: var(--footage-bg); }
+.cb-home-thumb:hover:not(:disabled) { outline: 1px solid var(--line-strong); outline-offset: 0; }
+.cb-home-thumb:focus-visible { outline: 2px solid var(--emph); outline-offset: 2px; }
+.cb-home-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.cb-home-blank { display: grid; place-items: center; width: 100%; height: 100%; background: var(--surface-1); color: var(--text-muted); }
+.cb-home-blank svg { width: 24px; height: 24px; }
+.cb-home-length { position: absolute; right: 8px; top: 8px; padding: 0 6px; border-radius: 4px; background: var(--footage-bg); color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.cb-home-meta { padding-top: var(--space-0); }
+.cb-home-title { display: flex; align-items: flex-start; }
+.cb-home-name { flex: 1; min-width: 0; padding-top: 10px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-weight: 500; line-height: 1.3; }
+.cb-round[data-small] { margin-right: -10px; }
+.cb-home-sub { display: flex; align-items: center; gap: var(--space-1); min-height: 44px; margin-top: -4px; color: var(--text-muted); font-size: 13px; }
+.cb-home-sub time { flex: 1; }
+/* The stage is said by the next step beside it; its own word is for a screen reader. */
+.cb-stage { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* One next step at rest, on the video they were last on. The others show theirs when pointed at. */
+.cb-tap.cb-next { font-size: 13px; padding: 0; gap: 2px; background: transparent; }
+.cb-tap.cb-next svg { width: 14px; height: 14px; }
+.cb-tap.cb-next:hover:not(:disabled) { background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) {
+  .cb-home-card:not(:first-child) .cb-next { opacity: 0; }
+  .cb-home-card:is(:hover, :focus-within) .cb-next.cb-next { opacity: 1; }
 }
-.cb-home .cb-conn { padding: 0; min-height: 0; color: var(--fg-2); min-width: 0; }
-.cb-home .cb-conn .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cb-home .cb-btn[data-primary] { background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 600; }
-.cb-home .cb-btn[data-primary]:hover:not(:disabled) { background: color-mix(in srgb, var(--fg) 85%, var(--bg)); }
-.cb-home-drop {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  min-height: 180px;
-  margin-bottom: 28px;
-  border: 1px dashed var(--border);
-  border-radius: 10px;
-  color: var(--fg-2);
-  text-align: center;
-  transition: border-color 120ms, background-color 120ms;
-}
-.cb-home-drop[data-over] { border-color: var(--fg); background: var(--bg-1); color: var(--fg); }
-.cb-home-drop-title { margin: 0; font-size: 15px; color: var(--fg); }
-.cb-home-drop-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.cb-home-error { color: var(--danger); margin: 0 0 16px; }
-.cb-home-empty { color: var(--fg-2); margin: 0 0 16px; }
-.cb-home-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.cb-home-card { overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-1); }
-.cb-home-thumb {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  background: var(--footage-bg);
-  border-bottom: 1px solid var(--border);
-  color: var(--fg-2);
-  font-size: 12px;
-}
-.cb-home-thumb img { width: 100%; height: 100%; object-fit: contain; }
-.cb-home-meta { padding: 10px 12px 12px; }
-.cb-home-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-.cb-home-sub { display: flex; gap: 8px; color: var(--fg-2); font-size: 12px; font-variant-numeric: tabular-nums; }
-.cb-home-sub > span + span::before { content: "·"; margin-right: 8px; }
-.cb-home-rename {
-  width: 100%;
-  padding: 2px 6px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--fg);
-  font-size: 13px;
-}
-.cb-home-actions, .cb-home-confirm { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 12px; color: var(--fg-2); }
+.cb-home-rename { width: 100%; min-height: 44px; padding: 0 var(--space-1); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--bg); color: var(--text); font: inherit; }
+.cb-home-confirm { display: flex; flex-wrap: wrap; gap: var(--space-0); font-size: 13px; }
 .cb-home-confirm p { flex-basis: 100%; margin: 0; }
-.cb-home-actions button:hover:not(:disabled),
-.cb-home-confirm button:hover:not(:disabled) { color: var(--fg); }
 .cb-home-danger { color: var(--danger); }
-@media (max-width: 640px) {
-  .cb-home-inner { padding: 0 12px 32px; }
-  .cb-home-bar { flex-wrap: wrap; padding: 8px 0; }
-  .cb-home-search { width: 100%; order: 5; }
-}
+.cb-home .cb-hm-list, .cb-settings .cb-hm-list { font-size: 15px; }
+
+.cb-home-switch { display: flex; }
+.cb-home-switch button { width: 36px; height: 36px; border-radius: 50%; color: var(--text-muted); font-size: 13px; }
+.cb-home-switch button[aria-pressed="true"] { background: var(--surface-3); color: var(--text); }
+.cb-home-switch button:focus-visible { outline: 2px solid var(--emph); }
+
+/* Settings: a row a thing. */
+.cb-settings { margin: 0; padding: 0; list-style: none; }
+.cb-settings li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 60px; border-top: 1px solid var(--line); font-size: 15px; }
+.cb-settings small { color: var(--text-muted); font-size: 13px; }
+
+@media (max-width: 640px) { .cb-home-inner, .cb-home-bar { padding-left: var(--space-2); padding-right: var(--space-2); } .cb-one { margin-top: 64px; } }

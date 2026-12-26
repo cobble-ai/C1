@@ -71,7 +71,8 @@ test("no agent: start, Write it yourself, five lines, Ready to edit", async ({ p
   // The view is remembered: back to Chat with ⌘\, the dock is there with the five lines and the length.
   await page.keyboard.press("ControlOrMeta+Backslash");
   await expect(page.getByTestId("script-dock")).toBeVisible();
-  await expect(page.getByTestId("script-dock").getByTestId("script-length")).toContainText(/about \d+ s/);
+  await expect(page.getByTestId("script-dock").getByTestId("script-length")).toHaveText(/^\d+ s$/);
+  await expect(page.getByTestId("script-dock").getByTestId("script-length")).toHaveAttribute("title", /^about \d+ s$/);
   await expect(page.getByTestId("script-dock").getByTestId("script-row")).toHaveCount(5);
   await page.getByTestId("script-dock-close").click();
   await expect(page.getByTestId("script-dock-open")).toHaveText(/Script · 5/);
@@ -115,7 +116,7 @@ test("stand-in agent: what happened, angle cards, Just write it, draft with Clau
     await runs.check();
     const start = page.getByTestId("script-start");
     await expect(start.getByRole("heading")).toHaveText("What happened this week?", { timeout: 30_000 });
-    await expect(start).toContainText("A DM, a bug, a win, a number. Or paste a script you wrote.");
+    await expect(page.getByTestId("script-start-input")).toHaveAttribute("placeholder", "A bug, a win, a script, a reel link…");
     await page.getByTestId("script-start-input").fill("A video about what I'd do differently after launching my app");
     await page.getByTestId("script-start-send").click();
 
@@ -130,7 +131,10 @@ test("stand-in agent: what happened, angle cards, Just write it, draft with Clau
     // The draft slides into the dock under the brief; Claude's picks say so; the gap is a chip; Ready to film counts it.
     const dock = page.getByTestId("script-dock");
     await expect(dock.getByTestId("script-row")).toHaveCount(5, { timeout: 30_000 });
-    await expect(dock.getByTestId("claudes-pick")).toHaveCount(3);
+    // With a script the brief folds to one line, its angle; one tap opens it (prompt 28).
+    await expect(dock.getByTestId("brief-open")).toContainText("What I'd do differently after launching");
+    await dock.getByTestId("brief-open").click();
+    await expect(dock.getByTestId("claudes-pick")).toHaveText(["Cobble's pick", "Cobble's pick", "Cobble's pick"]);
     await expect(dock.getByTestId("brief-story")).toHaveAttribute("data-by", "person");
     await expect(page.getByTestId("stage-strip")).toHaveAttribute("data-stage", "shots");
     await expect(dock.getByTestId("script-tab-shots")).toBeVisible();

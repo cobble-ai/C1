@@ -79,7 +79,7 @@ export function sameLut(a: { size: number; data: ArrayLike<number> } | undefined
   return true;
 }
 
-const sectionTitle = "text-[10px] font-semibold uppercase tracking-wide text-fg-3";
+const sectionTitle = "text-[13px] font-semibold uppercase tracking-wide text-fg-3";
 
 interface Props {
   clipId: string;
@@ -221,7 +221,7 @@ const LooksAndLuts: React.FC<Props> = ({ clipId }) => {
         </div>
         <input ref={importRef} type="file" multiple accept=".cube,.3dl" className="hidden" aria-label={t("Import LUT files")} onChange={(e) => void handleImport(e)} />
         {luts.length > 0 && (Object.keys(grading).length > 0 || scene.effects.length > 0) ? (
-          <div className="text-[9px] leading-snug text-fg-3" data-testid="lut-preview-note">
+          <div className="text-[13px] leading-snug text-fg-3" data-testid="lut-preview-note">
             {t("Previews show each LUT on top of this clip's current effects and grade.")}
           </div>
         ) : null}
@@ -239,7 +239,7 @@ const LooksAndLuts: React.FC<Props> = ({ clipId }) => {
           </div>
         ) : null}
         {luts.length === 0 ? (
-          <div className="rounded-[7px] border border-dashed border-border px-3 py-3 text-center text-[10px] leading-snug text-fg-3">
+          <div className="rounded-[7px] border border-dashed border-border px-3 py-3 text-center text-[13px] leading-snug text-fg-3">
             {t("No LUTs yet. Import a .cube or .3dl file and it is kept here for every project, previewed on your footage.")}
           </div>
         ) : (
@@ -287,7 +287,7 @@ const LooksAndLuts: React.FC<Props> = ({ clipId }) => {
             }}
             placeholder={t("Name this clip's grade")}
             aria-label={t("Look name")}
-            className="h-7 min-w-0 flex-1 rounded-[6px] border border-border bg-bg-1 px-2 text-[11px] text-fg"
+            className="h-7 min-w-0 flex-1 rounded-[6px] border border-border bg-bg-1 px-2 text-[13px] text-fg"
           />
           <button type="button" className={`${lookIconButton} !h-7 !px-2 !bg-bg-1 border border-border !text-fg-2 hover:!text-fg disabled:opacity-40`} title={t("Save this clip's whole grade as a look")} aria-label={t("Save grade as look")} disabled={!lookName.trim()} onClick={() => void saveLook()}>
             <Bookmark size={12} aria-hidden />
@@ -295,7 +295,7 @@ const LooksAndLuts: React.FC<Props> = ({ clipId }) => {
           </button>
         </div>
         {looks.length === 0 ? (
-          <div className="rounded-[7px] border border-dashed border-border px-3 py-3 text-center text-[10px] leading-snug text-fg-3">
+          <div className="rounded-[7px] border border-dashed border-border px-3 py-3 text-center text-[13px] leading-snug text-fg-3">
             {t("Grade a clip, name the grade and save it. Saved looks appear here on your footage and apply to the selected clips.")}
           </div>
         ) : (
@@ -324,7 +324,7 @@ const LooksAndLuts: React.FC<Props> = ({ clipId }) => {
 
       <div className="space-y-2">
         <div className={sectionTitle}>{t("Input LUT")}</div>
-        <div className="text-[9px] leading-snug text-fg-3">
+        <div className="text-[13px] leading-snug text-fg-3">
           {t("Applied to the source before the whole grade (camera log to working space). The creative LUT stays separate.")}
         </div>
         <LUTLoader slotName="Input" lutData={(grading.inputLut as LUTData | undefined) ?? null} onChange={handleInputLut} onImported={(name, lut) => void keepImported(name, lut)} />

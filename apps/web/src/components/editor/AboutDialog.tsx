@@ -43,9 +43,9 @@ export function AboutDialog({ open, onOpenChange }: AboutDialogProps) {
       <DialogContent className="max-w-sm" data-testid="about-dialog">
         <DialogHeader>
           <DialogTitle>{t("About Cobble Desktop")}</DialogTitle>
-          <DialogDescription>{t("A desktop editor a founder can drive with their own agent.")}</DialogDescription>
+          <DialogDescription className="sr-only">{t("A desktop editor a founder can drive with their own agent.")}</DialogDescription>
         </DialogHeader>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[12px]">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[13px]">
           <dt className="text-fg-muted">{t("Version")}</dt>
           <dd className="text-fg" data-testid="about-version">{desktop ? nativeVersion : webVersion}</dd>
           <dt className="text-fg-muted">{t("Running as")}</dt>
@@ -57,7 +57,7 @@ export function AboutDialog({ open, onOpenChange }: AboutDialogProps) {
             </a>
           </dd>
         </dl>
-        <p className="text-[12px] text-fg-2" data-testid="about-credit">
+        <p className="text-[13px] text-fg-2" data-testid="about-credit">
           {t("Based on OpenReel Video by Augustus Otu and Contributors, under the MIT licence.")}
         </p>
         <div className="flex flex-wrap gap-2 pt-1">

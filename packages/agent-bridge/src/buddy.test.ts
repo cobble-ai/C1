@@ -121,6 +121,46 @@ describe("the buddy's research", () => {
     expect(await buddy.due()).toBe("schedule");
   });
 
+  it("one creator doesn't use up the day's reels while another saved one has some to open", async () => {
+    const { buddy } = setup({ alpha: reels("a", 12), beta: reels("b", 4) });
+    await buddy.addCreator("@alpha");
+    await buddy.addCreator("@beta");
+    await buddy.run("asked");
+    const opened = (await buddy.status()).reels.filter((reel) => reel.opened).map((reel) => reel.handle);
+    expect(opened).toHaveLength(5);
+    expect(opened.filter((handle) => handle === "alpha").length).toBeLessThanOrEqual(3);
+    expect(opened.filter((handle) => handle === "beta").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("alone, a creator may have the whole day; and with only old reels left, the other still gets its turn", async () => {
+    const alone = setup({ alpha: reels("a", 12) });
+    await alone.buddy.addCreator("@alpha");
+    await alone.buddy.run("asked");
+    expect((await alone.buddy.status()).reels.filter((reel) => reel.opened)).toHaveLength(5);
+    // Five new ones from alpha, only old ones from beta: alpha stops at three.
+    const both = setup({ alpha: reels("a", 12, T0 - HOUR).map((post, i) => ({ ...post, at: T0 - HOUR - i * HOUR })), beta: reels("b", 6, T0 - 40 * DAY) });
+    await both.buddy.addCreator("@alpha");
+    await both.buddy.addCreator("@beta");
+    await both.buddy.run("asked");
+    const opened = (await both.buddy.status()).reels.filter((reel) => reel.opened).map((reel) => reel.handle);
+    expect(opened.filter((handle) => handle === "beta")).toHaveLength(2);
+  });
+
+  it("their own account: one at a time, read for its numbers, its videos never downloaded", async () => {
+    const { buddy, calls } = setup({ sam: reels("s", 3), other: reels("o", 1) });
+    await buddy.addCreator("@sam");
+    await buddy.addCreator("@other");
+    expect(await buddy.markOwn("@Sam", true)).toBe(true);
+    expect(await buddy.markOwn("nobody", true)).toBe(false);
+    await buddy.run("asked");
+    const mine = (await buddy.status()).reels.filter((reel) => reel.handle === "sam" && reel.opened);
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine.every((reel) => !reel.downloaded && reel.likes === 1000)).toBe(true);
+    expect(calls.filter((url) => url.includes("fbcdn"))).toHaveLength(1);
+    await buddy.markOwn("other", true);
+    expect((await buddy.status()).creators.map((creator) => creator.own)).toEqual([false, true]);
+  });
+
   it("a private or renamed creator is noted and the others go on; no connection ends the check, not the day", async () => {
     const { buddy } = setup({ other: reels("o", 1) });
     await buddy.addCreator("@gone");
@@ -161,7 +201,7 @@ describe("the buddy's research", () => {
     const { buddy, calls } = setup({ one: reels("a", 1), two: reels("b", 1) }, { busy: () => busy, answer: (url) => { if (url.includes("instagram.com/one/")) busy = true; return undefined; } });
     await buddy.addCreator("@one");
     await buddy.addCreator("@two");
-    expect((await buddy.tick())?.note).toMatch(/let Claude work/);
+    expect((await buddy.tick())?.note).toMatch(/let Cobble work/);
     expect(calls).toHaveLength(1);
     expect(await buddy.tick()).toBeNull();
     busy = false;

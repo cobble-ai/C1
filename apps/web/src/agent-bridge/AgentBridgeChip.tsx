@@ -107,7 +107,7 @@ export function AgentBridgeChip({ compact = false }: { compact?: boolean } = {})
     <div data-testid="agent-bridge-chip" data-connected={line.ok} data-bridge={snapshot.status} data-compact={compact || undefined} className="cb-conn">
       <span className="cb-dot" data-ok={line.ok} aria-hidden />
       {compact
-        ? <><span className="sr-only" role="status">{line.text}</span>{line.ok && <span className="min-w-0 truncate" aria-hidden title={line.text}>{cli?.name ?? line.text}</span>}</>
+        ? <><span className="sr-only" role="status">{line.text}</span>{line.ok && <span className="min-w-0 truncate" aria-hidden title={line.text}>{cli?.name?.replace(/ Code$/, "") ?? line.text}</span>}</>
         : <span className="min-w-0 flex-1 truncate" role="status" title={line.text}>{line.text}</span>}
       {line.outdated && (
         <Popover>

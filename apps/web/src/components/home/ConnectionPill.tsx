@@ -1,6 +1,5 @@
 /**
- * Home's one connection pill, in plain words: "Claude Code connected", "Claude Code not connected · Connect" or
- * "Connecting…". Every state the bridge and the agent check can be in maps to one of these (pillState).
+ * Home's one connection pill: a dot and "Claude" when connected, "Connecting…", or "Connect Claude". Its label says it in full. Every state the bridge and the agent check can be in maps to one of these (pillState).
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { AgentCliStatus } from "@openreel/agent-bridge/protocol";
@@ -55,18 +54,14 @@ export function ConnectionPill() {
     return () => window.clearTimeout(timer);
   }, [pairedAt]);
   const state = pillState(bridge, cli, pairedAt === null ? 0 : Math.max(0, now - pairedAt), retrying);
+  const words = state === "connected" ? t("Claude Code connected") : state === "connecting" ? t("Connecting…") : t("Claude Code not connected");
   return (
-    <div className="cb-pill" data-testid="home-agent" data-state={state} data-bridge={bridge.status} data-connected={state === "connected"} role="status">
+    <div className="cb-pill" data-testid="home-agent" data-state={state} data-bridge={bridge.status} data-connected={state === "connected"} role="status" aria-label={words} title={words}>
       <span className="cb-pill-dot" aria-hidden />
-      {state === "connected" && <span>✓ {t("Claude Code connected")}</span>}
+      {/* i18n-ignore: a name, the same in every language */}
+      {state === "connected" && <span>Claude</span>}
       {state === "connecting" && <span>{t("Connecting…")}</span>}
-      {state === "not-connected" && (
-        <>
-          <span>{t("Claude Code not connected")}</span>
-          <span aria-hidden>·</span>
-          <button type="button" data-testid="home-connect" onClick={openSetup}>{t("Connect")}</button>
-        </>
-      )}
+      {state === "not-connected" && <button type="button" data-testid="home-connect" onClick={openSetup}>{t("Connect Claude")}</button>}
     </div>
   );
 }

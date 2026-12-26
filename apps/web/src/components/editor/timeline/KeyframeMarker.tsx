@@ -108,7 +108,7 @@ export const KeyframeMarker: React.FC<KeyframeMarkerProps> = ({
 
       {isSelected && (
         <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 rotate-[-45deg] whitespace-nowrap">
-          <span className="text-[8px] text-text-muted bg-background-secondary/80 px-1 rounded">
+          <span className="text-[13px] text-text-muted bg-background-secondary/80 px-1 rounded">
             {keyframe.time.toFixed(2)}s
           </span>
         </div>

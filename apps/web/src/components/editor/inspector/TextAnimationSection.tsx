@@ -78,7 +78,7 @@ const PresetSelector: React.FC<{
         <SelectContent>{ANIMATION_PRESETS.map(preset => <SelectItem key={preset.value} value={preset.value}>{translateNow(preset.label)}</SelectItem>)}</SelectContent>
       </Select>
     </Label>
-    <span className="text-fg-2 font-normal text-[9px]">
+    <span className="text-fg-2 font-normal text-[13px]">
       {translateNow(ANIMATION_PRESETS.find((p) => p.value === value)?.description ?? "")}
     </span>
     <EffectPreviewProvider>
@@ -138,10 +138,10 @@ const TextAnimationPresetCard: React.FC<{
       >
         <EffectLivePreview def={def} active={active} />
       </span>
-      <span className="block truncate text-[9px] font-semibold text-fg">
+      <span className="block truncate text-[13px] font-semibold text-fg">
         {t(preset.label)}
       </span>
-      <span className="block truncate text-[8px] text-fg-4">
+      <span className="block truncate text-[13px] text-fg-4">
         {t(preset.description)}
       </span>
     </ShadcnButton>
@@ -260,7 +260,7 @@ const TextAnimationEditor: React.FC<TextAnimationSectionProps> = ({ clipId }) =>
     return (
       <div className="p-4 text-center">
         <Type size={24} className="mx-auto mb-2 text-fg-3" />
-        <span className="text-fg-2 font-normal text-[10px]">
+        <span className="text-fg-2 font-normal text-[13px]">
           {t("No text clip selected")}
         </span>
       </div>
@@ -282,7 +282,7 @@ const TextAnimationEditor: React.FC<TextAnimationSectionProps> = ({ clipId }) =>
           <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-3">
             <div className="flex items-center gap-2 mb-2">
               <Clock size={12} className="text-fg-3" />
-              <span className="text-fg-2 text-[10px] font-medium">
+              <span className="text-fg-2 text-[13px] font-medium">
                 {t("Timing")}
               </span>
             </div>
@@ -315,11 +315,11 @@ const TextAnimationEditor: React.FC<TextAnimationSectionProps> = ({ clipId }) =>
           <Card className="min-w-0 rounded-[7px] shadow-none bg-bg-2 text-fg p-3 border border-border">
             <div className="flex items-center gap-2 mb-2">
               <Play size={12} className="text-fg-3" />
-              <span className="text-fg-2 text-[10px] font-medium">
+              <span className="text-fg-2 text-[13px] font-medium">
                 {t("Preview")}
               </span>
             </div>
-            <span className="text-fg-2 font-normal text-[9px]">
+            <span className="text-fg-2 font-normal text-[13px]">
               {t("Animation will play during preview and export. Total animation time:")} {(inDuration + outDuration).toFixed(1)}s
             </span>
           </Card>
@@ -392,7 +392,7 @@ const FadeParams: React.FC<{
 
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
-      <span className="text-fg-2 text-[10px] font-medium">
+      <span className="text-fg-2 text-[13px] font-medium">
         {t("Fade Settings")}
       </span>
       <ParamSlider
@@ -440,7 +440,7 @@ const SlideParams: React.FC<{
 
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
-      <span className="text-fg-2 text-[10px] font-medium">
+      <span className="text-fg-2 text-[13px] font-medium">
         {t("Slide Settings")}
       </span>
       <ParamSlider
@@ -480,7 +480,7 @@ const ScaleParams: React.FC<{
 
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
-      <span className="text-fg-2 text-[10px] font-medium">
+      <span className="text-fg-2 text-[13px] font-medium">
         {t("Scale Settings")}
       </span>
       <ParamSlider
@@ -529,7 +529,7 @@ const BounceParams: React.FC<{
 
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
-      <span className="text-fg-2 text-[10px] font-medium">
+      <span className="text-fg-2 text-[13px] font-medium">
         {t("Bounce Settings")}
       </span>
       <ParamSlider
@@ -577,7 +577,7 @@ const RotateParams: React.FC<{
 
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
-      <span className="text-fg-2 text-[10px] font-medium">
+      <span className="text-fg-2 text-[13px] font-medium">
         {t("Rotate Settings")}
       </span>
       <ParamSlider
@@ -617,7 +617,7 @@ const WaveParams: React.FC<{
 
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
-      <span className="text-fg-2 text-[10px] font-medium">
+      <span className="text-fg-2 text-[13px] font-medium">
         {t("Wave Settings")}
       </span>
       <ParamSlider
@@ -666,7 +666,7 @@ const ShakeParams: React.FC<{
 
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
-      <span className="text-fg-2 text-[10px] font-medium">
+      <span className="text-fg-2 text-[13px] font-medium">
         {t("Shake Settings")}
       </span>
       <ParamSlider
@@ -714,7 +714,7 @@ const PopParams: React.FC<{
 
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
-      <span className="text-fg-2 text-[10px] font-medium">
+      <span className="text-fg-2 text-[13px] font-medium">
         {t("Pop Settings")}
       </span>
       <ParamSlider
@@ -754,7 +754,7 @@ const GlitchParams: React.FC<{
 
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
-      <span className="text-fg-2 text-[10px] font-medium">
+      <span className="text-fg-2 text-[13px] font-medium">
         {t("Glitch Settings")}
       </span>
       <ParamSlider

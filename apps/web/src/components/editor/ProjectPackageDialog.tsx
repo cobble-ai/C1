@@ -356,7 +356,7 @@ export function ProjectPackageDialog({ onClose }: { onClose: () => void }) {
             <DialogTitle className="text-[15px] font-semibold leading-5 text-fg">
               {t("Project backups")}
             </DialogTitle>
-            <DialogDescription className="mt-1 text-[12px] leading-4 text-fg-muted">
+            <DialogDescription className="mt-1 text-[13px] leading-4 text-fg-muted">
               {t("Take your edits and original media with you.")}
             </DialogDescription>
           </div>
@@ -390,7 +390,7 @@ export function ProjectPackageDialog({ onClose }: { onClose: () => void }) {
                 type="button"
                 aria-label={t("Download backup")}
                 disabled={busy || exporting}
-                className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[12px] bg-accent text-accent-fg hover:bg-accent/90"
+                className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[13px] bg-accent text-accent-fg hover:bg-accent/90"
               >
                 <span className="flex h-4 w-4 shrink-0 items-center justify-center">
                   {<Download size={15} aria-hidden />}
@@ -403,7 +403,7 @@ export function ProjectPackageDialog({ onClose }: { onClose: () => void }) {
                   type="button"
                   aria-label={t("Choose file location")}
                   disabled={busy || exporting}
-                  className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[12px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"
+                  className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[13px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"
                 >
                   <span className="flex h-4 w-4 shrink-0 items-center justify-center">
                     {<FolderOpen size={15} aria-hidden />}
@@ -434,7 +434,7 @@ export function ProjectPackageDialog({ onClose }: { onClose: () => void }) {
               type="button"
               aria-label={t("Choose backup to open")}
               disabled={busy || exporting}
-              className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[12px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"
+              className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[13px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"
             >
               <span className="flex h-4 w-4 shrink-0 items-center justify-center">
                 {<Upload size={15} aria-hidden />}
@@ -460,7 +460,7 @@ export function ProjectPackageDialog({ onClose }: { onClose: () => void }) {
                   type="button"
                   aria-label={t("Open this project")}
                   disabled={busy || exporting}
-                  className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[12px] bg-accent text-accent-fg hover:bg-accent/90"
+                  className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[13px] bg-accent text-accent-fg hover:bg-accent/90"
                 >
                   <span className="truncate">{t("Open this project")}</span>
                 </Button>
@@ -492,7 +492,7 @@ export function ProjectPackageDialog({ onClose }: { onClose: () => void }) {
               (busy ? "Cancel operation" : "Close").trim() || undefined
             }
             disabled={committing.current}
-            className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[12px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"
+            className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[13px] border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"
           >
             <span className="truncate">
               {busy ? t("Cancel operation") : t("Close")}

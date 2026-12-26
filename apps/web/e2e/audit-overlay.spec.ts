@@ -323,14 +323,14 @@ test.describe("overlay sandbox", () => {
     }
   });
 
-  test("S9 the code gets only t, params and size", async ({ page }) => {
+  test("S9 the code gets only t, params, size and the drawing kit", async ({ page }) => {
     await withBridge(page, async ({ mcp }) => {
       const placed = await mcp.call("create_code_overlay", {
         start: 0,
         duration: 5,
         params: { word: "hello", n: 3 },
         code: bitsCode([
-          `argc === 3`,
+          `argc === 4`,
           `t === 0`,
           `params.word === "hello" && params.n === 3 && Object.keys(params).length === 2`,
           `size.width === 640 && size.height === 360`,

@@ -42,14 +42,18 @@ export const cutTools: BridgeTool[] = [
     name: "apply_layout",
     title: "Put a layout on a line or a clip",
     description:
-      "Frame a stretch of the cut in one of the plan's layouts. face-close: the speaker cropped closer (the face is taken to be in the upper third; there is no face detection). face-full: the speaker as filmed. face-top-screen-bottom: the speaker fills the top half and the screen or B-roll the bottom half on the track above (on a 16:9 canvas: speaker left, picture right); both last as long as the speaker clip; the picture is muted. screen-only / broll-over-voice: the picture covers the frame on the track above and the speaker's voice plays under it. " +
+      "Frame a stretch of the cut in one of the plan's layouts. face-close: the speaker cropped closer (the face is taken to be in the upper third; there is no face detection). face-full: the speaker as filmed. face-top-screen-bottom: the speaker fills the top half and the screen or B-roll the bottom half on the track above (on a 16:9 canvas: speaker left, picture right); both last as long as the speaker clip; the picture is muted. For two clips on screen at once, use face-top-screen-bottom: direction puts them top-bottom or side-by-side, pictureFirst puts the picture on top (or left). To change a split that is there, pass clipId with direction, swap, or view (which part of that clip shows in its half, and how close), and no layout. screen-only / broll-over-voice: the picture covers the frame on the track above and the speaker's voice plays under it. " +
       "With lineId (a plan line): the plan's layout for that line is changed and the line is re-cut. Without a plan: pass clipId (the speaker clip; split it first with edit_split to do part of it) and, for the picture layouts, pictureClipId (a clip already above it) or pictureMediaId (and pictureSourceIn) to place one. Look at a frame after. " +
       oneStep,
     readOnly: false,
     destructive: false,
     inputSchema: z.object({
       versionId,
-      layout,
+      layout: layout.optional(),
+      direction: z.enum(["top-bottom", "side-by-side"]).optional().describe("How the two halves sit. Default: top-bottom on a tall video, side-by-side on a wide one."),
+      pictureFirst: z.boolean().optional().describe("The picture in the top (or left) half. Default false: the speaker is."),
+      swap: z.boolean().optional().describe("Swap the two halves of a split that is there."),
+      view: z.object({ x: z.number().min(0).max(1).optional(), y: z.number().min(0).max(1).optional(), zoom: z.number().min(1).max(6).optional() }).optional().describe("Move and zoom the clip inside its half: the point of its footage in the middle (0 to 1), and how close (1 shows the most)."),
       lineId: z.string().optional().describe("A plan line. Use this or clipId."),
       clipId: z.string().optional().describe("The speaker clip, from read_timeline."),
       pictureClipId: z.string().optional().describe("A screen or B-roll clip on a track above the speaker."),

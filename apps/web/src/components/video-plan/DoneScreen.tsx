@@ -16,7 +16,7 @@ import { startPlanVideo } from "../../video-plan/journey-actions";
 import { useJourneys } from "../../video-plan/stage-facts";
 import { goToStep } from "./PathBar";
 import { TourMark } from "./TourMark";
-import { Mascot } from "../brand/Mascot";
+import { Cobble } from "../brand/Cobble";
 import "../first-run/journey.css";
 import "./second-video.css";
 
@@ -79,7 +79,7 @@ export const DoneScreen: React.FC = () => {
     <div className="cb-done" data-testid="done-screen">
       <TourMark mark="done" projectId={projectId} />
       <header className="cb-done-bar">
-        <a href="#/home">{t("Home")}</a>
+        <a href="#/home" data-testid="done-home">{t("Home")}</a>
         <h1>{projectName}</h1>
       </header>
       <div className="cb-done-body">
@@ -87,7 +87,6 @@ export const DoneScreen: React.FC = () => {
           <div className="cb-done-preview">
             {/* The dither glows up from below the finished cut, away from the words on the right. */}
             <span className="dither cb-done-dither" aria-hidden="true" />
-            <Mascot mood="wow" size={56} />
             {file ? (
               <video className="cb-done-video" data-testid="done-video" src={file.url} autoPlay muted loop playsInline controls />
             ) : (
@@ -95,13 +94,18 @@ export const DoneScreen: React.FC = () => {
             )}
           </div>
           <div className="cb-done-side">
+            <Cobble size={120} place="done" moment here={{ done: true, working: false, thinking: false, dragging: false }} />
             <h2 className="cb-display">{t("Your video is ready")}</h2>
+            {record && <p data-testid="done-where" title={baseName(record.file)}>{record.delivery === "file" ? t("Saved to {file}", { file: record.file }) : t("In your Downloads folder.")}</p>}
+            <div className="cb-done-next">
+              <button type="button" className="cb-btn cb-main" data-primary data-testid="done-plan-next" disabled={starting} onClick={() => void next()}>{starting ? t("Starting…") : t("Plan the next one")}</button>
+              {error && <p role="alert" className="cb-home-error">{error}</p>}
+            </div>
             {record && (
               <>
-                <p data-testid="done-where">{record.delivery === "file" ? t("Saved to {file}", { file: record.file }) : t("Saved to your Downloads folder as {file}", { file: baseName(record.file) })}</p>
                 <div className="cb-done-row">
                   {revealable && <button type="button" className="cb-btn" data-testid="done-reveal" onClick={() => void window.openreel!.fs.revealInFolder(record.file)}>{t("Reveal in folder")}</button>}
-                  {!revealable && file && <button type="button" className="cb-btn" data-testid="done-download" onClick={download}>{t("Download")}</button>}
+                  {!revealable && file && <button type="button" className="cb-btn" data-testid="done-download" onClick={download}>{t("Save it again")}</button>}
                 </div>
                 <label className="cb-done-posted">
                   <input type="checkbox" data-testid="done-posted" checked={posted} onChange={() => togglePosted(projectId, postedDay)} />
@@ -111,15 +115,15 @@ export const DoneScreen: React.FC = () => {
             )}
             {open > 0 && (
               <div className="cb-done-row" data-testid="done-open-items">
-                <p style={{ margin: 0 }}>{open === 1 ? t("1 plan item still open") : t("{count} plan items still open", { count: open })}</p>
+                <p style={{ margin: 0 }}>{open === 1 ? t("1 thing you could still fix") : t("{n} things you could still fix", { n: open })}</p>
                 <button type="button" className="cb-btn" data-testid="done-review" onClick={() => goToStep("check-cut", projectId)}>{t("Review")}</button>
               </div>
             )}
             {record && earlier && (
               <section className="cb-done-ask" aria-labelledby="done-vs-last-ask" data-testid="done-vs-last">
-                <h3 id="done-vs-last-ask">{t("Was this one faster than the last?")} <span className="text-fg-2">{t("(optional)")}</span></h3>
+                <h3 id="done-vs-last-ask">{t("Faster than the last one?")}</h3>
                 {answer ? (
-                  <p role="status" data-testid="done-thanks" style={{ margin: 0 }}>{t("Thanks. Saved in this browser; Settings > Export my numbers shares it.")}</p>
+                  <p role="status" data-testid="done-thanks" style={{ margin: 0 }}>{t("Got it. Kept in this browser.")}</p>
                 ) : (
                   <div className="cb-chips" role="group" aria-labelledby="done-vs-last-ask">
                     {VS_LAST.map((pick) => (
@@ -131,9 +135,9 @@ export const DoneScreen: React.FC = () => {
             )}
             {record && !earlier && (
               <section className="cb-done-ask" aria-labelledby="done-ask" data-testid="done-ask">
-                <h3 id="done-ask">{t("Compared with how you usually make a video, this was…")} <span className="text-fg-2">{t("(optional)")}</span></h3>
+                <h3 id="done-ask">{t("Faster than usual?")}</h3>
                 {answer ? (
-                  <p role="status" data-testid="done-thanks" style={{ margin: 0 }}>{t("Thanks. Saved in this browser; Settings > Export my numbers shares it.")}</p>
+                  <p role="status" data-testid="done-thanks" style={{ margin: 0 }}>{t("Got it. Kept in this browser.")}</p>
                 ) : (
                   <div className="cb-chips" role="group" aria-labelledby="done-ask">
                     {SPEEDS.map((speed) => (
@@ -143,11 +147,6 @@ export const DoneScreen: React.FC = () => {
                 )}
               </section>
             )}
-            <div className="cb-done-next">
-              <button type="button" className="cb-btn cb-main" data-primary data-testid="done-plan-next" disabled={starting} onClick={() => void next()}>{starting ? t("Starting…") : t("Plan your next video")}</button>
-              <a className="cb-fr-link inline-flex items-center" href="#/home" data-testid="done-home">{t("Back to Home")}</a>
-              {error && <p role="alert" className="cb-home-error">{error}</p>}
-            </div>
           </div>
         </div>
       </div>

@@ -38,7 +38,7 @@ export const GraphicInspector: React.FC<{ instance: GraphicInstance }> = ({ inst
       <div className="flex flex-col gap-3 p-3" data-testid="linked-baked-inspector" data-graphic-id={instance.id}>
         <header className="flex flex-col gap-0.5">
           <h3 className="text-sm font-semibold text-fg truncate" title={instance.name}>{instance.name}</h3>
-          <p className="flex items-center gap-1 text-[11px] text-fg-muted"><Clapperboard size={12} aria-hidden /> {t("Rendered linked composition")}</p>
+          <p className="flex items-center gap-1 text-[13px] text-fg-muted"><Clapperboard size={12} aria-hidden /> {t("Rendered linked composition")}</p>
         </header>
         <p className="text-xs text-fg-muted">
           {t("This clip is the rendered picture of the composition. Restore Unrendered brings the live layers back so you can edit them again.")}
@@ -65,17 +65,17 @@ export const GraphicInspector: React.FC<{ instance: GraphicInstance }> = ({ inst
     <div className="flex flex-col gap-4 p-3" data-testid="graphic-inspector" data-graphic-id={instance.id}>
       <header className="flex flex-col gap-0.5">
         <h3 className="text-sm font-semibold text-fg truncate" title={instance.name}>{instance.name}</h3>
-        <p className="text-[11px] text-fg-muted">
+        <p className="text-[13px] text-fg-muted">
           {instance.template.layers.length} {t("layers ·")} {seconds(instance.duration)} {t("· in")} {seconds(intro)} {t("· out")} {seconds(outro)}
         </p>
-        <p className="text-[11px] text-fg-muted">
+        <p className="text-[13px] text-fg-muted">
           {t("Stretching keeps the intro and outro intact; shortest length")} {seconds(minDuration)}.
         </p>
       </header>
 
       {linked && (
         <div className="flex flex-col gap-2 rounded border border-border/60 p-2" data-testid="linked-composition-actions">
-          <p className="flex items-center gap-1 text-[11px] text-fg-muted"><Link2 size={12} aria-hidden /> {t("Linked composition: edits made in its window update every instance.")}</p>
+          <p className="flex items-center gap-1 text-[13px] text-fg-muted"><Link2 size={12} aria-hidden /> {t("Linked composition: edits made in its window update every instance.")}</p>
           <Button size="sm" className="justify-start gap-2" data-testid="open-linked-composition" onClick={() => { void openLinkedCompositionWindow(linked); }}>
             <ExternalLink size={13} aria-hidden /> {t("Open composition")}
           </Button>

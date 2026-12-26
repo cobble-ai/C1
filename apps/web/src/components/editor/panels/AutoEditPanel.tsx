@@ -218,7 +218,7 @@ export const AutoEditPanel: React.FC<AutoEditPanelProps> = ({ onClose }) => {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Zap size={14} className="text-primary" aria-hidden />
-          <span className="text-fg-2 font-bold text-[11px]">
+          <span className="text-fg-2 font-bold text-[13px]">
             {t("Beat-Synced Auto-Edit")}
           </span>
         </div>
@@ -229,7 +229,7 @@ export const AutoEditPanel: React.FC<AutoEditPanelProps> = ({ onClose }) => {
       ) : (
         <>
           <ShadcnLabel className="block min-w-0 space-y-1.5">
-            <span className="block truncate text-[11px] font-medium text-text-secondary">
+            <span className="block truncate text-[13px] font-medium text-text-secondary">
               {t("Audio Source")}
             </span>
             <ShadcnSelect
@@ -247,7 +247,7 @@ export const AutoEditPanel: React.FC<AutoEditPanelProps> = ({ onClose }) => {
                 aria-label={t("Audio Source")}
                 className={uiCn(
                   "flex h-8 w-full min-w-0 rounded-[7px] border border-border bg-bg-1 px-2.5 py-1.5 text-[13px] font-medium text-fg-2 outline-none transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-50",
-                  "h-7 text-[12px]",
+                  "h-7 text-[13px]",
                   "w-full",
                   undefined,
                 )}
@@ -269,7 +269,7 @@ export const AutoEditPanel: React.FC<AutoEditPanelProps> = ({ onClose }) => {
           </ShadcnLabel>
 
           <div className="space-y-2">
-            <span className="text-fg-2 font-bold block text-[10px]">
+            <span className="text-fg-2 font-bold block text-[13px]">
               {t("Cut Mode")}
             </span>
             <ShadcnRadioGroup
@@ -296,7 +296,7 @@ export const AutoEditPanel: React.FC<AutoEditPanelProps> = ({ onClose }) => {
                 .map((option) => (
                   <RadioLabel
                     key={option.value}
-                    className="flex h-7 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-[5px] px-2 text-[12px] font-semibold text-fg-muted focus-within:ring-2 focus-within:ring-ring has-[[data-state=checked]]:bg-bg-3 has-[[data-state=checked]]:text-fg"
+                    className="flex h-7 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-[5px] px-2 text-[13px] font-semibold text-fg-muted focus-within:ring-2 focus-within:ring-ring has-[[data-state=checked]]:bg-bg-3 has-[[data-state=checked]]:text-fg"
                   >
                     <ShadcnRadioGroupItem data-value={option.value}
                       value={option.value}
@@ -311,10 +311,10 @@ export const AutoEditPanel: React.FC<AutoEditPanelProps> = ({ onClose }) => {
 
           <div className="space-y-1.5">
             <div className="flex justify-between">
-              <span className="text-fg-2 font-bold text-[10px]">
+              <span className="text-fg-2 font-bold text-[13px]">
                 {t("Sensitivity")}
               </span>
-              <span className="text-fg-2 font-normal text-[9px]">
+              <span className="text-fg-2 font-normal text-[13px]">
                 {Math.round(sensitivity * 100)}%
               </span>
             </div>
@@ -330,10 +330,10 @@ showValueLabel={false} />
 
           <div className="space-y-1.5">
             <div className="flex justify-between">
-              <span className="text-fg-2 font-bold text-[10px]">
+              <span className="text-fg-2 font-bold text-[13px]">
                 {t("Min Clip Duration")}
               </span>
-              <span className="text-fg-2 font-normal text-[9px]">
+              <span className="text-fg-2 font-normal text-[13px]">
                 {minClipDuration.toFixed(1)}s
               </span>
             </div>
@@ -347,7 +347,7 @@ isDisabled={false}
 showValueLabel={false} />
           </div>
 
-          <Button onClick={handleAnalyze} type="button" aria-label={(analyzing ? "Analyzing beats..." : "Generate Auto-Edit").trim() || undefined} disabled={(analyzing || videoClips.length === 0)} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[12px] bg-accent text-accent-fg hover:bg-accent/90 w-full">
+          <Button onClick={handleAnalyze} type="button" aria-label={(analyzing ? "Analyzing beats..." : "Generate Auto-Edit").trim() || undefined} disabled={(analyzing || videoClips.length === 0)} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[13px] bg-accent text-accent-fg hover:bg-accent/90 w-full">
             <span className="flex h-4 w-4 shrink-0 items-center justify-center">{analyzing ? (
                 <Loader2 size={12} className="animate-spin" aria-hidden />
               ) : (
@@ -358,7 +358,7 @@ showValueLabel={false} />
 
           {error && (
             <Card className="min-w-0 rounded-[7px] border shadow-none border-status-error/25 bg-status-error/10 text-fg p-2">
-              <span className="text-fg-2 font-normal text-[9px]">
+              <span className="text-fg-2 font-normal text-[13px]">
                 {error}
               </span>
             </Card>
@@ -366,28 +366,28 @@ showValueLabel={false} />
 
           {preview && (
             <Card className="min-w-0 rounded-[7px] shadow-none bg-bg-2 text-fg p-3 space-y-2 border border-border">
-              <span className="text-fg-2 font-bold block text-[10px]">
+              <span className="text-fg-2 font-bold block text-[13px]">
                 {t("Preview")}
               </span>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <span className="text-fg-2 font-normal text-[9px]">
+                  <span className="text-fg-2 font-normal text-[13px]">
                     {t("Cuts:")}{" "}
                   </span>
-                  <span className="text-fg-2 font-normal text-[9px]">
+                  <span className="text-fg-2 font-normal text-[13px]">
                     {preview.cuts.length}
                   </span>
                 </div>
                 <div>
-                  <span className="text-fg-2 font-normal text-[9px]">
+                  <span className="text-fg-2 font-normal text-[13px]">
                     {t("Duration:")}{" "}
                   </span>
-                  <span className="text-fg-2 font-normal text-[9px]">
+                  <span className="text-fg-2 font-normal text-[13px]">
                     {preview.totalDuration.toFixed(1)}s
                   </span>
                 </div>
               </div>
-              <Button onClick={handleApply} type="button" aria-label={t("Apply Auto-Edit")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[12px] bg-accent text-accent-fg hover:bg-accent/90 w-full">
+              <Button onClick={handleApply} type="button" aria-label={t("Apply Auto-Edit")} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 text-[13px] bg-accent text-accent-fg hover:bg-accent/90 w-full">
                 <span className="truncate">{t("Apply Auto-Edit")}</span>
               </Button>
             </Card>

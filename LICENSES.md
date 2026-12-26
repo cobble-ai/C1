@@ -137,3 +137,15 @@ Cobble opens Instagram links the person pastes with a small module of its own in
 | macOS system voices (Samantha, Daniel, Karen; Moira and Alex as fallbacks) and `/usr/bin/say` | Part of macOS, under Apple's macOS software licence agreement. Used as installed, on the person's own Mac, for their own video; not redistributed. | Read script lines out to time them. |
 
 Looked at and not used (details in `reference/p23-decisions.md`): Kokoro-82M (Apache-2.0 weights, but kokoro-js needs the `phonemizer` package, which is espeak-ng, GPL-3.0); Piper (MIT, but phonemes come from espeak-ng, GPL-3.0); Meta MMS-TTS (CC-BY-NC-4.0, not for commercial use); cloud voices (not on by default, by the prompt). SpeechT5 through transformers.js (MIT, no phonemizer) is the possible in-browser voice for hosted Cobble and Windows; not added (a large download, and the model files are not in our bucket).
+
+## Fonts for made clips (prompt 27)
+
+Made clips (titles, charts and other graphics drawn by code) use only these families, all bundled in `apps/web/public/fonts/` already and all under the SIL Open Font License 1.1. A made clip gets its font from the bundled file as data; nothing is loaded from the network. Nothing was added.
+
+| Family | Copyright | Where |
+| --- | --- | --- |
+| Inter | The Inter Project Authors | `apps/web/public/fonts/` (Google Fonts files) |
+| Montserrat, Outfit, Oswald, Anton, Bebas Neue, Archivo Black, Space Grotesk, Rubik, Playfair Display, Lora, Caveat | The project authors of each family | same |
+| Poppins | Indian Type Foundry, Jonny Pinhorn and the Poppins Project Authors | same |
+| DM Serif Display | Colophon Foundry; Adobe (from Source Serif) | same |
+| Nunito, Geist, Geist Mono | See "Brand v2 fonts" above | `apps/web/public/fonts/brand/` |

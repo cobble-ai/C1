@@ -247,7 +247,7 @@ export function FootagePanel() {
                 {signals.length > 0 && <span className="cb-take-mark" aria-hidden />}
                 {chosen && (
                   <span className="cb-take-chosen" data-testid="take-chosen" data-chosen-by={line.chosenBy}
-                    aria-label={line.chosenBy === "manual" ? t("Chosen by you (locked)") : line.chosenBy === "agent" ? t("Chosen by the agent") : t("Chosen automatically")}>
+                    aria-label={line.chosenBy === "manual" ? t("Chosen by you (locked)") : line.chosenBy === "agent" ? t("Chosen by Cobble") : t("Chosen automatically")}>
                     {line.chosenBy === "manual" ? <Lock aria-hidden /> : null}
                   </span>
                 )}

@@ -96,6 +96,8 @@ function mount(props: Partial<React.ComponentProps<typeof ExportDialog>> = {}) {
   };
 }
 beforeEach(() => {
+  // These tests are about the settings, as someone who last left them open.
+  localStorage.setItem("cobble-export-full", "1");
   vi.stubGlobal("openreel", { platform: "desktop" });
   vi.mocked(getDeviceProfile).mockImplementation(
     () => new Promise<never>(() => undefined),

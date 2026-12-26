@@ -127,7 +127,7 @@ export const HighlightExtractorPanel: React.FC<HighlightExtractorPanelProps> = (
     <div className="space-y-3">
       <div className="space-y-2">
         <div className="flex items-center gap-2">
-          <span className="font-normal text-[10px] text-text-secondary">{t("Clips")}</span>
+          <span className="font-normal text-[13px] text-text-secondary">{t("Clips")}</span>
           <ShadcnNumericInput
             {...numericField0}
             type="number"
@@ -140,11 +140,11 @@ export const HighlightExtractorPanel: React.FC<HighlightExtractorPanelProps> = (
             style={{ width: 48 }}
             className={numericCn(
               "h-8 w-full min-w-0 rounded-[7px] border border-border bg-bg-1 px-2.5 py-1.5 font-mono text-[13px] font-medium tabular-nums text-fg-2 md:text-[13px]",
-              "h-7 text-[12px] md:text-[12px]",
-              "w-12 px-1 py-0.5 text-[10px] bg-background-secondary border border-border rounded text-text-primary md:text-[10px]",
+              "h-7 text-[13px] md:text-[13px]",
+              "w-12 px-1 py-0.5 text-[13px] bg-background-secondary border border-border rounded text-text-primary md:text-[13px]",
             )}
           />
-          <span className="font-normal text-[10px] text-text-secondary">{t("Max")}</span>
+          <span className="font-normal text-[13px] text-text-secondary">{t("Max")}</span>
           <ShadcnNumericInput
             {...numericField1}
             type="number"
@@ -157,14 +157,14 @@ export const HighlightExtractorPanel: React.FC<HighlightExtractorPanelProps> = (
             style={{ width: 48 }}
             className={numericCn(
               "h-8 w-full min-w-0 rounded-[7px] border border-border bg-bg-1 px-2.5 py-1.5 font-mono text-[13px] font-medium tabular-nums text-fg-2 md:text-[13px]",
-              "h-7 text-[12px] md:text-[12px]",
-              "w-12 px-1 py-0.5 text-[10px] bg-background-secondary border border-border rounded text-text-primary md:text-[10px]",
+              "h-7 text-[13px] md:text-[13px]",
+              "w-12 px-1 py-0.5 text-[13px] bg-background-secondary border border-border rounded text-text-primary md:text-[13px]",
             )}
           />
-          <span className="text-[10px] text-text-muted">s</span>
+          <span className="text-[13px] text-text-muted">s</span>
         </div>
 
-        <Button onClick={handleAnalyze} type="button" aria-label={(isProcessing ? `${phase} (${progress}%)` : "Find Highlights").trim() || undefined} disabled={(isProcessing)} className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none h-8 w-full flex items-center justify-center gap-2 px-3 py-2 bg-primary hover:bg-primary/90 text-white rounded text-[11px] font-medium transition-colors disabled:opacity-50">
+        <Button onClick={handleAnalyze} type="button" aria-label={(isProcessing ? `${phase} (${progress}%)` : "Find Highlights").trim() || undefined} disabled={(isProcessing)} className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none h-8 w-full flex items-center justify-center gap-2 px-3 py-2 bg-primary hover:bg-primary/90 text-white rounded text-[13px] font-medium transition-colors disabled:opacity-50">
           <span className="flex h-4 w-4 shrink-0 items-center justify-center">{isProcessing ? (
               <Loader2 size={14} className="animate-spin" aria-hidden />
             ) : (
@@ -174,7 +174,7 @@ export const HighlightExtractorPanel: React.FC<HighlightExtractorPanelProps> = (
         </Button>
 
         {error && (
-          <span className="font-normal text-[10px] text-red-400">{error}</span>
+          <span className="font-normal text-[13px] text-red-400">{error}</span>
         )}
       </div>
 
@@ -193,7 +193,7 @@ export const HighlightExtractorPanel: React.FC<HighlightExtractorPanelProps> = (
               <div className="flex items-center justify-between mb-1">
                 <div className="flex items-center gap-1.5">
                   <div
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white ${
+                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[13px] font-bold text-white ${
                       highlight.score >= 8
                         ? "bg-green-500"
                         : highlight.score >= 5
@@ -203,7 +203,7 @@ export const HighlightExtractorPanel: React.FC<HighlightExtractorPanelProps> = (
                   >
                     {highlight.score}
                   </div>
-                  <span className="text-[10px] text-text-primary font-medium truncate max-w-[140px]">
+                  <span className="text-[13px] text-text-primary font-medium truncate max-w-[140px]">
                     {t(highlight.title)}
                   </span>
                 </div>
@@ -220,10 +220,10 @@ export const HighlightExtractorPanel: React.FC<HighlightExtractorPanelProps> = (
                 </div>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[9px] text-text-muted">
+                <span className="text-[13px] text-text-muted">
                   {formatTime(highlight.start)} - {formatTime(highlight.end)}
                 </span>
-                <span className="text-[9px] text-text-muted italic truncate max-w-[120px]">
+                <span className="text-[13px] text-text-muted italic truncate max-w-[120px]">
                   {highlight.reason}
                 </span>
               </div>
@@ -236,7 +236,7 @@ export const HighlightExtractorPanel: React.FC<HighlightExtractorPanelProps> = (
                 clipId,
                 selectedHighlights.map((h) => ({ start: h.start, end: h.end })),
               );
-            }} type="button" aria-label={(`Apply ${selected.size} Highlight${selected.size !== 1 ? "s" : ""}`).trim() || undefined} disabled={(selected.size === 0)} className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none h-8 w-full flex items-center justify-center gap-2 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded text-[11px] font-medium transition-colors disabled:opacity-50">
+            }} type="button" aria-label={(`Apply ${selected.size} Highlight${selected.size !== 1 ? "s" : ""}`).trim() || undefined} disabled={(selected.size === 0)} className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none h-8 w-full flex items-center justify-center gap-2 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded text-[13px] font-medium transition-colors disabled:opacity-50">
             <span className="flex h-4 w-4 shrink-0 items-center justify-center">{<Check size={14} aria-hidden />}</span>
             <span className="truncate">{selected.size !== 1 ? t("Apply {size} Highlights", { size: selected.size }) : t("Apply {size} Highlight", { size: selected.size })}</span>
           </Button>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MARKER_KINDS, sortMarkers, type Marker, type MarkerKind } from "@openreel/core";
 import { Button, Input } from "@openreel/ui";
-import { Bookmark, Download, Plus, Trash2 } from "@/icons/lucide-compat";
+import { Download, Plus, Trash2 } from "@/icons/lucide-compat";
 import { ClipMarkersList } from "./ClipMarkersList";
 import { useEditorWorkspaceStore } from "../../stores/editor-workspace-store";
 import { useProjectStore } from "../../stores/project-store";
@@ -41,7 +41,7 @@ const toDraft = (marker: Marker, fps: number): Draft => ({
 });
 
 const SELECT_CLASS =
-  "h-7 rounded-md border border-border bg-bg-2 px-1.5 text-[12px] text-fg outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "h-7 rounded-md border border-border bg-bg-2 px-1.5 text-[13px] text-fg outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Review list for every marker: sorted by time, filterable, editable in place and exportable. */
 export function MarkersPanel() {
@@ -154,7 +154,7 @@ export function MarkersPanel() {
       key={kind}
       variant="secondary"
       size="sm"
-      className="h-7 gap-1 px-2 text-[12px]"
+      className="h-7 gap-1 px-2 text-[13px]"
       disabled={markers.length === 0}
       data-testid={`markers-export-${kind}`}
       onClick={() => exportMarkers(kind)}
@@ -169,9 +169,8 @@ export function MarkersPanel() {
       <header className="flex flex-col gap-2 border-b border-border px-3 py-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-1.5 text-[13px] font-semibold">
-            <Bookmark size={14} aria-hidden />
-            {t("Markers")}
-            <span className="rounded-full bg-bg-2 px-1.5 text-[11px] font-normal text-fg-muted" data-testid="markers-count">
+            <span className="sr-only">{t("Markers")}</span>
+            <span className={markers.length ? "rounded-full bg-bg-2 px-1.5 text-[13px] font-normal text-fg-muted" : "sr-only"} data-testid="markers-count">
               {markers.length}
             </span>
           </h2>
@@ -179,7 +178,7 @@ export function MarkersPanel() {
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 gap-1 px-2 text-[12px]"
+              className="h-7 gap-1 px-2 text-[13px]"
               aria-label={t("Add marker at playhead")}
               onClick={() => void addMarkerAtPlayhead()}
             >
@@ -189,7 +188,7 @@ export function MarkersPanel() {
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 gap-1 px-2 text-[12px]"
+              className="h-7 gap-1 px-2 text-[13px]"
               aria-label={t("Clear all markers")}
               disabled={markers.length === 0}
               onClick={() => void clearAllMarkers()}
@@ -208,21 +207,21 @@ export function MarkersPanel() {
               aria-selected={scope === value}
               data-testid={`markers-scope-${value}`}
               onClick={() => setScope(value)}
-              className={`h-6 flex-1 rounded px-2 text-[12px] ${scope === value ? "bg-bg-1 font-medium text-fg shadow-sm" : "text-fg-muted hover:text-fg"}`}
+              className={`h-6 flex-1 rounded px-2 text-[13px] ${scope === value ? "bg-bg-1 font-medium text-fg shadow-sm" : "text-fg-muted hover:text-fg"}`}
             >
               {value === "sequence" ? t("Sequence") : t("Clips")}
             </button>
           ))}
         </div>
-        {scope === "sequence" && <Input
+        {scope === "sequence" && markers.length > 0 && <Input
           aria-label={t("Search markers")}
           placeholder={t("Search names and comments")}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => event.stopPropagation()}
-          className="h-7 text-[12px]"
+          className="h-7 text-[13px]"
         />}
-        {scope === "sequence" && <div className="flex gap-2">
+        {scope === "sequence" && markers.length > 0 && <div className="flex gap-2">
           <select
             aria-label={t("Filter by type")}
             className={`${SELECT_CLASS} flex-1`}
@@ -256,13 +255,13 @@ export function MarkersPanel() {
         {scope === "clips" ? (
           <ClipMarkersList />
         ) : markers.length === 0 ? (
-          <p className="px-4 py-8 text-center text-[12px] text-fg-muted" data-testid="markers-empty">
-            {t("No markers yet. Press M to drop one at the playhead, or Alt-drag the ruler for a range.")}
+          <p className="px-4 py-8 text-center text-[13px] text-fg-muted" data-testid="markers-empty">
+            {t("Press M to drop one here.")}
           </p>
         ) : rows.length === 0 ? (
-          <p className="px-4 py-8 text-center text-[12px] text-fg-muted">{t("No markers match the filters.")}</p>
+          <p className="px-4 py-8 text-center text-[13px] text-fg-muted">{t("No markers match the filters.")}</p>
         ) : (
-          <table className="w-full table-fixed border-collapse text-left text-[12px]" aria-label={t("Marker list")}>
+          <table className="w-full table-fixed border-collapse text-left text-[13px]" aria-label={t("Marker list")}>
             <colgroup>
               <col style={{ width: 28 }} />
               <col />
@@ -271,7 +270,7 @@ export function MarkersPanel() {
               <col />
               <col style={{ width: 28 }} />
             </colgroup>
-            <thead className="sticky top-0 bg-bg-1 text-[11px] uppercase tracking-wide text-fg-muted">
+            <thead className="sticky top-0 bg-bg-1 text-[13px] uppercase tracking-wide text-fg-muted">
               <tr>
                 <th scope="col" className="px-2 py-1.5">
                   <span className="sr-only">{t("Colour")}</span>
@@ -337,7 +336,7 @@ export function MarkersPanel() {
                               value={draft.label}
                               onChange={(event) => field("label", event.target.value)}
                               onKeyDown={(event) => onEditKey(event, marker)}
-                              className="h-7 text-[12px]"
+                              className="h-7 text-[13px]"
                             />
                             <div className="grid grid-cols-2 gap-1.5">
                               <Input
@@ -345,7 +344,7 @@ export function MarkersPanel() {
                                 value={draft.time}
                                 onChange={(event) => field("time", event.target.value)}
                                 onKeyDown={(event) => onEditKey(event, marker)}
-                                className="h-7 font-mono text-[12px]"
+                                className="h-7 font-mono text-[13px]"
                               />
                               <Input
                                 aria-label={t("Marker duration")}
@@ -353,7 +352,7 @@ export function MarkersPanel() {
                                 value={draft.duration}
                                 onChange={(event) => field("duration", event.target.value)}
                                 onKeyDown={(event) => onEditKey(event, marker)}
-                                className="h-7 font-mono text-[12px]"
+                                className="h-7 font-mono text-[13px]"
                               />
                             </div>
                             <select
@@ -375,18 +374,18 @@ export function MarkersPanel() {
                               value={draft.comment}
                               onChange={(event) => field("comment", event.target.value)}
                               onKeyDown={(event) => onEditKey(event, marker)}
-                              className="h-7 text-[12px]"
+                              className="h-7 text-[13px]"
                             />
                             {error && (
-                              <p role="alert" className="text-[11px] text-red-400">
+                              <p role="alert" className="text-[13px] text-red-400">
                                 {error}
                               </p>
                             )}
                             <div className="flex justify-end gap-1">
-                              <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px]" onClick={cancelEdit}>
+                              <Button variant="ghost" size="sm" className="h-6 px-2 text-[13px]" onClick={cancelEdit}>
                                 {t("Cancel")}
                               </Button>
-                              <Button size="sm" className="h-6 px-2 text-[11px]" onClick={() => commitEdit(marker)}>
+                              <Button size="sm" className="h-6 px-2 text-[13px]" onClick={() => commitEdit(marker)}>
                                 {t("Save")}
                               </Button>
                             </div>
@@ -398,10 +397,10 @@ export function MarkersPanel() {
                         <td className="break-words px-1 py-1.5 font-medium" data-testid="marker-name">
                           {marker.label || <span className="text-fg-muted">{t("Untitled")}</span>}
                         </td>
-                        <td className="px-1 py-1.5 font-mono text-[11px] text-fg-2" data-testid="marker-in">
+                        <td className="px-1 py-1.5 font-mono text-[13px] text-fg-2" data-testid="marker-in">
                           {formatFrameTimecode(marker.time, fps)}
                         </td>
-                        <td className="px-1 py-1.5 font-mono text-[11px] text-fg-2" data-testid="marker-duration">
+                        <td className="px-1 py-1.5 font-mono text-[13px] text-fg-2" data-testid="marker-duration">
                           {marker.duration ? formatFrameTimecode(marker.duration, fps) : "—"}
                         </td>
                         <td className="break-words px-1 py-1.5 text-fg-muted" data-testid="marker-comment">
@@ -433,14 +432,14 @@ export function MarkersPanel() {
         )}
       </div>
 
-      {scope === "sequence" && <footer className="flex flex-wrap items-center gap-1.5 border-t border-border px-3 py-2">
-        <span className="mr-auto text-[11px] text-fg-muted">{t("Export")}</span>
+      {scope === "sequence" && markers.length > 0 && <footer className="flex flex-wrap items-center gap-1.5 border-t border-border px-3 py-2">
+        <span className="mr-auto text-[13px] text-fg-muted">{t("Export")}</span>
         {exportButton("chapters", "Chapters")}
         {exportButton("webvtt", "VTT")}
         <Button
           variant="secondary"
           size="sm"
-          className="h-7 px-2 text-[12px]"
+          className="h-7 px-2 text-[13px]"
           disabled={markers.length === 0}
           data-testid="markers-copy-youtube"
           title={t("Copy the chapter list for a YouTube description")}

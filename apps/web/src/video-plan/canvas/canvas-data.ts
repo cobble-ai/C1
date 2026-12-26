@@ -29,6 +29,7 @@ export interface CanvasExtras {
   readonly style?: CanvasData["style"];
   readonly reels?: readonly CanvasReel[];
   readonly lastVideo?: CanvasData["lastVideo"];
+  readonly beside?: CanvasData["beside"];
   readonly username?: string;
   readonly review?: CanvasData["review"];
   readonly memory?: CanvasData["memory"];
@@ -93,6 +94,7 @@ export function buildCanvasData(input: {
     ...(extras.style ? { style: extras.style } : {}),
     reels: extras.reels ?? [],
     ...(extras.lastVideo ? { lastVideo: extras.lastVideo } : {}),
+    ...(extras.beside ? { beside: extras.beside } : {}),
     ...(extras.review ? { review: extras.review } : {}),
     ...(extras.memory ? { memory: extras.memory } : {}),
     ...(extras.username ? { username: extras.username } : {}),

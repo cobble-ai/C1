@@ -85,11 +85,11 @@ function SpeedControls({ clip, projectId }: { clip: Clip; projectId: string }) {
         <span>{t("Custom Speed")}</span>
         <span className="flex h-[30px] w-[120px] min-w-0 items-center gap-1 rounded-[6px] border border-border bg-bg-1 px-2 focus-within:border-accent">
           <Input {...custom} aria-label={t("Custom Speed")} type="text" inputMode="decimal"
-            className="h-5 min-w-0 border-0 bg-transparent p-0 text-right font-mono text-[11px] shadow-none focus-visible:ring-0" />
+            className="h-5 min-w-0 border-0 bg-transparent p-0 text-right font-mono text-[13px] shadow-none focus-visible:ring-0" />
           <span className="text-fg-3">×</span>
         </span>
       </Label>
-      <p className="text-[11px] text-fg-3">{t("Range:")} {SPEED_MIN}{t("× (slowest) to")} {SPEED_MAX}{t("× (fastest)")}</p>
+      <p className="text-[13px] text-fg-3">{t("Range:")} {SPEED_MIN}{t("× (slowest) to")} {SPEED_MAX}{t("× (fastest)")}</p>
     </div>
     {hasAudio && <Card className="flex min-w-0 items-center justify-between rounded-[7px] border-border bg-bg-2 p-3 shadow-none">
       <span className="text-xs text-fg-2">{t("Apply speed to audio")}</span>
@@ -113,7 +113,7 @@ function SpeedControls({ clip, projectId }: { clip: Clip; projectId: string }) {
           <SelectContent><SelectItem value="low">{t("Low (faster)")}</SelectItem><SelectItem value="medium">{t("Medium")}</SelectItem><SelectItem value="high">{t("High (slower)")}</SelectItem></SelectContent>
         </Select>
       </Label>}
-      <p className="text-[10px] text-fg-3">{interpolation === "frameSampling" ? t("Repeats the nearest source frame (default).") : interpolation === "frameBlending" ? t("Blends the two nearest source frames.") : t("Estimates motion to build smooth in-between frames. Heavy: render in to out for real-time playback.")}</p>
+      <p className="text-[13px] text-fg-3">{interpolation === "frameSampling" ? t("Repeats the nearest source frame (default).") : interpolation === "frameBlending" ? t("Blends the two nearest source frames.") : t("Estimates motion to build smooth in-between frames. Heavy: render in to out for real-time playback.")}</p>
     </Card>}
     {(currentSpeed !== 1 || isReversed || interpolation !== "frameSampling") && <Card className="min-w-0 rounded-[7px] border-border bg-bg-2 p-3 shadow-none">
       <p className="mb-1 text-xs text-fg-2">{t("Current Settings")}</p>

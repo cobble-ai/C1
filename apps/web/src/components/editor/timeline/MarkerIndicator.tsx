@@ -295,7 +295,7 @@ export const MarkerIndicator: React.FC<MarkerIndicatorProps> = ({
           />
 
           <div
-            className="absolute top-1 flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-medium whitespace-nowrap transition-all shadow-lg"
+            className="absolute top-1 flex items-center gap-1 px-1.5 py-0.5 rounded text-[13px] font-medium whitespace-nowrap transition-all shadow-lg"
             style={{
               backgroundColor: marker.color,
               color: "white",

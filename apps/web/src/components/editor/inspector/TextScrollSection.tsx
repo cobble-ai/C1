@@ -42,7 +42,7 @@ export function TextScrollSection({ clipId }: { clipId: string }) {
                 void commit({ mode: value, startOffscreen: scroll?.startOffscreen ?? true, endOffscreen: scroll?.endOffscreen ?? true });
               }
             }}
-            className={`flex flex-col items-center gap-1 rounded-[7px] border px-1.5 py-2 text-[11px] transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
+            className={`flex flex-col items-center gap-1 rounded-[7px] border px-1.5 py-2 text-[13px] transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
               mode === value ? "border-accent bg-selected text-fg" : "border-border bg-bg-1 text-fg-2 hover:bg-bg-2 hover:text-fg"
             }`}
           >
@@ -77,7 +77,7 @@ export function TextScrollSection({ clipId }: { clipId: string }) {
             <Switch aria-label={t("End off-screen")} checked={scroll.endOffscreen}
               onCheckedChange={(endOffscreen) => void commit({ ...scroll, endOffscreen })} />
           </Label>
-          <p className="text-[10px] text-fg-3">{t("Moves across the whole clip duration. Not applied to 3D titles.")}</p>
+          <p className="text-[13px] text-fg-3">{t("Moves across the whole clip duration. Not applied to 3D titles.")}</p>
         </>
       )}
     </div>

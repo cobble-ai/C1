@@ -92,7 +92,7 @@ export function CaptionQcPanel() {
       <div className="shrink-0 space-y-2 border-b border-border px-2.5 py-2">
         {tracks.length > 1 && (
           <Select value={activeTrack || DEFAULT_TRACK_VALUE} onValueChange={(v) => setTrackId(v === DEFAULT_TRACK_VALUE ? "" : v)}>
-            <SelectTrigger aria-label={t("Caption track to check")} className="h-7 text-[11px]">
+            <SelectTrigger aria-label={t("Caption track to check")} className="h-7 text-[13px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -104,7 +104,7 @@ export function CaptionQcPanel() {
             </SelectContent>
           </Select>
         )}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]" data-testid="caption-qc-summary">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]" data-testid="caption-qc-summary">
           <span className={report.errorCount ? "font-medium text-status-error" : "text-fg-3"}>
             {report.errorCount} {t("error")}{report.errorCount === 1 ? "" : "s"}
           </span>
@@ -116,10 +116,10 @@ export function CaptionQcPanel() {
           </span>
         </div>
         <details className="group">
-          <summary className="cursor-pointer select-none text-[11px] text-fg-2 hover:text-fg">{t("Limits")}</summary>
+          <summary className="cursor-pointer select-none text-[13px] text-fg-2 hover:text-fg">{t("Limits")}</summary>
           <div className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1.5">
             {LIMITS.map(({ key, label, step }) => (
-              <label key={key} className="flex min-w-0 flex-col gap-0.5 text-[10px] text-fg-3">
+              <label key={key} className="flex min-w-0 flex-col gap-0.5 text-[13px] text-fg-3">
                 <span className="truncate">{label}</span>
                 <Input
                   type="number"
@@ -130,14 +130,14 @@ export function CaptionQcPanel() {
                   value={limits[key]}
                   onChange={(e) => setLimits((l) => ({ ...l, [key]: e.currentTarget.value }))}
                   onKeyDown={(e) => e.stopPropagation()}
-                  className="h-6 px-1.5 text-[11px]"
+                  className="h-6 px-1.5 text-[13px]"
                 />
               </label>
             ))}
           </div>
         </details>
         {report.issues.length > 0 && (
-          <label className="flex items-center gap-1.5 text-[11px] text-fg-2">
+          <label className="flex items-center gap-1.5 text-[13px] text-fg-2">
             <input
               type="checkbox"
               checked={errorsOnly}
@@ -150,11 +150,11 @@ export function CaptionQcPanel() {
       </div>
       <ScrollArea className="min-h-0 flex-1">
         {!report.cueCount ? (
-          <p className="px-3 py-6 text-center text-[11px] text-fg-3">
+          <p className="px-3 py-6 text-center text-[13px] text-fg-3">
             {t("No captions to check. Generate or import captions first.")}
           </p>
         ) : !visible.length ? (
-          <p className="px-3 py-6 text-center text-[11px] text-fg-3" data-testid="caption-qc-clear">
+          <p className="px-3 py-6 text-center text-[13px] text-fg-3" data-testid="caption-qc-clear">
             {report.issues.length ? t("No errors.") : t("All {cueCount} captions pass.", { cueCount: String(report.cueCount) })}
           </p>
         ) : (
@@ -180,14 +180,14 @@ export function CaptionQcPanel() {
                   />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
-                      <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-fg-2">
+                      <span className="shrink-0 text-[13px] font-semibold uppercase tracking-wide text-fg-2">
                         {CODE_LABEL[issue.code]}
                       </span>
-                      <span className="shrink-0 font-mono text-[10px] text-fg-3">
+                      <span className="shrink-0 font-mono text-[13px] text-fg-3">
                         {formatFrameTimecode(issue.time, frameRate)}
                       </span>
                     </span>
-                    <span className="block break-words text-[11px] leading-snug text-fg-2">{issue.message}</span>
+                    <span className="block break-words text-[13px] leading-snug text-fg-2">{issue.message}</span>
                   </span>
                 </button>
               </li>
