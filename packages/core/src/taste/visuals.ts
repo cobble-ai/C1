@@ -126,7 +126,7 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
     covered += Math.min(hidden, length);
     const bad = facts.trouble?.[line.id]?.filter((trouble) => trouble !== "shaky") ?? [];
     if (bad.length) unseen += length;
-    if (bad.length && footage && !style.noBroll && length >= TASTE.brollSeconds * 0.8 && hidden < length * 0.5) out.push({ lineId: line.id, kind: "unseen", text: `${name}: nobody can see the speaker in it (${bad.join(", ")}). Put a picture on most of it: whatever in the log comes nearest to its words, or to what the video is about.` });
+    if (bad.length && footage && !style.noBroll && length >= 0.8 && hidden < length * 0.5) out.push({ lineId: line.id, kind: "unseen", text: `${name}: nobody can see the speaker in it (${bad.join(", ")}). Put a picture on most of it: whatever in the log comes nearest to its words, or to what the video is about.` });
     if (PICTURE_LAYOUTS.has(line.layout) && line.layout !== "face-top-screen-bottom" && footage && !style.noBroll && visual?.pictures.length && Math.min(hidden, shown) < length - 0.8) {
       out.push({ lineId: line.id, kind: "bare", text: `${name}: it shows a picture on all its words, ${secs(length)}, and yours last ${secs(Math.min(hidden, shown))}. Give it another one for the rest, or a longer moment.` });
     }

@@ -15,7 +15,8 @@ import { freePort, readBridgeToken } from "./cobble-bridge";
  * hand, never in the suite. Nothing it reads or makes stays in the repo, and nothing on the timeline is set by hand.
  *   COBBLE_REAL_JOB    a JSON file: { name, clips: "list.txt", words: "words.json", plan: "the pasted plan",
  *                      (without words Cobble listens itself, as it does for a person)
- *                      asks?: ["said in the chat after the cut", …], exportTo: "/abs/video.mp4", fps? }
+ *                      asks?: ["said in the chat after the cut", …], exportTo: "/abs/video.mp4", fps?,
+ *                      taste?: ["slower", …] what they told Cobble they always want, reel?: "/abs/reel.mp4" whose pacing they match }
  *   COBBLE_REAL_OUT    a folder outside the repo for the log
  */
 const { COBBLE_REAL_JOB: JOB, COBBLE_REAL_OUT: OUT } = process.env;
@@ -23,7 +24,7 @@ const MODEL = process.env.COBBLE_REAL_MODEL ?? "claude-sonnet-5-5";
 const CONNECTOR = fileURLToPath(new URL("../../../packages/agent-bridge/bin/cobble-mcp.mjs", import.meta.url));
 const REPO = fileURLToPath(new URL("../../../", import.meta.url));
 test.skip(!JOB || !OUT, "needs COBBLE_REAL_JOB and COBBLE_REAL_OUT");
-interface Job { name: string; clips: string; words?: string; plan: string; asks?: string[]; exportTo?: string; fps?: number }
+interface Job { name: string; clips: string; words?: string; plan: string; asks?: string[]; exportTo?: string; fps?: number; taste?: string[]; reel?: string }
 type Heard = Array<{ text: string; start: number; end: number }>;
 const outside = (path: string) => { const inside = relative(resolve(REPO), resolve(path)); return inside.startsWith("..") || isAbsolute(inside); };
 
@@ -93,6 +94,24 @@ test("make a video from real clips", async ({ baseURL }) => {
 
     console.log("blocked:", await page.evaluate(async () => (await import("/src/cut-review/first-watch-run.ts" as string)).watchBlocked()));
     if (words) await knowWords(page, words);
+    // What they said about an earlier video, kept for every one.
+    await page.evaluate(async (keys) => { const { keepTaste } = await import("/src/services/style/taste-lines.ts" as string); for (const key of keys) keepTaste(key, "an earlier video"); }, job.taste ?? []);
+    let reelId = "";
+    if (job.reel) {
+      // A reel on their board, read on this computer.
+      await page.evaluate(() => { const input = document.createElement("input"); input.type = "file"; input.id = "p31-reel"; document.body.append(input); });
+      await page.locator("#p31-reel").setInputFiles(job.reel);
+      const read = await page.evaluate(async () => {
+        const { addInspirationVideo } = await import("/src/services/inspiration/read-inspiration.ts" as string);
+        const { useInspirationStore } = await import("/src/stores/inspiration-store.ts" as string);
+        const id = await addInspirationVideo((document.getElementById("p31-reel") as HTMLInputElement).files![0]);
+        const item = useInspirationStore.getState().items.find((one: { id: string }) => one.id === id);
+        return { id, status: item.status as string, card: item.card && { cutsPerMinute: item.card.cutsPerMinute, broll: item.card.broll, lengthSeconds: item.card.lengthSeconds } };
+      });
+      console.log("the reel:", JSON.stringify(read));
+      result.reel = read;
+      reelId = read.id;
+    }
     const t0 = Date.now();
     await page.getByTestId("home-new-video").click();
     await page.getByTestId("nv-files").setInputFiles(files);
@@ -112,6 +131,15 @@ test("make a video from real clips", async ({ baseURL }) => {
     await expect(page.getByTestId("plan-screen")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId("plan-counts")).toBeVisible({ timeout: 120_000 });
     await page.waitForTimeout(3_000);
+    if (reelId) console.log("its pacing:", JSON.stringify(result.pacing = await page.evaluate(async (id) => {
+      // "Match its pacing", and yes to what doesn't change their words or their order.
+      const { proposePacing, acceptProposal } = await import("/src/video-plan/pacing.ts" as string);
+      const made = await proposePacing(id);
+      if (!made.ok) return made.error;
+      const done = [];
+      for (const one of made.proposals) if (one.change.kind === "layout") done.push([one.title, await acceptProposal(one.id)]);
+      return { proposed: made.proposals.map((one: { title: string }) => one.title), done };
+    }, reelId)));
     await page.getByTestId("plan-make-cut").click();
     await expect(page.getByTestId("cut-screen")).toBeVisible();
     const deadline = Date.now() + 10 * 60_000;
@@ -167,7 +195,7 @@ test("make a video from real clips", async ({ baseURL }) => {
       const { numbers, findings, input } = await measureLook(project);
       const { facesOver } = await import("/src/services/faces/faces-over.ts" as string);
       return {
-        captions: input.captions, cues: project.timeline.subtitles?.map((cue: { cueSettings?: unknown }) => cue.cueSettings), faces: await facesOver(project, 0, input.seconds),
+        words: input.words, captions: input.captions, cues: project.timeline.subtitles?.map((cue: { cueSettings?: unknown }) => cue.cueSettings), faces: await facesOver(project, 0, input.seconds),
         numbers, findings: findings.map((item: { at: number; end?: number; text: string }) => `${item.at}-${item.end ?? ""} ${item.text}`), shots: input.shots, texts: input.texts,
         visuals: project.videoPlan?.visuals, matches: project.videoPlan?.matches, autoChanges: project.videoPlan?.autoChanges.map((item: { text: string }) => item.text), settings: project.settings,
         clips: project.timeline.tracks.flatMap((track: { name: string; clips: Array<Record<string, never>> }) => track.clips.map((clip) => ({ track: track.name, file: names.get(clip.mediaId), at: clip.startTime, seconds: clip.duration, from: clip.inPoint, transform: clip.transform, keys: (clip.keyframes as unknown[])?.length, grade: Boolean(clip.colorGrading), part: (clip.metadata as Record<string, unknown> | undefined)?.planPart }))),

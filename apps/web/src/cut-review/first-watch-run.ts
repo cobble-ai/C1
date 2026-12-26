@@ -82,12 +82,24 @@ export function watchBlocked(): string | null {
 
 let queue: Promise<unknown> = Promise.resolve();
 const RESTARTED = "The bridge restarted while I was watching. Run it again.";
-/** One blind run: its answer, or an error in plain words. The bridge does one at a time, so they wait their turn here. A connection that dropped on the way is asked once more. */
+/** What the bridge says while the run before this one, whose page went away, is still being stopped. */
+const STILL_BUSY = "Claude is already watching the video. Wait for it to finish.";
+/** The connection is back, and the run that was cut off has had time to stop. */
+async function backAgain(): Promise<void> {
+  await new Promise((done) => setTimeout(done, 1200));
+  for (let waited = 0; waited < 6000 && watchBlocked(); waited += 200) await new Promise((done) => setTimeout(done, 200));
+}
+/** One blind run: its answer, or an error in plain words. The bridge does one at a time, so they wait their turn here. A connection that dropped on the way is asked again. */
 export function askBlind(task: BlindTask, text: string, images: WatchImage[] = [], signal?: AbortSignal): Promise<string> {
-  const turn = queue.then(() => (signal?.aborted ? Promise.reject(new DOMException("Stopped", "AbortError")) : runBlind(task, text, images, signal).catch((error: unknown) => {
-    if (!(error instanceof Error) || error.message !== RESTARTED || signal?.aborted) throw error;
-    return runBlind(task, text, images, signal);
-  })));
+  const turn = queue.then(async () => {
+    for (let left = 3; ; left -= 1) {
+      if (signal?.aborted) throw new DOMException("Stopped", "AbortError");
+      try { return await runBlind(task, text, images, signal); } catch (error) {
+        if (!left || !(error instanceof Error) || (error.message !== RESTARTED && error.message !== STILL_BUSY)) throw error;
+        await backAgain();
+      }
+    }
+  });
   queue = turn.catch(() => undefined);
   return turn;
 }
@@ -106,11 +118,11 @@ function runBlind(task: BlindTask, text: string, images: WatchImage[] = [], sign
     };
     const aborted = () => { stop(); finish(() => reject(new DOMException("Stopped", "AbortError"))); };
     const off = onCompanionControl((message) => {
-      if (message.type === "paired") return finish(() => reject(new Error(RESTARTED)));
+      if (message.type === "paired") { stop(); return finish(() => reject(new Error(RESTARTED))); }
       if (message.type !== "run" || message.runId !== runId) return;
       const event = message.event as RunEvent;
       if (event.kind !== "end") return;
-      finish(() => (event.ok ? resolve(event.text) : reject(new Error(problemWords(claudeProblem(event.text, { signedOut: event.signedOut }))))));
+      finish(() => (event.ok ? resolve(event.text) : event.text === STILL_BUSY ? reject(new Error(STILL_BUSY)) : reject(new Error(problemWords(claudeProblem(event.text, { signedOut: event.signedOut }))))));
     });
     const offGone = onBridgeGone(() => finish(() => reject(new Error(problemWords({ kind: "connection-lost" })))));
     const timer = window.setTimeout(() => { stop(); finish(() => reject(new Error("That took too long to watch. Run it again."))); }, LIMIT_MS);

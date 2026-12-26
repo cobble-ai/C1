@@ -156,7 +156,7 @@ export async function tasteInput(project: Project): Promise<TasteInput> {
   for (const [id, { media, times }] of wanted) looks.set(id, await looksAt(media, [...times]));
   // Somebody who looked at the clip knows better than a face finder that took a shoulder for a head.
   const logs = shotLogs(project);
-  const nobody = (clip: Clip, at: number) => { const trouble = momentAt(logs[clip.mediaId], sourceTime(clip, at))?.trouble ?? []; return trouble.includes("no-face") && trouble.includes("cut-off"); };
+  const nobody = (clip: Clip, at: number) => { const moment = momentAt(logs[clip.mediaId], sourceTime(clip, at)), trouble = moment?.trouble ?? []; return trouble.includes("cut-off") && (trouble.includes("no-face") || moment?.speaker === false); };
   const drawn = await captureFrames(shots.map((shot) => (shot.start + shot.end) / 2), undefined, 270, true).catch(() => ({ frames: [] as Array<{ time: number; canvas: HTMLCanvasElement }> }));
 
   const made: TasteShot[] = shots.map((shot) => {
