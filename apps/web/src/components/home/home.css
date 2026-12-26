@@ -119,7 +119,7 @@
 .cb-video-over .cb-tap { padding: 0 var(--space-2); font-size: 14px; background: var(--surface-3); }
 .cb-video-over .cb-tap[data-quiet] { background: transparent; color: var(--text); }
 .cb-video-over input { width: 100%; min-height: 44px; padding: 0 var(--space-1); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--bg); color: var(--text); font: inherit; font-size: 15px; }
-.cb-home-danger { color: var(--danger); }
+.cb-video-over .cb-tap.cb-home-danger { background: var(--bg); color: var(--danger); }
 .cb-home .cb-hm-list, .cb-settings .cb-hm-list { border-radius: var(--radius-button); font-size: 15px; }
 .cb-home .cb-hm-list button { font-size: 15px; }
 .cb-home :is(.cb-asks-ask, .cb-video-go, .cb-went a, .cb-hm-button, .cb-video-over input):focus-visible { outline: 2px solid var(--emph); outline-offset: 2px; }

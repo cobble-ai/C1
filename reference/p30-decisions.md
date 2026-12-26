@@ -28,6 +28,7 @@ What was decided without asking, and why. The mockups (`p30-shots/mockup-*.png`)
 - **A card does its next step:** Ready to film opens Film, Finish the cut opens the editor. Everything else is in "…".
 - **Six videos first,** then "All N videos" with a search. Length and date are in the card's tooltip.
 - **Old untitled videos are named in place.** It isn't counted as an edit, so their dates and order stay. A name somebody typed is never changed.
+- **A draft with a name you typed is never "empty".** It keeps its card.
 - **A save from before plans were counted** is read before it's called empty.
 
 **What moved**

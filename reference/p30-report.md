@@ -28,17 +28,18 @@ Everything sits within 3 px of the mockup, except these:
 - A reel's picture never showed when Home opened first: it was asked for before Cobble was connected.
 - Videos saved by older versions were taken for empty drafts.
 - With one thing known about you, "New ones" kept the same row.
+- A draft with a name you typed was hidden behind "empty drafts".
 - A row could say somebody said something when you only mentioned them. The code now refuses it.
 
 ## Checks
 
-- **PASS:** types, translations (6 languages), app units 4289 (7 skipped), bridge units 243 (1 skipped), production build, 12 browser tests for Home, 16 script checks.
+- **PASS:** types, translations (6 languages), app units 4289 (7 skipped), bridge units 243 (1 skipped), production build, 12 browser tests for Home, 16 script checks, and every action from prompt 28's list found again by a script.
 - **Core units:** nothing in them changed. On `main`'s code: 7577 passed, one timed out while the Mac was busy and passed alone.
-- @@SUITE@@
+- **The 54 browser test files that go through Home:** 202 passed, 1 failed, 19 skipped (each needs a switch, such as real footage or a real Claude). The one, the Light theme changing nothing, fails the same way on `main`. Another 14 failed in the first run. Five expected the old names or places, and were brought up to date. One was right: a draft you had named yourself was hidden as empty, now fixed. Eight pass on their own: I was changing the app while they ran. I didn't run the whole set.
 
 ## Summary
 
-1. **Why I stopped:** every part is done. @@TIME@@
+1. **Why I stopped:** every part is done. About 2¼ hours of the 4.
 2. **What differs from the mockups:** the seven things in the table above. The biggest is the dim arrow, which the prompt asks for.
 3. **Script checks, at 1280 × 800 and 1440 × 900:** all pass, with 0, 1, 3 and 30 videos, very long names and one-letter names. One element over 24 px, and it's a question. One left edge. One orange element. No row over 8 words, no command, no "Untitled video". Every action from prompt 28's list is still reachable. Contrast AA, and it works by keyboard alone.
 4. **Five fresh looks:** 5 of 5 type in the box or answer a question, and 5 of 5 say the lines are questions to answer. They're the same model, so they sound alike.
@@ -48,4 +49,4 @@ Everything sits within 3 px of the mockup, except these:
    - *Fourth:* "I'd click in the big box and type something that happened to me, so it can help me turn it into a video. If I couldn't think of anything, I'd click one of the questions underneath." / "They're questions to get you going when you don't know what to make a video about, and you pick one and answer it. A couple seem to be based on something else, like another person's account or someone I'd mentioned before, though I'm not sure what the @name is doing there."
    - *Fifth:* "I'd click in the big box and type something that happened to me, since it seems to turn that into a video. If I couldn't think of anything, I'd click one of the questions below it." / "They're question prompts to give you an idea for a video when you're stuck; you pick one and answer it. One seems to come from someone else's account and one from something I'd said before, though I wouldn't be sure what "@ddennishan" is doing there."
 5. **Seven real sets, 21 rows, counted by a fresh reader:** commands 0, over 8 words 0, things they never said 0, **repeats 2**. One is a question of Cobble's own that came round again after ten presses of New ones, because there are only 16. The other is close, not the same: "Did Noor find anything testing your tracker?" and "Did Noor ever break your tracker?". It took five rounds. The first had one thing nobody said, "What did Noor say about the first version?".
-6. **NOT TESTED:** a real person's five seconds, a real saved creator's pictures on Home (Instagram wasn't asked for anything), Windows, Safari, translations read by a native speaker, and the browser tests that never touch Home. **Draft pull request:** @@PR@@
+6. **NOT TESTED:** a real person's five seconds, a real saved creator's pictures on Home (Instagram wasn't asked for anything), Windows, Safari, translations read by a native speaker, and the browser tests that never touch Home. **Draft pull request:** https://github.com/cobble-ai/C1/pull/12

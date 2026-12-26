@@ -15,9 +15,9 @@ export const unnamed = (project: Pick<SavedProject, "name">): boolean => isDefau
 
 /** Saved before Cobble noted what is in a save: read once, then known. */
 const unread = (project: SavedProject): boolean => project.planLines === undefined && project.clipCount === undefined;
-/** No script, no words, no clips, nothing on the timeline. */
+/** No script, no words, no clips, nothing on the timeline, and nobody gave it a name. */
 export const isEmptyDraft = (project: SavedProject): boolean =>
-  !unread(project) && !project.planLines && !project.clipCount && !project.timelineClips && !((project.duration ?? 0) > 0) && !project.words;
+  !unread(project) && unnamed(project) && !project.planLines && !project.clipCount && !project.timelineClips && !((project.duration ?? 0) > 0) && !project.words;
 
 export interface Look { mean: number; spread: number }
 /** How bright a small picture is and how much is in it. */

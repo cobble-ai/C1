@@ -12,7 +12,7 @@ describe("tidying Your videos", () => {
   });
   it("an empty draft has nothing at all in it", () => {
     expect(isEmptyDraft(video())).toBe(true);
-    for (const over of [{ planLines: 3 }, { clipCount: 1 }, { timelineClips: 1 }, { duration: 4 }, { words: "My app got banned" }]) expect(isEmptyDraft(video(over)), JSON.stringify(over)).toBe(false);
+    for (const over of [{ planLines: 3 }, { clipCount: 1 }, { timelineClips: 1 }, { duration: 4 }, { words: "My app got banned" }, { name: "The bug that ate my weekend" }]) expect(isEmptyDraft(video(over)), JSON.stringify(over)).toBe(false);
     // Saved before Cobble noted what is in a save: never hidden on a guess.
     expect(isEmptyDraft(video({ planLines: undefined, clipCount: undefined }))).toBe(false);
   });
