@@ -1,6 +1,6 @@
 /** Prompt 25: the first watch's answer, its honesty rules, and what a rerun counts. */
 import { describe, expect, it } from "vitest";
-import { readFirstWatch, viewerFindings, watchText, watchTimes } from "./first-watch";
+import { readFirstWatch, readTexts, seenShots, viewerFindings, watchText, watchTimes } from "./first-watch";
 import { keepIds, openFindings, rerunCounts } from "./rerun";
 import { insideVideo, type Finding } from "./review-types";
 
@@ -13,10 +13,12 @@ const answer = (change: Record<string, unknown> = {}) => JSON.stringify({
 describe("the first watch", () => {
   it("looks more often in the first 3 seconds, and never past the end", () => {
     const times = watchTimes(40);
-    expect(times.filter((t) => t < 3)).toHaveLength(6);
-    expect(times.length).toBeLessThanOrEqual(24);
+    expect(times.filter((t) => t < 3)).toHaveLength(12);
+    expect(times[13] - times[12]).toBe(0.5);
+    expect(times.length).toBeLessThanOrEqual(100);
+    expect(watchTimes(600).length).toBeLessThanOrEqual(100);
     expect(Math.max(...times)).toBeLessThan(40);
-    expect(watchTimes(2)).toEqual([0, 0.5, 1, 1.5, 1.9]);
+    expect(watchTimes(1)).toEqual([0, 0.25, 0.5, 0.75, 0.9]);
   });
   it("gives the viewer the words, captions and sound, with times", () => {
     const text = watchText({ seconds: 5, frames: [0, 0.5], words: [{ text: "Hello", start: 0.1, end: 0.4 }, { text: "there.", start: 0.5, end: 0.9 }], captions: [{ start: 0, end: 1, text: "Hello there" }], sound: null });
@@ -61,6 +63,41 @@ describe("the first watch", () => {
     expect(fix.end).toBeGreaterThanOrEqual(3.8);
     expect(fix.end).toBeLessThanOrEqual(4);
     expect(slow.fix!.kind).toBe("ask");
+  });
+});
+
+describe("the judge", () => {
+  const judged = (change: Record<string, unknown> = {}) => readFirstWatch(answer({
+    shots: [{ at: 0, end: 4, shows: "a dark head by a window", speaker: true, head: "cut", fits: false }, { at: 4, end: 7, shows: "a chalkboard", speaker: false, head: "none", fits: true }],
+    texts: [{ at: 0.2, end: 1.9, words: "My biggest secret", kind: "title" }, { at: 4, end: 7, words: "1000 users", kind: "scene" }, { at: 7, end: 9, words: "23 / 1,000", kind: "chart", values: 2 }],
+    faults: [{ rule: "dark", at: 0, end: 4, why: "The face can't be seen." }, { rule: "still", at: 4, end: 6, why: "Two seconds of a door." }, { rule: "looks", at: 7, end: 9, why: "A dark box over the picture." }, { rule: "vibes", at: 7, why: "Bad vibes." }, { rule: "early", at: 40, why: "Late." }],
+    post: "after-fixes", made: 2, ...change,
+  }), 20);
+  it("reads what it saw before what it thought, and refuses rules that aren't there and times that aren't in the video", () => {
+    const watch = judged();
+    expect(watch.shots).toHaveLength(2);
+    expect(watch.faults!.map((fault) => fault.rule)).toEqual(["dark", "looks"]);
+    expect([watch.post, watch.made]).toEqual(["after-fixes", 2]);
+    expect(judged({ post: "maybe", made: 9 })).not.toHaveProperty("post");
+  });
+  it("doesn't say again what was measured", () => {
+    const measured = [{ id: "viewer:taste-dark:0", lens: "viewer" as const, kind: "taste-dark", at: 0, end: 4, text: "Dark." }];
+    const kinds = viewerFindings(judged(), 20, { measured }).map((finding) => finding.kind);
+    expect(kinds).toContain("look-looks");
+    expect(kinds).not.toContain("look-dark");
+    expect(viewerFindings(judged(), 20).map((finding) => finding.kind)).toContain("look-dark");
+  });
+  it("gives the measurements the words in the picture, but not a sign on a wall or a title they know already", () => {
+    expect(readTexts(judged(), [], []).texts.map((text) => [text.kind, text.text])).toEqual([["title", "My biggest secret"], ["chart", "23 / 1,000"]]);
+    expect(readTexts(judged(), [{ id: "x", kind: "title", text: "My biggest secret", start: 0, end: 2 }], []).texts).toHaveLength(1);
+  });
+  it("takes its word for who talks inside a finished video, and only there", () => {
+    const face = { x: 0.4, y: 0.1, w: 0.1, h: 0.05 };
+    const shot = (start: number, end: number, inside = true) => ({ start, end, speaker: true, own: true, face, inside });
+    const [dark, board, own] = seenShots([shot(0, 4), shot(4, 7), shot(4, 7, false)], judged());
+    expect(dark.headCut).toBeGreaterThan(0.15);
+    expect(board).toMatchObject({ speaker: false, own: false, face: null });
+    expect(own).toEqual(shot(4, 7, false));
   });
 });
 

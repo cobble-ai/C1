@@ -10,7 +10,7 @@ export const reviewTools: BridgeTool[] = [
     name: "review_cut",
     title: "Check the cut",
     description:
-      "Check the finished cut before it is exported, through one lens or all four: plan (the cut against the video plan), sound (loudness, crackles, jumps between clips, music under the voice, silences, noise, all measured in code), inspiration (the cut's hook, cuts, pace, B-roll and payoff against a studied reel: structure only, never its words) and viewer (a fresh agent run that knows nothing about the plan watches it once and says what it took from it). " +
+      "Check the finished cut before it is exported, through one lens or all four: plan (the cut against the video plan), sound (loudness, crackles, jumps between clips, music under the voice, silences, noise, all measured in code), inspiration (the cut's hook, cuts, pace, B-roll and payoff against a studied reel: structure only, never its words) and viewer (the picture measured in code, then a fresh agent run that knows nothing about the plan watches it once: what it shows, what it took from it, and Cobble's taste as a checklist). " +
       "Returns findings, each with an id, its time in the video, one plain sentence, the measured number where there is one, and what Fix does. The person sees the same findings in Check the cut and as markers on the timeline, with Fix and Ignore. " +
       "Report the counts and the one or two that matter most, with their times and numbers as given; never add your own. Never predict views or retention. The viewer lens is done blind: don't explain the video to it. Change nothing until the person accepts a finding, then use fix_finding, one at a time. Takes up to a few minutes for all four.",
     readOnly: true,

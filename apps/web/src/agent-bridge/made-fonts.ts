@@ -1,4 +1,4 @@
-import { MADE_FONTS, PLAIN_MADE_INFO, type CodeOverlay, type MadeInfo } from "@openreel/core";
+import { MADE_FONTS, PLAIN_MADE_INFO, TASTE_FACE, type CodeOverlay, type MadeInfo } from "@openreel/core";
 
 /**
  * Fonts for made clips. The sandbox cannot load anything, so the editor hands it the bundled font itself, as a data
@@ -8,8 +8,8 @@ import { MADE_FONTS, PLAIN_MADE_INFO, type CodeOverlay, type MadeInfo } from "@o
 interface Face { url: string; weight: string; ranges: Array<[number, number]> | null }
 export interface MadeSetup { info: MadeInfo; fontCss: string }
 
-const FALLBACK = "Inter";
-const HEAVY = 800;
+const FALLBACK = TASTE_FACE;
+const HEAVY = 700;
 const NORMAL = 600;
 /** Characters the templates add themselves: figures, signs and quotes. */
 const ALWAYS = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join("") + "…−“”—•";

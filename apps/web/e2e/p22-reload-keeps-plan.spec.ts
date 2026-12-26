@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { freePort } from "./cobble-bridge";
+import { openPlan } from "./home-doors";
 
 /**
  * Prompt 22's stranger test lost a whole planned video to one reload: auto-save only started when the editor mounted,
@@ -20,7 +21,7 @@ test("a script written before the editor ever opens survives a reload", async ({
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByTestId("home-plan-video").click();
+  await openPlan(page);
   await expect(page.getByTestId("script-screen")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("script-write-myself").click();
   await page.getByTestId("script-text").first().click();

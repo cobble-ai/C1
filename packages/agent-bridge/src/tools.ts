@@ -9,6 +9,7 @@ import { checkTools } from "./tools-check";
 import { reviewTools } from "./tools-review";
 import { buddyTools } from "./tools-buddy";
 import { makeTools } from "./tools-make";
+import { lookTools } from "./tools-look";
 
 const timeRange = z.object({
   start: z.number().describe("Start, in timeline seconds."),
@@ -516,6 +517,11 @@ export const bridgeTools: BridgeTool[] = [
         })
         .optional()
         .describe("Save the breakdown. Each field one short line in plain words."),
+      beats: z
+        .array(z.object({ at: z.number().min(0).describe("The second it starts, from the frames."), what: z.string().min(2).max(40).describe("What is seen, three words at most, never the creator's words.") }))
+        .length(3)
+        .optional()
+        .describe("With breakdown: how the reel goes in exactly three beats (“Their problem”, “You build it”, “Their face”). Home shows them beside an idea that came from it."),
     }),
   },
   {
@@ -857,4 +863,5 @@ export const bridgeTools: BridgeTool[] = [
   ...reviewTools,
   ...buddyTools,
   ...makeTools,
+  ...lookTools,
 ];

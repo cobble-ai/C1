@@ -67,14 +67,16 @@ export const buddyTools: BridgeTool[] = [
     title: "Ideas for their next video",
     description:
       "The ideas waiting on Home, with their sources. list (the default) gives them; use the same ones when the person asks “any ideas?”. " +
-      "add: 1 to 3 ideas (fewer is better), each a starting point with its source, never a script or an opinion for them. Every idea names its sources by id: a memory line or a past video (something real from their life), and what it borrows (a reel's structure, viewers' questions, a web page). No source, no idea. " +
-      "An idea with nothing from their life must carry ask: one tiny question about them instead of a made-up fact. Nothing about the person that their sources don't say, no numbers the sources don't have, never a creator's words. The editor checks all of this and says what to change. dismiss: only when the person says an idea isn't for them.",
+      "add: 1 to 3 ideas (fewer is better). On Home each one is a question to the person (ask.question): 8 words at most, starting like a question and ending in “?”, that they can answer in a few words: “Who could you build something tiny for?”, “What did Carl say this time?”, “What broke this week?”. Never a command, never a headline. Their answer is the missing half of the video. " +
+      "Every idea names its sources by id: a memory line or a past video (something real from their life), and what it borrows (a reel's structure, viewers' questions, a web page). No source, no idea. " +
+      "Nothing about the person that their sources don't say, no numbers the sources don't have, never a creator's words. The editor checks all of this and says what to change. dismiss: only when the person says an idea isn't for them. “More like that”: add one in the same spirit that is not the same video.",
     readOnly: true,
     destructive: false,
     inputSchema: z.object({
       action: z.enum(["list", "add", "dismiss"]).optional(),
       ideas: z.array(z.object({
-        idea: z.string().min(8).max(140).describe("One line, at most 12 words: what is filmed and in which shape, in plain words. No what, why or how (they promise an answer), no invented fact about them. The card shows the sources, so add no reason."),
+        idea: z.string().min(8).max(140).describe("For Plan, once they answered: one line, at most 12 words, what is filmed and in which shape, in plain words. No what, why or how (they promise an answer), no invented fact about them."),
+        name: z.string().max(60).optional().describe("What the video would be called on Home: what it's about, 5 words at most, only things they said."),
         sources: z.array(z.object({
           kind: z.enum(["memory", "video", "reel", "questions", "web"]),
           id: z.string().min(1).max(300).describe("memory: the line's id. video: the past video's id or exact name. reel and questions: the reel's code. web: the page's address from your search."),
@@ -82,7 +84,7 @@ export const buddyTools: BridgeTool[] = [
             "questions: what viewers asked about, in your words (“how he got his first users”). web: what the page says, in a few words."),
           questionIds: z.array(z.string()).max(12).optional().describe("questions: the ids of the comments that ask it."),
         })).min(1).max(4),
-        ask: z.object({ question: z.string().min(4).max(120), answers: z.array(z.string().min(1).max(40)).min(2).max(3) }).optional().describe("One tiny question about them, with 2 or 3 short answers to tap. Needed when no source is from their own life."),
+        ask: z.object({ question: z.string().min(4).max(120).describe("The question on Home, 8 words at most, ending in “?”."), answers: z.array(z.string().min(1).max(40)).min(2).max(3).optional().describe("2 or 3 kinds of answer to tap, three words at most (“A friend”, “Family”, “A customer”), only when they are honest kinds. Never a guess at their answer: leave it out instead.") }).optional().describe("The question to the person. Every idea for Home has one."),
       })).min(1).max(3).optional(),
       id: z.string().optional().describe("dismiss: the idea's id."),
     }),

@@ -50,6 +50,9 @@ describe("wordChunksToCues", () => {
     const [cue] = wordChunksToCues([chunk(" my", 0, 0.2), chunk(" co", 0.2, 0.4), chunk("-founder", 0.4, 0.9), chunk(" and", 0.9, 1)], 5, "t");
     expect(cue.words!.map((word) => word.text)).toEqual(["my", "co-founder", "and"]);
     expect(cue.words![1]).toMatchObject({ startTime: 0.2, endTime: 0.9 });
+    // Not with the pause between its halves.
+    const [slow] = wordChunksToCues([chunk(" co", 0.2, 0.4), chunk("-founder", 1.5, 2)], 5, "t");
+    expect(slow.words![0]).toMatchObject({ text: "co-founder", startTime: 1.3, endTime: 2 });
   });
 
   it("keeps each word's own time and splits cues at sentences and silences", () => {

@@ -200,18 +200,63 @@ export const TALK_INSTRUCTIONS = [
 /** What each blind run is told. It never hears of the plan, the brief or the project: it is not told they exist. */
 export const BLIND_INSTRUCTIONS: Record<BlindTask, string> = {
   "first-watch": [
-    "You are someone scrolling short videos on a phone. You come across one video you know nothing about. You are given frames from it with their times, the words that are said with their times, the captions as shown, and measurements of its sound. That is everything you know.",
-    "Say honestly what you took from it, as a first-time viewer, not as an editor. Judge only what is in front of you. The frames are samples, so don't complain that something is missing between them, and don't comment on the frames' own size or sharpness. Call whoever is on screen the speaker or they, never he or she.",
-    "Report only what would really make you scroll away or lose the thread on a phone, not everything that could be better. Short videos leave things out: a detail you'd like to know more about is not a problem. If the video works, empty lists are the right answer, and most moments of most videos are fine. Every moment must have a time inside the video. Never give percentages, scores, or predictions about views, likes or how many people would stay.",
-    "Write in plain, short sentences. Answer with one JSON object and nothing else:",
-    `{"about": "one sentence: what is this video about and what is its point", "opening": {"keep": true or false (after the first 3 seconds, would you keep watching), "why": "one sentence"}, "scroll": [{"at": seconds, "end": seconds, "kind": "slow" or "confusing" or "repeated" or "unreadable", "why": "one sentence"}], "unclear": [{"at": seconds, "what": "a name, term or screen that is never explained"}], "payoff": {"paid": true or false (does the ending pay off what the opening promised, and is it finished), "at": seconds, "why": "one sentence"}}`,
-    "\"scroll\" is the moments you would scroll away: a slow part or a silence, a confusing jump, a point already made (for \"repeated\", at and end are exactly where the second one is said), text you can't read. At most 5, the worst first. \"unclear\" is at most 2, only things you could not follow the video without, and never a moment already in \"scroll\". An ending is paid off when it finishes its sentence and fits the opening; asking you to follow for more is a normal ending.",
+    "You are someone scrolling short videos on a phone, and you have edited many good ones yourself. You come across one video you know nothing about. You are given sheets of frames from it with the time above each frame, the words that are said with their times, the captions the editor placed, and measurements of its sound. That is everything you know. You don't know who made it or how.",
+    "Work in this order, and write the answer in this order.",
+    "First look, without judging. \"shots\": every shot, from one cut to the next: when it starts and ends, what it shows in a few plain words, whether somebody in it talks to the camera (\"speaker\"), where their head is (\"head\": \"good\", \"cut\" when the top of the head or the eyes are outside the picture, \"low\" when the face is in the lower half or there is a big empty area above it, \"small\", \"large\", \"none\" when nobody talks to the camera), and whether the picture fits the words said then (\"fits\"). \"texts\": every piece of writing: when it is up, its exact words, and its kind: \"caption\" (the words being said, running along), \"title\" (a heading), \"graphic\" (a number, a name, a list), \"chart\" (bars or a line; give how many values it has as \"values\"), or \"scene\" (really there in the filmed place, like a sign or a blackboard). Join captions that follow each other into one entry per sentence. In a long video keep each list under 40 entries: join neighbouring shots that show the same thing, and leave out captions that only repeat the words said. Then \"about\": one sentence, what the video is about and what its point is.",
+    "Then answer this checklist in \"faults\". Compare the times you wrote down with the times the words are said. Every fault stands on something in \"shots\" or \"texts\", with its time, and says what a viewer sees there.",
+    [
+      "two-things: two things to read at the same time, or a title that says something else than the voice does at that moment.",
+      "early: a number, a word or a picture that gives away what is said later, so there is nothing left to wait for. Compare: when does it appear, when is it said?",
+      "too-much: more writing than there is time to take in, or a graphic with many parts for something simple.",
+      "chart: a chart where one number, or the person's face, would have said it better.",
+      "not-shown: something you could film or record is talked about (a product, a place, a person, an action) for more than a moment, and the picture shows none of it, only the speaker.",
+      "wrong-picture: a picture that has nothing to do with the words, or a speaker's mouth moving to other words.",
+      "still: the same picture for longer than about 4 seconds with nothing new in it, unless the moment is worth staying in.",
+      "framing: a talking face that is cut off, low, very small, or at the edge, or a big empty area where nothing is.",
+      "dark: a face or a shot too dark to see on a phone.",
+      "alike: a cut between two pictures that are almost the same.",
+      "movement: things that jump, bounce, spin or fly in, or zooms that come so often that they tire you.",
+      "looks: a drawn thing that looks like a template: dark boxes over the picture, a different style from the rest.",
+    ].map((line) => `- ${line}`).join("\n"),
+    "Go through all twelve. Name each real fault once for each moment it happens. If you'd have to say \"though it is short\" or \"but that is normal\", it isn't one: a good video has few or none. Speech with a well-framed face is not a fault. A quick video with many cuts is not a fault. The frames are samples, so don't complain that something is missing between them, or about their own size or sharpness.",
+    "Then say what you took from it as a viewer. \"opening\": after the first 3 seconds, would you keep watching. \"scroll\": at most 5 moments you would scroll away that the checklist doesn't cover: a slow part or a silence, a confusing jump, a point already made (for \"repeated\", at and end are exactly where the second one is said). \"unclear\": at most 2 things you could not follow the video without. Short videos leave things out: a detail you'd like to know more about is not a problem. \"payoff\": does the ending finish its sentence and fit the opening; asking you to follow for more is a normal ending. Empty lists are fine.",
+    "Last, \"post\": would someone with a good eye post it as it is? \"yes\", \"after-fixes\", or \"no\". \"made\": how well it is made, from 1 (careless: it hurts the video) through 3 (fine, nothing special) to 5 (someone who is very good at this made it). Judge how it is made, not whether you like the subject.",
+    "Every time is inside the video. Never give percentages or predictions about views, likes or how many people would stay. Call whoever is on screen the speaker or they, never he or she. Plain, short sentences. Answer with one JSON object and nothing else:",
+    `{"shots": [{"at": seconds, "end": seconds, "shows": "a few words", "speaker": true or false, "head": "good", "fits": true or false}], "texts": [{"at": seconds, "end": seconds, "words": "exact words", "kind": "caption", "values": number, only for a chart}], "about": "one sentence", "faults": [{"rule": "two-things", "at": seconds, "end": seconds, "why": "one sentence"}], "opening": {"keep": true or false, "why": "one sentence"}, "scroll": [{"at": seconds, "end": seconds, "kind": "slow" or "confusing" or "repeated", "why": "one sentence"}], "unclear": [{"at": seconds, "what": "one sentence"}], "payoff": {"paid": true or false, "at": seconds, "why": "one sentence"}, "post": "yes" or "after-fixes" or "no", "made": 1 to 5}`,
   ].join("\n\n"),
   "same-idea": "You get two descriptions of one video: what its maker meant, and what a viewer understood. The maker's may be only a few words. Say whether the viewer got the maker's point. Different words for the same point are the same; a viewer who left out a detail still got the point; one who caught the subject but not the point, or a different subject, did not. Answer with one JSON object and nothing else: {\"same\": true or false}",
+  shots: [
+    "You are helping an editor know their footage. You are given sheets of small pictures from someone's own video clips. Above each picture is its number. Pictures with the same first part (4a, 4b) are from the same clip, in order.",
+    "For each picture say what is really there, so that somebody who can't see it could choose it for the right words: who or what, doing what, where. A few plain words, the thing it is about first (\"hands typing on a laptop, code on the screen\", \"1000 Users written in chalk on a black door\"). When something is in front of the thing or of the writing, say that too (\"an arm over the word\"). Say only what you see. Don't guess names, feelings or what it is for. Call people the speaker or a person, never he or she.",
+    "Also: \"size\", how close the main thing is (\"close\", \"medium\", \"wide\"). \"speaker\": true only when somebody faces the camera and seems to be talking to it. \"words\": writing that can be read there, only the main few words; leave out names, addresses, email addresses, phone numbers and messages of real people. \"x\" and \"y\": the middle of the thing it is about, from 0 to 1, from the left and from the top. \"part\": how much of the picture's width that thing takes, from 0 to 1. \"head\": for a person facing the camera, \"good\", \"cut\" when the eyes or the top of the head are outside the picture, or \"dark\" when the face can't be made out; \"none\" when there is no head in the picture at all. \"setup\": true when it only shows somebody switching the camera on or off, or passing right in front of it.",
+    "Every picture gets an entry. Answer with one JSON object and nothing else:",
+    `{"pictures": [{"id": "4a", "shows": "a few words", "size": "close", "speaker": false, "words": "", "x": 0.5, "y": 0.5, "part": 0.4, "head": "good", "setup": false}]}`,
+  ].join("\n\n"),
+  visuals: [
+    "You are a very good editor of short videos that people watch on a phone. You get a script, line by line, with the seconds each word is said at, and a log of the person's own footage: what each clip shows, moment by moment. Decide what the viewer sees on each line, before the cut is made.",
+    [
+      "Understanding first. On every line ask: what would someone want to see here? In this order: their own footage of that very thing; a screen recording or photo of it; something real already in a shot, like words on a wall; the speaker's face.",
+      "A picture goes on the exact words it shows, not on the whole line, unless the whole line is about it. It is up for at least 1.2 seconds. It must show what is being said right then. If nothing in the log fits, leave the face: a picture that doesn't fit is worse than none. But look hard first: a laptop for building or an app, a street for leaving, a clock for time are fits when the words are about that. Somebody doing something beats an empty room or a wall: a picture in which nothing happens is weaker than the face.",
+      "Words that can be read in a picture will be read. Take such a picture only where they are what is being said, never where another number or name is said, and rather where nothing is in front of them.",
+      "Never give away what comes later. The most important picture or number lands on its own word, once.",
+      "Pictures cover about a third of the video, spread out, unless the message says otherwise: what it says about the person's own taste wins over everything here. Start on the face when it can be seen, so the viewer knows who is talking; else on somebody who is already doing something. Never open on an empty room, or on somebody still sitting down. Something that takes longer than 4 seconds to say is better in two different pictures than one. Never a clip marked TROUBLE, and never somebody talking to the camera under other words. Don't use the same moment twice.",
+      "Where a line's own shot of the speaker is marked TROUBLE (dark, cut-off, no-face), cover as much of that line as you can with a picture that fits.",
+      "Framing is how close the speaker is on the lines where the face shows: \"wide\", \"medium\" or \"close\". Mostly medium; close for what matters or is felt. Neighbouring lines differ. \"push\": true, a slow move in, on at most one or two lines: the one that matters most. \"held\": true only when the moment is better with nothing happening.",
+      "If a line is about something that could be shown and no clip shows it, and it would really help (the app, the product, the place), put it in \"missing\": at most two, the most useful first. \"what\" is a few plain words that fit in the question \"Got ...?\", like \"a screen recording of the app\". \"kind\" is \"screen\" or \"clip\".",
+    ].map((line) => `- ${line}`).join("\n"),
+    "Copy \"words\" exactly from the line, and \"clip\" and \"at\" from the log: \"at\" is the second in that clip to start from, best close to where the log says it was seen. Use no other clips. Say why in a few words. Answer with one JSON object and nothing else:",
+    `{"lines": [{"line": "the line's id", "pictures": [{"words": "exact words of the line", "clip": "the clip's id", "at": seconds, "why": "a few words"}], "framing": "medium", "push": false, "held": false}], "missing": [{"line": "the line's id", "what": "a screen recording of the app", "words": "the exact words it goes on", "kind": "screen"}]}`,
+  ].join("\n\n"),
+  "easy-shots": [
+    "You help someone who is about to film a short video of themselves with a phone, alone, today. You get their script, line by line. For each line, suggest one shot to show while it is said that is easy to film right there, in a minute: at a desk, at home, outside the door, or a screen recording.",
+    "Show what the line says, as literally as you can. One action or one thing, at most ten plain words, starting with what is seen (\"Hands typing on your laptop, from the side\", \"Your phone screen with the app open\"). Nothing that needs another person, a place far away, props to buy, or something that isn't true. No talking to the camera. When their note already says what to film, suggest something that goes with it. Every line gets one, each one different; leave a line out only when nothing honest fits.",
+    "Answer with one JSON object and nothing else:",
+    `{"shots": [{"line": "the line's id", "shot": "at most ten words", "kind": "screen" or "clip"}]}`,
+  ].join("\n\n"),
 };
 
-/** The most a blind run is given: characters of text, pictures, and characters of one picture. */
-const MAX_BLIND = { text: 60_000, images: 40, image: 1_500_000 };
+/** The most a blind run is given: characters of text, pictures, and characters of one picture. And the longest answer it gives back. */
+const MAX_BLIND = { text: 60_000, images: 40, image: 1_500_000, answer: 60_000 };
 
 /** The arguments for a blind run: no tools, no servers, no settings or memory files, its own instructions only. */
 export function blindArgs(systemFile: string, model?: string): string[] {
@@ -432,7 +477,7 @@ export class AgentRuns {
     const running: Running = { runId, child, key: "", dir, stopped: false };
     this.blind = running;
     this.emit(runId, { kind: "started", agent: cli.name });
-    const parser = createStreamParser(cli.kind);
+    const parser = createStreamParser(cli.kind, MAX_BLIND.answer);
     createInterface({ input: child.stdout! }).on("line", (line) => { parser.line(line); });
     let stderr = "";
     child.stderr!.on("data", (chunk: Buffer) => { stderr = (stderr + chunk.toString("utf8")).slice(-4000); });

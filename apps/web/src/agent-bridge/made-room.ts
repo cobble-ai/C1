@@ -1,5 +1,5 @@
 /** Room in the cut for a made clip (prompt 29): the stretches with no other graphic on them, and what a graphic would hide. */
-import type { CodeOverlay, Project } from "@openreel/core";
+import { stillFor, TASTE, type CodeOverlay, type Project } from "@openreel/core";
 import { overlap, type Box } from "../services/faces/face-boxes";
 import { facesOver, momentsOver, pictureBoxesAt } from "../services/faces/faces-over";
 import { drawnBox, frameOf, madeClips, overlapping, takesOver, type MadeReading } from "./made-clips";
@@ -52,6 +52,55 @@ export function freeStart(project: Project, clip: Pick<CodeOverlay, "id" | "star
     if (starts.length) return Math.round(starts.sort((a, b) => away(a) - away(b))[0] * 100) / 100;
   }
   return null;
+}
+
+/** Seconds until a made clip's words and numbers are all there: its fade, its count, or its chart being drawn. */
+export function arriveSeconds(overlay: Pick<CodeOverlay, "template" | "params">): number {
+  const { template, params } = overlay;
+  const own = template === "line-chart" ? 0.7 * (Number(params?.drawSeconds) || 1.6) : template === "bar-chart" ? 1.1 : template === "big-number" ? Number(params?.countSeconds) || 0 : 0;
+  return Math.max(TASTE.arrive, own) / Math.max(0.1, Number(params?.speed) || 1);
+}
+
+/** The quickest a clip may arrive to leave its words standing longer. Any quicker and it pops. */
+const QUICKEST = 2.5;
+/** How much sooner than was said one may start, for the same reason. */
+const SOONER = 0.3;
+const tenth = (value: number) => Math.round(value * 10) / 10;
+/**
+ * A length somebody chose counts the arriving and the leaving too, so the words stand still for less than it looks
+ * (prompt 31: the same three asks came back too short every time). It stays up longer while it is in
+ * nothing's way, then starts a moment sooner, and then arrives quicker. What still doesn't fit is said by the check that follows.
+ */
+export function standStill(overlay: CodeOverlay, words: number, pace: number, project: Project): CodeOverlay {
+  if (!words) return overlay;
+  const need = stillFor(words, pace) + TASTE.leave;
+  const arrive = arriveSeconds(overlay);
+  if (overlay.duration - arrive >= need) return overlay;
+  const at = (gap: Stretch) => gap.start <= overlay.start + 0.05 && gap.end > overlay.start;
+  // Put over a screen recording already: then only other graphics are in its way.
+  const room = freeStretches(project, overlay.id).find(at) ?? freeStretches(project, overlay.id, false).find(at);
+  let duration = Math.max(overlay.duration, Math.min(need + arrive, room ? Math.floor((room.end - overlay.start) * 100) / 100 : 0));
+  // A moment sooner gives nothing away.
+  const sooner = room ? Math.max(0, Math.min(SOONER, need + arrive - duration, overlay.start - room.start)) : 0;
+  duration += sooner;
+  const speed = Number(overlay.params?.speed) || 1;
+  const left = duration - need;
+  const quicker = left >= arrive ? speed : tenth(Math.min(Math.max(QUICKEST, speed), left > 0 ? Math.ceil((arrive * speed * 10) / left) / 10 : QUICKEST));
+  return { ...overlay, start: Math.round((overlay.start - sooner) * 100) / 100, duration: Math.round(duration * 100) / 100, params: { ...overlay.params, ...(quicker > speed ? { speed: quicker } : {}) } };
+}
+
+/** Words that still don't stand long enough, said at once and with where there is room, not after somebody has looked. */
+export function stillNote(overlay: CodeOverlay, words: number, pace: number, project: Project): string {
+  if (!words) return "";
+  const need = stillFor(words, pace);
+  const around = arriveSeconds(overlay) + TASTE.leave;
+  const still = Math.max(0, overlay.duration - around);
+  if (still >= need - 0.1) return "";
+  const told = `Its ${words === 1 ? "word stands" : "words stand"} still for ${secs(tenth(still))} and ${words === 1 ? "needs" : "need"} ${secs(need)}.`;
+  if (overlay.template === "highlight-box") return `${told} Leave its label out: a box needs none.`;
+  const length = Math.ceil((need + around) * 10) / 10;
+  const room = freeStart(project, { id: overlay.id, start: overlay.start, duration: length });
+  return `${told} ${room !== null ? `There is room for ${secs(length)} from ${secs(room)}.` : `There is no room for ${secs(length)} among the other graphics. Never cut another one short for it: use fewer words, or make it a card of its own after the last shot (start ${secs(cutEnd(project))}, place full, background solid).`}`;
 }
 
 /** The part of the frame a box round something marks. */

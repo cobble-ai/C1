@@ -49,7 +49,7 @@ import { placedTranscriptWords } from "./placed-words";
 import { cutWords, markFirstCut } from "./style-cut";
 import { markCut, readStyle, updateStyle } from "./style-tools";
 import { keepCaptionsOffFaces } from "../services/faces/caption-clear";
-import { captionLook, pauseCuts } from "../services/style/style-apply";
+import { CAPTION_BASE, captionLook, pauseCuts } from "../services/style/style-apply";
 import { colourName, KEY_LABEL } from "../services/style/style-profile";
 import { activeStyle, findStyle, useStyleStore } from "../stores/style-store";
 import { renderInSandbox } from "./overlay-sandbox";
@@ -72,6 +72,7 @@ import { VIEW_TOOLS } from "./view-tool-names";
 import { REVIEW_TOOLS } from "./review-tool-names";
 import { BUDDY_TOOLS } from "./buddy-tool-names";
 import { MADE_EDITS, MADE_TOOLS } from "./made-tool-names";
+import { LOOK_EDITS, LOOK_TOOLS } from "./look-tool-names";
 import { PREVIEW_TOOLS } from "./preview-tool-names";
 import { CUT_PLAN_TOOLS, handleCutTool } from "./cut-tools";
 import { CHECK_TOOLS, handleCheckTool } from "./check-tools";
@@ -228,10 +229,12 @@ async function runGrouped(description: string, actions: Action[], ...stages: Arr
   return error;
 }
 
-/** Clips whose media has a transcript: the ones captions are made from. */
-function speechClips(project: Project): SpeechClip[] {
+/** Clips whose media has a transcript: the ones captions are made from. The heard ones first: the words under a silent shot are the speaker's, not the shot's. */
+export function speechClips(project: Project): SpeechClip[] {
   const entries = getSourceTranscriptStore().getState().entries;
-  return project.timeline.tracks.flatMap((track) => track.clips)
+  const silent = (track: Project["timeline"]["tracks"][number], clip: { volume?: number }) => Number(Boolean(track.muted) || clip.volume === 0);
+  return project.timeline.tracks.flatMap((track) => track.clips.map((clip) => ({ clip, silent: silent(track, clip) })))
+    .sort((a, b) => a.silent - b.silent).map(({ clip }) => clip)
     .filter((clip) => (entries[clip.mediaId]?.transcript?.words?.length ?? 0) > 0)
     .map((clip) => ({ id: clip.id, mediaId: clip.mediaId, start: clip.startTime, duration: clip.duration, inPoint: clip.inPoint, speed: clip.speed ?? 1 }));
 }
@@ -797,7 +800,7 @@ async function applyStyle(input: Record<string, unknown>): Promise<AgentResult> 
   }
   const height = project.settings.height;
   // In the style's place, unless that is on somebody's face there (prompt 29).
-  const { cues: styled, moved } = await keepCaptionsOffFaces(project, next.map((cue) => ({ ...cue, style: captionLook(values, height, cue.style ?? SUBTITLE_STYLE_PRESETS.default) })));
+  const { cues: styled, moved } = await keepCaptionsOffFaces(project, next.map((cue) => ({ ...cue, style: captionLook(values, height, cue.style ?? CAPTION_BASE, project.settings.height > project.settings.width) })));
   const look = styled[0]?.style;
   const before = viewFrom(project);
   const result = await editChecked("Apply style", [action("subtitle/setAll", { subtitles: styled })], [
@@ -935,7 +938,7 @@ const CUT_TOOLS = new Set(["remove_silence", "insert_clips", "swap_clip_media", 
 
 /** Tools that change the cut itself. */
 export function changesTheCut(tool: string): boolean {
-  return tool.startsWith("edit_") || COLOR_AUDIO_EDITS.has(tool) || PICTURE_TOOLS.has(tool) || CUT_TOOLS.has(tool) || CUT_PLAN_TOOLS.has(tool) || tool === "apply_style" || tool === "undo" || tool === "redo" || tool === "fix_finding" || MADE_EDITS.has(tool) || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
+  return tool.startsWith("edit_") || COLOR_AUDIO_EDITS.has(tool) || PICTURE_TOOLS.has(tool) || CUT_TOOLS.has(tool) || CUT_PLAN_TOOLS.has(tool) || tool === "apply_style" || tool === "undo" || tool === "redo" || tool === "fix_finding" || MADE_EDITS.has(tool) || LOOK_EDITS.has(tool) || tool === "place_overlay_template" || tool === "create_code_overlay" || tool === "remove_code_overlay";
 }
 
 /** What the colour, looking and sound tools borrow from here. */
@@ -998,6 +1001,8 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (BUDDY_TOOLS.has(tool)) return (await import("./buddy-tools")).handleBuddyTool(tool, input);
   // Lazy: made clips reach the panel and the plan, which reach back here.
   if (MADE_TOOLS.has(tool)) return (await import("./made-tools")).handleMadeTool(tool, input);
+  // Lazy: the look of a cut reaches the bridge client and the plan, which reach back here.
+  if (LOOK_TOOLS.has(tool)) return (await import("./look-tools")).handleLookTool(tool, input);
   if (CANVAS_TOOLS.has(tool)) {
     if (offScreen()) return fail("Not done. That version is not on screen. Bring it to the front with switch_version first.");
     return handleCanvasTool(tool, input);
@@ -1739,7 +1744,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
     }
     // New captions keep off faces, unless this call says where they go.
     if (created && position === undefined && extras.y === undefined) {
-      const off = await keepCaptionsOffFaces(project, cues);
+      const off = await keepCaptionsOffFaces(project, cues, { keepSize: true });
       cues = off.cues;
       if (off.moved !== undefined) extraNotes.push(captionsMoved(off.moved));
     }

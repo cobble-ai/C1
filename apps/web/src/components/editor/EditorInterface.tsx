@@ -9,6 +9,7 @@ import { Button, Button as ShadcnButton, Dialog, DialogContent, DialogTitle, Scr
 
 import { PhoneLinkBar } from "../../phone-link/PhoneLinkBar";
 import { AgentPanel } from "./AgentPanel";
+import { SmallAskCard } from "../video-plan/SmallAskCard";
 import { ProjectsNav } from "./shell/ProjectsNav";
 import { useNavOpen } from "./shell/nav-state";
 import "./shell/shell.css";
@@ -622,7 +623,7 @@ export const EditorInterface: React.FC = () => {
         {!compact && (
           <div id="editor-panel-agent" className="editor-panel cb-card min-w-0 min-h-0 overflow-hidden" style={{ gridArea: "agent" }}>
             <PanelErrorBoundary name="Chat">
-              <AgentPanel />
+              <AgentPanel aboveComposer={<SmallAskCard />} />
             </PanelErrorBoundary>
           </div>
         )}

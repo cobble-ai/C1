@@ -213,7 +213,7 @@ function UserMessage({ card, attachmentView }: { card: RunCard; attachmentView?:
   useEffect(() => { if (editing) { setWords(card.prompt); box.current?.focus(); } }, [editing, card.prompt]);
   const versions = card.branches?.length ?? 0;
   const at = card.branch ?? 0;
-  const own = !card.fromTerminal && !card.apply;
+  const own = !card.fromTerminal && !card.apply && !card.auto;
   // Going back undoes the person's own edits made since: ask once, with the choice to keep them.
   const goBack = (go: (keep: boolean) => void) => {
     const count = usePanel.getState().handEdits(card.id);
@@ -225,6 +225,7 @@ function UserMessage({ card, attachmentView }: { card: RunCard; attachmentView?:
     if (!text) return;
     goBack((keep) => { noteTheirWords(text); if (usePanel.getState().edit(card.id, text, { keep })) setEditing(false); });
   };
+  if (card.auto) return <p className="cb-msg-auto" data-testid="message-auto">{t("I looked at it again and I'm putting it right.")}</p>;
   if (editing) {
     return (
       <div className="cb-msg-user cb-msg-editing" data-testid="message-editing">
@@ -495,6 +496,8 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
   const [moreStarts, setMoreStarts] = useState(false);
 
   useEffect(() => installAgentPanel(), []);
+  // Lazy: looking at a cut brings the face reader and the renderer with it.
+  useEffect(() => { void import("../../cut-review/auto-look").then((look) => look.installAutoLook()); }, []);
   useEffect(() => { if (draft) { setText(draft.text); input.current?.focus(); } }, [draft]);
   // The chat follows what arrives (replies, steps, and the cards an offer puts below them) while the person is at the
   // bottom. Only the chat's own box scrolls: scrollIntoView would also scroll every box around it, the whole app
@@ -528,7 +531,7 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
   useEffect(() => { if (ready) setTried(false); }, [ready]);
   const send = (words: string) => {
     if (!ready) setTried(true);
-    if (!ready || running) return false;
+    if (!ready || (running && !running.auto)) return false;
     const prompt = attached.length ? `${words.trim()}\n\n${translateNow("Attached media, now in the project's media: {names}", { names: attached.join(", ") })}` : words;
     if (!panel.send(prompt)) return false;
     noteTheirWords(prompt);
@@ -637,7 +640,8 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
           <ContextRing />
           <span className="cb-sp" />
           {composerExtra}
-          {running ? (
+          {/* Cobble's own second look gives way to a message, so there is a Send as soon as there is one. */}
+          {running && !(running.auto && text.trim()) ? (
             <button type="button" data-testid="agent-panel-stop" className="cb-send" aria-label={t("Stop")} title={t("Stop")} onClick={() => panel.stop(running.id)}><Square aria-hidden /></button>
           ) : (
             <button type="button" data-testid="agent-panel-send" aria-label={t("Send")} title={t("Send")} disabled={!text.trim()} className="cb-send" onClick={submit}><ArrowUp aria-hidden /></button>

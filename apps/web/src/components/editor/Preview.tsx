@@ -210,6 +210,8 @@ import {
   interpretedDisplaySize,
   channelMapNeedsWideSource,
   resolveClipChannelMap,
+  asideSpans,
+  captionsAside,
 } from "@openreel/core";
 import {
   ByteBudgetCache,
@@ -222,7 +224,7 @@ import {
   subscribeMediaMemoryBudget,
   type MediaMemoryBudget,
 } from "@openreel/core";
-import { useMemoryPolicy } from "../../hooks/use-memory-policy";
+import { useMemoryPolicy, useSteadyPreviewScale } from "../../hooks/use-memory-policy";
 import { FrameDecodeTimeoutError, withDecodeDeadline } from "./preview/decode-deadline";
 import { isLookaheadStale, planLookahead, PLAYBACK_LOOKAHEAD_S } from "./preview/playback-lookahead";
 import { recordPlaybackEvent, startFrameWatchdog, tracePlaybackLoopGap, tracePlaybackStage } from "./preview/playback-watchdog";
@@ -1533,8 +1535,12 @@ export const Preview: React.FC = () => {
   // Get subtitles from project timeline
   const allSubtitles = useMemo(() => {
     // Hidden tracks (a translation not chosen for the picture) are not drawn.
-    return (project.timeline.subtitles || []).filter((cue) => !cue.hidden);
-  }, [project.timeline.subtitles]);
+    const cues = (project.timeline.subtitles || []).filter((cue) => !cue.hidden);
+    if (!cues.length) return cues;
+    // Captions step aside while a title or a graphic with words is up, as in the export (captions-aside.ts).
+    const shown = new Set(project.timeline.tracks.filter((track) => !track.hidden).map((track) => track.id));
+    return [...captionsAside(cues, asideSpans(project.codeOverlays, allTextClips.filter((clip) => shown.has(clip.trackId)), project.timeline))];
+  }, [project.timeline.subtitles, project.timeline.tracks, project.codeOverlays, allTextClips]);
 
   const updateClipTransform = useProjectStore(
     (state) => state.updateClipTransform,
@@ -1616,6 +1622,7 @@ export const Preview: React.FC = () => {
   useEffect(() => () => registerPreviewCanvas(null), []);
   // Under memory pressure the governor lowers the preview resolution (export is unaffected).
   const memoryPolicy = useMemoryPolicy();
+  const memoryScale = useSteadyPreviewScale(memoryPolicy.previewScale, useTimelineStore((state) => state.playbackState === "playing"));
   const previewRes = useMemo(
     () =>
       computePreviewResolution(
@@ -1623,9 +1630,9 @@ export const Preview: React.FC = () => {
         settings.height,
         PREVIEW_MAX_DIMENSION *
           previewQualityScale(playbackQuality, settings.width, settings.height) *
-          memoryPolicy.previewScale,
+          memoryScale,
       ),
-    [settings.width, settings.height, playbackQuality, memoryPolicy.previewScale],
+    [settings.width, settings.height, playbackQuality, memoryScale],
   );
   setPreviewLayoutScale(previewRes.scale);
 

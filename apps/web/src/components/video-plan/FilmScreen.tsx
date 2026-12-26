@@ -4,7 +4,7 @@
  * Plan-first videos land here after the script.
  */
 import React, { useMemo, useState } from "react";
-import { checklistText, groupByShot } from "@openreel/core";
+import { groupByShot } from "@openreel/core";
 import { useT } from "@openreel/i18n/react";
 import { useProjectStore } from "../../stores/project-store";
 import { useVideoPlan } from "../../video-plan/plan-commands";
@@ -13,7 +13,7 @@ import "../first-run/journey.css";
 import "./script/script.css";
 import { PathBar } from "./PathBar";
 import { Cobble } from "../brand/Cobble";
-import { ShotChecklist } from "./script/ShotChecklist";
+import { ShotChecklist, shotListText } from "./script/ShotChecklist";
 
 export const FilmScreen: React.FC = () => {
   const t = useT();
@@ -22,7 +22,7 @@ export const FilmScreen: React.FC = () => {
   const groups = useMemo(() => groupByShot(state?.plan.lines ?? []), [state?.plan.lines]);
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    const ok = await navigator.clipboard?.writeText(checklistText(groups, state?.checklist ?? {})).then(() => true, () => false);
+    const ok = await navigator.clipboard?.writeText(shotListText(state)).then(() => true, () => false);
     setCopied(Boolean(ok));
     if (ok) window.setTimeout(() => setCopied(false), 1500);
   };

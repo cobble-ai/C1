@@ -445,7 +445,8 @@ test("8. Check the cut sees a made clip that covers the face, is too small, or i
     await page.getByTestId("review-run-one").click();
     const findings = page.getByTestId("plan-check-panel").getByTestId("finding");
     await expect(findings.filter({ hasText: "it covers the speaker's face" })).toHaveCount(1, { timeout: 90_000 });
-    await expect(findings.filter({ hasText: "it is gone before it can be read twice" })).toHaveCount(1);
+    // Said by the measured rule since prompt 31, with how long the words stand still and how long they need.
+    await expect(findings.filter({ hasText: /holds still for [\d.]+ s\. It needs [\d.]+ s/ })).toHaveCount(1);
     await shot(page, "review-of-a-made-clip");
   } finally { await companion.close(); }
 });

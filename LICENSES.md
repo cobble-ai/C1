@@ -158,4 +158,4 @@ Made clips (titles, charts and other graphics drawn by code) use only these fami
 | Montserrat, Outfit, Oswald, Anton, Bebas Neue, Archivo Black, Space Grotesk, Rubik, Playfair Display, Lora, Caveat | The project authors of each family | same |
 | Poppins | Indian Type Foundry, Jonny Pinhorn and the Poppins Project Authors | same |
 | DM Serif Display | Colophon Foundry; Adobe (from Source Serif) | same |
-| Nunito, Geist, Geist Mono | See "Brand v2 fonts" above | `apps/web/public/fonts/brand/` |
+| Nunito, Geist, Geist Mono | See "Brand v2 fonts" above. Geist is also the face of captions and made clips in the videos Cobble makes | `apps/web/public/fonts/brand/` |

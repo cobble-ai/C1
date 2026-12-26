@@ -1,5 +1,7 @@
 /**
- * Home's one connection pill: a dot and "Claude" when connected, "Connecting…", or "Connect Claude". Its label says it in full. Every state the bridge and the agent check can be in maps to one of these (pillState).
+ * The connection on Home: a button only when something needs doing ("Connect Claude", "Restart the bridge"). While it is
+ * fine or being looked for it says so to a screen reader and in the account menu. Every state the bridge and the agent
+ * check can be in maps to one of three (pillState).
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { AgentCliStatus } from "@openreel/agent-bridge/protocol";
@@ -34,16 +36,14 @@ export function openSetup(): void {
   window.dispatchEvent(new Event(SHOW_SETUP));
 }
 
-export function ConnectionPill() {
+/** The state now, and in words. Home starts the bridge; the account menu only reads it. */
+export function useConnection(): { state: PillState; behind: boolean; words: string } {
   const t = useT();
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
   const cli = usePanel((state) => state.cli);
   const [pairedAt, setPairedAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
   const [retrying, setRetrying] = useState(false);
-  useEffect(() => startAgentBridge(), []);
-  // The panel's store hears which agent the bridge found; on Home the editor's panel is not there to listen yet.
-  useEffect(() => installAgentPanel(), []);
   useEffect(() => {
     setPairedAt(bridge.status === "paired" ? Date.now() : null);
     if (bridge.status === "paired") setRetrying(false);
@@ -54,17 +54,25 @@ export function ConnectionPill() {
     const timer = window.setTimeout(() => setNow(Date.now()), AGENT_CHECK_GRACE_MS + 50);
     return () => window.clearTimeout(timer);
   }, [pairedAt]);
-  const state = pillState(bridge, cli, pairedAt === null ? 0 : Math.max(0, now - pairedAt), retrying);
   // An older bridge pairs, but refuses the newest tools: nothing works until it is started again.
   const behind = bridge.status === "paired" && bridge.outdated;
-  const words = behind ? t("Your Cobble bridge is out of date. Restart it") : state === "connected" ? t("Claude Code connected") : state === "connecting" ? t("Connecting…") : t("Claude Code not connected");
+  const found = pillState(bridge, cli, pairedAt === null ? 0 : Math.max(0, now - pairedAt), retrying);
+  const state = behind ? "not-connected" : found;
+  return { state, behind, words: behind ? t("Your Cobble bridge is out of date. Restart it") : state === "connected" ? t("Claude connected") : state === "connecting" ? t("Connecting…") : t("Claude not connected") };
+}
+
+export function ConnectionPill() {
+  const t = useT();
+  const { state, behind, words } = useConnection();
+  const status = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot).status;
+  const cli = usePanel((panel) => panel.cli);
+  useEffect(() => startAgentBridge(), []);
+  // The panel's store hears which agent the bridge found; on Home the editor's panel is not there to listen yet.
+  useEffect(() => installAgentPanel(), []);
   return (
-    <div className="cb-pill" data-testid="home-agent" data-state={behind ? "not-connected" : state} data-bridge={bridge.status} data-connected={state === "connected" && !behind} role="status" aria-label={words} title={words}>
-      <span className="cb-pill-dot" aria-hidden />
-      {/* i18n-ignore: a name, the same in every language */}
-      {state === "connected" && !behind && <span>Claude</span>}
-      {state === "connecting" && !behind && <span>{t("Connecting…")}</span>}
-      {(behind || state === "not-connected") && <button type="button" data-testid="home-connect" onClick={openSetup}>{behind ? t("Restart the bridge") : connectWords(cli, bridge.status === "paired")}</button>}
+    <div className="cb-connect" data-testid="home-agent" data-state={state} data-bridge={status} data-connected={state === "connected"}>
+      <span role="status" className="sr-only">{words}</span>
+      {state === "not-connected" && <button type="button" className="cb-tap" data-testid="home-connect" title={words} onClick={openSetup}>{behind ? t("Restart the bridge") : connectWords(cli, status === "paired")}</button>}
     </div>
   );
 }

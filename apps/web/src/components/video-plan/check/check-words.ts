@@ -97,6 +97,13 @@ function changeText(t: T, item: CheckItem): string {
       };
       return what[String(p.answer)] ? t("{line}: the picture did not fit the line's length, so {what}.", { line, what: what[String(p.answer)] }) : item.cut;
     }
+    case "broll-added":
+      return t("{line}: {name} shows while you say “{words}”.", { line, name: String(p.name), words: String(p.words) });
+    case "better-clip":
+      return p.why === "dark" ? t("{line}: I used another clip. In the first one the face was too dark.", { line })
+        : p.why === "cut-off" ? t("{line}: I used another clip. In the first one the head was cut off.", { line })
+        : p.why === "too-close" ? t("{line}: I used another clip. In the first one the face filled the picture.", { line })
+        : t("{line}: I used another clip. In the first one the face couldn't be seen.", { line });
     default:
       return item.cut;
   }

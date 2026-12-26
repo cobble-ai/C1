@@ -1,5 +1,7 @@
 # Changelog
 
+- **26 Dec 2026, later.** Home again (Peter, 26 Dec: "not very scannable, and it's not clear what it wants me to do"). **One slot asks, one box answers**: rewrites DSK14 and DSK18, adds DSK20 (idea rows are questions), DSK21 (their videos), DSK22 (the connection only when needed), V17 (a big heading is never a command) and "The slot and the box" in components. Home's 40 words no longer count its three questions or what's next on each video (V16), Cobble is awake on Home without a connection, and Home has no texture (DSK10). From two mockups Peter picked, not from judges.
+
 - **26 Dec 2026.** Desktop: the path is one track with two names (DSK16), a video keeps its date when it is only looked at (DSK17), two noes and Cobble stops (DSK18), Home is one tile for the next video beside the ones they made (DSK14), Cobble stands where it is busy (DSK19). All came from judges trying the new screens.
 
 - **25 Dec 2026 · v2.** Cobble is someone (Peter, 25 Dec). The mascot is Cobble's face wherever Cobble speaks, works, waits or finishes, Tool screens and the chat included: changes P4's table, K3, K4, K5, K10, K12, U9, U10, DSK8 and IOS8; adds states and K13, K14. The product speaks as Cobble; "Claude" only where the account matters (V8). Far fewer words, one thing at a time, a back and forth: adds V12 to V16, "Cobble's line", DSK14, DSK15, and T13 (nothing under 13px on Desktop). Unchanged: footage first, one loud thing per view, dots and characters, colours, fonts, the mascot's shape, honesty.

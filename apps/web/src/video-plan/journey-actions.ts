@@ -7,15 +7,20 @@ import { createVideoProject } from "./new-video-actions";
 import { isDefaultName, nameFromPlan, shortName } from "./video-name";
 
 /** The names a new video starts with, before it has one of its own. */
-export const DEFAULTS = () => [translateNow("Untitled video"), "Untitled video", "New video"];
+export const DEFAULTS = () => [translateNow("Untitled video"), "Untitled video", translateNow("New video"), "New video", "New Project", "New Vertical Video", "New Horizontal Video", "New Square Video", "Untitled Project"];
+
+/** A name for Home from their words, or "": health, money and the like don't go there by themselves. Someone's first name in a story they chose to film is fine. */
+export function nameForHome(words: string): string {
+  const name = shortName(words);
+  const kind = sensitiveKind(name);
+  return !kind || kind === "someone-else" ? name : "";
+}
 
 /** The story is told: until the plan has a better one, the video is called by their first words, not "Untitled video". */
 export async function nameVideoFromStory(words: string): Promise<void> {
   const { project, hasOpenProject, renameProject } = useProjectStore.getState();
-  const name = shortName(words);
-  // Health, money and the like don't go on Home by themselves. Someone's first name in a story they chose to film is fine.
-  const kind = sensitiveKind(name);
-  if (hasOpenProject && name && (!kind || kind === "someone-else") && isDefaultName(project.name, DEFAULTS())) await renameProject(name).catch(() => undefined);
+  const name = nameForHome(words);
+  if (hasOpenProject && name && isDefaultName(project.name, DEFAULTS())) await renameProject(name).catch(() => undefined);
 }
 
 /** Leaving planning: a video still called "Untitled video" takes its name from the plan (its angle, else its hook). */

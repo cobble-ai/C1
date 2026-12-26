@@ -130,3 +130,5 @@ apps/desktop/.cache/
 
 !docs/team/
 !docs/team/**
+!docs/taste/
+!docs/taste/**

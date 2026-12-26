@@ -11,7 +11,7 @@ import { FIXTURE_PATH } from "./global-setup";
 import { creatorStandIn } from "./ig-standin";
 import { drawnShoot } from "./p27-shoot";
 import { LINES as SHOOT_LINES, buildCut, openShoot, setPlan, type Shoot } from "./plan-shoot";
-import { openBlank, openSample, videoMenu } from "./home-doors";
+import { openBlank, openPlan, openSample, videoMenu } from "./home-doors";
 
 /**
  * Prompt 28: every screen a person can reach, and how to open it. Opening is kept apart from measuring
@@ -345,7 +345,7 @@ const FRESH = group({
   { id: "settings-fresh", name: "Settings, no numbers yet", open: async ({ page }) => { await settings(page); } },
   { id: "style-empty", name: "Your style, none yet", open: async ({ page }) => { await fire(page, "cobble:style"); await see(page, "style-view"); } },
   { id: "setup-local", name: "Setup, on this computer, nothing connected", open: async ({ page }) => { await fire(page, "cobble:setup"); await see(page, "setup-screen"); } },
-  { id: "plan-start-off", name: "Plan, the start, not connected", open: async ({ page }) => { await id(page, "home-plan-video").click(); await see(page, "script-start", 60_000); } },
+  { id: "plan-start-off", name: "Plan, the start, not connected", open: async ({ page }) => { await openPlan(page); await see(page, "script-start", 60_000); } },
   { id: "new-video-empty", name: "New video, no clips", open: async ({ page }) => { await go(page, "#/new-video"); await see(page, "new-video-screen"); } },
   { id: "editor-empty", name: "Editor, empty, not connected", open: async ({ page }) => { await openBlank(page); await program(page); } },
   { id: "project-missing", name: "A video that is not saved here", open: async ({ page }) => { await go(page, "#/project/p28-not-here/script"); await expect.poll(async () => (await id(page, "projects-page").count()) === 0 && (await page.locator('a[href="#/home"], button').count()) > 0, { timeout: 20_000 }).toBe(true); await page.waitForTimeout(1200); } },
@@ -378,7 +378,7 @@ const HOME = group({
   },
   tearDown: disconnect,
 }, [
-  { id: "home", name: "Home with 3 videos, an idea and 2 creators", open: async ({ page }) => { await see(page, "cobble-says"); } },
+  { id: "home", name: "Home with 3 videos, an idea and 2 creators", open: async ({ page }) => { await see(page, "home-row"); } },
   { id: "home-ideas", name: "Home, the idea and the found reels open", open: async ({ page }) => {
     // Since prompt 28 the creators and what they posted are in What Cobble knows.
     await knows(page);
@@ -386,7 +386,7 @@ const HOME = group({
     await expect(id(page, "buddy-found")).toBeVisible({ timeout: 15_000 });
   } },
   { id: "home-below", name: "Home, scrolled to the videos", open: async ({ page }) => { await scrollEnd(page, "projects-page"); } },
-  { id: "home-delete", name: "Home, deleting a video asked", open: async ({ page }) => { await videoMenu(page, (await id(page, "project-card").nth(1).locator(".cb-home-name").innerText()).trim(), "Delete"); await see(page, "project-delete-confirm"); } },
+  { id: "home-delete", name: "Home, deleting a video asked", open: async ({ page }) => { await videoMenu(page, (await id(page, "project-card").nth(1).getByTestId("project-name").innerText()).trim(), "Delete"); await see(page, "project-delete-confirm"); } },
   { id: "home-menu", name: "Home, the profile menu open", open: async ({ page }) => { await profileMenu(page); } },
   { id: "settings", name: "Settings", open: async ({ page }) => { await settings(page); } },
   { id: "knows", name: "What Cobble knows, 6 lines", open: async ({ page }) => { await knows(page); await expect(id(page, "knows-line").first()).toBeVisible(); } },
@@ -424,7 +424,7 @@ const tool = async (ctx: Ctx, name: string, args: Record<string, unknown>, fine:
 };
 const newPlan = async (ctx: Ctx) => {
   await toHome(ctx.page);
-  await id(ctx.page, "home-plan-video").click();
+  await openPlan(ctx.page);
   await see(ctx.page, "script-start", 60_000);
   await act(ctx.page, ...SCRIPT_VIEW, "set", { view: "chat", tab: "script", dock: "side" });
 };

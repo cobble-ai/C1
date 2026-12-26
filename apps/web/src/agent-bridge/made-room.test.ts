@@ -13,7 +13,7 @@ vi.mock("../services/faces/faces-over", async (original) => ({
   facesOver: async (_: Project, start: number, end: number) => (start < 3 || end > 6 ? [{ at: start, faces: [{ x: 300, y: 200, w: 400, h: 500 }], guess: false }] : [{ at: start, faces: [], guess: false }]),
 }));
 const { inDrawingOrder } = await import("./overlay-renderer");
-const { dimsFace, freeStart, freeStretches, gapsBetween, roomNotes, screenStretches } = await import("./made-room");
+const { arriveSeconds, dimsFace, freeStart, freeStretches, gapsBetween, roomNotes, screenStretches, standStill, stillNote } = await import("./made-room");
 
 const clip = (id: string, startTime: number, duration: number, mediaId: string) => ({ id, startTime, duration, mediaId, inPoint: 0, outPoint: duration, transform: { position: { x: 0, y: 0 }, scale: { x: 1, y: 1 }, rotation: 0, opacity: 1, anchor: { x: 0.5, y: 0.5 } } });
 const made = (id: string, start: number, duration: number, patch: Partial<CodeOverlay> = {}) => ({ id, start, duration, code: "x", params: {}, made: { name: id, by: "template", fields: [] }, ...patch }) as unknown as CodeOverlay;
@@ -61,5 +61,51 @@ describe("room for a graphic (prompt 29)", () => {
     expect(await dimsFace(box(0, 0), cut([]))).toBe(false);
     expect(await dimsFace(box(3.5), cut([]))).toBe(false);
     expect(inDrawingOrder([made("number", 3, 3), box(3)]).map((item) => item.id)).toEqual(["box", "number"]);
+  });
+});
+
+describe("words that stand still long enough to be read (prompt 31)", () => {
+  const still = (clip: CodeOverlay) => clip.duration - arriveSeconds(clip) - 0.35;
+  it("leaves one alone that already does", () => {
+    const title = made("t", 0, 2.6, { template: "title-card" });
+    expect(standStill(title, 2, 1, cut([]))).toBe(title);
+  });
+  it("stays up longer first, as far as it hides nothing", () => {
+    const one = standStill(made("t", 6, 1.8, { template: "big-number" }), 2, 1, cut([]));
+    expect(one.start).toBe(6);
+    expect(one.duration).toBeCloseTo(2.35);
+    expect(one.params?.speed).toBeUndefined();
+  });
+  it("then arrives quicker, but never pops", () => {
+    // The screen recording starts at 3 s and the video at 0: no longer than that.
+    const title = standStill(made("t", 0, 2, { template: "title-card" }), 2, 1, cut([]));
+    expect(title.duration).toBeCloseTo(2.35);
+    const between = [made("a", 0, 6), made("b", 8, 2)];
+    const tight = standStill(made("t", 6.2, 1.6, { template: "title-card" }), 2, 1, cut(between));
+    expect([tight.start, tight.start + tight.duration]).toEqual([expect.closeTo(6.1), expect.closeTo(7.9)]);
+    expect(tight.params?.speed).toBe(2.5);
+    expect(still(tight)).toBeGreaterThan(1.2);
+  });
+  it("over a screen recording already, keeps clear of other graphics only, and starts a moment sooner", () => {
+    const number = standStill(made("t", 4.2, 1.6, { template: "big-number" }), 2, 1, cut([made("title", 0, 2), made("chart", 6, 3, { template: "line-chart" })]));
+    expect(number.start).toBeCloseTo(3.9);
+    expect(number.start + number.duration).toBeCloseTo(5.9);
+    expect(still(number)).toBeGreaterThanOrEqual(1.4);
+  });
+  it("counts a chart's drawing and a number's counting as arriving", () => {
+    expect(arriveSeconds({ template: "line-chart", params: { drawSeconds: 1.6 } })).toBeCloseTo(1.12);
+    expect(arriveSeconds({ template: "big-number", params: { countSeconds: 1, speed: 2 } })).toBe(0.5);
+    expect(arriveSeconds({ template: "title-card", params: {} })).toBe(0.5);
+  });
+  it("says at once what still doesn't fit, and where there is room", () => {
+    const number = made("t", 6, 1, { template: "big-number" });
+    expect(stillNote({ ...number, duration: 2.4 }, 2, 1, cut([]))).toBe("");
+    expect(stillNote(number, 2, 1, cut([]))).toBe("Its words stand still for 0.2s and need 1.5s. There is room for 2.4s from 6s.");
+    expect(stillNote(number, 2, 1, cut([made("all", 0, 12)]))).toContain("a card of its own after the last shot (start 12s, place full, background solid)");
+    expect(stillNote(made("t", 6, 1.4, { template: "highlight-box" }), 1, 1, cut([]))).toContain("Leave its label out");
+    expect(stillNote(made("t", 6, 0.4), 0, 1, cut([]))).toBe("");
+  });
+  it("waits longer for somebody who likes it slow", () => {
+    expect(standStill(made("t", 6, 2, { template: "title-card" }), 2, 1.5, cut([])).duration).toBeGreaterThan(standStill(made("t", 6, 2, { template: "title-card" }), 2, 1, cut([])).duration);
   });
 });

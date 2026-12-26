@@ -9,7 +9,8 @@ import { useT } from "@openreel/i18n/react";
 import { lineLabels, type ClipSpan, type PlanDecision } from "@openreel/core";
 import { useProjectStore } from "../../../stores/project-store";
 import { useRouter } from "../../../hooks/use-router";
-import { usePanel } from "../../../agent-bridge/agent-panel";
+import { installAgentPanel, usePanel } from "../../../agent-bridge/agent-panel";
+import { startAgentBridge } from "../../../agent-bridge/client";
 import { useVideoPlan } from "../../../video-plan/plan-commands";
 import { answerDecision, estimateSeconds, isBuilding, runCutBuild, useCutBuild, type BuildProgress } from "../../../video-plan/plan-build-apply";
 import { errorText, lineName, optionText, questionText, stageRows } from "./cut-words";
@@ -17,6 +18,7 @@ import { doDueAsks } from "../../../video-plan/due-asks";
 import { ClipThumb, playSpan, seconds } from "../plan/ClipThumb";
 import "./cut.css";
 import { Cobble } from "../../brand/Cobble";
+import { SmallAskCard } from "../SmallAskCard";
 
 function useNow(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -159,6 +161,9 @@ export const MakingTheCut: React.FC = () => {
   const [sent, setSent] = useState(false);
   const [confirmAgain, setConfirmAgain] = useState(false);
 
+  // Claude helps choose what is seen, so the connection holds here too.
+  useEffect(() => { installAgentPanel(); return startAgentBridge(); }, []);
+
   // A plan that was never built is built as the screen opens; a built one asks first, so hand edits are not lost.
   useEffect(() => {
     if (!state || progress || isBuilding()) return;
@@ -254,6 +259,7 @@ export const MakingTheCut: React.FC = () => {
               {open.length > 0 && ` ${t("{count} questions left for later.", { count: String(open.length) })}`}
             </p>
           )}
+          <SmallAskCard />
           <button type="button" className="cb-btn cb-cut-primary cb-main" data-primary="" data-testid="cut-open" onClick={() => navigate("editor")} autoFocus>
             {t("Open the cut")}
           </button>

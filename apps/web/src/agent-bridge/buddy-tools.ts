@@ -116,7 +116,7 @@ async function research(input: Record<string, unknown>): Promise<AgentResult> {
   };
 }
 
-const ideaLine = (idea: Idea): string => `${idea.id}: ${idea.idea} | from: ${idea.sources.map((source) => sourceText(source)).join("; ")}${idea.ask ? ` | tiny question: “${idea.ask.question}”${idea.ask.answered ? ` (they answered “${idea.ask.answered}”)` : ` (${idea.ask.answers.join(" / ")}, not answered)`}` : ""}`;
+const ideaLine = (idea: Idea): string => `${idea.id}: ${idea.idea} | from: ${idea.sources.map((source) => sourceText(source)).join("; ")}${idea.ask ? ` | tiny question: “${idea.ask.question}”${idea.ask.answered ? ` (they answered “${idea.ask.answered}”)` : ` (${[...idea.ask.answers, "not answered"].join(" / ")})`}` : ""}`;
 
 async function ideas(input: Record<string, unknown>): Promise<AgentResult> {
   const action = str(input.action) ?? "list";
@@ -132,7 +132,7 @@ async function ideas(input: Record<string, unknown>): Promise<AgentResult> {
     const list = Array.isArray(input.ideas) ? input.ideas : [];
     if (!list.length) return fail("Not done. Pass 1 to 3 ideas.");
     const known = knownForIdeas(await readKnown(), buddyRunId() ? searchedPages() : []);
-    const { added, refused } = addIdeas(list, known);
+    const { added, refused } = addIdeas(list, known, Date.now(), Boolean(buddyRunId()));
     if (runId && added.length) useBuddyChat.getState().showIdeas(runId, added.map((idea) => idea.id));
     const lines = [
       added.length ? `Done. Kept ${added.length}:\n${added.map(ideaLine).join("\n")}` : "Not done. No idea was kept.",

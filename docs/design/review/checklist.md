@@ -8,7 +8,7 @@ Tick every line, in **light and dark**, before merging anything visual.
 - [ ] Errors use `danger` with an icon and words, never orange (C4).
 - [ ] Texture: none in Tool; at most one moment elsewhere; never under text or footage (X2–X5).
 - [ ] Mascot: one, where Cobble is, sitting on something real, never over footage, its state true (K2, K3, K14), light-mode file in light mode (K7).
-- [ ] Words: Home 40 at most, other screens 60, one message 20, one idea 12 (V12, V16). "Claude" only where the account matters (V8).
+- [ ] Words: Home 40 at most, other screens 60, one message 20, one idea 12, one question on Home 8 (V12, V16, DSK20). The biggest words are never a command (V17). "Claude" only where the account matters (V8).
 - [ ] Motion: only on state changes, no loops, interruptible, reduced motion works (M1, M6, M8, M11).
 - [ ] No text under 13px on Desktop.
 - [ ] Type: display only at 24px+ and not in dense UI; timecodes in mono with tabular numbers (T1, T3, T4).

@@ -28,6 +28,8 @@ export function timesLost(chunks: readonly Chunk[]): boolean {
 
 /** Quiet this long at a word's edge is a pause, not part of the word. */
 const EDGE_QUIET = 0.2;
+/** Nobody stops this long inside a word. */
+const INNER_QUIET = 0.4;
 /** This far under the stretch's loud parts nobody is speaking, dB. */
 const QUIET_UNDER = 25;
 
@@ -47,7 +49,8 @@ function soundIn(start: number, end: number, samples: Float32Array): (frame: num
 
 /**
  * A word said after a pause is often given the pause too: "But" from 53.3 to 54.3 s, said at 54.2 (prompt 29). Trimming
- * that pause then took the word out of the captions. Each word's edges move in to its own sound.
+ * that pause then took the word out of the captions. Each word's edges move in to its own sound. A pause in the middle
+ * of one ("co… co-founder", two seconds of it, prompt 31) isn't said either: the word is where most of its sound is.
  */
 export function tightenWords(chunks: readonly Chunk[], start: number, end: number, samples: Float32Array): Chunk[] {
   const heard = soundIn(start, end, samples);
@@ -59,6 +62,14 @@ export function tightenWords(chunks: readonly Chunk[], start: number, end: numbe
     while (a < b && !heard(a)) a += 1;
     while (b > a && !heard(b - 1)) b -= 1;
     if (a >= b) return chunk;
+    const parts: Array<[number, number]> = [];
+    for (let frame = a, quiet = 0; frame < b; frame += 1) {
+      if (!heard(frame)) { quiet += 1; continue; }
+      if (!parts.length || quiet * FRAME >= INNER_QUIET) parts.push([frame, frame + 1]);
+      parts[parts.length - 1][1] = frame + 1;
+      quiet = 0;
+    }
+    if (parts.length > 1) [a, b] = parts.reduce((most, part) => (part[1] - part[0] >= most[1] - most[0] ? part : most));
     // A little is kept, so a soft first or last sound is not clipped.
     const tight = [a * FRAME - 0.04, b * FRAME + 0.04];
     return { ...chunk, timestamp: [tight[0] - from >= EDGE_QUIET ? tight[0] : from, to - tight[1] >= EDGE_QUIET ? tight[1] : to] as [number, number] };
@@ -107,7 +118,8 @@ export function spreadWords(chunks: readonly Chunk[], start: number, end: number
     from = to;
     sentence = [];
   });
-  return out;
+  // A word laid across a pause is said on one side of it.
+  return tightenWords(out, start, end, samples);
 }
 
 /**

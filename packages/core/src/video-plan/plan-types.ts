@@ -178,6 +178,13 @@ export interface ProjectVideoPlan {
    * placeholder timeline, and the cut builder puts it where the line lands.
    */
   readonly made?: Readonly<Record<string, Omit<import("../overlays/code-overlay").CodeOverlay, "start" | "duration">>>;
+  /**
+   * Prompt 31: what a viewer sees on each line, decided before the cut is made. `key` is what it was made for (the
+   * script, the clips, the person's taste); `missing` is what would help and no clip shows.
+   */
+  readonly visuals?: { readonly key: string; readonly lines: import("../taste/visuals").VisualPlan; readonly missing?: readonly import("../taste/visuals").MissingPicture[] };
+  /** Prompt 31: one easy thing to film for each line, suggested at the Shots stage. */
+  readonly easyShots?: import("../taste/easy-shots").EasyShots;
 }
 
 /** The metadata key a placed clip carries its plan line id under. */

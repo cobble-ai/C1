@@ -92,6 +92,9 @@
 .cb-script-shots .title { font-weight: 600; }
 .cb-script-shots .lines { color: var(--cb-muted); font-size: 13px; }
 .cb-script-shots input:checked ~ span .title { text-decoration: line-through; color: var(--cb-muted); }
+.cb-easy-shots { margin-top: 24px; }
+.cb-easy-shots h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.cb-easy-shots > .lines { margin: 0 0 4px; color: var(--cb-muted); font-size: 13px; }
 
 /* chat */
 .cb-script-choices { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }

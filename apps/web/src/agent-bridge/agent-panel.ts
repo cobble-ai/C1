@@ -63,6 +63,8 @@ export interface RunCard {
   mode: AgentMode;
   /** A run that carries out a plan. */
   apply?: { steps: string[]; versionId?: string; versionName?: string; fromCard: string };
+  /** Cobble's own second look at a cut (prompt 31), not something the person said. */
+  auto?: boolean;
   /** The agent's session this run continues. */
   resume?: string;
   /** A plan a terminal agent proposed: there is no run behind this card. */
@@ -134,6 +136,8 @@ export interface SendOptions {
   context?: string;
   /** Words for the agent only, this time only. */
   prefix?: string;
+  /** Cobble asks this by itself, after it looked at the cut again. */
+  auto?: boolean;
   attachments?: MessageAttachment[];
 }
 
@@ -360,7 +364,7 @@ export function changeInWords(before: Work | undefined, after: Work | undefined,
 }
 
 /** Tools that change the edit, to tell a run that only looked from one that changed something. */
-const EDITS = /^(edit_(?!inspiration$)|(add_texts|update_text|apply_(color|audio_effect|layout|effect|style|inspiration)|copy_clip_settings|denoise_audio|match_loudness|build_cut_(from_plan|for_line)|remove_silence|insert_clips|swap_clip_media|set_(keyframes|project)|manage_(tracks|masks)|radio_edit|fix_finding|import_(media|timeline)|make_clip|place_overlay_template|create_code_overlay|remove_code_overlay|undo|redo)$|plan_(set|edit_line|insert_line|remove_line|reorder|set_layout)$)/;
+const EDITS = /^(edit_(?!inspiration$)|(add_texts|update_text|apply_(color|audio_effect|layout|effect|style|inspiration)|copy_clip_settings|denoise_audio|match_loudness|build_cut_(from_plan|for_line)|remove_silence|insert_clips|swap_clip_media|set_(keyframes|project)|manage_(tracks|masks)|radio_edit|fix_finding|frame_shot|import_(media|timeline)|make_clip|place_overlay_template|create_code_overlay|remove_code_overlay|undo|redo)$|plan_(set|edit_line|insert_line|remove_line|reorder|set_layout)$)/;
 /** The ones of those that change the script, not the timeline. */
 const SCRIPT_EDITS = /^plan_(set|edit_line|insert_line|remove_line|reorder|set_layout)$/;
 
@@ -480,6 +484,7 @@ function onRunEvent(id: string, event: RunEvent): void {
     usePanel.setState({ carry: event.text.trim() });
   }
   if (event.kind === "end" && event.signedOut) usePanel.setState((state) => ({ cli: state.cli ? { ...state.cli, state: "signed-out" } : state.cli }));
+  if (event.kind === "end" && usePanel.getState().waiting) flushWaiting();
 }
 
 /**
@@ -618,11 +623,15 @@ export const usePanel = create<PanelState>((set, get) => ({
   send: (prompt, options) => {
     const text = prompt.trim();
     if (!text) return false;
-    if (get().running()) return false;
+    const live = get().running();
+    // Cobble's own second look never makes a person wait: it stops, and what they said goes as soon as it has.
+    const giveWay = Boolean(live?.auto && !options?.auto);
+    if (live && !giveWay) return false;
     // An older bridge would refuse the newest tools: hold the message, say so once, and send it when it is back.
     // The same for the moment another video takes to pair again: a message sent then waits instead of going nowhere.
-    if (bridgeBehind() || pairingAgain()) {
+    if (giveWay || bridgeBehind() || pairingAgain()) {
       set((state) => ({ waiting: { prompt: text, ...(options ? { options } : {}), ...(state.replacing ? { replacing: state.replacing } : {}) }, replacing: undefined }));
+      if (live) get().stop(live.id);
       return true;
     }
     // Every request in a chat continues that chat's session; New chat starts a fresh one.
@@ -631,7 +640,7 @@ export const usePanel = create<PanelState>((set, get) => ({
     const context = [carry ? `A summary of the conversation before this one:\n\n${carry}` : "", options?.prefix?.trim() ?? "", options?.context?.trim() ?? "", styleNotesContext()].filter(Boolean).join("\n\n");
     const attachments = options?.attachments?.length ? { attachments: options.attachments } : {};
     const own = options?.context?.trim();
-    const started = begin({ id: newId(), prompt: text, mode: get().mode, ...(resume ? { resume } : {}), ...(context ? { context } : {}), ...(own ? { shownContext: own } : {}), ...attachments });
+    const started = begin({ id: newId(), prompt: text, mode: get().mode, ...(resume ? { resume } : {}), ...(context ? { context } : {}), ...(own ? { shownContext: own } : {}), ...(options?.auto ? { auto: true } : {}), ...attachments });
     if (started && carry) set({ carry: undefined });
     return started;
   },

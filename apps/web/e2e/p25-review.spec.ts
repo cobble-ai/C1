@@ -91,6 +91,8 @@ const review = (page: Page) => page.evaluate(async () => {
   const { lenses, sound, watch, ignored, fixed, fixError } = useReview.getState();
   return { lenses, sound, watch, ignored, fixed, fixError };
 });
+/** The frames come on sheets, several to a picture (prompt 31): how many there are in all. */
+const framesOnSheets = (text: string) => Number(/There are (\d+) frames/.exec(text)?.[1] ?? 0);
 const panel = (page: Page) => page.getByTestId("plan-check-panel");
 async function runAll(page: Page) {
   await page.getByTestId("review-run-all").click();
@@ -135,13 +137,16 @@ test("Check the cut: run all, click a finding, Fix, undo, run again, ignore, all
     await expect(card).toContainText(/The clip at 0:0\d is much quieter than the one before it \(\d+(\.\d)? dB\)/);
     await expect(card.getByTestId("finding-detail")).toContainText("LUFS");
     await expect(page.getByTestId("lens-sound")).toHaveAttribute("data-open", "2");
-    await expect(page.getByTestId("lens-viewer")).toHaveAttribute("data-open", "1");
-    // The one moment outside the video was refused.
+    // One thing from the watcher. The rest is measured on the cut itself (prompt 31): how long words and shots stay.
     const seen = await review(page);
+    const viewer = seen.lenses.viewer.findings as Array<{ kind: string; at: number }>;
+    expect(viewer.filter((f) => !f.kind.startsWith("taste-"))).toHaveLength(1);
+    await expect(page.getByTestId("lens-viewer")).toHaveAttribute("data-open", String(viewer.length));
+    // The one moment outside the video was refused.
     expect(seen.watch.watch.refused).toBe(1);
     expect(seen.lenses.viewer.findings.every((f: { at: number }) => f.at <= seen.sound.seconds)).toBe(true);
     // Markers on the timeline, at the same moments.
-    await expect(page.getByTestId("review-marker")).toHaveCount(3);
+    await expect(page.getByTestId("review-marker")).toHaveCount(2 + viewer.length);
     await shot(page, "sound-before");
     const at = Number(await card.getAttribute("data-at"));
 
@@ -184,7 +189,10 @@ test("Check the cut: run all, click a finding, Fix, undo, run again, ignore, all
     // Ignore: hidden, counted no more, and remembered after a rerun and a reopened panel.
     await page.getByTestId("lens-viewer").click();
     await shot(page, "viewer");
-    await panel(page).getByTestId("finding-ignore").click();
+    for (let left = viewer.length; left > 0; left -= 1) {
+      await expect(page.getByTestId("lens-viewer")).toHaveAttribute("data-open", String(left));
+      await panel(page).getByTestId("finding-ignore").first().click();
+    }
     await expect(page.getByTestId("lens-viewer")).toHaveAttribute("data-open", "0");
     await page.getByRole("button", { name: "Close", exact: true }).last().click();
     await page.getByTestId("plan-check-button").click();
@@ -231,9 +239,12 @@ test("the first watch is blind, and a mismatch with the angle comes first", asyn
     await expect(top).toContainText(`You meant: Why ${SECRET} saved my company. A first-time viewer got: Someone built a tool that edits videos.`);
     await shot(page, "viewer-mismatch");
     const runs = readFileSync(join(work, "agent.log"), "utf8").trim().split("\n").map((line) => JSON.parse(line) as { blind?: boolean; prompt: string; system: string; argv: string[]; images: number; files: string[] });
-    const watch = runs.find((run) => run.blind && run.images > 0)!;
+    const watch = runs.find((run) => run.blind && run.images > 0 && run.prompt.includes("The video is"))!;
+    // Nor does any other look at pictures get it (the clips are described before the first cut since prompt 31).
+    expect(runs.filter((run) => run.blind && run.images > 0).some((run) => JSON.stringify(run).includes(SECRET))).toBe(false);
     // Denser at the start, and what is said with its times.
-    expect(watch.images).toBeGreaterThanOrEqual(9);
+    expect(watch.images).toBeGreaterThanOrEqual(1);
+    expect(framesOnSheets(watch.prompt)).toBeGreaterThanOrEqual(9);
     expect(watch.prompt).toMatch(/editing takes/);
     expect(JSON.stringify(watch)).not.toContain(SECRET);
     // Nothing from the plan that is not in the video: the line nobody filmed.
@@ -264,7 +275,8 @@ test("the agent's tools: review_cut, measure_sound, watch_cut, fix_finding", asy
     expect(sound).toMatch(/Overall loudness -\d+(\.\d)? LUFS \(target -14/);
     const watch = await mcp.call("watch_cut");
     expect(watch).toContain("What a first-time viewer gets, and nothing else.");
-    expect((watch.match(/\[image \d+\]/g) ?? []).length).toBeGreaterThanOrEqual(9);
+    expect((watch.match(/\[image \d+\]/g) ?? []).length).toBeGreaterThanOrEqual(1);
+    expect(framesOnSheets(watch)).toBeGreaterThanOrEqual(9);
     const depth = await undoDepth(page);
     const fixed = await mcp.call("fix_finding", { id: "sound:jump:L3" });
     expect(fixed).toMatch(/^Done\. Fixed .* Before \d+(\.\d)? dB, now 0?(\.\d)?\d? ?dB, measured again\. One undo step\./);

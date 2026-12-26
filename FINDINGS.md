@@ -1,5 +1,13 @@
 # Findings
 
+## Prompt 31
+
+See [reference/p31-report.md](reference/p31-report.md): taste. Cobble plans what's seen on every line, checks its own work, and a judge that doesn't know the plan found all 8 faults in the two old videos. A fresh judge would post the new A after small fixes, and the new B only with more. Decisions in [reference/p31-decisions.md](reference/p31-decisions.md).
+
+## Prompt 30
+
+See [reference/p30-report.md](reference/p30-report.md): one Home that's obvious. One slot asks, one box answers, and ideas are questions of 8 words at most. Five fresh looks out of five said what to do. Decisions in [reference/p30-decisions.md](reference/p30-decisions.md).
+
 ## Prompt 29
 
 See [reference/p29-report.md](reference/p29-report.md): ready for real founders. Two real videos cut from Peter's own clips, 26 kinds of failure said in plain words, five strangers timed (13.5 minutes down to 7.5), and no made-up facts in the last five sets of ideas. Decisions in [reference/p29-decisions.md](reference/p29-decisions.md).

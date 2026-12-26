@@ -37,14 +37,13 @@ export const overlayTemplates: Record<string, OverlayTemplate> = {
     "A large title that fades in. params: text; y (0 to 1 down the frame, default 0.82, below a face).",
     { text: "Title", y: 0.82 },
     `  var y = H * (params.y === undefined ? 0.82 : Number(params.y));
-  return svg(text(W * 0.06, y, 96 * u, 800, params.text || '', fade(0, 0.3)));`,
+  return svg(text(W * 0.06, y, 96 * u, 800, params.text || '', fade(0, 0.5)));`,
   ),
   "lower-third": template(
-    "A name and a role on a soft dark band, low on the left. params: name, role.",
+    "A name and a role, low on the left. params: name, role.",
     { name: "Name", role: "" },
-    `  var y = H * 0.86, a = fade(0, 0.25);
-  var band = '<rect x="' + (W * 0.04) + '" y="' + (y - 74 * u) + '" width="' + (W * 0.36) + '" height="' + (params.role ? 116 : 88) * u + '" rx="' + 10 * u + '" fill="#000" fill-opacity="' + (0.35 * a) + '"/>';
-  return svg(band + text(W * 0.06, y - 20 * u, 52 * u, 800, params.name || '', a) + (params.role ? text(W * 0.06, y + 26 * u, 34 * u, 500, params.role, a) : ''));`,
+    `  var y = H * 0.86, a = fade(0, 0.5);
+  return svg(text(W * 0.06, y - 20 * u, 52 * u, 800, params.name || '', a) + (params.role ? text(W * 0.06, y + 26 * u, 34 * u, 500, params.role, a) : ''));`,
   ),
   "counting-number": template(
     "A number that counts up to a target, with a label under it. params: to (the target number), from (default 0), label, duration (seconds to count, default 1.2), prefix, suffix, y (default 0.2, above a face).",
@@ -59,13 +58,10 @@ export const overlayTemplates: Record<string, OverlayTemplate> = {
   return svg(text(W * 0.06, y, 140 * u, 800, shown, fade(0, 0.15)) + (params.label ? text(W * 0.06, y + 64 * u, 44 * u, 600, params.label, fade(0, 0.15)) : ''));`,
   ),
   "key-phrase": template(
-    "A short phrase with a soft highlight bar that grows under it. params: text, y (default 0.8).",
+    "A short phrase. params: text, y (default 0.8).",
     { text: "Key phrase", y: 0.8 },
     `  var y = H * (params.y === undefined ? 0.8 : Number(params.y));
-  var size_ = 64 * u, width = String(params.text || '').length * size_ * 0.56;
-  var grow = fade(0, 0.4);
-  var bar = '<rect x="' + (W * 0.06 - 8 * u) + '" y="' + (y + 12 * u) + '" width="' + (width + 16 * u) * grow + '" height="' + 14 * u + '" rx="' + 4 * u + '" fill="' + ink + '" fill-opacity="0.35"/>';
-  return svg(bar + text(W * 0.06, y, size_, 800, params.text || '', fade(0, 0.2)));`,
+  return svg(text(W * 0.06, y, 64 * u, 800, params.text || '', fade(0, 0.5)));`,
   ),
   "building-list": template(
     "A list that adds one item at a time. params: items (a list of short lines), every (seconds between items, default 0.6), y (default 0.25).",
@@ -75,7 +71,7 @@ export const overlayTemplates: Record<string, OverlayTemplate> = {
   var y = H * (params.y === undefined ? 0.25 : Number(params.y));
   var out = '';
   for (var i = 0; i < items.length; i += 1) {
-    var a = fade(i * every, 0.25);
+    var a = fade(i * every, 0.5);
     if (a <= 0) break;
     out += text(W * 0.06, y + i * 72 * u, 52 * u, 700, '\\u2022 ' + items[i], a);
   }

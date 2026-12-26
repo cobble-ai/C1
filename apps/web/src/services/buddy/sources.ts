@@ -2,7 +2,6 @@
 import { USUAL_MIN, compareWithUsual, knownReels, type BuddyReel } from "@openreel/agent-bridge/buddy-types";
 import { compact } from "../instagram/ig-format";
 import type { IdeaSource } from "./ideas";
-import type { Nudge } from "./nudge";
 
 export type Translate = (source: string, vars?: Record<string, string | number>) => string;
 const plain: Translate = (source, vars) => source.replace(/\{(\w+)\}/g, (_, key: string) => String(vars?.[key] ?? ""));
@@ -56,11 +55,4 @@ export function betterText(reel: BuddyReel, all: readonly BuddyReel[], t: Transl
   return `${numbers} ${better.reason
     ? t("People talk about it more: {value} comments per 1,000 likes, usually {usual}.", { value: better.reason.value, usual: better.reason.usual })
     : t("Nothing else in its numbers stands out, so I can't say why.")}`;
-}
-
-export function nudgeText(nudge: Nudge, t: Translate = plain): string {
-  if (nudge.kind === "days") return t("Fancy something quick this week?");
-  const { handle, count, times } = nudge;
-  if (count === 1) return times ? t("New reel from @{handle}. It's doing {times}× their usual.", { handle, times }) : t("New reel from @{handle}. Want a look?", { handle });
-  return times ? t("{count} new reels from @{handle}. One's doing {times}× their usual.", { count, handle, times }) : t("{count} new reels from @{handle}. Want a look?", { count, handle });
 }

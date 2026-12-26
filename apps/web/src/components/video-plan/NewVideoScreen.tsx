@@ -87,7 +87,7 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
   }, [chosenTab, existing]);
 
   useEffect(() => startAgentBridge(), []);
-  useEffect(() => { startAutoTranscribe(); }, []);
+  useEffect(() => { startAutoTranscribe(); void import("../../services/shots/shot-log").then((m) => m.startShotLog()); }, []);
   // A plan-first video reaches New video here: the time to its export is measured from now.
   useEffect(() => { if (projectId) noteNewVideo(projectId); }, [projectId]);
 

@@ -16,13 +16,11 @@ import { getBridgeSnapshot, subscribeBridge } from "../../../agent-bridge/client
 import { useProjectStore } from "../../../stores/project-store";
 import { goAddClips } from "../../../video-plan/journey-actions";
 import { openInstagramLink } from "../../../services/instagram/install";
+import { onlyLinks } from "../../../services/buddy/idea-actions";
 import { startWithIdea, tellStory } from "../../../video-plan/brief";
 import { Cobble } from "../../brand/Cobble";
 import { LastVideo } from "./LastVideo";
 import { PlanBox } from "./PlanBox";
-
-/** The message is only Instagram links (nothing else to tell Claude as the story). */
-export const onlyLinks = (text: string): boolean => findInstagramLinks(text).length > 0 && !text.replace(/https?:\/\/\S+|(^|\s)@[\w.]+/g, "").trim();
 
 export interface ScriptStartProps {
   onWriteMyself: () => void;

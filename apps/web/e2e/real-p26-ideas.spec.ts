@@ -58,7 +58,7 @@ test("one run for ideas", async ({ page }) => {
     localStorage.setItem("cobble-agent-model", model);
   }, MODEL);
   await page.goto(`/?bridgePort=${port}`);
-  await expect(page.getByTestId("cobble-says")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("home-question")).toBeVisible({ timeout: 60_000 });
   await page.evaluate(async ({ videos, said }) => {
     const store = (window as unknown as { __openreelE2E: { project: any } }).__openreelE2E.project;
     const now = Date.now();
@@ -100,7 +100,7 @@ test("one run for ideas", async ({ page }) => {
       return {
         ideas: list.map((idea: any) => ({ ...idea, shownSources: idea.sources.map((source: any) => sourceText(source)) })),
         note: useBuddy.getState().note,
-        nudge: document.querySelector('[data-testid="cobble-says"][data-beat="nudge"]')?.textContent ?? null,
+        rows: [...document.querySelectorAll('[data-testid="row-question"]')].map((row) => row.textContent),
         studied: useInspirationStore.getState().items.map((item: any) => ({ id: item.id, code: item.source?.code, status: item.status, transcript: item.transcript, breakdown: item.breakdown, reading: item.notes })),
       };
     });

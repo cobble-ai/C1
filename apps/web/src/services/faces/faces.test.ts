@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_LAYOUT_TRANSFORM, FACE_CLOSE_ZOOM, fillRect, layoutFrame, splitRects, type Clip, type Project, type Subtitle, type Transform } from "@openreel/core";
 import { believed, FACE_PAD, padFace, sameFaceOnce, worstCover, type Box, type FaceMoment } from "./face-boxes";
-import { captionBox, clearCaptionHeight, keepCaptionsOffFaces } from "./caption-clear";
+import { captionBox, clearCaptionHeight, clearCaptions, keepCaptionsOffFaces } from "./caption-clear";
 import type { FaceReply, FaceRequest, FoundFace } from "./face-protocol";
 import { facesAt, faceTimes, setFaceWorker } from "./face-reader";
 import { facesOver, momentsOver } from "./faces-over";
@@ -219,6 +219,25 @@ describe("the captions Cobble makes", () => {
     expect(placed[0].y).toBe(placed[1].y);
     expect(Math.max(...placed.map((box) => worstCover(moments, box)!.cover))).toBe(0);
   });
+  it("stay above the phone's own buttons with all their lines, not only with their middle", () => {
+    const text = "a caption that is so long that it takes three whole lines on a phone, whatever anybody does about it";
+    const high = [cue(0, { text })];
+    const height = clearCaptionHeight(high, [at(0.5, 300), { ...at(0.5, 900), faces: [{ x: 340, y: 500, w: 400, h: 840 }] }], TALL, wide)!;
+    const box = captionBox({ ...high[0], cueSettings: { line: height * 100, snapToLines: false, lineAlign: "center" } }, TALL, wide)!;
+    expect(box.y + box.h).toBeLessThanOrEqual(0.862 * 1920);
+  });
+  it("get a little smaller, all of them, when only that keeps them off a face", () => {
+    const style = { fontSize: 100 } as Subtitle["style"];
+    const cues = [cue(0, { style }), cue(1, { style })];
+    // Two faces with a gap between them that a full-size caption doesn't fit in, and nothing free above or below.
+    const faces = (gap: number): FaceMoment[] => [at(0.5, 0), at(1.5, 0)].map((moment) => ({ ...moment, faces: [{ x: 240, y: 200, w: 600, h: 900 - 200 }, { x: 240, y: 900 + gap, w: 600, h: 800 }] }));
+    const roomy = clearCaptions(cues, faces(300), TALL, wide), tight = clearCaptions(cues, faces(45), TALL, wide), none = clearCaptions(cues, faces(10), TALL, wide);
+    expect(roomy.cues[0].style!.fontSize).toBe(100);
+    expect(new Set(tight.cues.map((item) => item.style!.fontSize)).size).toBe(1);
+    expect(tight.cues[0].style!.fontSize).toBeLessThan(100);
+    expect(tight.cues[0].style!.fontSize).toBeGreaterThanOrEqual(80);
+    expect(none.cues[0].style!.fontSize).toBe(100);
+  });
   it("do not move for a guess", () => {
     expect(clearCaptionHeight([cue(0)], [{ ...at(0.5, 1500), guess: true }], TALL, wide)).toBeNull();
   });
@@ -227,12 +246,12 @@ describe("the captions Cobble makes", () => {
     const cut = project([[clip("a", "talk", 0, 2)]]);
     const own = [cue(0, { cueSettings: { line: 90, snapToLines: false, lineAlign: "center" } })];
     expect((await keepCaptionsOffFaces(cut, own)).cues).toEqual(own);
-    const first = await keepCaptionsOffFaces(cut, [cue(0), cue(1)], wide);
+    const first = await keepCaptionsOffFaces(cut, [cue(0), cue(1)], { measure: wide });
     expect(first.moved).toBeLessThan(80);
     expect(new Set(first.cues.map((item) => item.cueSettings?.line)).size).toBe(1);
     // The face is gone from there: the captions go back.
     standIn(() => [face(0.3, 0.2)]);
-    const again = await keepCaptionsOffFaces({ ...cut, mediaLibrary: { items: cut.mediaLibrary.items.map((item) => ({ ...item, blob: new Blob(["new"]) })) } } as Project, first.cues, wide);
+    const again = await keepCaptionsOffFaces({ ...cut, mediaLibrary: { items: cut.mediaLibrary.items.map((item) => ({ ...item, blob: new Blob(["new"]) })) } } as Project, first.cues, { measure: wide });
     expect(again.moved).toBeUndefined();
     expect(again.cues.every((item) => item.cueSettings === undefined)).toBe(true);
   });

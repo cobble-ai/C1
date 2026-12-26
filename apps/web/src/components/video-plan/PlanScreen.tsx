@@ -55,6 +55,7 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
   // Every clip with sound is transcribed without being asked (the editor's own queue), here too.
   useEffect(() => {
     void import("../../services/auto-transcribe").then((m) => m.startAutoTranscribe());
+    void import("../../services/shots/shot-log").then((m) => m.startShotLog());
   }, []);
 
   const clips = useMemo(() => clipStates(project.mediaLibrary.items, state, entries), [project.mediaLibrary.items, state, entries]);

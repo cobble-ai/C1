@@ -73,6 +73,24 @@ describe("agent panel", () => {
     expect(ended("add_texts", true).edits).toBe(1);
   });
 
+  it("lets a message through while Cobble takes its own second look, and once only", () => {
+    const { send } = usePanel.getState();
+    expect(send("Put it right.", { context: "Measured: too short.", auto: true })).toBe(true);
+    const own = usePanel.getState().cards.at(-1)!.id;
+    run(own, { kind: "started", agent: "claude" });
+    sent.length = 0;
+    expect(send("split screen: me on top")).toBe(true);
+    // The second look is asked to stop; what the person said is held, on screen, until it has.
+    expect(sent).toEqual([{ type: "run-stop", runId: own }]);
+    expect(usePanel.getState().waiting?.prompt).toBe("split screen: me on top");
+    run(own, { kind: "end", ok: false, stopped: true, exitCode: null, text: "" });
+    expect(usePanel.getState().waiting).toBeUndefined();
+    expect(usePanel.getState().cards.map((item) => [item.prompt, item.state])).toEqual([["Put it right.", "stopped"], ["split screen: me on top", "starting"]]);
+    // Something the person asked for is never cut short by the next message, and Cobble never stops itself.
+    expect(send("and a title")).toBe(false);
+    expect(send("Put it right.", { auto: true })).toBe(false);
+  });
+
   it("asks which agent is there when it appears after the editor already paired", () => {
     expect(sentAtInstall).toEqual([{ type: "mode", mode: "agent" }, { type: "cli-check" }]);
   });

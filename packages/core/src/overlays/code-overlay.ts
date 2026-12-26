@@ -26,6 +26,8 @@ export interface MadeClip {
   readonly numbersFrom?: string;
   /** The plan line whose graphic shot this is. */
   readonly lineId?: string;
+  /** The person asked for this one themselves, so Cobble doesn't argue with it (prompt 31). */
+  readonly asked?: boolean;
 }
 
 /**

@@ -14,7 +14,7 @@
  *   plan/setLayout    { lineId, layout, shotNote? }
  *   plan/setMatch     { match } | { matches, replaceAll? }
  *   plan/setDecision  { decision } | { decisions }       upsert by id, or replace all
- *   plan/setState     { patch }                          autoChanges, mediaKinds, mediaDescriptions, checklist, built, checkKept, radio, voiceOver, preview, pacing
+ *   plan/setState     { patch }                          autoChanges, mediaKinds, mediaDescriptions, checklist, built, checkKept, radio, voiceOver, preview, pacing, made, visuals, easyShots
  *   plan/setBrief     { patch }                          story, angle, format, hook (null clears), stage; makes an empty plan when there is none
  *   plan/clear        {}                                 the project has no plan again
  *   plan/restore      { state }                          the inverse of all of the above
@@ -260,7 +260,7 @@ export const PLAN_ACTION_HANDLERS: readonly ActionHandler[] = [
       if (missing) return missing;
       const patch = p.patch as Record<string, unknown> | undefined;
       if (!patch || typeof patch !== "object") return bad("patch is required.");
-      const allowed = new Set(["autoChanges", "mediaKinds", "mediaDescriptions", "checklist", "built", "checkKept", "radio", "voiceOver", "preview", "pacing", "made"]);
+      const allowed = new Set(["autoChanges", "mediaKinds", "mediaDescriptions", "checklist", "built", "checkKept", "radio", "voiceOver", "preview", "pacing", "made", "visuals", "easyShots"]);
       const unknownKey = Object.keys(patch).find((k) => !allowed.has(k));
       return unknownKey ? bad(`The plan state has no field ${unknownKey}.`) : null;
     },

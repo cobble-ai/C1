@@ -5,6 +5,7 @@ import { devices, expect, test, type Page } from "@playwright/test";
 import { freePort } from "./cobble-bridge";
 import { importInput, openEditor } from "./helpers";
 import { chatInput, clip, makeClips, quiet, sendChat, shot, startBridge } from "./p29-errors-kit";
+import { openPlan } from "./home-doors";
 
 /**
  * Prompt 29: every failure says what happened and what to do, and "Something wrong?" makes a report with nothing
@@ -45,7 +46,7 @@ test.describe("the local editor", () => {
     await home(page, port);
     await expect(page.getByTestId("home-connect")).toHaveText("Connect Claude", { timeout: 15_000 });
     await shot(page, "1-home");
-    await page.getByTestId("home-plan-video").click();
+    await openPlan(page);
     await expect(page.getByTestId("script-start").or(page.getByTestId("agent-panel")).first()).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(1500);
     await shot(page, "1-plan");

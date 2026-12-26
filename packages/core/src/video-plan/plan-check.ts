@@ -300,7 +300,10 @@ export function compareCutToPlan(
         const fromCobble = !personAnswered && match.candidates.some((c) => c.mediaId === used.mediaId && overlapShare({ from: used.inPoint, to: used.outPoint }, { from: c.sourceIn, to: c.sourceOut }) > 0.5);
         const signature = `clip:${used.mediaId}:${round(used.inPoint, 2)}`;
         const id = `clip:${line.id}`;
-        items.push({
+        // Taken because nobody could see the face in the first one: its own card says so and takes it back. A second one
+        // here said the opposite, and its button re-cut the line with the same clip again.
+        const said = fromCobble && autoChanges.some((change) => change.kind === "better-clip" && change.lineId === line.id && change.status !== "undone");
+        if (!said) items.push({
           ...base,
           ...range,
           id,
@@ -374,6 +377,8 @@ export function compareCutToPlan(
     if (change.lineId && !lineIds.has(change.lineId)) continue;
     const label = change.lineId ? labelOf.get(change.lineId) : undefined;
     const list = change.lineId ? tagged.get(change.lineId) ?? [] : [];
+    // The picture it tells about has been taken out since: there is nothing to undo.
+    if (change.kind === "broll-added" && !list.some(({ clip }) => clip.metadata?.planPart === "picture")) continue;
     items.push({
       id: `auto-change:${change.id}`,
       kind: "auto-change",

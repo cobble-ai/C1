@@ -35,6 +35,10 @@ export function optionText(t: T, label: string): string {
     "I need Claude to watch it. Connect Claude first.": t("I need Claude to watch it. Connect Claude first."),
     "I need Claude for that. Connect Claude first, or change it by hand.": t("I need Claude for that. Connect Claude first, or change it by hand."),
     "I'm busy with something else. Try again when I've finished.": t("I'm busy with something else. Try again when I've finished."),
+    "Open that video first.": t("Open that video first."),
+    "I can't read that file.": t("I can't read that file."),
+    "That one has no picture. Try a video or a photo.": t("That one has no picture. Try a video or a photo."),
+    "That line is not in the video any more. Your file is in the library.": t("That line is not in the video any more. Your file is in the library."),
     "That moment is not in the cut any more. Run it again.": t("That moment is not in the cut any more. Run it again."),
     "You changed the cut after this fix. Undo those changes first, with Undo in the top bar.": t("You changed the cut after this fix. Undo those changes first, with Undo in the top bar."),
     "That part could not be cut. Nothing changed. Try it by hand on the timeline.": t("That part could not be cut. Nothing changed. Try it by hand on the timeline."),
@@ -86,7 +90,7 @@ export interface StageRow {
   readonly state: "done" | "now" | "later";
 }
 
-const ORDER = ["match", "pick", "layouts", "captions", "check"] as const;
+const ORDER = ["match", "pick", "look", "layouts", "captions", "check"] as const;
 
 /** The five stages with ticks, worded for where the build is. */
 export function stageRows(t: T, progress: BuildProgress): StageRow[] {
@@ -102,13 +106,14 @@ export function stageRows(t: T, progress: BuildProgress): StageRow[] {
         : t("Kept the best clip for each line, cut the pauses"),
       state: state(1),
     },
+    { key: "look", text: t("Chose what to show on each line"), state: state(2) },
     {
       key: "layouts",
       text: progress.stage === "layouts" && progress.lineIndex > 0 ? t("Building layouts (line {k} of {n})", { k: String(progress.lineIndex), n: String(n) }) : t("Building layouts"),
-      state: state(2),
+      state: state(3),
     },
-    { key: "captions", text: t("Captions in your style"), state: state(3) },
-    { key: "check", text: t("Checking the cut against your plan"), state: state(4) },
+    { key: "captions", text: t("Captions in your style"), state: state(4) },
+    { key: "check", text: t("Checking the cut against your plan"), state: state(5) },
   ];
 }
 

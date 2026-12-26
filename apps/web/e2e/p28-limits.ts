@@ -44,7 +44,7 @@ export const NO_COBBLE = new Set([
 
 /** The connection, the model, setup, and the one line that says whose Claude reads what. */
 const CLAUDE = [
-  /^Claude$/, /Connect Claude/, /Claude Code/, /^claude( |$)/, /install\.sh/, /\.claude\/skills/, /Waiting for Claude/, /(your|own) Claude/, /sign in with claude/i,
+  /^Claude( connected| not connected)?$/, /Connect Claude/, /Claude Code/, /^claude( |$)/, /install\.sh/, /\.claude\/skills/, /Waiting for Claude/, /(your|own) Claude/, /sign in with claude/i,
 ];
 
 export function broken(id: string, m: Measure): string[] {

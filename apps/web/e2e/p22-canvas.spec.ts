@@ -9,6 +9,7 @@ import { AgentRuns } from "../../../packages/agent-bridge/src/agent-runs";
 import { writeSession } from "../../../packages/agent-bridge/src/session-file";
 import { GPU_ARGS } from "./env";
 import { expectPaired, freePort, startCompanion, type Companion } from "./cobble-bridge";
+import { openPlan } from "./home-doors";
 
 /**
  * Prompt 22, part B: views (canvases) of the plan, end to end in a real browser with a stand-in agent.
@@ -51,7 +52,7 @@ async function setUp(page: Page, playbookRules: unknown[] = []) {
     localStorage.setItem("openreel-mograph-tour-complete", "true");
   });
   await page.goto(`/?bridgePort=${port}`);
-  await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
+  await openPlan(page);
   await expect(page.getByTestId("script-start")).toBeVisible({ timeout: 60_000 });
   const work = mkdtempSync(join(tmpdir(), "cobble-p22-canvas-"));
   const playbook = join(work, "playbook.json");
@@ -228,7 +229,7 @@ test("stand-in agent: its own view, canvas_look, save as my template, the templa
     await expect(page.getByTestId("canvas-note")).toContainText("Saved");
     // Home without a reload (a reload would start a new pairing).
     await page.evaluate(() => { location.hash = "#/"; });
-    await page.getByTestId("home-plan-video").click({ timeout: 60_000 });
+    await openPlan(page);
     await expect(page.getByTestId("script-start")).toBeVisible({ timeout: 60_000 });
     // The new video is open in the store (not only on screen) before the agent writes to it.
     await expect.poll(() => page.evaluate(() => { const id = /#\/project\/([^/]+)/.exec(location.hash)?.[1]; return Boolean(id) && (window as unknown as Hook).__openreelE2E.project.getState().project.id === id; }), { timeout: 30_000 }).toBe(true);

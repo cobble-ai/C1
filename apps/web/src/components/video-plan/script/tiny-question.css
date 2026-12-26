@@ -1,0 +1,14 @@
+/* One tiny question (prompt 17), and the small ones about a cut (prompt 31). */
+.cb-tiny { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface-1); margin-bottom: 8px; }
+.cb-tiny-q { margin: 0; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.cb-tiny-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+.cb-tiny-opts, .cb-tiny-type { display: flex; flex-wrap: wrap; gap: 6px; }
+.cb-tiny-type input { flex: 1; min-width: 120px; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--bg); color: var(--text); font: inherit; }
+.cb-chip-s2 { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: 13px; }
+.cb-chip-s2:hover:not(:disabled) { border-color: var(--text-muted); }
+.cb-chip-s2[data-quiet] { background: transparent; color: var(--text-muted); }
+.cb-chip-s2:disabled { opacity: 0.45; }
+.cb-chip-s2 { min-height: 44px; }
+.cb-tiny-error { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--danger); font-size: 13px; }
+.cb-small-did { margin: 0 0 8px; padding: 0 14px; color: var(--text-muted); font-size: 13px; }
+.cb-cut-done .cb-tiny { width: 100%; max-width: 420px; margin: 0; text-align: left; }

@@ -1886,8 +1886,9 @@
 "home-menu"
 ],
 "now": {
-"on": "home-menu",
-"see": "talk-type"
+"on": "home",
+"tap": "row-ask",
+"see": "home-words"
 }
 },
 "idea-plan": {
@@ -1898,8 +1899,9 @@
 "home-menu"
 ],
 "now": {
-"on": "home-menu",
-"see": "idea-plan"
+"on": "home",
+"tap": "row-ask",
+"see": "home-words"
 }
 },
 "idea-not-for-me": {
@@ -1919,8 +1921,7 @@
 ],
 "now": {
 "on": "home",
-"tap": "idea-source-chip|Where this came from: @reefcity's reel f",
-"see": "idea-later"
+"see": "rows-new"
 }
 },
 "button:Remove @reefcity": {
@@ -1978,7 +1979,7 @@
 ],
 "now": {
 "on": "home-menu",
-"see": "button:Open The settings page I deleted"
+"see": "button:The settings page I deleted"
 }
 },
 "button:Open Fifty bugs": {
@@ -1990,7 +1991,7 @@
 ],
 "now": {
 "on": "home-menu",
-"see": "button:Open Fifty bugs"
+"see": "button:Fifty bugs"
 }
 },
 "button:Open My first ten users": {
@@ -2002,7 +2003,7 @@
 ],
 "now": {
 "on": "home-menu",
-"see": "button:Open My first ten users"
+"see": "button:My first ten users"
 }
 },
 "project-next": {
@@ -3418,8 +3419,9 @@
 "plan-ready-ask"
 ],
 "now": {
-"on": "home-menu",
-"see": "talk-type"
+"on": "home",
+"tap": "row-ask",
+"see": "home-words"
 }
 },
 "tiny-question-skip": {

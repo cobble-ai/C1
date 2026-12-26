@@ -1,7 +1,8 @@
 /** The inspiration board for the agent: list it, read one card, fix a card, keep a link, and open a version like one. */
-import { BREAKDOWN_KEYS, findInspiration, useInspirationStore, type InspirationItem, type ReelBreakdown } from "../stores/inspiration-store";
+import { BREAKDOWN_KEYS, findInspiration, useInspirationStore, type InspirationItem, type ReelBeat, type ReelBreakdown } from "../stores/inspiration-store";
 import { compact, timeSince } from "../services/instagram/ig-format";
 import { cardLine, hookStructure, INSPIRATION_HOOK_LABEL } from "../services/inspiration/inspiration";
+import { sharedRun } from "../services/buddy/words";
 import { addVersions } from "./version-timeline";
 import type { AgentResult } from "./session";
 
@@ -94,6 +95,19 @@ export async function handleInspirationTool(tool: string, input: Record<string, 
   return fail(`Not done. There is no tool named ${tool}.`);
 }
 
+/** How the reel went, in three beats, checked against its length and its words; an error in words when they won't do. */
+export function beatsOf(raw: unknown, item: Pick<InspirationItem, "card" | "transcript">): ReelBeat[] | string | null {
+  if (raw === undefined || raw === null) return null;
+  const list = (Array.isArray(raw) ? raw : []).map((beat) => ({ at: Number((beat as { at?: unknown })?.at), what: String((beat as { what?: unknown })?.what ?? "").replace(/\s+/g, " ").replace(/[.!]+$/, "").trim() }));
+  if (list.length !== 3 || list.some((beat) => !Number.isFinite(beat.at) || beat.at < 0 || !beat.what)) return "beats is exactly three: { at: the second it starts, what: three words at most }.";
+  if (list[1].at <= list[0].at || list[2].at <= list[1].at || (item.card?.lengthSeconds && list[2].at >= item.card.lengthSeconds)) return "The beats go in order, inside the reel. Take their seconds from the frames.";
+  const long = list.find((beat) => beat.what.split(" ").length > 3 || /\d/.test(beat.what));
+  if (long) return `“${long.what}” is too long for a beat. Three words at most, no numbers.`;
+  const copied = list.map((beat) => sharedRun(beat.what, (item.transcript ?? "").replace(/^\d+\.\d s: /gm, ""), 3)).find(Boolean);
+  if (copied) return `“${copied}” is the creator's wording. Say what happens in your own words.`;
+  return list.map((beat) => ({ at: Math.round(beat.at * 10) / 10, what: beat.what }));
+}
+
 /** study_reel: a studied reel's frames, transcript and numbers; or, with breakdown, save Claude's breakdown on it. */
 async function studyReel(item: InspirationItem, input: Record<string, unknown>): Promise<AgentResult> {
   if (!item.source) return fail(`Not done. ${item.name} was not studied from Instagram. Only reels the person picked in the Inspiration tab can be studied; you never open Instagram yourself.`);
@@ -110,7 +124,9 @@ async function studyReel(item: InspirationItem, input: Record<string, unknown>):
     if (source.views === null && source.likes === null && /\b(went viral|did (really |very )?well|blew up|performed (well|great)|huge hit|millions of views)\b/i.test(`${breakdown.numbers} ${breakdown.whyItWorked}`)) {
       return fail("Not done. This reel has no numbers (Instagram hid them), so the breakdown can't say it did well. Say what it does, and keep why it may have worked as a guess.");
     }
-    useInspirationStore.getState().setStudied(item.id, { breakdown });
+    const beats = beatsOf(input.beats, item);
+    if (typeof beats === "string") return fail(`Not done. ${beats}`);
+    useInspirationStore.getState().setStudied(item.id, { breakdown, ...(beats ? { beats } : {}) });
     return { text: `Done. Saved the breakdown on ${item.name}. Use it as a source by name with its real numbers (${reelNumbers(item)}); take the structure, not the words.` };
   }
   const card = item.card;
@@ -130,7 +146,7 @@ async function studyReel(item: InspirationItem, input: Record<string, unknown>):
     item.source.cutTimes?.length ? `Cuts at ${item.source.cutTimes.map((time) => `${Math.round(time * 10) / 10} s`).join(", ")}.` : "",
     item.transcript ? `Transcript:\n${item.transcript}` : "Transcript: no speech was found.",
     frameNote,
-    "Now call study_reel again with this id and a breakdown (hook, format, pace, captions, roll, length, payoff, numbers, whyItWorked). Numbers: only the real ones above. whyItWorked is a guess; say so.",
+    "Now call study_reel again with this id and a breakdown (hook, format, pace, captions, roll, length, payoff, numbers, whyItWorked). Numbers: only the real ones above. whyItWorked is a guess; say so. Pass beats too: how it goes in exactly three, each with the second it starts and at most three plain words for what is seen (“Their problem”, “You build it”, “Their face”), never the creator's words.",
   ].filter(Boolean);
   return { text: lines.join("\n"), images };
 }
