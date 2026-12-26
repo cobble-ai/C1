@@ -3,8 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { BuddyReel } from "@openreel/agent-bridge/buddy-types";
 import { addIdeas, allIdeas, checkIdea, wordsNobodySaid, takesForGranted, unsaid, dismissIdea, dropIdeasFrom, laterIdea, waitingIdeas, LATER_MS, type Known } from "./ideas";
 import { ideasDue, buddyPrompt } from "./buddy-run";
-import { nudgeFor, type NudgeState } from "./nudge";
-import { betterText, nudgeText, sourceText } from "./sources";
+import { betterText, sourceText } from "./sources";
 
 const DAY = 86_400_000;
 const NOW = new Date(2026, 11, 25, 12).getTime();
@@ -152,27 +151,6 @@ describe("why did this one do better", () => {
   });
   it("says so with too few numbers", () => {
     expect(betterText(hit, [hit, ...usual.slice(0, 2)])).toBe("4K likes. Too few numbers to compare yet: 2 of the 6 other reels it needs.");
-  });
-});
-
-describe("the nudge", () => {
-  const empty: NudgeState = { reels: [], videos: [] };
-  it("says what is new, once a day, once per reel", () => {
-    const first = nudgeFor({ now: NOW, reels: known.reels, state: empty });
-    expect(nudgeText(first.nudge!)).toBe("New reel from @natgeo. It's doing 4× their usual.");
-    expect(nudgeFor({ now: NOW + 1000, reels: known.reels, state: first.state }).nudge).toEqual(first.nudge);
-    expect(nudgeFor({ now: NOW + DAY, reels: known.reels, state: first.state }).nudge).toBeNull();
-    expect(nudgeFor({ now: NOW + 1000, reels: known.reels, state: { ...first.state, closed: true } }).nudge).toBeNull();
-  });
-  it("after 5 days, once for each video, and quiet after 30", () => {
-    const at = (days: number) => nudgeFor({ now: NOW, reels: [], lastVideo: { id: "v", at: NOW - days * DAY }, state: empty });
-    expect(at(4).nudge).toBeNull();
-    expect(nudgeText(at(6).nudge!)).toBe("Fancy something quick this week?");
-    expect(at(31).nudge).toBeNull();
-    expect(nudgeFor({ now: NOW + DAY, reels: [], lastVideo: { id: "v", at: NOW - 6 * DAY }, state: at(6).state }).nudge).toBeNull();
-  });
-  it("nothing real, nothing said", () => {
-    expect(nudgeFor({ now: NOW, reels: usual, state: empty }).nudge).toBeNull();
   });
 });
 

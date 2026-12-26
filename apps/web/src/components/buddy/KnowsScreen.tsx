@@ -10,7 +10,7 @@ import { useLanguage, useT } from "@openreel/i18n/react";
 import { deleteKnown, editKnown, forgetEverything, readKnown, undoOf, type KnownKind, type KnownLine } from "../../services/buddy/knows";
 import { ideasByItself, setIdeasByItself } from "../../services/buddy/buddy-run";
 import { subscribeMemory } from "../../services/buddy/memory";
-import { forgetTalk } from "../../services/buddy/talk";
+import { forgetRows } from "../../services/buddy/rows";
 import { Cobble } from "../brand/Cobble";
 import { Creators } from "./Creators";
 import "../video-plan/script/script2.css";
@@ -98,7 +98,7 @@ export function KnowsScreen({ onClose }: { onClose: () => void }) {
         {asking ? (
           <div className="cb-knows-foot" data-testid="knows-forget-ask">
             <p>{t("Forget all of it, your creators and ideas too? Your videos stay.")}</p>
-            <button type="button" className="cb-tap cb-home-danger" data-testid="knows-forget-confirm" onClick={() => { forgetTalk(); void forgetEverything().finally(() => { setAsking(false); read(); }); }}>{t("Forget everything")}</button>
+            <button type="button" className="cb-tap cb-home-danger" data-testid="knows-forget-confirm" onClick={() => { forgetRows(); void forgetEverything().finally(() => { setAsking(false); read(); }); }}>{t("Forget everything")}</button>
             <button type="button" className="cb-tap" data-quiet onClick={() => setAsking(false)}>{t("Keep it")}</button>
           </div>
         ) : (

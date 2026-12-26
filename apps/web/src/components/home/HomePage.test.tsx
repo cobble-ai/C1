@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AutoSaveMetadata } from "../../services/auto-save";
 import { noteOpened, openedTimes, type SavedProject } from "../../services/projects";
-import { editedLabel, HomePage, lengthLabel, openedLabel, SEARCH_AFTER, sortProjects, whenLabel } from "./HomePage";
+import { editedLabel, FIRST_VIDEOS, HomePage, lengthLabel, openedLabel, sortProjects, whenLabel } from "./HomePage";
 
 const services = vi.hoisted(() => ({ rename: vi.fn(), remove: vi.fn(), duplicate: vi.fn(), list: vi.fn() }));
 vi.mock("../../services/projects", async (importOriginal) => {
@@ -38,28 +38,29 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("HomePage", () => {
-  it("lists each project with its name, when it was last touched, and a picture or a placeholder", () => {
+  it("lists each project with its name, what's next, a picture or its words, and when on the pointer", () => {
     render(<HomePage saves={saves} onOpen={vi.fn()} onNew={vi.fn()} />);
     expect(screen.getAllByTestId("project-card")).toHaveLength(2);
-    expect(within(card("Launch reel")).getByTitle("Edited 5 min ago")).toBeInTheDocument();
+    expect(within(card("Launch reel")).getByTitle("Launch reel · Edited 5 min ago")).toBeInTheDocument();
     expect(card("Launch reel").querySelector("img")).not.toBeNull();
     expect(card("Interview").querySelector("img")).toBeNull();
+    expect(within(card("Interview")).getByTestId("project-hook")).toHaveTextContent("Interview");
   });
 
   it("opens a project on click, and remembers when it was opened", async () => {
     const onOpen = vi.fn().mockResolvedValue(true);
     render(<HomePage saves={saves} onOpen={onOpen} onNew={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Open Interview" }));
+    fireEvent.click(within(card("Interview")).getByTestId("project-next"));
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith("save-b"));
     await waitFor(() => expect(openedTimes().b).toBeGreaterThan(0));
     // It says when it was opened, and stays in its place: looking is not changing.
-    await waitFor(() => expect(within(card("Interview")).getByTitle("Opened just now")).toBeInTheDocument());
+    await waitFor(() => expect(within(card("Interview")).getByTitle("Interview · Opened just now")).toBeInTheDocument());
     expect(screen.getAllByTestId("project-card")[1]).toBe(card("Interview"));
   });
 
   it("says so when a project could not be opened, and does not mark it opened", async () => {
     render(<HomePage saves={saves} onOpen={() => false} onNew={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Open Interview" }));
+    fireEvent.click(within(card("Interview")).getByTestId("project-next"));
     expect(await screen.findByRole("alert")).toHaveTextContent("“Interview” could not be opened.");
     expect(openedTimes().b).toBeUndefined();
   });
@@ -72,17 +73,63 @@ describe("HomePage", () => {
     expect(onNew).toHaveBeenCalled();
   });
 
-  it("Plan a video starts a plan-first video", async () => {
+  it("the arrow sends what was typed, and does nothing with an empty box", async () => {
     const onPlanVideo = vi.fn().mockResolvedValue(undefined);
     render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} onPlanVideo={onPlanVideo} />);
+    expect(screen.getByTestId("home-plan-video")).toBeDisabled();
+    fireEvent.keyDown(screen.getByTestId("home-words"), { key: "Enter" });
+    expect(onPlanVideo).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("home-words"), { target: { value: "My app got banned" } });
     fireEvent.click(screen.getByTestId("home-plan-video"));
-    await waitFor(() => expect(onPlanVideo).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onPlanVideo).toHaveBeenCalledWith("My app got banned", []));
   });
 
-  it("opens with one thing from Cobble, and one Cobble", () => {
+  it("starts with nothing from the + menu", async () => {
+    const onPlanVideo = vi.fn().mockResolvedValue(undefined);
+    render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} onPlanVideo={onPlanVideo} />);
+    fireEvent.click(screen.getByTestId("home-more"));
+    fireEvent.click(screen.getByTestId("home-nothing"));
+    await waitFor(() => expect(onPlanVideo).toHaveBeenCalledWith());
+  });
+
+  it("one slot asks: one question, one Cobble, three rows; a tap puts the row's question there, Escape takes it back", async () => {
     const { container } = render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} />);
-    expect(screen.getAllByTestId("cobble-line")).toHaveLength(1);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByTestId("home-question")).toHaveTextContent("What are we making?");
     expect(container.querySelectorAll("[data-mascot]")).toHaveLength(1);
+    await waitFor(() => expect(screen.getAllByTestId("home-row")).toHaveLength(3));
+    const [first] = screen.getAllByTestId("row-question").map((row) => row.textContent!);
+    fireEvent.click(screen.getAllByTestId("row-ask")[0]);
+    expect(screen.getByTestId("home-question")).toHaveTextContent(first);
+    expect(screen.getByTestId("home-words")).toHaveFocus();
+    expect(screen.queryByTestId("home-rows")).toBeNull();
+    fireEvent.click(screen.getByTestId("slot-else"));
+    expect(screen.getByTestId("home-question")).not.toHaveTextContent(first);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByTestId("home-question")).toHaveTextContent("What are we making?");
+    expect(screen.getAllByTestId("row-question").map((row) => row.textContent)).toContain(first);
+  });
+
+  it("what was typed at rest is still there after a look at a row", async () => {
+    render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} />);
+    fireEvent.change(await screen.findByTestId("home-words"), { target: { value: "Half a thought" } });
+    fireEvent.click((await screen.findAllByTestId("row-ask"))[0]);
+    expect(screen.getByTestId("home-words")).toHaveValue("");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByTestId("home-words")).toHaveValue("Half a thought");
+  });
+
+  it("✕ is for good, and another takes its place", async () => {
+    render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} />);
+    const gone = (await screen.findAllByTestId("home-row"))[1].dataset.key!;
+    fireEvent.click(screen.getAllByTestId("row-no")[1]);
+    const keys = () => screen.getAllByTestId("home-row").map((row) => row.dataset.key);
+    expect(keys()).toHaveLength(3);
+    expect(keys()).not.toContain(gone);
+    cleanup();
+    render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} />);
+    await screen.findAllByTestId("home-row");
+    expect(keys()).not.toContain(gone);
   });
 
   it("renames a project", async () => {
@@ -117,10 +164,14 @@ describe("HomePage", () => {
     expect(within(card("Interview")).getByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
   });
 
-  it("shows an empty list in plain words", () => {
-    render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} />);
-    expect(screen.getByTestId("home-empty")).toHaveTextContent("Your videos land here");
-    expect(screen.queryByText(/No projects yet/)).toBeNull();
+  it("has no videos section without videos, and puts empty ones behind one line", () => {
+    const { rerender } = render(<HomePage saves={[]} onOpen={vi.fn()} onNew={vi.fn()} />);
+    expect(screen.queryByText("Your videos")).toBeNull();
+    rerender(<HomePage saves={[{ ...save("e", "Untitled video", 3), plan: { lines: 0, clips: 0, matched: 0, tagged: 0, timelineClips: 0 } }]} onOpen={vi.fn()} onNew={vi.fn()} />);
+    expect(screen.queryByTestId("project-card")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "1 empty draft" }));
+    expect(screen.getByTestId("project-card")).toHaveTextContent("Nothing in it yet");
+    expect(document.body).not.toHaveTextContent("Untitled video");
   });
 });
 
@@ -151,10 +202,10 @@ describe("project times", () => {
 });
 
 describe("Home", () => {
-  it("shows each project's length next to when it was edited", () => {
+  it("says each project's length with when it was edited", () => {
     const withLength = [{ ...save("a", "Launch reel", 5), preview: { thumbnailUrl: "x", duration: 83 } } as never as AutoSaveMetadata];
     render(<HomePage saves={withLength} onOpen={vi.fn()} onNew={vi.fn()} />);
-    expect(within(card("Launch reel")).getByTestId("project-length")).toHaveTextContent("1:23");
+    expect(within(card("Launch reel")).getByTitle("Launch reel · Edited 5 min ago · 1:23")).toBeInTheDocument();
   });
 
   it("formats lengths", () => {
@@ -164,11 +215,15 @@ describe("Home", () => {
     expect(lengthLabel(3725)).toBe("1:02:05");
   });
 
-  it("offers search only with more than 8 projects, and filters by name", () => {
-    const eight = Array.from({ length: SEARCH_AFTER }, (_, index) => save(`p${index}`, `Reel ${index}`, index + 1));
-    const { rerender } = render(<HomePage saves={eight} onOpen={vi.fn()} onNew={vi.fn()} />);
+  it("shows two rows of videos, and the rest with a search one tap away", () => {
+    const six = Array.from({ length: FIRST_VIDEOS }, (_, index) => save(`p${index}`, `Reel ${index}`, index + 1));
+    const { rerender } = render(<HomePage saves={six} onOpen={vi.fn()} onNew={vi.fn()} />);
+    expect(screen.queryByTestId("videos-all")).toBeNull();
+    rerender(<HomePage saves={[...six, save("x", "Interview", 20)]} onOpen={vi.fn()} onNew={vi.fn()} />);
+    expect(screen.getAllByTestId("project-card")).toHaveLength(FIRST_VIDEOS);
     expect(screen.queryByTestId("home-search")).toBeNull();
-    rerender(<HomePage saves={[...eight, save("x", "Interview", 20)]} onOpen={vi.fn()} onNew={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "All 7 videos" }));
+    expect(screen.getAllByTestId("project-card")).toHaveLength(7);
     fireEvent.change(screen.getByTestId("home-search"), { target: { value: "intervi" } });
     expect(screen.getAllByTestId("project-card")).toHaveLength(1);
     expect(screen.getByTestId("project-card")).toHaveTextContent("Interview");
@@ -192,7 +247,7 @@ describe("Home", () => {
     expect(onNewVideo).toHaveBeenCalledTimes(1);
   });
 
-  it("shows each video's stage and the one next-step button that matches it", () => {
+  it("says what to do next on each video, and a tap does it", () => {
     const withPlan = (id: string, name: string, plan: AutoSaveMetadata["plan"] | undefined): AutoSaveMetadata => ({ ...save(id, name, 5), ...(plan ? { plan } : {}) });
     localStorage.setItem("cobble-journey", JSON.stringify({
       a: { start: "plan" },
@@ -208,7 +263,7 @@ describe("Home", () => {
           withPlan("b", "Script only", { lines: 6, clips: 0 }),
           withPlan("c", "Filmed", { lines: 6, clips: 4, matched: 5, tagged: 0, timelineClips: 0 }),
           withPlan("d", "Cut", { lines: 6, clips: 4, matched: 5, tagged: 6, timelineClips: 7 }),
-          withPlan("e", "Done", { lines: 6, clips: 4, matched: 5, tagged: 6, timelineClips: 7 }),
+          withPlan("e", "Made it", { lines: 6, clips: 4, matched: 5, tagged: 6, timelineClips: 7 }),
         ]}
         onOpen={vi.fn()}
         onNew={vi.fn()}
@@ -216,16 +271,16 @@ describe("Home", () => {
         onNext={onNext}
       />,
     );
-    const shown = (name: string) => [within(card(name)).getByTestId("project-stage").textContent, within(card(name)).queryByTestId("project-next")?.getAttribute("aria-label")];
-    expect(shown("Writing")).toEqual(["Planning", "Continue the script: Writing"]);
-    expect(shown("Script only")).toEqual(["Needs clips", "Add clips: Script only"]);
-    expect(shown("Filmed")).toEqual(["Ready to cut", "Make the cut: Filmed"]);
-    expect(shown("Cut")).toEqual(["Editing", undefined]);
-    expect(shown("Done")).toEqual(["Exported", "Plan the next video: Done"]);
-    fireEvent.click(within(card("Script only")).getByTestId("project-next"));
+    const shown = (name: string) => [within(card(name)).getByTestId("project-stage").textContent, within(card(name)).getByTestId("project-next").dataset.action];
+    expect(shown("Writing")).toEqual(["Finish the script", "script"]);
+    expect(shown("Script only")).toEqual(["Ready to film", "film"]);
+    expect(shown("Filmed")).toEqual(["Make the cut", "make-cut"]);
+    expect(shown("Cut")).toEqual(["Finish the cut", "open"]);
+    expect(shown("Made it")).toEqual(["Done", "open"]);
+    choose("Script only", "Add clips");
     expect(onAddClips).toHaveBeenCalledWith(expect.objectContaining({ id: "b", planLines: 6, clipCount: 0 }));
-    fireEvent.click(within(card("Filmed")).getByTestId("project-next"));
-    expect(onNext).toHaveBeenCalledWith(expect.objectContaining({ id: "c" }), "make-cut");
+    fireEvent.click(within(card("Script only")).getByTestId("project-next"));
+    expect(onNext).toHaveBeenCalledWith(expect.objectContaining({ id: "b" }), "film");
   });
 
   it("has no file picker where nothing can start from footage", () => {

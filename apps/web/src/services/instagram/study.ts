@@ -280,7 +280,7 @@ export function breakdownPrompt(items: readonly InspirationItem[]): string {
   const named = items.map((item) => `${item.id} (${item.name})`).join(", ");
   return [
     `I picked ${items.length === 1 ? "a reel" : `${items.length} reels`} to study: ${named}.`,
-    "For each one, call study_reel with its id to see its frames, transcript and real numbers, then call study_reel again with the id and a breakdown: hook, format, pace, captions, roll (what is shown besides the speaker), length and where the payoff lands, numbers (only the real ones you were given), and whyItWorked as a guess, said as a guess.",
+    "For each one, call study_reel with its id to see its frames, transcript and real numbers, then call study_reel again with the id and a breakdown: hook, format, pace, captions, roll (what is shown besides the speaker), length and where the payoff lands, numbers (only the real ones you were given), and whyItWorked as a guess, said as a guess. Pass beats with it: how it goes in exactly three, each with the second it starts and at most three plain words (“Their problem”, “You build it”, “Their face”).",
     "Take the structure, not the words. Never say a reel did well unless its numbers show it.",
     "Then go to Format & hook: call offer_formats with formats built on them, each with source \"inspiration\" and sourceName the studied item's name exactly as listed (if no angle is picked yet, offer angles first, as usual). Don't change my script.",
     `End with two or three short sentences, as your last message: what ${items.length === 1 ? "this reel does that is worth taking" : "they have in common"} and how it fits the story I told you (if I told one).`,

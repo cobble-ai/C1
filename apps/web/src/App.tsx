@@ -348,10 +348,10 @@ function App() {
               onNew={() => navigate("new")}
               onNewVideo={() => navigate("new-video")}
               onAddClips={(project) => navigate("new-video", { projectId: project.id })}
-              onPlanVideo={async (words) => { if (words) await (await import("./services/buddy/idea-actions")).planFromWords(words); else await startPlanVideo(); }}
+              onPlanVideo={async (words = "", files = []) => { if (words || files.length) await (await import("./services/buddy/idea-actions")).planFromWords(words, files); else await startPlanVideo(); }}
               onNext={async (project, action) => {
                 if (action === "plan-next") await startPlanVideo();
-                else if (action === "script") navigate("script", { projectId: project.id });
+                else if (action === "script" || action === "film") navigate(action, { projectId: project.id });
                 else if (action === "make-cut") {
                   // Left halfway through adding clips: back to that screen, with the script still there.
                   const { unfinishedVideo } = await import("./services/new-video-handoff");

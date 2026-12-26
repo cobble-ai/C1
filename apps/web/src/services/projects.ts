@@ -24,6 +24,8 @@ export interface SavedProject {
   timelineClips?: number;
   /** The brief's format, when the newest save says (prompt 21). */
   format?: string;
+  /** Its hook, or what they said it is about (prompt 30). */
+  words?: string;
 }
 
 /** One entry per project, newest first. The picture may come from an older save when the newest has none. */
@@ -39,7 +41,7 @@ export function groupSaves(saves: readonly AutoSaveMetadata[]): SavedProject[] {
         editedAt: save.timestamp,
         thumbnailUrl: save.preview?.thumbnailUrl,
         duration: save.preview?.duration,
-        ...(save.plan ? { planLines: save.plan.lines, clipCount: save.plan.clips, matched: save.plan.matched, tagged: save.plan.tagged, timelineClips: save.plan.timelineClips, ...(save.plan.format ? { format: save.plan.format } : {}) } : {}),
+        ...(save.plan ? { planLines: save.plan.lines, clipCount: save.plan.clips, matched: save.plan.matched, tagged: save.plan.tagged, timelineClips: save.plan.timelineClips, ...(save.plan.format ? { format: save.plan.format } : {}), ...(save.plan.words ? { words: save.plan.words } : {}) } : {}),
       });
     } else known.thumbnailUrl ??= save.preview?.thumbnailUrl;
   }

@@ -13,7 +13,8 @@ import { SyncControl } from "../sync/SyncControl";
 import { runSetupAgain } from "../first-run/first-run-gate";
 import { KnowsScreen } from "../buddy/KnowsScreen";
 import { openProblemReport } from "../../services/problem-log";
-import { openSetup } from "./ConnectionPill";
+import { openSetup, useConnection } from "./ConnectionPill";
+import { StreakGrid } from "./StreakGrid";
 
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const t = useT();
@@ -47,8 +48,13 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** `onStyle`: the Script screen opens its own Your style popover (the script rules) instead of the style sheet. */
-export function ProfileMenu({ onStyle }: { onStyle?: () => void } = {}) {
+function ConnectionLine() {
+  const { state, words } = useConnection();
+  return <li role="none" className="cb-menu-line" data-testid="menu-agent" data-state={state}>{words}</li>;
+}
+
+/** `onStyle`: the Script screen opens its own Your style popover (the script rules) instead of the style sheet. `onBack`: Home's way back to the video that is open. `streak`: the weeks they made something. */
+export function ProfileMenu({ onStyle, onBack, streak }: { onStyle?: () => void; onBack?: () => void; streak?: boolean } = {}) {
   const t = useT();
   const name = useProfileStore((state) => greetingName(state.name));
   const [open, setOpen] = useState(false);
@@ -72,7 +78,10 @@ export function ProfileMenu({ onStyle }: { onStyle?: () => void } = {}) {
       </button>
       {open && (
         <ul className="cb-hm-list" role="menu">
-          {name && <li role="none" className="px-2 py-1 text-[13px] text-fg-2">{name}</li>}
+          {name && <li role="none" className="cb-menu-line" data-own>{name}</li>}
+          <ConnectionLine />
+          {streak && <li role="none"><StreakGrid /></li>}
+          {onBack && <li role="none"><button type="button" role="menuitem" data-testid="menu-back" onClick={pick(onBack)}>{t("Back to editor")}</button></li>}
           <li role="none"><button type="button" role="menuitem" data-testid="menu-knows" onClick={pick(() => setKnows(true))}>{t("What Cobble knows")}</button></li>
           <li role="none"><button type="button" role="menuitem" data-testid="menu-style" onClick={pick(() => (onStyle ? onStyle() : window.dispatchEvent(new Event("cobble:style"))))}>{t("Your style")}</button></li>
           <li role="none"><button type="button" role="menuitem" data-testid="menu-settings" onClick={pick(() => setSettings(true))}>{t("Settings")}</button></li>

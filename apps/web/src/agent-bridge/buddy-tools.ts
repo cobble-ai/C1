@@ -132,7 +132,7 @@ async function ideas(input: Record<string, unknown>): Promise<AgentResult> {
     const list = Array.isArray(input.ideas) ? input.ideas : [];
     if (!list.length) return fail("Not done. Pass 1 to 3 ideas.");
     const known = knownForIdeas(await readKnown(), buddyRunId() ? searchedPages() : []);
-    const { added, refused } = addIdeas(list, known);
+    const { added, refused } = addIdeas(list, known, Date.now(), Boolean(buddyRunId()));
     if (runId && added.length) useBuddyChat.getState().showIdeas(runId, added.map((idea) => idea.id));
     const lines = [
       added.length ? `Done. Kept ${added.length}:\n${added.map(ideaLine).join("\n")}` : "Not done. No idea was kept.",

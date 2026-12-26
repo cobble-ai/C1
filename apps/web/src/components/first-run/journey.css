@@ -56,23 +56,6 @@
 .cb-fr-setup { margin-top: 20px; font-size: 13px; }
 
 /* ---- Home --------------------------------------------------------------------------------------------------------- */
-.cb-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--fg-2);
-  font-size: 13px;
-  white-space: nowrap;
-}
-.cb-pill[data-state="connected"] { color: var(--fg); }
-.cb-pill button { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; min-height: 32px; }
-.cb-pill-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-2); }
-.cb-pill[data-state="connected"] .cb-pill-dot { background: var(--accent); }
-.cb-pill[data-state="connecting"] .cb-pill-dot { background: transparent; border: 1px solid var(--fg-2); }
 .cb-hm { position: relative; }
 .cb-hm-button {
   display: grid;
