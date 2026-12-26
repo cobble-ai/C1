@@ -113,6 +113,9 @@ export function lifted(light: number, target: number): NonNullable<Clip["colorGr
 }
 /** Not dark, but the whole picture is dim and the face with it: a small lift. A dark skin in good light is not dim. */
 const isDim = (seen: SeenHead | undefined) => !!seen && seen.faceLight !== undefined && seen.light !== undefined && seen.faceLight < 0.32 && seen.light < 0.32;
+/** The same for a picture: dark because it was chosen anyway, or dim with somebody in it. */
+const brighter = (moment: ShotMoment): { colorGrading?: Clip["colorGrading"] } =>
+  (moment.trouble?.includes("dark") ? { colorGrading: lifted(moment.light, 0.24) } : moment.head && isDim({ head: moment.head, light: moment.light, faceLight: moment.faceLight }) ? { colorGrading: lifted(moment.faceLight!, 0.38) } : {});
 /** The lift a seen stretch needs. */
 const liftFor = (seen: SeenHead) => (!isDark(seen) && isDim(seen) ? lifted(seen.faceLight!, 0.38) : seen.faceLight !== undefined && seen.faceLight < TASTE.dark.face ? lifted(seen.faceLight, 0.3) : lifted(seen.light ?? TASTE.dark.picture, 0.24));
 const isDark = (seen: SeenHead | undefined) => !!seen && ((seen.faceLight !== undefined && seen.faceLight < TASTE.dark.face) || (seen.light !== undefined && seen.light < TASTE.dark.picture));
@@ -174,7 +177,7 @@ export function dressLines(lines: readonly DressLine[], visuals: VisualPlan, fac
       id: facts.newId(`pc-${line.lineId}-visual`), mediaId: window.part.mediaId, trackId: facts.pictureTrackId, startTime: round(window.start), duration: round(outPoint - inPoint), inPoint: round(inPoint), outPoint: round(outPoint),
       effects: [], audioEffects: [], transform, volume: 0, keyframes: [],
       metadata: { planLineId: line.lineId, planLayout: line.layout, planPart: "visual", planWordAt: round(window.wordAt - window.start), ...(readsItself(moment?.words, saidIn(line, window.start, window.end)) ? { [READS_ITSELF]: true } : {}), ...(window.part.asked ? { asked: true } : {}) },
-      ...(moment?.trouble?.includes("dark") ? { colorGrading: lifted(moment.light, 0.24) } : {}),
+      ...(moment ? brighter(moment) : {}),
     } as unknown as Clip;
     added.push({ lineId: line.lineId, part: window.part, clipId: clip.id, start: window.start, end: window.end });
     return alive(clip, size, moment?.moves, moment?.focus);
@@ -187,7 +190,7 @@ export function dressLines(lines: readonly DressLine[], visuals: VisualPlan, fac
       const width = tall ? 1 : (canvas.width / canvas.height) / (size.width / size.height);
       const most = part ? Math.max(1, width / (part * 1.1)) : 2;
       const across = head.x + head.w / 2, beside = focus ? Math.min(across + 0.12, Math.max(across - 0.12, focus.x)) : across;
-      return frameHead({ ...head, x: (across + beside) / 2 - head.w / 2 }, size, canvas, Math.min(sizeOf("wide", canvas) * 0.8, head.h * most)).transform;
+      return frameHead({ ...head, x: (across + beside) / 2 - head.w / 2 }, size, canvas, Math.min(sizeOf("wide", canvas) * 0.65, head.h * most)).transform;
     }
     // Where the camera moves, what it is about does too: the whole picture then.
     return frameSubject(size, canvas, focus, moves ? undefined : part, { push: style.noPush ? 0 : TASTE.push.by });
@@ -232,7 +235,7 @@ export function dressLines(lines: readonly DressLine[], visuals: VisualPlan, fac
         const size = sizes[clip.mediaId];
         if (part(clip) !== "picture" || !size?.width || split) return [clip];
         const moment = momentAt(shots[clip.mediaId], clip.inPoint);
-        const framed: Clip = { ...clip, ...(moment?.focus || moment?.head ? { transform: framePicture(size, moment) } : {}), ...(moment?.trouble?.includes("dark") ? { colorGrading: lifted(moment.light, 0.24) } : {}), ...(readsItself(moment?.words, saidIn(line, clip.startTime, clip.startTime + clip.duration)) ? { metadata: { ...clip.metadata, [READS_ITSELF]: true } } : {}) };
+        const framed: Clip = { ...clip, ...(moment?.focus || moment?.head ? { transform: framePicture(size, moment) } : {}), ...(moment ? brighter(moment) : {}), ...(readsItself(moment?.words, saidIn(line, clip.startTime, clip.startTime + clip.duration)) ? { metadata: { ...clip.metadata, [READS_ITSELF]: true } } : {}) };
         const edges = later.flatMap((one) => [one.startTime, one.startTime + one.duration]);
         return cutAt(framed, edges, facts.newId)
           .filter((piece) => !later.some((one) => piece.startTime + piece.duration / 2 > one.startTime && piece.startTime + piece.duration / 2 < one.startTime + one.duration))
