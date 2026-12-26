@@ -1,6 +1,6 @@
 # Prompt 30: decisions
 
-What was decided without asking, and why. The mockups in `reference/p30-mockups` settle everything else.
+What was decided without asking, and why. The mockups (`p30-shots/mockup-*.png`) settle everything else.
 
 **The question and the box**
 - **The arrow is dim while the box is empty.** The prompt's words say so; the mockup draws it bright.
