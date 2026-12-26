@@ -91,4 +91,4 @@ All of these are fixed, with tests, except watching a change being rebuilt. The 
 7. **Whole browser set:** 881 passed, 25 failed, 71 skipped. Run alone, 23 of the 25 pass. The other two fail the same way on prompt 28.
 8. **A stranger's first cut:** 13.5 minutes before, 7.5 after.
 9. **NOT TESTED:** real founders, Windows, real Safari, Firefox and phones, a disk that is really full, a real plan limit or sign-out, Codex, translations read by a native speaker. **What a founder could still hit, worst first:** a change plays in pieces while it's being built; B-roll always starts where Cobble chose; nothing warns that a shot is too dark; an added screen recording keeps its own sound; a sideways clip gets black bars unless you ask; listening is slower in the browser than with `pnpm cobble`; the editor is still a wall of icons; Light mode changes nothing; now and then an idea assumes something you didn't say.
-10. **Draft pull request:** @@PR@@
+10. **Draft pull request:** https://github.com/cobble-ai/C1/pull/11
