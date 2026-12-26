@@ -61,6 +61,8 @@ export interface TasteShot {
   readonly source?: string;
   /** Meant to be held: a joke, something heartfelt. */
   readonly held?: boolean;
+  /** The speaker's own shot under it is dark, cut off or without a face: it hides nothing worth seeing. */
+  readonly better?: boolean;
   /** When the word that brings this picture in is said. */
   readonly wordAt?: number;
 }
@@ -251,13 +253,14 @@ export function measureTaste(input: TasteInput): TasteReport {
   // Rule 7: how much of the video shows something else than the speaker talking.
   const talked = shots.some((shot) => shot.speaker && shot.own);
   const covered = shots.filter((shot) => !shot.own && !shot.drawn).reduce((sum, shot) => sum + shot.end - shot.start, 0) / Math.max(0.001, input.seconds);
+  const hiding = shots.filter((shot) => !shot.own && !shot.drawn && !shot.better).reduce((sum, shot) => sum + shot.end - shot.start, 0) / Math.max(0.001, input.seconds);
   const target = style.broll ?? TASTE.broll.good;
   const least = style.broll !== undefined ? style.broll * 0.6 : TASTE.broll.least;
   const most = style.broll !== undefined ? Math.max(style.broll * 1.6, style.broll + 0.15) : TASTE.broll.most;
   if (talked && !style.noBroll && input.seconds > 6) {
     const share = Math.round(covered * 100);
     if (input.hasBroll && covered < least - 0.01) add("broll-little", "all", 0, undefined, `Something other than the speaker is on screen for ${share}% of the video. About ${Math.round(target * 100)}% is right when there is footage.`, "Show what is being said on one more line.", { number: { value: share, unit: "%", target: Math.round(target * 100) }, params: { share, target: Math.round(target * 100) } });
-    else if (covered > most + 0.03 && !shots.some((shot) => shot.inside)) add("broll-much", "all", 0, undefined, `The speaker is hidden for ${share}% of the video.`, "Show the face on one more line.", { number: { value: share, unit: "%", target: Math.round(target * 100) }, params: { share, target: Math.round(target * 100) } });
+    else if (hiding > most + 0.03 && !shots.some((shot) => shot.inside)) add("broll-much", "all", 0, undefined, `The speaker is hidden for ${share}% of the video.`, "Show the face on one more line.", { number: { value: share, unit: "%", target: Math.round(target * 100) }, params: { share, target: Math.round(target * 100) } });
   }
 
   // The phone's own buttons sit over the bottom and the right of a tall video.

@@ -60,12 +60,13 @@ export const momentAt = (log: ShotLog | undefined, seconds: number): ShotMoment 
 
 /**
  * Footage filmed the other way round shows only a slice of itself in a tall video. Where what it is about is wider than
- * that slice, nobody would see it: trouble, like the dark.
+ * that slice, or the slice has to be blown up to fill the frame, nobody would see it: trouble, like the dark.
  */
 export function fitted(log: ShotLog, frame: { readonly width: number; readonly height: number }): ShotLog {
   const slice = (frame.width / frame.height) / (log.width / Math.max(1, log.height));
   if (slice >= 0.6) return log;
-  return { ...log, moments: log.moments.map((moment) => ((moment.part ?? 0) > slice * 1.35 ? { ...moment, trouble: [...(moment.trouble ?? []), "sideways" as const] } : moment)) };
+  const soft = Math.max(frame.width / Math.max(1, log.width), frame.height / Math.max(1, log.height)) > TASTE.enlarge * 1.1;
+  return { ...log, moments: log.moments.map((moment) => (soft || (moment.part ?? 0) > slice * 1.35 ? { ...moment, trouble: [...(moment.trouble ?? []), "sideways" as const] } : moment)) };
 }
 
 /** One clip as lines of text: what an agent reads to choose from. */

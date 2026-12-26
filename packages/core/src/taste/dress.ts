@@ -48,21 +48,26 @@ const round = (value: number) => Math.round(value * 1e6) / 1e6;
 interface Window { start: number; end: number; part: PicturePart; wordAt: number }
 
 /** Where a line's pictures go: on their words, long enough to be seen, and no flash of the speaker between. */
-export function pictureWindows(line: Pick<DressLine, "start" | "end" | "words">, visual: LineVisual | undefined, style: TasteFor = {}): Window[] {
+export function pictureWindows(line: Pick<DressLine, "start" | "end" | "words">, visual: LineVisual | undefined, style: TasteFor = {}, pictures = false): Window[] {
+  // Between the pictures of a line that is all pictures, less than a picture's own time is a flash too.
+  const glimpse = pictures ? TASTE.brollSeconds : GLIMPSE;
   const out: Window[] = [];
   const parts = (visual?.pictures ?? []).filter((part) => part.asked || !style.noBroll).flatMap((part) => {
     const said = findPhrase(line.words, part.words);
     return said ? [{ part, wordAt: line.words[said.first].start, until: line.words[said.last].end }] : [];
   }).sort((a, b) => a.wordAt - b.wordAt);
-  parts.forEach(({ part, wordAt, until }, i) => {
+  parts.forEach(({ part, wordAt: said, until }, i) => {
+    let wordAt = said;
     const before = out[out.length - 1];
     let start = Math.max(line.start, before?.end ?? 0, wordAt - LEAD);
-    if (start - line.start < 0.35) start = line.start;
-    if (before && start - before.end < GLIMPSE) before.end = start;
+    if (start - line.start < 0.35 || (pictures && !before)) { start = line.start; wordAt = Math.min(wordAt, start + TASTE.earliest); }
+    // The first picture has its own time before the next one comes, even if that one is a little late then.
+    if (pictures && before && start - before.start < TASTE.brollSeconds) { if (before.start + TASTE.brollSeconds - start > 0.6) return; start = before.start + TASTE.brollSeconds; }
+    if (before && start - before.end < glimpse) before.end = start;
     // Up to the end of its words, or the time it takes to see it.
     const next = parts[i + 1] ? parts[i + 1].wordAt - LEAD : line.end;
     let end = Math.min(line.end, Math.max(until + 0.1, start + TASTE.brollSeconds));
-    if (line.end - end < GLIMPSE) end = line.end;
+    if (line.end - end < glimpse) end = line.end;
     if (parts[i + 1]) end = Math.min(end, Math.max(next, start + 0.4));
     // A short line covered from end to end is a shot of its own, not a flash.
     if (end - start < TASTE.brollSeconds - 0.02 && !(start === line.start && end === line.end && end - start >= 0.8)) {
@@ -212,7 +217,7 @@ export function dressLines(lines: readonly DressLine[], visuals: VisualPlan, fac
       if (line.end > line.start) before = null;
       const split = line.layout === "face-top-screen-bottom";
       // The first picture is the line's own; the others take over on their words.
-      const [, ...more] = split ? [] : pictureWindows(line, visual, style);
+      const [, ...more] = split ? [] : pictureWindows(line, visual, style, true);
       const later = others.some((clip) => part(clip) === "picture") ? more.flatMap((window) => { const clip = placePicture(line, window); return clip ? [clip] : []; }) : [];
       return { lineId: line.lineId, clips: [...line.clips.filter((clip) => part(clip) === "speech"), ...others.flatMap((clip): Clip[] => {
         const size = sizes[clip.mediaId];

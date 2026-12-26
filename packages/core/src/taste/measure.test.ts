@@ -70,6 +70,11 @@ describe("the measured judge", () => {
   it("asks for no B-roll when there is none to use", () => {
     expect(kinds({ hasBroll: false, shots: [talk(0, 3), talk(3, 6, { face: CLOSER }), talk(6, 9), talk(9, 12, { face: CLOSER })] })).toEqual([]);
   });
+  it("minds the speaker being hidden, and not a shot nobody could see anyway", () => {
+    const hidden = (better: boolean) => kinds({ shots: [talk(0, 3), ...[3, 5, 7, 9].map((at) => ({ ...broll(at, at + 2), better })), talk(11, 12, { face: CLOSER })] });
+    expect(hidden(false)).toEqual(["broll-much"]);
+    expect(hidden(true)).toEqual([]);
+  });
   it("counts what the report needs", () => {
     expect(measureTaste(clean).numbers).toEqual({ longestStill: 3, broll: 0.29, mostWords: 1, shots: 5, faces: { good: 3, of: 3 } });
   });

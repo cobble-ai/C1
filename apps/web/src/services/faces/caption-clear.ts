@@ -4,7 +4,7 @@
  * and nothing moves on a guess: only for faces that were really found.
  */
 import { captionFont, layoutCaption } from "@openreel/core/captions/caption-layout";
-import type { CueSettings, Project, Subtitle } from "@openreel/core";
+import { PHONE_SAFE, type CueSettings, type Project, type Subtitle } from "@openreel/core";
 import { covered, within, type Box, type FaceMoment } from "./face-boxes";
 import { facesOver } from "./faces-over";
 
@@ -55,7 +55,10 @@ export function clearCaptionHeight(cues: readonly Subtitle[], moments: readonly 
   if (now <= TOUCH) return null;
   const middles = pairs.map(({ box }) => (box.y + box.h / 2) / canvas.height);
   const from = middles.sort((a, b) => a - b)[Math.floor(middles.length / 2)];
-  const heights = Array.from({ length: Math.round((BOTTOM - TOP) * 100) + 1 }, (_, i) => Math.round((TOP + i / 100) * 100) / 100).sort((a, b) => Math.abs(a - from) - Math.abs(b - from));
+  // The whole caption stays above the phone's own buttons, not only its middle.
+  const tallest = Math.max(...pairs.map(({ box }) => box.h)) / canvas.height;
+  const lowest = Math.min(BOTTOM, (canvas.height > canvas.width ? PHONE_SAFE.tall : PHONE_SAFE.wide).bottom - tallest / 2);
+  const heights = Array.from({ length: Math.max(1, Math.floor((lowest - TOP) * 100 + 1e-6) + 1) }, (_, i) => Math.round((TOP + i / 100) * 100) / 100).sort((a, b) => Math.abs(a - from) - Math.abs(b - from));
   const tried = heights.map((height) => ({ height, cover: worst((box) => ({ ...box, y: height * canvas.height - box.h / 2 })) }));
   const clear = tried.find((item) => item.cover <= 0.001);
   if (clear) return clear.height;

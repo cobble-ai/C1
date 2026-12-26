@@ -6,7 +6,7 @@
 import { clipKindOf, momentAt, troubleOf, type MediaItem, type Project, type SeenHead, type ShotLog, type ShotMoment } from "@openreel/core";
 import { create } from "zustand";
 import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
-import { moved, shake, SHAKY, apart } from "../../cut-review/glances";
+import { apart, changed, moved, NEW_THING, shake, SHAKY } from "../../cut-review/glances";
 import { getSourceTranscriptStore } from "../../stores/source-transcript-store";
 import { useProjectStore } from "../../stores/project-store";
 import { hasSound } from "../auto-transcribe";
@@ -18,9 +18,9 @@ export interface KeptMoment extends ShotMoment { readonly cut?: number; readonly
 export interface KeptLog extends Omit<ShotLog, "moments"> { readonly moments: readonly KeptMoment[]; readonly at: number }
 
 const MOST_SAMPLES = 60;
-const MOST_MOMENTS = 8;
+const MOST_MOMENTS = 6;
 const PAIRS = 8;
-const KEY = "cobble-shots-2";
+const KEY = "cobble-shots-3";
 const KEEP = 300;
 
 type Kept = Record<string, KeptLog>;
@@ -45,7 +45,7 @@ const spend = (more: Partial<ShotState["spent"]>) => useShots.setState(({ spent 
 
 const r3 = (value: number) => Math.round(value * 1000) / 1000;
 
-/** Where one moment ends and the next begins: the camera went somewhere else. Never shorter than a second and a half. */
+/** Where one moment ends and the next begins: the camera went somewhere else, or somebody came in, sat down or left. Never shorter than a second and a half. */
 export function splitMoments(samples: ReadonlyArray<{ time: number; look: Look }>, seconds: number): Array<{ start: number; end: number }> {
   const edges = [0];
   let first = samples[0]?.look.glance;
@@ -55,7 +55,8 @@ export function splitMoments(samples: ReadonlyArray<{ time: number; look: Look }
     const at = (samples[i - 1].time + samples[i].time) / 2;
     // It left the picture it began with, and has arrived: this one is like the next one.
     const next = samples[i + 1]?.look.glance;
-    if (moved(first, now) && (!next || apart(now, next) < apart(first, now)) && at - edges[edges.length - 1] >= 1.5 && seconds - at >= 1) { edges.push(at); first = now; }
+    const other = (moved(first, now) && (!next || apart(now, next) < apart(first, now))) || (changed(first, now) > NEW_THING && (!next || changed(now, next) < changed(first, now) * 0.7));
+    if (other && at - edges[edges.length - 1] >= 1.5 && seconds - at >= 1) { edges.push(at); first = now; }
   }
   while (edges.length > MOST_MOMENTS) {
     // The shortest one joins the one before it.
@@ -144,14 +145,11 @@ export function measureShots(project: Project = useProjectStore.getState().proje
   return turn;
 }
 
-/** The pictures of each clip worth looking at: one of somebody talking, one of every moment of the rest, four at most. */
+/** The pictures of each clip worth looking at: one of somebody talking, one of every moment of the rest. */
 export function picturesOf(log: KeptLog, talking: boolean): Array<{ moment: number; time: number }> {
   const at = (index: number) => { const moment = log.moments[index]; return { moment: index, time: log.still ? 0 : faceTime(Math.min(log.seconds - 0.1, moment.start + (moment.end - moment.start) / 2)) }; };
   if (talking) return [at(0)];
-  const all = log.moments.map((_, i) => i);
-  if (all.length <= 4) return all.map(at);
-  // The longest four, in order.
-  return [...all].sort((a, b) => (log.moments[b].end - log.moments[b].start) - (log.moments[a].end - log.moments[a].start)).slice(0, 4).sort((a, b) => a - b).map(at);
+  return log.moments.map((_, i) => at(i));
 }
 
 const CELL = { width: 264, height: 300, columns: 4, rows: 3, label: 24, gap: 6 };

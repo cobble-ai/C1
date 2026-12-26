@@ -178,10 +178,12 @@ export async function tasteInput(project: Project): Promise<TasteInput> {
     const faceLight = frame && place ? brightness(frame, core(place.box)) : pick?.head.light;
     const voice = !under && (top.clip.volume > 0.001 || !clipsHeard(project, middle, top.clip.id)) && (spoken || talking(top.media.id));
     const cue = top.clip.metadata?.planWordAt;
+    // What it covers is a shot nobody could see anyway.
+    const better = !!under && !!momentAt(logs[under.clip.mediaId], sourceTime(under.clip, middle))?.trouble?.some((one) => one !== "shaky");
     return {
       start, end, speaker: (talking(top.media.id) || spoken) && !!pick && spoken, own: voice, face: place?.box ?? null, headCut: cut, moves: shot.moves,
       ...(light === undefined ? {} : { light }), ...(faceLight === undefined ? {} : { faceLight }), enlarged: enlargedBy(transformAt(top.clip, middle - top.clip.startTime), top.source, canvas),
-      source: top.media.id, ...(shot.inside ? { inside: true } : {}), ...(voice && (gone || (!pick && chosen[top.media.id]?.kind === "talking")) ? { noFace: true } : {}), ...(top.clip.metadata?.held ? { held: true } : {}), ...(typeof cue === "number" ? { wordAt: top.clip.startTime + cue } : {}),
+      source: top.media.id, ...(shot.inside ? { inside: true } : {}), ...(voice && (gone || (!pick && chosen[top.media.id]?.kind === "talking")) ? { noFace: true } : {}), ...(top.clip.metadata?.held ? { held: true } : {}), ...(better ? { better: true } : {}), ...(typeof cue === "number" ? { wordAt: top.clip.startTime + cue } : {}),
     };
   });
 

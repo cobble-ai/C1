@@ -80,6 +80,8 @@ describe("the shot log", () => {
     const wide = { width: 3840, height: 2160 }, tall = { width: 1080, height: 1920 };
     expect(fitted(log("a", "a face", { part: 0.8 }, wide), tall).moments[0].trouble).toEqual(["sideways"]);
     expect(fitted(log("a", "a cup", { part: 0.2 }, wide), tall).moments[0].trouble).toBeUndefined();
+    // Full HD the wrong way round is blown up almost twice.
+    expect(fitted(log("a", "a phone", {}, { width: 1920, height: 1080 }), tall).moments[0].trouble).toEqual(["sideways"]);
     const same = log("a", "a face", { part: 0.8 });
     expect(fitted(same, tall)).toBe(same);
   });

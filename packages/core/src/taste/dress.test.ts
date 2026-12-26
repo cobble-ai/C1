@@ -101,6 +101,13 @@ describe("a line that is a picture all through", () => {
     expect(seen[1].transform.crop!.width * 2160).toBeGreaterThanOrEqual(1080 / TASTE.enlarge - 1);
     expect(seen[1].inPoint).toBeCloseTo(seen[0].outPoint, 2);
   });
+  it("gives the first picture its own time before the second one comes", () => {
+    const early = { a: { pictures: [{ words: "We plant", mediaId: "roof", at: 2 }, { words: "on the roof", mediaId: "photo", at: 0 }] } };
+    const seen = pictures(early);
+    expect(seen[0]).toMatchObject({ mediaId: "roof", startTime: 0 });
+    expect(seen[0].duration).toBeGreaterThanOrEqual(TASTE.brollSeconds - 0.01);
+    expect(Math.min(...seen.map((item) => item.duration))).toBeGreaterThanOrEqual(TASTE.brollSeconds - 0.01);
+  });
   it("stays on it when the moment is meant to be held", () => expect(pictures({ a: { pictures: [{ words: "tomatoes on the roof", mediaId: "roof", at: 2 }], held: true } })).toHaveLength(1));
 });
 
@@ -119,6 +126,16 @@ describe("the check before the cut", () => {
     expect(kinds({ a: { pictures: [{ words: "every single spring", mediaId: "roof", at: 0 }] }, b: { pictures: [{ words: "Last year the birds ate them", mediaId: "roof", at: 6 }] } })).toEqual(["twice"]);
     expect(kinds({ b: { pictures: [{ words: "Last year the birds ate them", mediaId: "short", at: 0 }] } })).toEqual(["bare"]);
     expect(kinds({ b: { pictures: [{ words: "Last year the birds ate them", mediaId: "roof", at: 6 }] } })).toEqual([]);
+  });
+  it("stops a number to read that isn't the one being said", () => {
+    const own = [{ id: "a", text: "We had 40 plants last year", layout: "face-full" }, { id: "b", text: "Now we have 900", layout: "face-full" }];
+    const reads = (sign: string, words = "40 plants") => check({ a: { pictures: [{ words, mediaId: "roof", at: 0 }] } }, { lines: own, words: { a: say(own[0].text, 0), b: say(own[1].text, 2.1) }, shots: { roof: log("roof", { words: sign }) } });
+    expect(reads("900 plants")).toEqual(["reads"]);
+    expect(reads("900 plants", "last year")).toEqual(["reads"]);
+    expect(reads("40 plants")).toEqual([]);
+    // A house number nobody talks about.
+    expect(reads("No. 12", "last year")).toEqual([]);
+    expect(reads("OPEN")).toEqual([]);
   });
   it("says when they want no B-roll", () => expect(check(plan("tomatoes"), { style: { noBroll: true } })).toEqual(["not-wanted"]));
   it("finds a phrase heard a little differently, and not one that isn't said", () => {

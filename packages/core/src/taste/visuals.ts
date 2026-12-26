@@ -63,13 +63,15 @@ export interface VisualFacts {
 }
 export interface VisualProblem {
   readonly lineId?: string;
-  readonly kind: "no-clip" | "past-end" | "words" | "short" | "talking" | "trouble" | "twice" | "still" | "little" | "much" | "not-wanted" | "unseen" | "bare";
+  readonly kind: "no-clip" | "past-end" | "words" | "short" | "talking" | "trouble" | "twice" | "still" | "little" | "much" | "not-wanted" | "unseen" | "bare" | "reads";
   /** In plain words, for whoever made the plan. */
   readonly text: string;
   /** It can't be built like this; the rest are advice. */
   readonly stops?: boolean;
 }
 
+/** The numbers in some words, "a thousand" and "1,000" alike. */
+const numbersIn = (text = ""): string[] => normaliseText(text).filter((word) => /^\d+(\.\d+)?$/.test(word));
 const secs = (value: number) => `${Math.round(value * 10) / 10} s`;
 
 /** Checks a visual plan against the clips there are and Cobble's taste, before a cut is made. */
@@ -81,6 +83,7 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
   const starts: number[] = [];
   const saidFrom = (line: PlanLine, index: number, second: number) => (starts[index] ?? 0) + second - (facts.words[line.id]?.[0]?.start ?? 0);
   let covered = 0, total = 0, unseen = 0;
+  const everywhere = new Set(facts.lines.flatMap((line) => numbersIn(line.text)));
   const footage = Object.values(facts.shots).some((log) => !facts.talking.has(log.mediaId) && log.moments.some((moment) => !moment.trouble?.length && !moment.speaker));
   facts.lines.forEach((line, index) => {
     const words = facts.words[line.id] ?? [];
@@ -105,6 +108,10 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
       const moment = momentAt(log, part.at);
       if (!part.asked && (moment?.speaker || (facts.talking.has(part.mediaId) && moment?.speaker !== false))) add("talking", `${log.name} shows somebody talking to the camera there. Their mouth would say other words.`);
       if (!part.asked && moment?.trouble?.some((trouble) => trouble !== "no-face")) add("trouble", `${log.name} at ${secs(part.at)} is ${moment.trouble.filter((trouble) => trouble !== "no-face").join(" and ")}. Use a better one, or the face.`);
+      // A number to read that isn't the one being said: two numbers at once, or the point given away.
+      const numbers = numbersIn(moment?.words);
+      const here = numbersIn(words.slice(said.first, said.last + 1).map((word) => word.text).join(" "));
+      if (!part.asked && numbers.length && !numbers.some((one) => here.includes(one)) && (here.length || numbers.some((one) => everywhere.has(one)))) add("reads", `${log.name} at ${secs(part.at)} reads “${moment!.words}”, and that isn't the number being said. Take another picture, or the face.`);
       const last = used[used.length - 1];
       // The same clip again with nothing between is the same picture going on: no cut anybody sees.
       const goesOn = last?.mediaId === part.mediaId && !log.still && momentAt(log, last.from) === moment && last.until >= saidFrom(line, index, words[said.first].start) - TASTE.brollSeconds * 0.5;

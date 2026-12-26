@@ -18,6 +18,15 @@ export const differs = (a: Glance, b: Glance): boolean => {
   return apart(a, b) > 0.085 && changed / (GLANCE * GLANCE) > 0.42;
 };
 
+/** The share of the picture that is not what it was, the light taken out: somebody sat down in an empty chair, and the camera never moved. */
+export function changed(a: Glance, b: Glance): number {
+  const off = Array.from(a.grid, (value, i) => b.grid[i] - value);
+  const usual = [...off].sort((p, q) => p - q)[Math.floor(off.length / 2)];
+  return off.filter((value) => Math.abs(value - usual) > 26).length / Math.max(1, off.length);
+}
+/** This much of it, and something else is going on. */
+export const NEW_THING = 0.08;
+
 /** The picture at the end of a shot is not the one it began with: the camera went somewhere. */
 export const moved = (a: Glance, b: Glance): boolean => apart(a, b) > 0.09;
 

@@ -219,6 +219,13 @@ describe("the captions Cobble makes", () => {
     expect(placed[0].y).toBe(placed[1].y);
     expect(Math.max(...placed.map((box) => worstCover(moments, box)!.cover))).toBe(0);
   });
+  it("stay above the phone's own buttons with all their lines, not only with their middle", () => {
+    const text = "a caption that is so long that it takes three whole lines on a phone, whatever anybody does about it";
+    const high = [cue(0, { text })];
+    const height = clearCaptionHeight(high, [at(0.5, 300), { ...at(0.5, 900), faces: [{ x: 340, y: 500, w: 400, h: 840 }] }], TALL, wide)!;
+    const box = captionBox({ ...high[0], cueSettings: { line: height * 100, snapToLines: false, lineAlign: "center" } }, TALL, wide)!;
+    expect(box.y + box.h).toBeLessThanOrEqual(0.862 * 1920);
+  });
   it("do not move for a guess", () => {
     expect(clearCaptionHeight([cue(0)], [{ ...at(0.5, 1500), guess: true }], TALL, wide)).toBeNull();
   });

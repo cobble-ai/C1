@@ -26,12 +26,22 @@ describe("the moments of a clip", () => {
     expect(two[0].end).toBeCloseTo(2.5);
     expect(two[1]).toEqual({ start: two[0].end, end: 5 });
   });
+  it("sees somebody sit down in front of a camera that stays where it is", () => {
+    const sat = (time: number): { time: number; look: Look } => {
+      const empty = glance(1);
+      // A tenth of the picture is somebody now; the rest of it is a little darker.
+      const grid = Uint8Array.from(empty.grid, (value, i) => (time > 4 && i < empty.grid.length / 10 ? (value + 128) % 256 : value));
+      return { time, look: { heads: [], glance: { ...empty, grid } } };
+    };
+    const moments = splitMoments(Array.from({ length: 9 }, (_, i) => sat(i + 0.2)), 9);
+    expect(moments).toHaveLength(2);
+    expect(moments[1].start).toBeCloseTo(3.7);
+  });
   it("doesn't split off a second at the end", () => expect(splitMoments(over([1, 1, 1, 1, 1, 7]), 3)).toHaveLength(1));
-  it("looks at one picture of somebody talking, and at four of the rest at most", () => {
+  it("looks at one picture of somebody talking, and at every moment of the rest", () => {
     const log = { still: false, seconds: 60, moments: Array.from({ length: 6 }, (_, i) => ({ start: i * 10, end: i * 10 + (i === 2 ? 2 : 10), light: 0.4, shake: 0 })) } as unknown as KeptLog;
     expect(picturesOf(log, true)).toHaveLength(1);
-    expect(picturesOf(log, false).map(({ moment }) => moment)).not.toContain(2);
-    expect(picturesOf(log, false)).toHaveLength(4);
+    expect(picturesOf(log, false).map(({ moment }) => moment)).toEqual([0, 1, 2, 3, 4, 5]);
   });
 });
 
