@@ -77,13 +77,20 @@ describe("words that stand still long enough to be read (prompt 31)", () => {
     expect(one.params?.speed).toBeUndefined();
   });
   it("then arrives quicker, but never pops", () => {
-    // The screen recording starts at 3 s: no longer than that.
-    const title = standStill(made("t", 0.85, 2, { template: "title-card" }), 2, 1, cut([]));
-    expect(title.duration).toBeCloseTo(2.15);
-    expect(title.params?.speed).toBeGreaterThan(1.5);
-    expect(still(title)).toBeGreaterThanOrEqual(1.49);
-    const never = standStill(made("t", 2, 0.8, { template: "title-card" }), 6, 1, cut([]));
-    expect(never.params?.speed).toBe(2.5);
+    // The screen recording starts at 3 s and the video at 0: no longer than that.
+    const title = standStill(made("t", 0, 2, { template: "title-card" }), 2, 1, cut([]));
+    expect(title.duration).toBeCloseTo(2.35);
+    const between = [made("a", 0, 6), made("b", 8, 2)];
+    const tight = standStill(made("t", 6.2, 1.6, { template: "title-card" }), 2, 1, cut(between));
+    expect([tight.start, tight.start + tight.duration]).toEqual([expect.closeTo(6.1), expect.closeTo(7.9)]);
+    expect(tight.params?.speed).toBe(2.5);
+    expect(still(tight)).toBeGreaterThan(1.2);
+  });
+  it("over a screen recording already, keeps clear of other graphics only, and starts a moment sooner", () => {
+    const number = standStill(made("t", 4.2, 1.6, { template: "big-number" }), 2, 1, cut([made("title", 0, 2), made("chart", 6, 3, { template: "line-chart" })]));
+    expect(number.start).toBeCloseTo(3.9);
+    expect(number.start + number.duration).toBeCloseTo(5.9);
+    expect(still(number)).toBeGreaterThanOrEqual(1.4);
   });
   it("counts a chart's drawing and a number's counting as arriving", () => {
     expect(arriveSeconds({ template: "line-chart", params: { drawSeconds: 1.6 } })).toBeCloseTo(1.12);

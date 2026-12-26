@@ -63,23 +63,30 @@ export function arriveSeconds(overlay: Pick<CodeOverlay, "template" | "params">)
 
 /** The quickest a clip may arrive to leave its words standing longer. Any quicker and it pops. */
 const QUICKEST = 2.5;
+/** How much sooner than was said one may start, for the same reason. */
+const SOONER = 0.3;
 const tenth = (value: number) => Math.round(value * 10) / 10;
 /**
  * A length somebody chose counts the arriving and the leaving too, so the words stand still for less than it looks
- * (prompt 31: the same three asks came back too short every time). It stays up longer while it hides nothing, and then
- * arrives quicker. What still doesn't fit is said by the check that follows.
+ * (prompt 31: the same three asks came back too short every time). It stays up longer while it is in
+ * nothing's way, then starts a moment sooner, and then arrives quicker. What still doesn't fit is said by the check that follows.
  */
 export function standStill(overlay: CodeOverlay, words: number, pace: number, project: Project): CodeOverlay {
   if (!words) return overlay;
   const need = stillFor(words, pace) + TASTE.leave;
   const arrive = arriveSeconds(overlay);
   if (overlay.duration - arrive >= need) return overlay;
-  const room = freeStretches(project, overlay.id).find((gap) => gap.start <= overlay.start + 0.05 && gap.end > overlay.start);
-  const duration = Math.max(overlay.duration, Math.min(need + arrive, room ? Math.floor((room.end - overlay.start) * 100) / 100 : 0));
+  const at = (gap: Stretch) => gap.start <= overlay.start + 0.05 && gap.end > overlay.start;
+  // Put over a screen recording already: then only other graphics are in its way.
+  const room = freeStretches(project, overlay.id).find(at) ?? freeStretches(project, overlay.id, false).find(at);
+  let duration = Math.max(overlay.duration, Math.min(need + arrive, room ? Math.floor((room.end - overlay.start) * 100) / 100 : 0));
+  // A moment sooner gives nothing away.
+  const sooner = room ? Math.max(0, Math.min(SOONER, need + arrive - duration, overlay.start - room.start)) : 0;
+  duration += sooner;
   const speed = Number(overlay.params?.speed) || 1;
   const left = duration - need;
   const quicker = left >= arrive ? speed : tenth(Math.min(Math.max(QUICKEST, speed), left > 0 ? Math.ceil((arrive * speed * 10) / left) / 10 : QUICKEST));
-  return { ...overlay, duration: Math.round(duration * 100) / 100, params: { ...overlay.params, ...(quicker > speed ? { speed: quicker } : {}) } };
+  return { ...overlay, start: Math.round((overlay.start - sooner) * 100) / 100, duration: Math.round(duration * 100) / 100, params: { ...overlay.params, ...(quicker > speed ? { speed: quicker } : {}) } };
 }
 
 /** The part of the frame a box round something marks. */
