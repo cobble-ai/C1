@@ -11,7 +11,7 @@ import { useInstagramStore } from "../../stores/instagram-store";
 import { creatorReels, markOwn } from "./buddy-api";
 import { canTalk, inspirationOf, ROW_RULE, talkRun } from "./buddy-run";
 import { notForMe } from "./idea-actions";
-import { allIdeas, laterIdea, waitingIdeas, type Idea, type IdeaSource } from "./ideas";
+import { SAYS_THINGS, allIdeas, laterIdea, waitingIdeas, type Idea, type IdeaSource } from "./ideas";
 import { readKnown, type KnownLine } from "./knows";
 import { OPEN_QUESTIONS, type RowMark } from "./open-questions";
 import { sameQuestion, shapeProblem } from "./row-check";
@@ -89,7 +89,7 @@ export function lifeRows(lines: readonly KnownLine[], t: (source: string, vars?:
       }
       const question = t("What did {name} say this time?", { name });
       // Only of somebody who says things: “Carl keeps writing to you”.
-      const says = /\b(says?|said|tells?|told|writes?|wrote|writing|email\w*|messag\w*|dms?|dming|texts?|texted|asks?|asked|calls?|called me|rings?|comments?|replie[sd])\b/i.test(`${line.text} ${line.said ?? ""}`);
+      const says = SAYS_THINGS.test(`${line.text} ${line.said ?? ""}`);
       rows.push({ key: `said:${line.id}`, question: says ? question : t("What's new with {name}?", { name }), taps: [], from: { kind: "person" }, mark: "chat", life: true, own: true, because });
       rows.push({ key: `show:${line.id}`, question: t("What would you show {name} first?", { name }), taps: [], from: { kind: "person" }, mark: "eye", life: true, own: true, because });
     } else if (line.kind === "video" && line.from && line.from.split(" ").length <= 4) {

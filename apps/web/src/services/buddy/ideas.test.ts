@@ -215,6 +215,10 @@ describe("what nobody told Cobble stays out", () => {
   });
   it("not a question that takes something for granted, unless an answer can say no", () => {
     const life = "I sell candles at a Saturday market";
+    // Somebody says something only when they said that person says things (prompt 30).
+    expect(takesForGranted("What did Carl say this time?", [], "Cheesy Carl keeps DMing me . My flatmate Noor tests every version")).toBeNull();
+    expect(takesForGranted("What did Noor say about it?", [], "Cheesy Carl keeps DMing me . My flatmate Noor tests every version")).toMatch(/never said noor said/i);
+    expect(takesForGranted("What does Noor think of it?", [], "My flatmate Noor tests every version")).toBeNull();
     expect(takesForGranted("Where do you make your candles?", ["At home", "In a workshop", "Somewhere else"], life)).toMatch(/for granted/);
     expect(takesForGranted("Where do you make your candles?", ["At home", "I don't make them"], life)).toBeNull();
     expect(takesForGranted("Did you finish the studio's map?", ["Yes", "Still working", "Not yet"], "A game studio asked you for a map")).toMatch(/“finish”/);

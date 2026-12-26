@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openEditor, readState } from "./helpers";
-import { backToEditor, videoMenu } from "./home-doors";
+import { backToEditor, openVideo, videoMenu } from "./home-doors";
 
 /** Setting Cobble up, and coming back the next day. */
 
@@ -29,11 +29,13 @@ test("the projects page opens on launch, and a project can be opened, renamed, d
 
   const cards = page.getByTestId("project-card");
   await expect(cards).toHaveCount(1);
-  await expect(cards.first()).toContainText(original.name);
-  await expect(cards.first()).toContainText("Today");
+  // Prompt 30: Home gives it a name from its clip, never "New Project", and says what to do next.
+  await expect(cards.first()).not.toContainText(original.name);
+  await expect(cards.first()).toContainText("Finish the cut");
+  await expect(cards.first().getByTestId("project-next")).toHaveAttribute("title", /Today/);
   await expect(cards.first().locator("img")).toBeVisible();
 
-  await videoMenu(page, original.name, "Rename");
+  await videoMenu(page, "", "Rename");
   await page.getByLabel("Video name").fill("Launch reel");
   await page.getByLabel("Video name").press("Enter");
   await expect(cards.first()).toContainText("Launch reel");
@@ -73,7 +75,7 @@ test("the projects page opens on launch, and a project can be opened, renamed, d
 
   // The copy does not need the deleted original's media.
   await comeBack(page);
-  await cards.first().getByRole("button", { name: /^Open / }).click();
+  await openVideo(page, "");
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   expect((await project(page)).media.every((item) => item.ready)).toBe(true);
 });
@@ -98,7 +100,7 @@ test("versions are still there the next day, and a new project does not get them
   expect((await clips(page))[0].duration).toBeCloseTo(1, 1);
 
   await comeBack(page);
-  await page.getByTestId("project-card").first().getByRole("button", { name: /^Open / }).click();
+  await openVideo(page, "");
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
   await expect.poll(names).toEqual(["Main", "Shorter"]);
   expect((await clips(page))[0].duration).toBeCloseTo(1, 1);

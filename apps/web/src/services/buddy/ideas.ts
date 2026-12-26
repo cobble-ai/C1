@@ -167,6 +167,8 @@ export function wordsNobodySaid(idea: string, said: Iterable<string>, ask?: { qu
 const ASKABLE = new Set("do think want like use say show start see feel mean remember notice work have need call tell get keep love miss learn plan know go call find look hear hope wish prefer enjoy choose pick spend decide record film post talk share".split(" ").map(stem));
 /** Things that happen to everybody. */
 const ANY_WEEK = /^what(?:'s| is| has|'ve| have)?(?: you)? (?:broke|happened|changed|surprised|annoyed|went (?:wrong|well|right|better)|made you|took|stuck|new|different|next)\b/;
+/** Somebody who says things: “Carl keeps DMing me”. */
+export const SAYS_THINGS = /\b(says?|said|tells?|told|writes?|wrote|writing|email\w*|messag\w*|dms?|dming|texts?|texted|asks?|asked|asking|calls?|called me|rings?|comments?|replie[sd])\b/i;
 const WH = /\b(?:where|when|how|why|what|which|who)\b/;
 /**
  * “Where do you make your candles?” takes it for granted that they make them, and “What does Alex bring you?” that Alex
@@ -187,9 +189,14 @@ export function takesForGranted(question: string, answers: readonly string[], li
   if (!WH.test(asked)) return null;
   // “Who could you build something tiny for?” takes nothing for granted, and “What broke this week?” only that a week went by.
   if (/\b(?:who|what|where|when|how|which|why)\b(?: \S+){0,2}? (?:could|would|should|might)\b/.test(asked) || ANY_WEEK.test(asked)) return null;
-  // “What did Carl say this time?” when they said Carl keeps writing: saying is what people do.
+  // “What did Carl say this time?” only when they said Carl keeps writing. What somebody thinks or wants can always be asked.
   const third = /^(?:what|when|where|how) (?:did|does|do|would) ([\p{L}'’-]+(?: [\p{L}'’-]+)?) (say|think|want|ask|need|mean|write|call)\b/u.exec(asked);
-  if (third && allWords(third[1]).every((word) => new Set(allWords(fold(life))).has(word) || ["the", "your"].includes(word))) return null;
+  if (third && allWords(third[1]).every((word) => new Set(allWords(fold(life))).has(word) || ["the", "your"].includes(word))) {
+    if (!/^(?:say|ask|write|call)$/.test(third[2])) return null;
+    const who = allWords(third[1]).filter((word) => !["the", "your"].includes(word));
+    if (life.split(" . ").some((line) => who.every((word) => allWords(line).includes(word)) && SAYS_THINGS.test(line))) return null;
+    return `They never said ${third[1]} said anything. Ask whether (“Did ${third[1]} find anything?”), or what ${third[1]} thinks.`;
+  }
   const verb = /\b(?:where|when|how|why|what|which|who)\b[^?]*?\b(?:do|did|would|will|can|could|should) you (?:(?:two|both|usually|first|still|really) )*([\p{L}]+)/u.exec(asked)?.[1];
   if (verb && (ASKABLE.has(stem(verb)) || new Set(allWords(fold(life)).map(stem)).has(stem(verb)))) return null;
   return "The question takes something for granted that they never said. Ask whether (“Did…?”, “Is there…?”), or give an answer that says no.";
