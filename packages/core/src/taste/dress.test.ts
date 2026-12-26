@@ -66,6 +66,18 @@ describe("dressing the cut", () => {
     expect(dressLines([FIRST], {}, facts({ seen: () => ({ ...HEAD, faceLight: 0.07 }) })).lines[0].clips[0].colorGrading).toBeTruthy();
     expect(dressLines([FIRST], {}, facts()).lines[0].clips[0].colorGrading).toBeUndefined();
   });
+  it("lifts a dim picture a little, and leaves a dark face in good light alone", () => {
+    const grade = (seen: Partial<SeenHead>) => dressLines([FIRST], {}, facts({ seen: () => ({ ...HEAD, ...seen }) })).lines[0].clips[0].colorGrading;
+    expect(grade({ light: 0.28, faceLight: 0.28 })).toBeTruthy();
+    expect(grade({ light: 0.45, faceLight: 0.22 })).toBeUndefined();
+  });
+  it("shows somebody who is small in a picture from closer by, with what they are doing", () => {
+    const small = { head: { x: 0.44, y: 0.4, w: 0.12, h: 0.08 }, focus: { x: 0.6, y: 0.6 } };
+    const crop = (part: number) => dressLines([FIRST], plan("tomatoes on the roof"), facts({ shots: { roof: log("roof", { ...small, part }) } })).lines[0].clips.find((item) => item.metadata?.planPart === "visual")!.transform.crop!;
+    expect(crop(0.3).width).toBeLessThan(0.6);
+    expect(crop(0.7).width).toBeGreaterThanOrEqual(0.76);
+    expect(crop(0.3).x + crop(0.3).width).toBeGreaterThan(0.6);
+  });
   it("gives a photo a slow push", () => {
     const { lines } = dressLines([FIRST], plan("tomatoes on the roof", "photo"), facts());
     expect(lines[0].clips.find((item) => item.metadata?.planPart === "visual")!.keyframes.length).toBeGreaterThan(0);

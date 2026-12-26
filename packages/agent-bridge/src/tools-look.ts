@@ -10,7 +10,7 @@ export const lookTools: BridgeTool[] = [
     name: "shot_log",
     title: "See what is in every clip",
     description:
-      "What every clip shows, moment by moment: in plain words, who talks to the camera, words that can be read in it, how close, and TROUBLE where it is dark, shaky, cut-off, too-close or has no face. Use it to choose B-roll by what it means (\"the blackboard that says 1000 Users\"), never by file name. Clips are looked at once, in the background; the first call may wait for that. Read-only.",
+      "What every clip shows, moment by moment: in plain words, who talks to the camera, words that can be read in it, how close, and TROUBLE where it is dark, shaky, cut-off, too-close, sideways, only somebody setting up the camera, or has no face. Use it to choose B-roll by what it means (\"the blackboard that says 1000 Users\"), never by file name. Clips are looked at once, in the background; the first call may wait for that. Read-only.",
     readOnly: true,
     destructive: false,
     inputSchema: z.object({ mediaId: z.string().optional().describe("Only this clip. Default: all of them.") }),

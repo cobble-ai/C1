@@ -74,6 +74,7 @@ describe("what Claude said about the pictures", () => {
     expect(shown.get("1a")).toEqual({ shows: "a red door", size: "wide", speaker: false, words: "OPEN", focus: { x: 0.4, y: 0.5 }, part: 0.3, said: "good" });
     expect(shown.get("2a")).toEqual({ shows: "a cat", speaker: false });
     expect(readShown('{"pictures": [{"id": "4a", "shows": "1000 in chalk", "head": "none"}]}').get("4a")?.said).toBe("none");
+    expect(readShown('{"pictures": [{"id": "5a", "shows": "a hand over the lens", "setup": true}]}').get("5a")?.setup).toBe(true);
     expect(shown.size).toBe(2);
     expect(readShown("nothing").size).toBe(0);
   });

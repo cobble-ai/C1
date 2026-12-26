@@ -111,8 +111,10 @@ export function lifted(light: number, target: number): NonNullable<Clip["colorGr
   const power = Math.min(1, Math.max(0.45, Math.log(target) / Math.log(Math.min(0.9, Math.max(0.02, light)))));
   return { pipelineVersion: 2, curves: { ...DEFAULT_CURVES, rgb: [0, 0.04, 0.1, 0.2, 0.35, 0.6, 1].map((x) => ({ x, y: Math.round(x ** power * 1000) / 1000 })) } };
 }
+/** Not dark, but the whole picture is dim and the face with it: a small lift. A dark skin in good light is not dim. */
+const isDim = (seen: SeenHead | undefined) => !!seen && seen.faceLight !== undefined && seen.light !== undefined && seen.faceLight < 0.32 && seen.light < 0.32;
 /** The lift a seen stretch needs. */
-const liftFor = (seen: SeenHead) => (seen.faceLight !== undefined && seen.faceLight < TASTE.dark.face ? lifted(seen.faceLight, 0.3) : lifted(seen.light ?? TASTE.dark.picture, 0.24));
+const liftFor = (seen: SeenHead) => (!isDark(seen) && isDim(seen) ? lifted(seen.faceLight!, 0.38) : seen.faceLight !== undefined && seen.faceLight < TASTE.dark.face ? lifted(seen.faceLight, 0.3) : lifted(seen.light ?? TASTE.dark.picture, 0.24));
 const isDark = (seen: SeenHead | undefined) => !!seen && ((seen.faceLight !== undefined && seen.faceLight < TASTE.dark.face) || (seen.light !== undefined && seen.light < TASTE.dark.picture));
 
 /** Why nobody could see the speaker in a stretch; null when they can. */
@@ -179,8 +181,14 @@ export function dressLines(lines: readonly DressLine[], visuals: VisualPlan, fac
   };
   const framePicture = (size: LayoutSize & { still?: boolean }, moment?: ShotMoment): Transform => {
     const { focus, head, part, moves } = moment ?? {};
-    // Somebody in it: keep their head in the picture, at the size it was filmed.
-    if (head && head.h > 0.08) return frameHead(head, size, canvas, 0.01).transform;
+    // Somebody in it: closer, so a phone shows who, and never so close that what they are doing is cut off.
+    if (head && head.h > 0.05) {
+      const tall = size.width / size.height < canvas.width / canvas.height + 0.01;
+      const width = tall ? 1 : (canvas.width / canvas.height) / (size.width / size.height);
+      const most = part ? Math.max(1, width / (part * 1.1)) : 2;
+      const across = head.x + head.w / 2, beside = focus ? Math.min(across + 0.12, Math.max(across - 0.12, focus.x)) : across;
+      return frameHead({ ...head, x: (across + beside) / 2 - head.w / 2 }, size, canvas, Math.min(sizeOf("wide", canvas) * 0.8, head.h * most)).transform;
+    }
     // Where the camera moves, what it is about does too: the whole picture then.
     return frameSubject(size, canvas, focus, moves ? undefined : part, { push: style.noPush ? 0 : TASTE.push.by });
   };
@@ -276,7 +284,7 @@ export function dressLines(lines: readonly DressLine[], visuals: VisualPlan, fac
         transform = framed.transform;
         towards = { x: Math.min(0.8, Math.max(0.2, framed.head.x + framed.head.w / 2)), y: Math.min(0.6, Math.max(0.2, framed.head.y + framed.head.h / 2)) };
       }
-      const grade = seen && isDark(seen) && !mine[0].colorGrading ? { colorGrading: liftFor(seen) } : {};
+      const grade = seen && (isDark(seen) || isDim(seen)) && !mine[0].colorGrading ? { colorGrading: liftFor(seen) } : {};
       let clips = mine.map((clip) => ({ ...clip, ...grade, transform: structuredClone(transform), metadata: { ...clip.metadata, ...(framed ? { planFramed: true, planFace: "measured" } : {}), ...(visual?.held ? { held: true } : {}) } }) as Clip);
       const by = size?.width ? Math.min(TASTE.push.by, pushRoom(transform, size, canvas)) : 0;
       if (push && by >= 0.03) clips = pushOver(clips, facts, by, towards);

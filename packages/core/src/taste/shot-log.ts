@@ -6,7 +6,7 @@
 import type { TasteBox } from "./measure";
 import { TASTE } from "./rules";
 
-export type ShotTrouble = "dark" | "shaky" | "cut-off" | "no-face" | "too-close" | "sideways";
+export type ShotTrouble = "dark" | "shaky" | "cut-off" | "no-face" | "too-close" | "sideways" | "setting-up";
 export interface ShotMoment {
   readonly start: number;
   readonly end: number;

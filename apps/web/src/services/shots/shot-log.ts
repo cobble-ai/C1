@@ -6,7 +6,7 @@
 import { clipKindOf, momentAt, troubleOf, type MediaItem, type Project, type SeenHead, type ShotLog, type ShotMoment } from "@openreel/core";
 import { create } from "zustand";
 import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
-import { apart, changed, moved, NEW_THING, shake, SHAKY } from "../../cut-review/glances";
+import { apart, CAMERA_WENT, changed, moved, NEW_THING, shake, SHAKY } from "../../cut-review/glances";
 import { getSourceTranscriptStore } from "../../stores/source-transcript-store";
 import { useProjectStore } from "../../stores/project-store";
 import { hasSound } from "../auto-transcribe";
@@ -15,13 +15,13 @@ import { faceTime, looksAt, picturesAt, type Look } from "../faces/face-reader";
 import { headOver } from "../faces/head-over";
 
 /** A moment as it is kept: what was measured, and what Claude said. Its trouble depends on whether the clip is somebody talking, so that is told when it is read. */
-export interface KeptMoment extends ShotMoment { readonly cut?: number; readonly said?: "good" | "cut" | "dark" | "none" }
+export interface KeptMoment extends ShotMoment { readonly cut?: number; readonly said?: "good" | "cut" | "dark" | "none"; readonly setup?: boolean }
 export interface KeptLog extends Omit<ShotLog, "moments"> { readonly moments: readonly KeptMoment[]; readonly at: number }
 
 const MOST_SAMPLES = 60;
 const MOST_MOMENTS = 6;
 const PAIRS = 8;
-const KEY = "cobble-shots-4";
+const KEY = "cobble-shots-5";
 const KEEP = 300;
 
 type Kept = Record<string, KeptLog>;
@@ -93,7 +93,7 @@ export async function measureClip(media: MediaItem): Promise<KeptLog | null> {
     return {
       start, end, light: seen?.light ?? some[0].look.glance!.light, shake: shake(glances),
       ...(seen?.head ? { head: { x: r3(seen.head.x), y: r3(seen.head.y), w: r3(seen.head.w), h: r3(seen.head.h) }, cut: r3(seen.cut ?? 0) } : {}),
-      ...(seen?.faceLight === undefined ? {} : { faceLight: r3(seen.faceLight) }), ...(moved(a, b) ? { moves: true } : {}),
+      ...(seen?.faceLight === undefined ? {} : { faceLight: r3(seen.faceLight) }), ...(moved(a, b) && changed(a, b) > CAMERA_WENT ? { moves: true } : {}),
     };
   });
   return { version: 1, mediaId: media.id, name: media.name, seconds: r3(seconds), width: media.metadata.width, height: media.metadata.height, ...(still ? { still: true } : {}), moments, looked: 0, described: false, at: Date.now() };
@@ -117,10 +117,10 @@ export function shotLogs(project: Project): Record<string, ShotLog> {
     const talking = isTalking(media, project);
     out[media.id] = {
       ...log, mediaId: media.id, name: media.name,
-      moments: log.moments.map(({ cut, said, ...moment }) => {
+      moments: log.moments.map(({ cut, said, setup, ...moment }) => {
         const trouble = troubleOf(moment, talking, SHAKY, cut);
         const more = said === "cut" && (talking || moment.speaker) ? ["cut-off" as const] : said === "dark" ? ["dark" as const] : [];
-        const all = [...new Set([...trouble.filter((one) => one !== "no-face" || said !== "good"), ...more])];
+        const all = [...new Set([...trouble.filter((one) => one !== "no-face" || said !== "good"), ...more, ...(setup ? ["setting-up" as const] : [])])];
         return { ...moment, ...(said === "none" ? { head: undefined, faceLight: undefined } : {}), ...(all.length ? { trouble: all } : {}) };
       }),
     };
@@ -180,7 +180,7 @@ export function readShown(raw: string): Map<string, Partial<KeptMoment>> {
       ...(["close", "medium", "wide"].includes(item.size as string) ? { size: item.size as ShotMoment["size"] } : {}),
       ...(typeof item.words === "string" && item.words.trim() ? { words: item.words.trim().slice(0, 80) } : {}),
       ...(x !== undefined && y !== undefined ? { focus: { x, y } } : {}), ...(share(item.part) ? { part: share(item.part) } : {}),
-      ...(["good", "cut", "dark", "none"].includes(item.head as string) ? { said: item.head as KeptMoment["said"] } : {}),
+      ...(["good", "cut", "dark", "none"].includes(item.head as string) ? { said: item.head as KeptMoment["said"] } : {}), ...(item.setup === true ? { setup: true } : {}),
     });
   }
   return out;

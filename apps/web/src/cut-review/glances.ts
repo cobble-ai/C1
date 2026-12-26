@@ -26,6 +26,8 @@ export function changed(a: Glance, b: Glance): number {
 }
 /** This much of it, and something else is going on. */
 export const NEW_THING = 0.08;
+/** And this much, and it is the camera that went somewhere, not somebody in front of it. */
+export const CAMERA_WENT = 0.35;
 
 /** The picture at the end of a shot is not the one it began with: the camera went somewhere. */
 export const moved = (a: Glance, b: Glance): boolean => apart(a, b) > 0.09;
