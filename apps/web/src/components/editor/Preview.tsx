@@ -1539,7 +1539,7 @@ export const Preview: React.FC = () => {
     if (!cues.length) return cues;
     // Captions step aside while a title or a graphic with words is up, as in the export (captions-aside.ts).
     const shown = new Set(project.timeline.tracks.filter((track) => !track.hidden).map((track) => track.id));
-    return [...captionsAside(cues, asideSpans(project.codeOverlays, allTextClips.filter((clip) => shown.has(clip.trackId))))];
+    return [...captionsAside(cues, asideSpans(project.codeOverlays, allTextClips.filter((clip) => shown.has(clip.trackId)), project.timeline))];
   }, [project.timeline.subtitles, project.timeline.tracks, project.codeOverlays, allTextClips]);
 
   const updateClipTransform = useProjectStore(

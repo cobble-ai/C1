@@ -88,6 +88,9 @@ describe("the shot log", () => {
     expect([momentAt(two, 2)?.shows, momentAt(two, 5.5)?.shows, momentAt(two, 40)?.shows, momentAt(undefined, 1)]).toEqual(["a door", "a cat", "a cat", undefined]);
     expect(logText(two).split("\n")).toHaveLength(3);
     expect(logText(two, "(talking to the camera)", true).split("\n")).toHaveLength(2);
+    const heard = log("a", "a pool under a blue sky", { speaker: false, trouble: ["no-face"] });
+    expect(logText(heard, "(talking to the camera)", true)).toMatch(/nobody is seen talking/);
+    expect(logText(heard, "(talking to the camera)", true)).not.toContain("TROUBLE");
   });
 });
 

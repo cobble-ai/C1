@@ -4,9 +4,11 @@
  * a shot that would stand still too long gets a slow push or a second framing, and a dark one has its shadows lifted.
  * Pure: the same clips, faces and plan give the same cut. A picture or a split the plan asked for stays where it is.
  */
+import { READS_ITSELF } from "../captions/captions-aside";
 import type { Clip, Keyframe, Transform } from "../types/timeline";
 import { DEFAULT_CURVES } from "../video/color-grading-defaults";
 import type { LayoutPoint, LayoutSize } from "../video-plan/plan-layouts";
+import { normaliseText } from "../video-plan/plan-match-normalise";
 import type { LayoutId } from "../video-plan/plan-types";
 import { frameHead, frameSubject, pushRoom, sizeOf, slowPush, type ShotSize } from "./framing";
 import type { TasteBox } from "./measure";
@@ -101,11 +103,11 @@ function breath(words: readonly PhraseWord[], from: number, to: number, most: nu
  * should be, and what is bright already, a window behind, hardly changes. Never so far that the noise shows.
  */
 export function lifted(light: number, target: number): NonNullable<Clip["colorGrading"]> {
-  const power = Math.min(1, Math.max(0.5, Math.log(target) / Math.log(Math.min(0.9, Math.max(0.02, light)))));
+  const power = Math.min(1, Math.max(0.45, Math.log(target) / Math.log(Math.min(0.9, Math.max(0.02, light)))));
   return { pipelineVersion: 2, curves: { ...DEFAULT_CURVES, rgb: [0, 0.04, 0.1, 0.2, 0.35, 0.6, 1].map((x) => ({ x, y: Math.round(x ** power * 1000) / 1000 })) } };
 }
 /** The lift a seen stretch needs. */
-const liftFor = (seen: SeenHead) => (seen.faceLight !== undefined && seen.faceLight < TASTE.dark.face ? lifted(seen.faceLight, 0.27) : lifted(seen.light ?? TASTE.dark.picture, 0.24));
+const liftFor = (seen: SeenHead) => (seen.faceLight !== undefined && seen.faceLight < TASTE.dark.face ? lifted(seen.faceLight, 0.3) : lifted(seen.light ?? TASTE.dark.picture, 0.24));
 const isDark = (seen: SeenHead | undefined) => !!seen && ((seen.faceLight !== undefined && seen.faceLight < TASTE.dark.face) || (seen.light !== undefined && seen.light < TASTE.dark.picture));
 
 /** Why nobody could see the speaker in a stretch; null when they can. */
@@ -131,6 +133,13 @@ function withKeys(transform: Transform, keys: readonly Keyframe[]): Transform {
   return { ...transform, scale: { x: last("scale.x", transform.scale.x), y: last("scale.y", transform.scale.y) }, position: { x: last("position.x", transform.position.x), y: last("position.y", transform.position.y) } };
 }
 
+/** Whether what is said over a picture can be read in it: a caption would only say it twice. */
+export function readsItself(written: string | undefined, said: readonly PhraseWord[]): boolean {
+  if (!written) return false;
+  const there = new Set(normaliseText(written)), words = normaliseText(said.map((word) => word.text).join(" "));
+  return there.size > 0 && words.length > 0 && words.filter((word) => there.has(word)).length >= words.length * 0.75;
+}
+
 export const FACE_LAYOUTS: ReadonlySet<LayoutId> = new Set<LayoutId>(["face-full", "face-close", "custom"]);
 const part = (clip: Clip) => clip.metadata?.planPart as string | undefined;
 
@@ -141,6 +150,7 @@ export function dressLines(lines: readonly DressLine[], visuals: VisualPlan, fac
   /** The last picture of the speaker, when nothing has come between. */
   let before: { mediaId: string; height: number; end: number } | null = null;
 
+  const saidIn = (line: DressLine, from: number, to: number) => line.words.filter((word) => (word.start + word.end) / 2 >= from && (word.start + word.end) / 2 < to);
   const placePicture = (line: DressLine, window: Window): Clip | null => {
     const size = sizes[window.part.mediaId];
     if (!size?.width || !size.height) return null;
@@ -155,7 +165,7 @@ export function dressLines(lines: readonly DressLine[], visuals: VisualPlan, fac
     const clip = {
       id: facts.newId(`pc-${line.lineId}-visual`), mediaId: window.part.mediaId, trackId: facts.pictureTrackId, startTime: round(window.start), duration: round(outPoint - inPoint), inPoint: round(inPoint), outPoint: round(outPoint),
       effects: [], audioEffects: [], transform, volume: 0, keyframes: [],
-      metadata: { planLineId: line.lineId, planLayout: line.layout, planPart: "visual", planWordAt: round(window.wordAt - window.start), ...(window.part.asked ? { asked: true } : {}) },
+      metadata: { planLineId: line.lineId, planLayout: line.layout, planPart: "visual", planWordAt: round(window.wordAt - window.start), ...(readsItself(moment?.words, saidIn(line, window.start, window.end)) ? { [READS_ITSELF]: true } : {}), ...(window.part.asked ? { asked: true } : {}) },
       ...(moment?.trouble?.includes("dark") ? { colorGrading: lifted(moment.light, 0.24) } : {}),
     } as unknown as Clip;
     added.push({ lineId: line.lineId, part: window.part, clipId: clip.id, start: window.start, end: window.end });
@@ -208,7 +218,7 @@ export function dressLines(lines: readonly DressLine[], visuals: VisualPlan, fac
         const size = sizes[clip.mediaId];
         if (part(clip) !== "picture" || !size?.width || split) return [clip];
         const moment = momentAt(shots[clip.mediaId], clip.inPoint);
-        const framed: Clip = { ...clip, ...(moment?.focus || moment?.head ? { transform: framePicture(size, moment) } : {}), ...(moment?.trouble?.includes("dark") ? { colorGrading: lifted(moment.light, 0.24) } : {}) };
+        const framed: Clip = { ...clip, ...(moment?.focus || moment?.head ? { transform: framePicture(size, moment) } : {}), ...(moment?.trouble?.includes("dark") ? { colorGrading: lifted(moment.light, 0.24) } : {}), ...(readsItself(moment?.words, saidIn(line, clip.startTime, clip.startTime + clip.duration)) ? { metadata: { ...clip.metadata, [READS_ITSELF]: true } } : {}) };
         const edges = later.flatMap((one) => [one.startTime, one.startTime + one.duration]);
         return cutAt(framed, edges, facts.newId)
           .filter((piece) => !later.some((one) => piece.startTime + piece.duration / 2 > one.startTime && piece.startTime + piece.duration / 2 < one.startTime + one.duration))

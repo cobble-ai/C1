@@ -72,6 +72,16 @@ describe("transcribeSpans", () => {
     expect(times).toEqual([[1.4, 2], [2.96, 3.1], [3.1, 3.3], [3.3, 4.04]]);
   });
 
+  it("takes a pause out of the middle of a word", async () => {
+    // "co-founder" from 1 to 3 s, said in the last 0.7 of it after a false start.
+    const audio = new Float32Array(4 * RATE);
+    for (let i = RATE; i < 3 * RATE; i += 1) audio[i] = (i < 1.3 * RATE || i >= 2.3 * RATE ? 0.3 : 0.0003) * Math.sin(i / 5);
+    const chunks = [{ text: "co-founder", timestamp: [0.15, 2.15] as [number, number] }];
+    const result = await transcribeSpans(audio, [{ start: 1, end: 3 }], async () => ({ text: "", chunks }), () => undefined);
+    expect(result.chunks![0].timestamp[0]).toBeCloseTo(2.26, 1);
+    expect(result.chunks![0].timestamp[1]).toBeCloseTo(3, 1);
+  });
+
   it("leaves a stretch alone when only a word or two has no time", async () => {
     const chunks = ["I", "left", "school", "early"].map((text, i) => ({ text, timestamp: [i / 4, i ? i / 4 + 0.2 : 0] as [number, number] }));
     const result = await transcribeSpans(new Float32Array(2 * RATE), [{ start: 0, end: 1.5 }], async () => ({ text: "", chunks }), () => undefined);

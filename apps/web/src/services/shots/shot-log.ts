@@ -20,7 +20,7 @@ export interface KeptLog extends Omit<ShotLog, "moments"> { readonly moments: re
 const MOST_SAMPLES = 60;
 const MOST_MOMENTS = 8;
 const PAIRS = 8;
-const KEY = "cobble-shots";
+const KEY = "cobble-shots-2";
 const KEEP = 300;
 
 type Kept = Record<string, KeptLog>;

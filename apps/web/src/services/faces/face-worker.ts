@@ -34,6 +34,15 @@ let models: Promise<[FaceDetector, FaceDetector]> | undefined;
 const detectors = () => (models ??= load(shortUrl).then(async (near) => [near, await load(fullUrl)] as [FaceDetector, FaceDetector]));
 
 const luma = (data: Uint8ClampedArray, i: number) => 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+/** How bright a face is, 0 to 1: the middle value, so a window beside it doesn't make a dark one look lit. */
+function faceLightOf({ data, width, height }: ImageData, face: { x: number; y: number; w: number; h: number }): number {
+  const values: number[] = [];
+  // Without its hair and what is round it.
+  const x0 = Math.max(0, Math.floor((face.x + face.w * 0.2) * width)), x1 = Math.min(width, Math.ceil((face.x + face.w * 0.8) * width));
+  const y0 = Math.max(0, Math.floor((face.y + face.h * 0.2) * height)), y1 = Math.min(height, Math.ceil((face.y + face.h * 0.9) * height));
+  for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) values.push(luma(data, (y * width + x) * 4));
+  return values.length ? Math.round((values.sort((a, b) => a - b)[Math.floor(values.length / 2)] / 255) * 1000) / 1000 : 0;
+}
 /** Mean brightness of a part of the picture (0 to 1 of it), 0 to 1. */
 function lightOf({ data, width, height }: ImageData, part = { x: 0, y: 0, w: 1, h: 1 }): number {
   const x0 = Math.max(0, Math.floor(part.x * width)), x1 = Math.min(width, Math.ceil((part.x + part.w) * width));
@@ -70,7 +79,7 @@ async function facesIn(source: CanvasImageSource, width: number, height: number,
   if (wanted.faces === false) return { faces: [], glance, ...(wanted.picture ? { picture: await createImageBitmap(picture) } : {}) };
   // Before the shadows are lifted: how bright a face really is.
   const bare = wanted.glance ? new ImageData(new Uint8ClampedArray(pixels.data), w, h) : undefined;
-  const lit = (faces: FoundFace[]) => ({ faces: bare ? faces.map((face) => ({ ...face, light: lightOf(bare, face) })) : faces, glance });
+  const lit = (faces: FoundFace[]) => ({ faces: bare ? faces.map((face) => ({ ...face, light: faceLightOf(bare, face) })) : faces, glance });
   const all = await detectors();
   const look = () => sameFaceOnce(all.flatMap((detector) => detector.detect(pixels).detections.flatMap(({ boundingBox: box, categories }) =>
     (box ? [{ x: box.originX / w, y: box.originY / h, w: box.width / w, h: box.height / h, score: categories[0]?.score ?? 0 }] : []))));

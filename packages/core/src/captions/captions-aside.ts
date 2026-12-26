@@ -1,12 +1,12 @@
 /**
  * Captions step aside (prompt 31, rule 2): while a title or a graphic with words is up, the captions stop, so there is
- * one thing to read. Nothing is changed in the project: the cues stay where they are, in the file exports too, and come
+ * one thing to read. The same goes for footage in which the very words being said can be read. Nothing is changed in the project: the cues stay where they are, in the file exports too, and come
  * back by themselves when the title is moved, shortened or taken away. The preview and the export both draw what this
  * gives them.
  */
 import type { CodeOverlay } from "../overlays/code-overlay";
 import type { TextClip } from "../text/types";
-import type { Subtitle } from "../types/timeline";
+import type { Subtitle, Timeline } from "../types/timeline";
 
 /** Written words that stay up longer than this are a name in the corner, not something to stop and read. */
 const LONGEST_TITLE = 8;
@@ -26,11 +26,17 @@ export function madeHasWords(overlay: Pick<CodeOverlay, "template" | "params" | 
   return overlay.made.fields.some((field) => (field.type === "text" || field.type === "lines") && !NOT_WORDS.has(field.key) && hasLetters(overlay.params?.[field.key]));
 }
 
+/** Footage that shows the words being said, a number on a blackboard: the caption would say it a second time. */
+export const READS_ITSELF = "planReads";
+const readsItself = (timeline: Pick<Timeline, "tracks"> | undefined) =>
+  (timeline?.tracks ?? []).filter((track) => track.type !== "audio" && !track.hidden).flatMap((track) => track.clips.filter((clip) => clip.metadata?.[READS_ITSELF] === true && clip.metadata.captions !== "stay"));
+
 /** The stretches where something else is there to read. `captions: "stay"` on a clip keeps them, because the person asked. */
-export function asideSpans(overlays: readonly CodeOverlay[] = [], texts: readonly Pick<TextClip, "text" | "startTime" | "duration" | "metadata">[] = []): AsideSpan[] {
+export function asideSpans(overlays: readonly CodeOverlay[] = [], texts: readonly Pick<TextClip, "text" | "startTime" | "duration" | "metadata">[] = [], timeline?: Pick<Timeline, "tracks">): AsideSpan[] {
   const spans = [
     ...overlays.filter((overlay) => madeHasWords(overlay) && overlay.params?.captions !== "stay").map((overlay) => ({ start: overlay.start, end: overlay.start + overlay.duration })),
     ...texts.filter((clip) => clip.duration <= LONGEST_TITLE && hasLetters(clip.text) && clip.metadata?.captions !== "stay").map((clip) => ({ start: clip.startTime, end: clip.startTime + clip.duration })),
+    ...readsItself(timeline).map((clip) => ({ start: clip.startTime, end: clip.startTime + clip.duration })),
   ].filter((span) => span.end > span.start).sort((a, b) => a.start - b.start);
   const out: AsideSpan[] = [];
   for (const span of spans) {

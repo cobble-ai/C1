@@ -4,7 +4,7 @@
  * A picture belongs to words of the line, never to a second, so it lands on its word however fast the line is said.
  */
 import { normaliseText, normaliseWords, wordSimilarity } from "../video-plan/plan-match-normalise";
-import type { PlanLine } from "../video-plan/plan-types";
+import { PICTURE_LAYOUTS, type PlanLine } from "../video-plan/plan-types";
 import { momentAt, type ShotLog, type ShotTrouble } from "./shot-log";
 import { longestStill, TASTE, type TasteFor } from "./rules";
 import type { ShotSize } from "./framing";
@@ -63,7 +63,7 @@ export interface VisualFacts {
 }
 export interface VisualProblem {
   readonly lineId?: string;
-  readonly kind: "no-clip" | "past-end" | "words" | "short" | "talking" | "trouble" | "twice" | "still" | "little" | "much" | "not-wanted" | "unseen";
+  readonly kind: "no-clip" | "past-end" | "words" | "short" | "talking" | "trouble" | "twice" | "still" | "little" | "much" | "not-wanted" | "unseen" | "bare";
   /** In plain words, for whoever made the plan. */
   readonly text: string;
   /** It can't be built like this; the rest are advice. */
@@ -76,16 +76,20 @@ const secs = (value: number) => `${Math.round(value * 10) / 10} s`;
 export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProblem[] {
   const { style = {} } = facts;
   const out: VisualProblem[] = [];
-  const used: Array<{ mediaId: string; from: number; to: number; line: number }> = [];
+  const used: Array<{ mediaId: string; from: number; to: number; line: number; until: number }> = [];
+  /** The second of the video a word is said at. */
+  const starts: number[] = [];
+  const saidFrom = (line: PlanLine, index: number, second: number) => (starts[index] ?? 0) + second - (facts.words[line.id]?.[0]?.start ?? 0);
   let covered = 0, total = 0, unseen = 0;
   const footage = Object.values(facts.shots).some((log) => !facts.talking.has(log.mediaId) && log.moments.some((moment) => !moment.trouble?.length && !moment.speaker));
   facts.lines.forEach((line, index) => {
     const words = facts.words[line.id] ?? [];
     const length = words.length ? words[words.length - 1].end - words[0].start : 0;
+    starts[index] = total;
     total += length;
     const visual = plan[line.id];
     const name = `Line ${index + 1}`;
-    let hidden = 0;
+    let hidden = 0, shown = 0;
     const cover: Array<[number, number]> = [];
     for (const part of visual?.pictures ?? []) {
       const add = (kind: VisualProblem["kind"], text: string, stops = true) => out.push({ lineId: line.id, kind, text: `${name}: ${text}`, ...(stops ? { stops: true } : {}) });
@@ -101,9 +105,14 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
       const moment = momentAt(log, part.at);
       if (!part.asked && (moment?.speaker || (facts.talking.has(part.mediaId) && moment?.speaker !== false))) add("talking", `${log.name} shows somebody talking to the camera there. Their mouth would say other words.`);
       if (!part.asked && moment?.trouble?.some((trouble) => trouble !== "no-face")) add("trouble", `${log.name} at ${secs(part.at)} is ${moment.trouble.filter((trouble) => trouble !== "no-face").join(" and ")}. Use a better one, or the face.`);
-      const twice = used.find((item) => item.mediaId === part.mediaId && !log.still && Math.min(item.to, part.at + need) - Math.max(item.from, part.at) > 0.2);
+      const last = used[used.length - 1];
+      // The same clip again with nothing between is the same picture going on: no cut anybody sees.
+      const goesOn = last?.mediaId === part.mediaId && !log.still && momentAt(log, last.from) === moment && last.until >= saidFrom(line, index, words[said.first].start) - TASTE.brollSeconds * 0.5;
+      if (goesOn) add("twice", `${log.name} is up right before this already, so it is one long shot. Take another clip, or the face.`, false);
+      const twice = !goesOn && used.find((item) => item.mediaId === part.mediaId && !log.still && Math.min(item.to, part.at + need) - Math.max(item.from, part.at) > 0.2);
       if (twice) add("twice", `line ${twice.line} already shows that part of ${log.name}. Take another moment.`, false);
-      used.push({ mediaId: part.mediaId, from: part.at, to: part.at + need, line: index + 1 });
+      used.push({ mediaId: part.mediaId, from: part.at, to: part.at + need, line: index + 1, until: saidFrom(line, index, words[said.first].start) + need });
+      shown += Math.min(need, log.still ? need : Math.max(0, Math.max(moment?.end ?? 0, moment ? 0 : log.seconds) - part.at));
       cover.push([words[said.first].start, Math.max(words[said.last].end, words[said.first].start + TASTE.brollSeconds)]);
       hidden += Math.min(need, length);
     }
@@ -111,6 +120,9 @@ export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProble
     const bad = facts.trouble?.[line.id]?.filter((trouble) => trouble !== "shaky") ?? [];
     if (bad.length) unseen += length;
     if (bad.length && footage && !style.noBroll && length >= TASTE.brollSeconds * 0.8 && hidden < length * 0.5) out.push({ lineId: line.id, kind: "unseen", text: `${name}: nobody can see the speaker in it (${bad.join(", ")}). Put a picture on most of it: whatever in the log comes nearest to its words, or to what the video is about.` });
+    if (PICTURE_LAYOUTS.has(line.layout) && line.layout !== "face-top-screen-bottom" && footage && !style.noBroll && visual?.pictures.length && Math.min(hidden, shown) < length - 0.8) {
+      out.push({ lineId: line.id, kind: "bare", text: `${name}: it shows a picture on all its words, ${secs(length)}, and yours last ${secs(Math.min(hidden, shown))}. Give it another one for the rest, or a longer moment.` });
+    }
     if (length && !visual?.held && !visual?.push && style.noPush) {
       const edges = [words[0].start, ...cover.flat().sort((a, b) => a - b), words[words.length - 1].end];
       const longest = Math.max(...edges.slice(1).map((edge, i) => edge - edges[i]));

@@ -2847,7 +2847,7 @@ export class VideoEngine {
   private getActiveSubtitles(timeline: Timeline, time: number, codeOverlays: Project["codeOverlays"] = []): Subtitle[] {
     if (!timeline.subtitles?.length) return [];
     // One thing to read at a time: they stop while a title or a graphic with words is up.
-    const subtitles = captionsAside(timeline.subtitles, asideSpans(codeOverlays, this.shownTextClips(timeline)));
+    const subtitles = captionsAside(timeline.subtitles, asideSpans(codeOverlays, this.shownTextClips(timeline), timeline));
     return subtitles.filter((sub) => {
       // Hidden cues (e.g. the other language of a translation) stay out of the picture on every path.
       return !sub.hidden && time >= sub.startTime && time < sub.endTime;

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Clip } from "../types/timeline";
 import { DEFAULT_LAYOUT_TRANSFORM } from "../video-plan/plan-layouts";
-import { dressLines, pictureWindows, unseen, type DressFacts, type DressLine, type SeenHead } from "./dress";
+import { dressLines, pictureWindows, readsItself, unseen, type DressFacts, type DressLine, type SeenHead } from "./dress";
 import type { ShotLog } from "./shot-log";
+import type { PlanLine } from "../video-plan/plan-types";
 import { longestStill, TASTE } from "./rules";
 import { checkVisuals, findPhrase, type VisualPlan } from "./visuals";
 
@@ -73,6 +74,12 @@ describe("dressing the cut", () => {
     expect(dressLines([FIRST], plan("tomatoes on the roof"), facts({ style: { noBroll: true } })).added).toEqual([]);
     expect(dressLines([FIRST], plan("tomatoes on the roof", "roof", { asked: true }), facts({ style: { noBroll: true } })).added).toHaveLength(1);
   });
+  it("lets words that can be read in the footage be read there, and not twice", () => {
+    const said = (text: string) => say(text, 0);
+    expect([readsItself("1000 Users", said("a thousand users.")), readsItself("1000 Users", said("we never got a thousand users at all")), readsItself(undefined, said("users")), readsItself("OPEN", said("open"))]).toEqual([true, false, false, true]);
+    const shown = dressLines([FIRST], plan("tomatoes on the roof"), facts({ shots: { roof: log("roof", { words: "Tomatoes on the roof" }) } })).lines[0].clips.find((item) => item.metadata?.planPart === "visual")!;
+    expect(shown.metadata?.planReads).toBe(true);
+  });
   it("tells a shot nobody can see", () => {
     expect([unseen(HEAD), unseen({ head: null }), unseen({ ...HEAD, cut: 0.4 }), unseen({ ...HEAD, faceLight: 0.05 })]).toEqual([null, "no-face", "cut-off", "dark"]);
   });
@@ -104,6 +111,15 @@ describe("the check before the cut", () => {
   it.each([
     ["no-clip", plan("tomatoes", "gone")], ["words", plan("the green house")], ["trouble", plan("tomatoes", "dark")], ["talking", plan("tomatoes", "cam")], ["past-end", { a: { pictures: [{ words: "tomatoes", mediaId: "roof", at: 19.5 }] } }],
   ] as const)("stops %s", (kind, visuals) => expect(check(visuals)).toEqual([kind]));
+  it("asks for another clip when the same one just goes on, and for more when a line that is all picture isn't covered", () => {
+    const two = [...lines as unknown as PlanLine[], { id: "b", text: "Last year the birds ate them", layout: "broll-over-voice" } as PlanLine];
+    const words = { a: FIRST.words, b: say("Last year the birds ate them", 3.4) };
+    const shots = { roof: log("roof"), short: { ...log("short"), moments: [{ ...log("short").moments[0], end: 1.2 }, { ...log("short").moments[0], start: 1.2 }] } };
+    const kinds = (visuals: VisualPlan) => check(visuals, { lines: two, words, shots });
+    expect(kinds({ a: { pictures: [{ words: "every single spring", mediaId: "roof", at: 0 }] }, b: { pictures: [{ words: "Last year the birds ate them", mediaId: "roof", at: 6 }] } })).toEqual(["twice"]);
+    expect(kinds({ b: { pictures: [{ words: "Last year the birds ate them", mediaId: "short", at: 0 }] } })).toEqual(["bare"]);
+    expect(kinds({ b: { pictures: [{ words: "Last year the birds ate them", mediaId: "roof", at: 6 }] } })).toEqual([]);
+  });
   it("says when they want no B-roll", () => expect(check(plan("tomatoes"), { style: { noBroll: true } })).toEqual(["not-wanted"]));
   it("finds a phrase heard a little differently, and not one that isn't said", () => {
     expect(findPhrase(FIRST.words, "Tomatos on the roof")).toEqual({ first: 2, last: 5 });

@@ -4,7 +4,7 @@
  * so Cobble runs it by itself each time it has made a cut.
  */
 import {
-  asideSpans, captionsAside, drawnRect, madeFindings, measureTaste, TASTE,
+  asideSpans, captionsAside, drawnRect, madeFindings, measureTaste, momentAt, TASTE,
   type Clip, type Finding, type LayoutSize, type MediaItem, type Project, type TasteBox, type TasteInput, type TasteReport, type TasteShot, type TasteText, type Transform,
 } from "@openreel/core";
 import { captureFrames } from "../agent-bridge/session";
@@ -15,6 +15,7 @@ import { captionBox } from "../services/faces/caption-clear";
 import { believed, type Head } from "../services/faces/face-boxes";
 import { looksAt, faceTime, type Look } from "../services/faces/face-reader";
 import { shownAt, transformAt, type Shown } from "../services/faces/faces-over";
+import { shotLogs } from "../services/shots/shot-log";
 import { tasteForNow } from "../services/style/taste-lines";
 import { contentSeconds } from "./sound";
 import { differs, moved } from "./glances";
@@ -152,6 +153,9 @@ export async function tasteInput(project: Project): Promise<TasteInput> {
   }
   const looks = new Map<string, Map<number, Look>>();
   for (const [id, { media, times }] of wanted) looks.set(id, await looksAt(media, [...times]));
+  // Somebody who looked at the clip knows better than a face finder that took a shoulder for a head.
+  const logs = shotLogs(project);
+  const nobody = (clip: Clip, at: number) => { const trouble = momentAt(logs[clip.mediaId], sourceTime(clip, at))?.trouble ?? []; return trouble.includes("no-face") && trouble.includes("cut-off"); };
   const drawn = await captureFrames(shots.map((shot) => (shot.start + shot.end) / 2), undefined, 270, true).catch(() => ({ frames: [] as Array<{ time: number; canvas: HTMLCanvasElement }> }));
 
   const made: TasteShot[] = shots.map((shot) => {
@@ -166,7 +170,8 @@ export async function tasteInput(project: Project): Promise<TasteInput> {
     // The middle one by size: one odd frame doesn't decide where the face is.
     const pick = [...largest].sort((a, b) => a.head.h - b.head.h)[Math.floor((largest.length - 1) / 2)];
     const at = pick ? samples.find((sample) => sample.time === pick.time)?.at ?? middle : middle;
-    const place = pick ? headInFrame(pick.head, transformAt(top.clip, at - top.clip.startTime), top.source, canvas) : null;
+    const gone = nobody(top.clip, middle);
+    const place = pick && !gone ? headInFrame(pick.head, transformAt(top.clip, at - top.clip.startTime), top.source, canvas) : null;
     const cut = place ? Math.max(place.cut, ...largest.map(({ time, head }) => headInFrame(head, transformAt(top.clip, (samples.find((sample) => sample.time === time)?.at ?? middle) - top.clip.startTime), top.source, canvas).cut).sort((a, b) => a - b).slice(0, Math.ceil(largest.length / 2))) : 0;
     const frame = drawn.frames.find((item) => Math.abs(item.time - middle) < 0.01)?.canvas;
     const light = frame ? brightness(frame) : samples.find((sample) => sample.look?.glance)?.look?.glance?.light;
@@ -176,7 +181,7 @@ export async function tasteInput(project: Project): Promise<TasteInput> {
     return {
       start, end, speaker: (talking(top.media.id) || spoken) && !!pick && spoken, own: voice, face: place?.box ?? null, headCut: cut, moves: shot.moves,
       ...(light === undefined ? {} : { light }), ...(faceLight === undefined ? {} : { faceLight }), enlarged: enlargedBy(transformAt(top.clip, middle - top.clip.startTime), top.source, canvas),
-      source: top.media.id, ...(shot.inside ? { inside: true } : {}), ...(voice && !pick && chosen[top.media.id]?.kind === "talking" ? { noFace: true } : {}), ...(top.clip.metadata?.held ? { held: true } : {}), ...(typeof cue === "number" ? { wordAt: top.clip.startTime + cue } : {}),
+      source: top.media.id, ...(shot.inside ? { inside: true } : {}), ...(voice && (gone || (!pick && chosen[top.media.id]?.kind === "talking")) ? { noFace: true } : {}), ...(top.clip.metadata?.held ? { held: true } : {}), ...(typeof cue === "number" ? { wordAt: top.clip.startTime + cue } : {}),
     };
   });
 
@@ -200,9 +205,10 @@ function brightness(canvas: HTMLCanvasElement, part: TasteBox = { x: 0, y: 0, w:
   const w = Math.min(canvas.width, Math.ceil((part.x + part.w) * canvas.width)) - x, h = Math.min(canvas.height, Math.ceil((part.y + part.h) * canvas.height)) - y;
   if (w < 2 || h < 2) return undefined;
   const { data } = canvas.getContext("2d")!.getImageData(x, y, w, h);
-  let sum = 0;
-  for (let i = 0; i < data.length; i += 4) sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
-  return Math.round((sum / (data.length / 4) / 255) * 1000) / 1000;
+  // The middle value: a window beside a dark face doesn't make it a bright one.
+  const values = Array.from({ length: data.length / 4 }, (_, i) => 0.2126 * data[i * 4] + 0.7152 * data[i * 4 + 1] + 0.0722 * data[i * 4 + 2]);
+  const value = part.w < 1 ? values.sort((p, q) => p - q)[Math.floor(values.length / 2)] : values.reduce((sum, one) => sum + one, 0) / values.length;
+  return Math.round((value / 255) * 1000) / 1000;
 }
 
 /** The measured half in full: the taste rules, and made clips that are broken, too small or over the face (prompt 27). */
@@ -218,5 +224,5 @@ export async function measureLook(project: Project): Promise<Measured> {
 /** The captions as they are drawn: without the ones that stepped aside for a title. */
 export function captionsShown(project: Project) {
   const shown = new Set(project.timeline.tracks.filter((track) => !track.hidden).map((track) => track.id));
-  return captionsAside((project.timeline.subtitles ?? []).filter((cue) => !cue.hidden), asideSpans(project.codeOverlays, (project.textClips ?? []).filter((clip) => shown.has(clip.trackId))));
+  return captionsAside((project.timeline.subtitles ?? []).filter((cue) => !cue.hidden), asideSpans(project.codeOverlays, (project.textClips ?? []).filter((clip) => shown.has(clip.trackId)), project.timeline));
 }

@@ -19,6 +19,7 @@ describe("captions step aside", () => {
     expect(captionsAside([cue("a", 0, 1.9), cue("b", 1, 2.5), cue("c", 2.5, 3.5), cue("d", 3.8, 5), cue("e", 1.8, 2.4)], spans)).toEqual([cue("a", 0, 1.9), cue("b", 1, 2), cue("d", 4, 5)]);
   });
   it("counts written titles, not a name that stays up", () => {
+    expect(asideSpans([], [], { tracks: [{ type: "video", clips: [{ startTime: 3, duration: 2, metadata: { planReads: true } }, { startTime: 6, duration: 2, metadata: { planReads: true, captions: "stay" } }, { startTime: 9, duration: 1, metadata: {} }] }] } as never)).toEqual([{ start: 3, end: 5 }]);
     expect(asideSpans([], [title(0, 3), title(0, 30)])).toEqual([{ start: 0, end: 3 }]);
   });
   it("keeps the captions when the person asked for both", () => {

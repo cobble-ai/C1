@@ -50,7 +50,9 @@ export function wordChunksToCues(chunks: readonly WorkerChunk[], duration: numbe
     // "co" and "-founder" are one word: apart, a caption began with "-founder have been".
     const before = words[words.length - 1];
     if (before && /^-\p{L}/u.test(text) && /\p{L}$/u.test(before.text)) {
-      words[words.length - 1] = { ...before, text: before.text + text, endTime: Math.max(before.endTime, endTime) };
+      // A pause between the halves is not part of the word: it starts right before the second one.
+      const starts = startTime - before.endTime > 0.4 ? startTime - Math.min(0.25, before.endTime - before.startTime) : before.startTime;
+      words[words.length - 1] = { ...before, text: before.text + text, startTime: starts, endTime: Math.max(before.endTime, endTime) };
       continue;
     }
     words.push({ text, startTime, endTime });

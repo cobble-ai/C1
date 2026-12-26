@@ -72,11 +72,15 @@ export function fitted(log: ShotLog, frame: { readonly width: number; readonly h
 export function logText(log: ShotLog, kind?: string, talking = false): string {
   // Somebody talking to the camera is one shot to choose by: the words choose the place in it.
   if (talking && log.moments.length > 1) return logText({ ...log, moments: [{ ...(log.moments.find((moment) => moment.shows) ?? log.moments[0]), start: 0, end: log.seconds }] }, kind);
+  // A voice in a clip in which nobody is seen talking: a picture like any other.
+  if (talking && log.described && log.moments.every((moment) => moment.speaker === false)) kind = "(a voice is heard, nobody is seen talking)";
   const head = `${log.mediaId} "${log.name}" ${kind ?? ""} ${log.still ? "a photo" : `${Math.round(log.seconds * 10) / 10} s`}, ${log.width}×${log.height}`.replace(/\s+/g, " ");
+  // Without a speaker there is no face to miss.
+  const trouble = (moment: ShotMoment) => (moment.trouble ?? []).filter((one) => one !== "no-face" || moment.speaker !== false);
   return [head, ...log.moments.map((moment) => {
     const facts = [
       moment.shows ?? "not looked at yet", moment.size, moment.speaker ? "talks to the camera" : "", moment.words ? `reads “${moment.words}”` : "",
-      moment.trouble?.length ? `TROUBLE: ${moment.trouble.join(", ")}` : "", moment.moves ? "the camera moves" : "",
+      trouble(moment).length ? `TROUBLE: ${trouble(moment).join(", ")}` : "", moment.moves ? "the camera moves" : "",
     ].filter(Boolean).join("; ");
     return `  ${Math.round(moment.start * 10) / 10}-${Math.round(moment.end * 10) / 10} s: ${facts}`;
   })].join("\n");
