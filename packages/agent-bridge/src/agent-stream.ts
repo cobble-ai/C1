@@ -63,7 +63,7 @@ export function contextTokens(usage: unknown): number | null {
   return count(usage.input_tokens) + count(usage.cache_read_input_tokens) + count(usage.cache_creation_input_tokens);
 }
 
-function claudeParser(): StreamParser {
+function claudeParser(most: number): StreamParser {
   let outcome: RunOutcome | null = null;
   let model: string | undefined;
   let used: number | null = null;
@@ -123,7 +123,7 @@ function claudeParser(): StreamParser {
         const errors = Array.isArray(message.errors) ? message.errors.filter((item): item is string => typeof item === "string").join(" ") : "";
         const text = typeof message.result === "string" && message.result ? message.result : errors;
         const ok = message.is_error !== true && message.subtype === "success";
-        outcome = { ok, text: text.slice(0, 4000), ...(!ok && looksSignedOut(text) ? { signedOut: true } : {}) };
+        outcome = { ok, text: text.slice(0, most), ...(!ok && looksSignedOut(text) ? { signedOut: true } : {}) };
         if (typeof message.session_id === "string") events.push({ kind: "session", sessionId: message.session_id });
         // The window of the model in use, from the CLI's own per-model report.
         const models = isRecord(message.modelUsage) ? message.modelUsage : {};
@@ -176,6 +176,7 @@ function codexParser(): StreamParser {
   };
 }
 
-export function createStreamParser(kind: AgentCliKind): StreamParser {
-  return kind === "codex" ? codexParser() : claudeParser();
+/** `most`: the longest answer kept, in characters. A blind run's answer is a list, longer than anything said in the chat. */
+export function createStreamParser(kind: AgentCliKind, most = 4000): StreamParser {
+  return kind === "codex" ? codexParser() : claudeParser(most);
 }

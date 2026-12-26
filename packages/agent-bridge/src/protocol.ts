@@ -126,7 +126,7 @@ export interface RunStart {
 }
 
 /** What a blind run is for. The bridge holds the instructions of each; the editor sends only what the run may see. */
-export type BlindTask = "first-watch" | "same-idea";
+export type BlindTask = "first-watch" | "same-idea" | "shots" | "visuals" | "easy-shots";
 
 /**
  * Prompt 25: a run that knows nothing about the project. It gets this message's text and pictures and nothing else: a

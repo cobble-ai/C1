@@ -1,0 +1,68 @@
+/**
+ * The shot log (prompt 31): what is in every clip, moment by moment. Where it changes, who is there and how large, how
+ * bright and how steady is measured on the person's computer; what it shows is said by their own Claude, from one small
+ * picture of each moment. B-roll is chosen from it by what it means, and a shot nobody could see is never chosen.
+ */
+import type { TasteBox } from "./measure";
+import { TASTE } from "./rules";
+
+export type ShotTrouble = "dark" | "shaky" | "cut-off" | "no-face";
+export interface ShotMoment {
+  readonly start: number;
+  readonly end: number;
+  /** In a few plain words, from somebody who looked. Without it nobody has. */
+  readonly shows?: string;
+  readonly size?: "close" | "medium" | "wide";
+  /** Somebody in it talks to the camera. */
+  readonly speaker?: boolean;
+  /** Words that are really there, on a wall or a screen. */
+  readonly words?: string;
+  /** The middle of what the shot is about, 0 to 1 of the footage. */
+  readonly focus?: { readonly x: number; readonly y: number };
+  /** The largest head, hair and chin included, 0 to 1 of the footage. */
+  readonly head?: TasteBox;
+  readonly light: number;
+  readonly faceLight?: number;
+  /** The average camera shake between two pictures, as a share of the frame. */
+  readonly shake: number;
+  readonly moves?: boolean;
+  readonly trouble?: readonly ShotTrouble[];
+}
+export interface ShotLog {
+  readonly version: 1;
+  readonly mediaId: string;
+  readonly name: string;
+  readonly seconds: number;
+  readonly width: number;
+  readonly height: number;
+  readonly still?: boolean;
+  readonly moments: readonly ShotMoment[];
+  /** Pictures somebody looked at, and whether their words are in. */
+  readonly looked: number;
+  readonly described: boolean;
+}
+
+/** What is wrong with a moment, in the order a viewer would mind. */
+export function troubleOf(moment: Pick<ShotMoment, "light" | "faceLight" | "shake" | "head">, talking: boolean, shaky: number, headCut = 0): ShotTrouble[] {
+  return [
+    ...(moment.light < TASTE.dark.picture || (talking && moment.faceLight !== undefined && moment.faceLight < TASTE.dark.face) ? ["dark" as const] : []),
+    ...(talking && !moment.head ? ["no-face" as const] : []),
+    ...(headCut > 0.15 ? ["cut-off" as const] : []),
+    ...(moment.shake > shaky ? ["shaky" as const] : []),
+  ];
+}
+
+export const momentAt = (log: ShotLog | undefined, seconds: number): ShotMoment | undefined =>
+  log?.moments.find((moment) => seconds >= moment.start - 0.01 && seconds < moment.end + 0.01) ?? log?.moments[log.moments.length - 1];
+
+/** One clip as lines of text: what an agent reads to choose from. */
+export function logText(log: ShotLog, kind?: string): string {
+  const head = `${log.mediaId} "${log.name}" ${kind ?? ""} ${log.still ? "a photo" : `${Math.round(log.seconds * 10) / 10} s`}, ${log.width}×${log.height}`.replace(/\s+/g, " ");
+  return [head, ...log.moments.map((moment) => {
+    const facts = [
+      moment.shows ?? "not looked at yet", moment.size, moment.speaker ? "talks to the camera" : "", moment.words ? `reads “${moment.words}”` : "",
+      moment.trouble?.length ? `TROUBLE: ${moment.trouble.join(", ")}` : "", moment.moves ? "the camera moves" : "",
+    ].filter(Boolean).join("; ");
+    return `  ${Math.round(moment.start * 10) / 10}-${Math.round(moment.end * 10) / 10} s: ${facts}`;
+  })].join("\n");
+}

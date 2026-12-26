@@ -1,0 +1,240 @@
+/**
+ * Dressing the cut (prompt 31): the builder has put every line's words in order; this gives each one its pictures. The
+ * visual plan's B-roll goes over the words it belongs to, every talking shot is framed on the face that is really there,
+ * a shot that would stand still too long gets a slow push or a second framing, and a dark one has its shadows lifted.
+ * Pure: the same clips, faces and plan give the same cut. A picture or a split the plan asked for stays where it is.
+ */
+import type { Clip, Keyframe, Transform } from "../types/timeline";
+import { DEFAULT_TONE } from "../video/color-grading-defaults";
+import type { LayoutPoint, LayoutSize } from "../video-plan/plan-layouts";
+import type { LayoutId } from "../video-plan/plan-types";
+import { frameHead, frameSubject, pushRoom, sizeOf, slowPush, type ShotSize } from "./framing";
+import type { TasteBox } from "./measure";
+import { longestStill, TASTE, type TasteFor } from "./rules";
+import { momentAt, type ShotLog } from "./shot-log";
+import { findPhrase, type LineVisual, type PhraseWord, type PicturePart, type VisualPlan } from "./visuals";
+
+export interface DressLine {
+  readonly lineId: string;
+  readonly layout: LayoutId;
+  readonly start: number;
+  readonly end: number;
+  readonly clips: readonly Clip[];
+  /** The line's words as they are said in the cut, in timeline seconds. */
+  readonly words: readonly PhraseWord[];
+}
+/** What a stretch of a file shows of a face, measured. */
+export interface SeenHead { readonly head: TasteBox | null; readonly cut?: number; readonly light?: number; readonly faceLight?: number }
+export interface DressFacts {
+  readonly canvas: LayoutSize;
+  readonly sizes: Readonly<Record<string, LayoutSize & { readonly seconds?: number; readonly still?: boolean }>>;
+  readonly shots: Readonly<Record<string, ShotLog>>;
+  readonly style?: TasteFor;
+  readonly seen: (mediaId: string, from: number, to: number) => SeenHead | undefined;
+  readonly pictureTrackId: string;
+  readonly newId: (hint: string) => string;
+}
+export interface AddedPicture { readonly lineId: string; readonly part: PicturePart; readonly clipId: string; readonly start: number; readonly end: number }
+export interface Dressed { readonly lines: ReadonlyArray<{ readonly lineId: string; readonly clips: Clip[] }>; readonly added: readonly AddedPicture[] }
+
+/** A picture comes in just before its word, never sooner. */
+const LEAD = 0.08;
+/** Less of the speaker than this between two pictures is a flash. */
+const GLIMPSE = 0.8;
+const round = (value: number) => Math.round(value * 1e6) / 1e6;
+
+interface Window { start: number; end: number; part: PicturePart; wordAt: number }
+
+/** Where a line's pictures go: on their words, long enough to be seen, and no flash of the speaker between. */
+export function pictureWindows(line: Pick<DressLine, "start" | "end" | "words">, visual: LineVisual | undefined, style: TasteFor = {}): Window[] {
+  const out: Window[] = [];
+  const parts = (visual?.pictures ?? []).filter((part) => part.asked || !style.noBroll).flatMap((part) => {
+    const said = findPhrase(line.words, part.words);
+    return said ? [{ part, wordAt: line.words[said.first].start, until: line.words[said.last].end }] : [];
+  }).sort((a, b) => a.wordAt - b.wordAt);
+  parts.forEach(({ part, wordAt, until }, i) => {
+    const before = out[out.length - 1];
+    let start = Math.max(line.start, before?.end ?? 0, wordAt - LEAD);
+    if (start - line.start < 0.35) start = line.start;
+    if (before && start - before.end < GLIMPSE) before.end = start;
+    // Up to the end of its words, or the time it takes to see it.
+    const next = parts[i + 1] ? parts[i + 1].wordAt - LEAD : line.end;
+    let end = Math.min(line.end, Math.max(until + 0.1, start + TASTE.brollSeconds));
+    if (line.end - end < GLIMPSE) end = line.end;
+    if (parts[i + 1]) end = Math.min(end, Math.max(next, start + 0.4));
+    if (end - start < TASTE.brollSeconds - 0.02) {
+      // Not enough line left: it may come a little early, but only as much as nobody notices.
+      start = Math.max(line.start, before?.end ?? 0, end - TASTE.brollSeconds, wordAt - TASTE.earliest - 0.15);
+      if (end - start < TASTE.brollSeconds - 0.1 && !part.asked) return;
+    }
+    out.push({ start, end, part, wordAt });
+  });
+  return out;
+}
+
+/** A clip cut in pieces at timeline seconds, none shorter than a tenth of a second. */
+function cutAt(clip: Clip, times: readonly number[], newId: DressFacts["newId"]): Clip[] {
+  const end = clip.startTime + clip.duration;
+  const edges = [clip.startTime, ...[...times].sort((a, b) => a - b).filter((time) => time > clip.startTime + 0.1 && time < end - 0.1), end];
+  if (edges.length === 2) return [clip];
+  return edges.slice(1).map((to, i) => {
+    const from = edges[i];
+    return { ...clip, id: i ? newId(`${clip.id}-part`) : clip.id, startTime: round(from), duration: round(to - from), inPoint: round(clip.inPoint + from - clip.startTime), outPoint: round(clip.inPoint + to - clip.startTime) };
+  });
+}
+
+/** The gap between words nearest the middle of a stretch: where a cut to another framing sounds natural. */
+function breath(words: readonly PhraseWord[], from: number, to: number, most: number): number {
+  const middle = (from + to) / 2;
+  const gaps = words.slice(1).flatMap((word, i) => {
+    const at = (words[i].end + word.start) / 2;
+    if (at < from + 1.2 || at > to - 1.2) return [];
+    const stop = /[.!?,;:]["”’)]*$/.test(words[i].text) ? 1 : 0;
+    return [{ at, cost: Math.abs(at - middle) - stop * 1.2 - Math.min(0.6, word.start - words[i].end) * 2 + Math.max(0, at - from - most, to - at - most) * 3 }];
+  });
+  return gaps.sort((a, b) => a.cost - b.cost)[0]?.at ?? middle;
+}
+
+/** Shadows lifted a little, for a shot that is too dark to see and has nothing better to take its place. */
+export const LIFTED: NonNullable<Clip["colorGrading"]> = { pipelineVersion: 2, tone: { ...DEFAULT_TONE, exposure: 0.3, shadows: 0.45, blacks: 0.15 } };
+const isDark = (seen: SeenHead | undefined) => !!seen && ((seen.faceLight !== undefined && seen.faceLight < TASTE.dark.face) || (seen.light !== undefined && seen.light < TASTE.dark.picture));
+
+/** Why nobody could see the speaker in a stretch; null when they can. */
+export const unseen = (seen: SeenHead): "dark" | "cut-off" | "no-face" | null => (!seen.head ? "no-face" : (seen.cut ?? 0) > 0.15 ? "cut-off" : isDark(seen) ? "dark" : null);
+
+/** One slow push over one or more clips that follow each other: the first eases in, the last eases out. */
+function pushOver(clips: Clip[], facts: DressFacts, by: number, towards: LayoutPoint): Clip[] {
+  const from = clips[0].startTime, seconds = clips[clips.length - 1].startTime + clips[clips.length - 1].duration - from;
+  if (clips.length === 1) return [{ ...clips[0], keyframes: slowPush(clips[0].transform, facts.canvas, { by, seconds, towards, newId: (hint) => facts.newId(`push-${hint}`) }) }];
+  const eased = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+  return clips.map((clip) => {
+    const [a, b] = [eased((clip.startTime - from) / seconds) * by, eased(Math.min(1, (clip.startTime + clip.duration - from) / seconds)) * by];
+    const base = slowPush(clip.transform, facts.canvas, { by: a, seconds: clip.duration, towards });
+    const start: Transform = a > 1e-6 ? withKeys(clip.transform, base) : clip.transform;
+    const keys: Keyframe[] = slowPush(start, facts.canvas, { by: (1 + b) / (1 + a) - 1, seconds: clip.duration, towards, newId: (hint) => facts.newId(`push-${hint}`) }).map((key) => ({ ...key, easing: "linear" }));
+    return { ...clip, transform: start, keyframes: keys };
+  });
+}
+/** The transform at the end of a push. */
+function withKeys(transform: Transform, keys: readonly Keyframe[]): Transform {
+  const last = (property: string, still: number) => { const own = keys.filter((key) => key.property === property); return own.length ? (own[own.length - 1].value as number) : still; };
+  return { ...transform, scale: { x: last("scale.x", transform.scale.x), y: last("scale.y", transform.scale.y) }, position: { x: last("position.x", transform.position.x), y: last("position.y", transform.position.y) } };
+}
+
+export const FACE_LAYOUTS: ReadonlySet<LayoutId> = new Set<LayoutId>(["face-full", "face-close", "custom"]);
+const part = (clip: Clip) => clip.metadata?.planPart as string | undefined;
+
+export function dressLines(lines: readonly DressLine[], visuals: VisualPlan, facts: DressFacts): Dressed {
+  const { canvas, sizes, shots, style = {} } = facts;
+  const longest = longestStill(style);
+  const added: AddedPicture[] = [];
+  /** The last picture of the speaker, when nothing has come between. */
+  let before: { mediaId: string; height: number; end: number } | null = null;
+
+  const placePicture = (line: DressLine, window: Window): Clip | null => {
+    const size = sizes[window.part.mediaId];
+    if (!size?.width || !size.height) return null;
+    const log = shots[window.part.mediaId];
+    const length = window.end - window.start;
+    const room = size.still || !size.seconds ? Infinity : size.seconds;
+    const inPoint = size.still ? 0 : Math.max(0, Math.min(window.part.at, room - length));
+    const outPoint = Math.min(room, inPoint + length);
+    if (outPoint - inPoint < 0.3) return null;
+    const moment = momentAt(log, inPoint);
+    const transform = framePicture(size, moment?.focus, moment?.head);
+    const clip = {
+      id: facts.newId(`pc-${line.lineId}-visual`), mediaId: window.part.mediaId, trackId: facts.pictureTrackId, startTime: round(window.start), duration: round(outPoint - inPoint), inPoint: round(inPoint), outPoint: round(outPoint),
+      effects: [], audioEffects: [], transform, volume: 0, keyframes: [],
+      metadata: { planLineId: line.lineId, planLayout: line.layout, planPart: "visual", planWordAt: round(window.wordAt - window.start), ...(window.part.asked ? { asked: true } : {}) },
+      ...(moment?.trouble?.includes("dark") ? { colorGrading: LIFTED } : {}),
+    } as unknown as Clip;
+    added.push({ lineId: line.lineId, part: window.part, clipId: clip.id, start: window.start, end: window.end });
+    return alive(clip, size, moment?.moves, moment?.focus);
+  };
+  const framePicture = (size: LayoutSize, focus?: LayoutPoint, head?: TasteBox): Transform => {
+    // Somebody in it: keep their head in the picture, at the size it was filmed.
+    if (head && head.h > 0.08) return frameHead(head, size, canvas, 0.01).transform;
+    return frameSubject(size, canvas, focus);
+  };
+  /** A picture that would stand still gets a slow push: a photo always, footage when it is long. */
+  const alive = (clip: Clip, size: LayoutSize & { still?: boolean }, moves?: boolean, focus?: LayoutPoint): Clip => {
+    const by = Math.min(TASTE.push.by, pushRoom(clip.transform, size, canvas));
+    if (style.noPush || by < 0.03 || clip.duration < TASTE.push.seconds || clip.keyframes.length || moves || (!size.still && clip.duration <= longest)) return clip;
+    const crop = clip.transform.crop ?? { x: 0, y: 0, width: 1, height: 1 };
+    const towards = focus ? { x: Math.min(0.8, Math.max(0.2, (focus.x - crop.x) / crop.width)), y: Math.min(0.8, Math.max(0.2, (focus.y - crop.y) / crop.height)) } : undefined;
+    return { ...clip, keyframes: slowPush(clip.transform, canvas, { by, seconds: clip.duration, ...(towards ? { towards } : {}), newId: (hint) => facts.newId(`push-${hint}`) }) };
+  };
+
+  const dressed = lines.map((line) => {
+    const visual = visuals[line.lineId];
+    const speech = line.clips.filter((clip) => part(clip) === "speech").sort((a, b) => a.startTime - b.startTime);
+    const others = line.clips.filter((clip) => part(clip) !== "speech");
+    if (!FACE_LAYOUTS.has(line.layout) || !speech.length) {
+      if (line.end > line.start) before = null;
+      return { lineId: line.lineId, clips: [...line.clips.filter((clip) => part(clip) === "speech"), ...others.map((clip) => {
+        const size = sizes[clip.mediaId];
+        if (part(clip) !== "picture" || !size?.width || line.layout === "face-top-screen-bottom") return clip;
+        const moment = momentAt(shots[clip.mediaId], clip.inPoint);
+        const framed = moment?.focus || moment?.head ? { ...clip, transform: framePicture(size, moment.focus, moment.head) } : clip;
+        return alive(moment?.trouble?.includes("dark") ? { ...framed, colorGrading: LIFTED } : framed, size, moment?.moves, moment?.focus);
+      })] };
+    }
+
+    const windows = pictureWindows(line, visual, style);
+    const pictures = windows.flatMap((window) => { const clip = placePicture(line, window); return clip ? [clip] : []; });
+    const shown = pictures.map((clip) => ({ start: clip.startTime, end: clip.startTime + clip.duration }));
+    // The stretches where the speaker is seen.
+    const stretches: Array<{ start: number; end: number }> = [];
+    let at = line.start;
+    for (const window of shown) { if (window.start - at > 0.05) stretches.push({ start: at, end: window.start }); at = window.end; }
+    if (line.end - at > 0.05) stretches.push({ start: at, end: line.end });
+    // A stretch in two takes, or with a real jump in it, is two shots; so is one that is far too long.
+    const pieces = stretches.flatMap((stretch) => {
+      const jumps = speech.slice(1).flatMap((clip, i) => (clip.startTime > stretch.start + 0.1 && clip.startTime < stretch.end - 0.1 && (clip.mediaId !== speech[i].mediaId || clip.inPoint - speech[i].outPoint >= 0.5) ? [clip.startTime] : []));
+      const edges = [stretch.start, ...jumps, stretch.end];
+      const split = (from: number, to: number): Array<{ start: number; end: number }> => {
+        const most = style.noPush ? longest : longest * 1.75;
+        if (visual?.held || to - from <= most + 0.2 || to - from < 2.6) return [{ start: from, end: to }];
+        const middle = breath(line.words, from, to, most);
+        return [...split(from, middle), ...split(middle, to)];
+      };
+      return edges.slice(1).flatMap((to, i) => split(edges[i], to));
+    });
+    const cuts = [...shown.flatMap((window) => [window.start, window.end]), ...pieces.flatMap((piece) => [piece.start, piece.end])];
+    const parts = speech.flatMap((clip) => cutAt(clip, cuts, facts.newId));
+
+    const done: Clip[] = [];
+    pieces.forEach((piece, index) => {
+      const mine = parts.filter((clip) => clip.startTime + clip.duration / 2 >= piece.start && clip.startTime + clip.duration / 2 < piece.end);
+      if (!mine.length) return;
+      const last = index === pieces.length - 1;
+      const size = sizes[mine[0].mediaId];
+      const seen = facts.seen(mine[0].mediaId, mine[0].inPoint, mine[mine.length - 1].mediaId === mine[0].mediaId ? mine[mine.length - 1].outPoint : mine[0].outPoint);
+      const long = piece.end - piece.start > longest + 0.1;
+      const push = !style.noPush && !visual?.held && piece.end - piece.start >= TASTE.push.seconds && (long || (!!visual?.push && last));
+      let transform = mine[0].transform, towards: LayoutPoint = { x: 0.5, y: 0.4 };
+      const beside = before && before.mediaId === mine[0].mediaId && Math.abs(before.end - piece.start) < 0.1 ? before : null;
+      let framed: ReturnType<typeof frameHead> | null = null;
+      if (seen?.head && size?.width) {
+        const wanted: ShotSize[] = [...new Set<ShotSize>([visual?.framing ?? (line.layout === "face-close" ? "close" : "medium"), "close", "medium", "wide"])];
+        const tries = wanted.map((name) => frameHead(seen.head!, size, canvas, sizeOf(name, canvas), push ? { push: TASTE.push.by } : {}));
+        // Next to a shot of the same person it has to look meant: another size, or it reads as a mistake.
+        const apart = (one: { head: TasteBox }) => !beside || Math.abs(one.head.h - beside.height) / Math.max(one.head.h, beside.height) >= TASTE.differ + 0.02;
+        framed = tries.find(apart) ?? tries[0];
+        transform = framed.transform;
+        towards = { x: Math.min(0.8, Math.max(0.2, framed.head.x + framed.head.w / 2)), y: Math.min(0.6, Math.max(0.2, framed.head.y + framed.head.h / 2)) };
+      }
+      const grade = isDark(seen) && !mine[0].colorGrading ? { colorGrading: LIFTED } : {};
+      let clips = mine.map((clip) => ({ ...clip, ...grade, transform: structuredClone(transform), metadata: { ...clip.metadata, ...(framed ? { planFramed: true, planFace: "measured" } : {}), ...(visual?.held ? { held: true } : {}) } }) as Clip);
+      const by = size?.width ? Math.min(TASTE.push.by, pushRoom(transform, size, canvas)) : 0;
+      if (push && by >= 0.03) clips = pushOver(clips, facts, by, towards);
+      before = framed ? { mediaId: mine[mine.length - 1].mediaId, height: framed.head.h * (push ? 1 + by : 1), end: piece.end } : null;
+      done.push(...clips);
+    });
+    // Under a picture nobody sees the framing; the sound goes on.
+    const under = parts.filter((clip) => !done.some((item) => item.id === clip.id));
+    if (under.some((clip) => clip.startTime + clip.duration > line.end - 0.05)) before = null;
+    return { lineId: line.lineId, clips: [...[...done, ...under].sort((a, b) => a.startTime - b.startTime), ...others, ...pictures] };
+  });
+  return { lines: dressed, added };
+}

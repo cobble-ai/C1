@@ -1,0 +1,131 @@
+/**
+ * The visual plan (prompt 31): for every line, what a viewer sees while it is said, decided before the cut is made. The
+ * agent or the person's Claude proposes it from the shot log; this file checks it in code, and dress.ts builds it.
+ * A picture belongs to words of the line, never to a second, so it lands on its word however fast the line is said.
+ */
+import { normaliseText, normaliseWords, wordSimilarity } from "../video-plan/plan-match-normalise";
+import type { PlanLine } from "../video-plan/plan-types";
+import { momentAt, type ShotLog } from "./shot-log";
+import { longestStill, TASTE, type TasteFor } from "./rules";
+import type { ShotSize } from "./framing";
+
+export interface PicturePart {
+  /** The words of the line it is up for, exactly as they are in the plan. */
+  readonly words: string;
+  readonly mediaId: string;
+  /** Seconds into that clip. */
+  readonly at: number;
+  /** What it shows and why it fits, in a few words. */
+  readonly why?: string;
+  /** The person asked for this one: it is built whatever the numbers say. */
+  readonly asked?: boolean;
+}
+export interface LineVisual {
+  readonly pictures: readonly PicturePart[];
+  /** How close the speaker is framed where the face shows. */
+  readonly framing?: ShotSize;
+  /** A slow push towards the face: for the line that matters. */
+  readonly push?: boolean;
+  /** Stay on one still picture on purpose. */
+  readonly held?: boolean;
+  readonly by?: "cobble" | "claude" | "person";
+}
+export type VisualPlan = Readonly<Record<string, LineVisual>>;
+
+/** Something worth filming or recording that no clip shows. */
+export interface MissingPicture { readonly lineId: string; readonly what: string; readonly kind: "screen" | "clip" }
+
+export interface PhraseWord { readonly text: string; readonly start: number; readonly end: number }
+/** Where a phrase is said among a line's words: the first and last word. A word heard slightly wrong still counts. */
+export function findPhrase(words: readonly PhraseWord[], phrase: string): { first: number; last: number } | null {
+  const said = normaliseWords(words);
+  const want = normaliseText(phrase);
+  if (!want.length || !said.length) return null;
+  let best: { first: number; last: number; score: number } | null = null;
+  for (let i = 0; i < said.length; i += 1) {
+    let score = 0, last = i;
+    for (let k = 0; k < want.length && i + k < said.length; k += 1) if (wordSimilarity(said[i + k].norm, want[k], 4, 0.72, 0.9) > 0) { score += 1; last = i + k; }
+    if (score && (!best || score > best.score)) best = { first: said[i].from, last: said[last].to, score };
+  }
+  return best && best.score / want.length >= 0.6 ? { first: best.first, last: best.last } : null;
+}
+
+export interface VisualFacts {
+  readonly lines: readonly PlanLine[];
+  /** Each line's words with the seconds they will be said at, from the start of the line. Estimated when there is no clip yet. */
+  readonly words: Readonly<Record<string, readonly PhraseWord[]>>;
+  readonly shots: Readonly<Record<string, ShotLog>>;
+  /** Clips where somebody talks to the camera. */
+  readonly talking: ReadonlySet<string>;
+  readonly style?: TasteFor;
+}
+export interface VisualProblem {
+  readonly lineId?: string;
+  readonly kind: "no-clip" | "past-end" | "words" | "short" | "talking" | "trouble" | "twice" | "still" | "little" | "much" | "not-wanted";
+  /** In plain words, for whoever made the plan. */
+  readonly text: string;
+  /** It can't be built like this; the rest are advice. */
+  readonly stops?: boolean;
+}
+
+const secs = (value: number) => `${Math.round(value * 10) / 10} s`;
+
+/** Checks a visual plan against the clips there are and Cobble's taste, before a cut is made. */
+export function checkVisuals(plan: VisualPlan, facts: VisualFacts): VisualProblem[] {
+  const { style = {} } = facts;
+  const out: VisualProblem[] = [];
+  const used: Array<{ mediaId: string; from: number; to: number; line: number }> = [];
+  let covered = 0, total = 0;
+  facts.lines.forEach((line, index) => {
+    const words = facts.words[line.id] ?? [];
+    const length = words.length ? words[words.length - 1].end - words[0].start : 0;
+    total += length;
+    const visual = plan[line.id];
+    const name = `Line ${index + 1}`;
+    let hidden = 0;
+    const cover: Array<[number, number]> = [];
+    for (const part of visual?.pictures ?? []) {
+      const add = (kind: VisualProblem["kind"], text: string, stops = true) => out.push({ lineId: line.id, kind, text: `${name}: ${text}`, ...(stops ? { stops: true } : {}) });
+      const log = facts.shots[part.mediaId];
+      if (style.noBroll && !part.asked) { add("not-wanted", "they want to be on screen the whole time, so leave the picture out."); continue; }
+      if (!log) { add("no-clip", `there is no clip ${part.mediaId}. Take one from the shot log.`); continue; }
+      const said = findPhrase(words, part.words);
+      if (!said) { add("words", `“${part.words}” isn't in the line. Use its exact words.`); continue; }
+      const long = words[said.last].end - words[said.first].start;
+      const need = Math.max(long, TASTE.brollSeconds);
+      if (!log.still && part.at + Math.min(need, TASTE.brollSeconds) > log.seconds + 0.05) { add("past-end", `${log.name} ends at ${secs(log.seconds)}, before ${secs(part.at)} plus the ${secs(need)} it is up for.`); continue; }
+      if (length < TASTE.brollSeconds) add("short", `the whole line is only ${secs(length)}, too short for a picture of ${TASTE.brollSeconds} s.`, false);
+      const moment = momentAt(log, part.at);
+      if (!part.asked && (moment?.speaker || (facts.talking.has(part.mediaId) && moment?.speaker !== false))) add("talking", `${log.name} shows somebody talking to the camera there. Their mouth would say other words.`);
+      if (!part.asked && moment?.trouble?.some((trouble) => trouble !== "no-face")) add("trouble", `${log.name} at ${secs(part.at)} is ${moment.trouble.filter((trouble) => trouble !== "no-face").join(" and ")}. Use a better one, or the face.`);
+      const twice = used.find((item) => item.mediaId === part.mediaId && !log.still && Math.min(item.to, part.at + need) - Math.max(item.from, part.at) > 0.2);
+      if (twice) add("twice", `line ${twice.line} already shows that part of ${log.name}. Take another moment.`, false);
+      used.push({ mediaId: part.mediaId, from: part.at, to: part.at + need, line: index + 1 });
+      cover.push([words[said.first].start, Math.max(words[said.last].end, words[said.first].start + TASTE.brollSeconds)]);
+      hidden += Math.min(need, length);
+    }
+    covered += Math.min(hidden, length);
+    if (length && !visual?.held && !visual?.push && style.noPush) {
+      const edges = [words[0].start, ...cover.flat().sort((a, b) => a - b), words[words.length - 1].end];
+      const longest = Math.max(...edges.slice(1).map((edge, i) => edge - edges[i]));
+      if (longest > longestStill(style) + 0.25 && facts.talking.size) out.push({ lineId: line.id, kind: "still", text: `${name}: one shot for ${secs(longest)}. Show something on part of it.` });
+    }
+  });
+  const footage = Object.values(facts.shots).some((log) => !facts.talking.has(log.mediaId) && log.moments.some((moment) => !moment.trouble?.length && !moment.speaker));
+  if (total > 6 && footage && !style.noBroll) {
+    const share = covered / total;
+    const least = style.broll !== undefined ? style.broll * 0.6 : TASTE.broll.least;
+    const most = style.broll !== undefined ? Math.max(style.broll * 1.6, style.broll + 0.15) : TASTE.broll.most;
+    if (share < least) out.push({ kind: "little", text: `Pictures cover ${Math.round(share * 100)}% of the video. With this footage about ${Math.round((style.broll ?? TASTE.broll.good) * 100)}% is right. Show what is being said on one more line.` });
+    else if (share > most) out.push({ kind: "much", text: `Pictures cover ${Math.round(share * 100)}% of the video, so the speaker is hardly seen. Take one away.` });
+  }
+  return out;
+}
+
+/** The plan without what can't be built. */
+export function buildableVisuals(plan: VisualPlan, facts: VisualFacts): VisualPlan {
+  return Object.fromEntries(Object.entries(plan).map(([lineId, visual]) => [lineId, {
+    ...visual,
+    pictures: visual.pictures.filter((part) => !checkVisuals({ [lineId]: { pictures: [part] } }, facts).some((problem) => problem.lineId === lineId && problem.stops)),
+  }]));
+}

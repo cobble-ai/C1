@@ -140,3 +140,22 @@ export async function looksAt(media: Footage, times: readonly number[], options:
   const seen = await see(media, times, { glance: true, ...(options.faces === false ? { faces: false } : {}) });
   return new Map(times.map((time) => { const one = seen.get(faceTime(time)); return [faceTime(time), { heads: one?.faces?.map(headOf) ?? null, glance: one?.glance ?? null }]; }));
 }
+
+/** Small pictures of a file at these seconds, for somebody to look at. Not kept: close each one when it is drawn. */
+export async function picturesAt(media: Footage, times: readonly number[]): Promise<Array<{ time: number; picture: ImageBitmap }>> {
+  if (!media.blob || media.type === "audio" || !times.length) return [];
+  const turn = line.then(async () => {
+    const out: Array<{ time: number; picture: ImageBitmap }> = [];
+    const want = { faces: false, picture: true };
+    const reply = await ask({ type: "file", key: known.get(media.id)?.key ?? media.id, blob: media.blob!, image: media.type === "image", times: media.type === "image" ? [0] : [...times], ...want });
+    if (reply && !reply.error) return reply.frames.flatMap((frame) => (frame.picture ? [{ time: frame.time, picture: frame.picture }] : []));
+    if (!reply || !decode) return out;
+    for (const time of times) {
+      const bitmap = await decode(media as MediaItem, time).catch(() => null);
+      if (bitmap) out.push({ time, picture: bitmap });
+    }
+    return out;
+  });
+  line = turn.catch(() => undefined);
+  return turn.catch(() => []);
+}

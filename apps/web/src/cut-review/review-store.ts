@@ -180,7 +180,7 @@ async function look(lens: ReviewLens, project: Project, signal: AbortSignal): Pr
     if (signal.aborted) throw error;
     return null;
   });
-  const result = await runFirstWatch(project, sound, { signal, onStep: step });
+  const result = await runFirstWatch(project, sound, null, { signal, onStep: step });
   useReview.setState({ watch: { watch: result.watch, ...(result.meant ? { meant: result.meant } : {}), matches: result.matches } });
   return result.findings;
 }

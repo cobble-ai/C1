@@ -311,7 +311,8 @@ export function readLayoutFromTracks(input: LayoutReadInput): LayoutReadBack {
   const under: Visible[] = [];
   for (const track of tracks) {
     if (track.type !== "video" && track.type !== "image") continue;
-    const clip = track.clips.find((item) => item.startTime <= at + 1e-6 && item.startTime + item.duration > at + 1e-6);
+    // A picture put over some of the line's words (prompt 31) is on top of the layout, not another layout.
+    const clip = track.clips.find((item) => item.startTime <= at + 1e-6 && item.startTime + item.duration > at + 1e-6 && item.metadata?.planPart !== "visual");
     if (!clip) continue;
     const size = sizes[clip.mediaId];
     if (!size || !(size.width > 0) || !(size.height > 0)) continue;
@@ -349,7 +350,9 @@ export function readLayoutFromTracks(input: LayoutReadInput): LayoutReadBack {
   if (top.covers) {
     if (top.speaker) {
       const zoom = zoomOf(top, sizes[top.clip.mediaId]);
-      const close = zoom >= 1.1;
+      // Framed on the measured face, the zoom says how far away they stood, not which layout it is.
+      const planned = top.clip.metadata?.planFramed ? top.clip.metadata.planLayout : undefined;
+      const close = planned === "face-full" || planned === "face-close" ? planned === "face-close" : zoom >= 1.1;
       return {
         layout: close ? "face-close" : "face-full",
         speakerClipId: top.clip.id,

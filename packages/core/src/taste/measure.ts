@@ -51,6 +51,12 @@ export interface TasteShot {
   readonly moves?: boolean;
   /** Times its own pixels. */
   readonly enlarged?: number;
+  /** One of several shots inside one file: a finished video brought in whole, where the timeline can't tell who talks. */
+  readonly inside?: boolean;
+  /** Somebody looked and the head is well placed: their word goes over the numbers, in a video they finished themselves. */
+  readonly headGood?: boolean;
+  /** Someone talks in it, and no face was found. */
+  readonly noFace?: boolean;
   /** What footage it is, to tell two shots of the same thing apart. */
   readonly source?: string;
   /** Meant to be held: a joke, something heartfelt. */
@@ -142,6 +148,20 @@ export function joinShots(shots: readonly TasteShot[]): TasteShot[] {
   return out;
 }
 
+/** The same fault many times is one thing to say: the first two stay, and the first says how often it comes back. */
+export function fewer(findings: readonly Finding[], most = 2): Finding[] {
+  const count = new Map<string, number>();
+  for (const item of findings) count.set(item.kind, (count.get(item.kind) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  return findings.flatMap((item) => {
+    const nth = (seen.get(item.kind) ?? 0) + 1, all = count.get(item.kind) ?? 1;
+    seen.set(item.kind, nth);
+    if (all <= most + 1) return [item];
+    if (nth > 1) return [];
+    return [{ ...item, text: `${item.text} It happens ${all - 1} more times.`, params: { ...item.params, more: all - 1 } }];
+  });
+}
+
 export function measureTaste(input: TasteInput): TasteReport {
   const { style = {}, frame } = input;
   const pace = style.pace ?? 1;
@@ -179,7 +199,7 @@ export function measureTaste(input: TasteInput): TasteReport {
     const said = saidAt(item.text, tokens, item.start, item.end);
     const heard = said.filter((word) => word.at !== null) as Array<{ word: string; at: number }>;
     const numbers = heard.filter((word) => isNumber(word.word));
-    const later = (numbers.length ? numbers : item.kind === "title" ? [] : heard).filter((word) => word.at > item.start + TASTE.earliest + 0.1).sort((a, b) => b.at - a.at);
+    const later = (numbers.length ? numbers : item.kind === "title" ? [] : heard).filter((word) => word.at > item.start + TASTE.earliest + 0.1 && word.at < item.end + 6).sort((a, b) => b.at - a.at);
     const first = heard.length ? Math.min(...heard.map((word) => word.at)) : null;
     const early = numbers.length ? later[0] : item.kind !== "title" && first !== null && first > item.start + TASTE.earliest + 0.1 ? later[later.length - 1] : undefined;
     if (early) add("early", item.id, item.start, early.at, `“${short}” is up ${round1(early.at - item.start)} s before “${early.word}” is said, so it gives the point away.`, "Start it on the word.", { top: numbers.length > 0, number: { value: round1(early.at - item.start), unit: "s", target: TASTE.earliest }, params: { words: short, word: early.word, early: round1(early.at - item.start) } });
@@ -195,6 +215,9 @@ export function measureTaste(input: TasteInput): TasteReport {
   // Rules 6 to 11: the pictures.
   const longest = longestStill(style);
   let stillest = 0;
+  // A finished video that cuts quickly all the way does it on purpose; only a picture much shorter than its own others is a flash.
+  const lengths = shots.filter((shot) => shot.inside && !shot.own).map((shot) => shot.end - shot.start).sort((a, b) => a - b);
+  const flash = lengths.length > 5 ? Math.min(TASTE.brollSeconds, lengths[Math.floor(lengths.length / 2)] * 0.4) : TASTE.brollSeconds;
   shots.forEach((shot, i) => {
     const key = String(Math.round(shot.start * 10));
     const length = shot.end - shot.start;
@@ -203,16 +226,17 @@ export function measureTaste(input: TasteInput): TasteReport {
       if (length > longest + 0.25 && !shot.held) add("still-shot", key, shot.start, shot.end, `Nothing new to see for ${round1(length)} s: one shot that doesn't change.`, "Show what is being said there, or push in slowly.", { number: { value: round1(length), unit: "s", target: longest }, params: { seconds: round1(length), most: longest } });
     }
     if (!shot.own && !shot.drawn) {
-      if (length < TASTE.brollSeconds - 0.05) add("broll-short", key, shot.start, shot.end, `A picture that is up for ${round1(length)} s is only a flash.`, "Hold it longer, or leave it out.", { number: { value: round1(length), unit: "s", target: TASTE.brollSeconds }, params: { seconds: round1(length) } });
+      if (length < flash - 0.05) add("broll-short", key, shot.start, shot.end, `A picture that is up for ${round1(length)} s is only a flash.`, "Hold it longer, or leave it out.", { number: { value: round1(length), unit: "s", target: TASTE.brollSeconds }, params: { seconds: round1(length) } });
       if (shot.speaker) add("talking-under", key, shot.start, shot.end, "You are talking to the camera in this shot, but the voice is saying something else.", "Use a shot where nobody talks to the camera.");
       if (shot.wordAt !== undefined && shot.wordAt - shot.start > TASTE.earliest + 0.2) add("picture-early", key, shot.start, shot.wordAt, `The picture comes ${round1(shot.wordAt - shot.start)} s before the words it belongs to.`, "Start it on the word.", { number: { value: round1(shot.wordAt - shot.start), unit: "s", target: TASTE.earliest }, params: { seconds: round1(shot.wordAt - shot.start) } });
     }
     if (shot.drawn) return;
-    if (shot.speaker && shot.own && shot.face) {
+    if (shot.speaker && shot.own && shot.face && !shot.headGood) {
       const faults = faceFaults(shot.face, frame, shot.headCut);
       if (faults.length) add(`face-${faults[0]}`, key, shot.start, shot.end, `${FACE_WORDS[faults[0]]}.`, "Frame it on the face.", { detail: `the head is ${Math.round(shot.face.h * 100)}% of the height, its middle ${Math.round((shot.face.y + shot.face.h / 2) * 100)}% down`, top: faults[0] === "cut" });
     }
-    const dark = shot.faceLight !== undefined && shot.speaker && shot.faceLight < TASTE.dark.face ? "face" : shot.light !== undefined && shot.light < TASTE.dark.picture ? "picture" : null;
+    if (shot.own && shot.noFace) add("face-gone", key, shot.start, shot.end, "Somebody is talking here and their face can't be seen.", "Use a shot that shows the face, or cover it with what is being talked about.");
+    const dark = shot.faceLight !== undefined && shot.speaker && shot.faceLight < TASTE.dark.face ? "face" : shot.light !== undefined && shot.light < TASTE.dark.picture && !(shot.inside && length < 1.5) ? "picture" : null;
     if (dark) add("dark", key, shot.start, shot.end, dark === "face" ? "The face is too dark to see." : "The shot is too dark to see.", "Use a brighter shot, or lift the shadows a little.", { top: shot.start < 0.5, number: { value: Math.round((dark === "face" ? shot.faceLight! : shot.light!) * 100) / 100, unit: "", target: dark === "face" ? TASTE.dark.face : TASTE.dark.picture }, params: { what: dark } });
     if (shot.enlarged !== undefined && shot.enlarged > TASTE.enlarge + 0.02) add("enlarged", key, shot.start, shot.end, `This shot is blown up to ${round1(shot.enlarged)} times its own size, so it looks soft.`, "Show more of it.", { number: { value: Math.round(shot.enlarged * 100) / 100, unit: "×", target: TASTE.enlarge }, params: { times: Math.round(shot.enlarged * 100) / 100 } });
     // Rule 11: two shots of the same person, the same size and place, look like a mistake.
@@ -233,7 +257,7 @@ export function measureTaste(input: TasteInput): TasteReport {
   if (talked && !style.noBroll && input.seconds > 6) {
     const share = Math.round(covered * 100);
     if (input.hasBroll && covered < least - 0.01) add("broll-little", "all", 0, undefined, `Something other than the speaker is on screen for ${share}% of the video. About ${Math.round(target * 100)}% is right when there is footage.`, "Show what is being said on one more line.", { number: { value: share, unit: "%", target: Math.round(target * 100) }, params: { share, target: Math.round(target * 100) } });
-    else if (covered > most + 0.03) add("broll-much", "all", 0, undefined, `The speaker is hidden for ${share}% of the video.`, "Show the face on one more line.", { number: { value: share, unit: "%", target: Math.round(target * 100) }, params: { share, target: Math.round(target * 100) } });
+    else if (covered > most + 0.03 && !shots.some((shot) => shot.inside)) add("broll-much", "all", 0, undefined, `The speaker is hidden for ${share}% of the video.`, "Show the face on one more line.", { number: { value: share, unit: "%", target: Math.round(target * 100) }, params: { share, target: Math.round(target * 100) } });
   }
 
   // The phone's own buttons sit over the bottom and the right of a tall video.
@@ -246,6 +270,6 @@ export function measureTaste(input: TasteInput): TasteReport {
   const faces = shots.filter((shot) => shot.speaker && shot.own && shot.face);
   return {
     findings: out.sort((a, b) => Number(b.top ?? false) - Number(a.top ?? false) || a.at - b.at),
-    numbers: { longestStill: round1(stillest), broll: Math.round(covered * 100) / 100, mostWords, shots: shots.length, faces: { good: faces.filter((shot) => !faceFaults(shot.face!, frame, shot.headCut).length).length, of: faces.length } },
+    numbers: { longestStill: round1(stillest), broll: Math.round(covered * 100) / 100, mostWords, shots: shots.length, faces: { good: faces.filter((shot) => shot.headGood || !faceFaults(shot.face!, frame, shot.headCut).length).length, of: faces.length } },
   };
 }

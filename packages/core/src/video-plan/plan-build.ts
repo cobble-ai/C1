@@ -28,6 +28,8 @@ import { FUZZY_MIN_LENGTH, IN_PLACE_MIN_SIMILARITY } from "./plan-match-constant
 import { lineLabels, lineSignature } from "./plan-state";
 import { layoutFrame, type LayoutPoint, type LayoutSize } from "./plan-layouts";
 import { planSpeech, speechLength, speechTimeAt, type PlanWord, type SpeechPlan } from "./plan-build-speech";
+import { dressLines, FACE_LAYOUTS, unseen, type DressFacts } from "../taste/dress";
+import type { VisualPlan } from "../taste/visuals";
 import {
   PICTURE_LAYOUTS,
   PLAN_LINE_META_KEY,
@@ -59,6 +61,10 @@ export interface LineOverride {
   readonly keepPauses?: boolean;
   readonly exactEdges?: boolean;
   readonly centreFace?: boolean;
+  /** Without the pictures Cobble put over its words (prompt 31). */
+  readonly noPictures?: boolean;
+  /** The best match, even when their face can't be seen in it. */
+  readonly firstClip?: boolean;
 }
 
 export interface BuildCutOptions {
@@ -84,6 +90,11 @@ export interface BuildCutOptions {
    * nothing, as before.
    */
   readonly stillToFilm?: Readonly<Record<string, number>>;
+  /**
+   * Prompt 31: the visual plan and what the clips really show. With it the cut is dressed as it is built: B-roll on
+   * the words it shows, faces framed where they are, long shots alive. Without it every clip is placed as filmed.
+   */
+  readonly dress?: Pick<DressFacts, "shots" | "style" | "seen"> & { readonly visuals: VisualPlan };
 }
 
 export interface LineBuild {
@@ -455,7 +466,8 @@ export function buildCutFromPlan(
     const firstAudio = tracks.findIndex((track) => track.type === "audio");
     trackAdds.push(act("track/add", { trackType: "video", trackId: speakerTrackId, name: "Main", role: "general", mode: "standard", position: firstAudio === -1 ? tracks.length : firstAudio }, at));
   }
-  const needsPicture = plan.lines.some((line) => (!only || line.id === only.id) && PICTURE_LAYOUTS.has(line.layout) && matchOf.get(line.id)?.picture);
+  const visuals: VisualPlan = Object.fromEntries(Object.entries(options.dress?.visuals ?? {}).map(([id, visual]) => [id, overrides.get(id)?.noPictures ? { ...visual, pictures: visual.pictures.filter((part) => part.asked) } : visual]));
+  const needsPicture = plan.lines.some((line) => (!only || line.id === only.id) && ((PICTURE_LAYOUTS.has(line.layout) && matchOf.get(line.id)?.picture) || visuals[line.id]?.pictures.length));
   let pictureTrack = pictureTrackOf(tracks, speakerTrack);
   let pictureTrackId = pictureTrack?.id;
   if (!pictureTrackId && needsPicture) {
@@ -555,6 +567,19 @@ export function buildCutFromPlan(
       decisions.push(decision);
       if (decision.answer === "b") candidates = [candidates[1], candidates[0], ...candidates.slice(2)];
     }
+    // A clip where nobody could see the face loses to one that says the line as well (prompt 31). Their own choice stays.
+    const poor = (span: ClipSpan) => { const seen = options.dress?.seen(span.mediaId, span.sourceIn, span.sourceOut); return seen ? unseen(seen) : null; };
+    const wrong = match.chosenBy === "cobble" && !override.firstClip && !decisions.some((decision) => decision.answeredBy === "person") && candidates.length > 1 && FACE_LAYOUTS.has(line.layout) ? poor(candidates[0]) : null;
+    if (wrong) {
+      const better = candidates.findIndex((span, i) => i > 0 && poor(span) === null && (span.score ?? 0) >= (candidates[0].score ?? 0) - 0.12 && options.dress?.seen(span.mediaId, span.sourceIn, span.sourceOut));
+      if (better > 0) {
+        candidates = [candidates[better], ...candidates.filter((_, i) => i !== better)];
+        autoChanges.push({
+          id: `ac-${line.id}-better-clip`, lineId: line.id, kind: "better-clip", status: "open", undo: { lineId: line.id, override: { firstClip: true } }, params: { line: label, why: wrong },
+          text: `${lineName(label)}: another clip is used, because ${wrong === "dark" ? "the face is too dark to see" : wrong === "cut-off" ? "the head is cut off" : "the face can't be seen"} in the first one.`,
+        });
+      }
+    }
     let speech: SpeechPlan | undefined;
     let reused = false;
     for (const candidate of candidates) {
@@ -630,7 +655,8 @@ export function buildCutFromPlan(
     if (layout === "custom") note = `Layout not built: ${line.shotNote?.trim() || "custom"}`;
 
     const pictureMedia = pictureSpan ? mediaOf.get(pictureSpan.mediaId) : undefined;
-    const face = options.faces?.[speech.mediaId];
+    const seen = options.dress?.seen(speech.mediaId, speech.in, speech.out)?.head;
+    const face = seen ? { x: seen.x + seen.w / 2, y: seen.y + seen.h / 2 } : options.faces?.[speech.mediaId];
     const frame = layoutFrame({
       layout,
       canvas,
@@ -736,18 +762,40 @@ export function buildCutFromPlan(
   const autoChanges: AutoChange[] = [];
   const captionWords: PlanWord[] = [];
   let cursor = start;
+  const all: Array<{ line: PlanLine; placed: Placed }> = [];
   for (const line of only ? [only] : plan.lines) {
     const placed = placeLine(line, cursor);
-    builds.push(placed.build);
+    all.push({ line, placed });
+    cursor = placed.end;
+  }
+  const dressed = options.dress ? dressLines(all.map(({ line, placed }) => ({ lineId: line.id, layout: placed.build.layout ?? line.layout, start: placed.build.start, end: placed.build.end, clips: placed.clips, words: placed.captionWords })), visuals, {
+    canvas, newId, pictureTrackId: pictureTrackId ?? "", shots: options.dress.shots, style: options.dress.style, seen: options.dress.seen,
+    sizes: Object.fromEntries(project.mediaLibrary.items.map((item) => [item.id, { width: item.metadata.width, height: item.metadata.height, seconds: item.metadata.duration, still: item.type === "image" }])),
+  }) : undefined;
+  all.forEach(({ line, placed }, index) => {
+    const clips = dressed?.lines[index].clips ?? placed.clips;
+    const framed = clips.some((clip) => clip.metadata?.planFace === "measured");
+    builds.push({ ...placed.build, clipIds: clips.map((clip) => clip.id) });
     decisions.push(...placed.decisions);
-    autoChanges.push(...placed.autoChanges);
+    autoChanges.push(...placed.autoChanges.filter((change) => !(framed && change.kind === "face-assumed")));
+    for (const picture of dressed?.added.filter((item) => item.lineId === line.id && !item.part.asked) ?? []) {
+      const name = mediaOf.get(picture.part.mediaId)?.name ?? "";
+      autoChanges.push({
+        id: `ac-${line.id}-broll-${round(picture.part.at, 1)}`,
+        lineId: line.id,
+        kind: "broll-added",
+        text: `${lineName(placed.build.label)}: ${name} shows while you say “${picture.part.words}”.`,
+        status: "open",
+        undo: { lineId: line.id, override: { noPictures: true } },
+        params: { line: placed.build.label, name, words: picture.part.words },
+      });
+    }
     captionWords.push(...placed.captionWords);
     const hold = placed.build.stillToFilm
       ? [act("marker/add", { time: placed.build.start, duration: round(placed.build.end - placed.build.start, 6), label: `${STILL_TO_FILM} · ${lineName(placed.build.label)}`, color: STILL_TO_FILM_COLOR, kind: "comment", comment: line.text || line.shotNote || "" }, at)]
       : [];
-    lineActions.push({ lineId: line.id, actions: [...(placed.clips.length ? [act("clip/addBatch", { clips: placed.clips.map((clip) => ({ clipId: clip.id, trackId: clip.trackId, startTime: clip.startTime, sourceClip: clip })) }, at)] : []), ...hold] });
-    cursor = placed.end;
-  }
+    lineActions.push({ lineId: line.id, actions: [...(clips.length ? [act("clip/addBatch", { clips: clips.map((clip) => ({ clipId: clip.id, trackId: clip.trackId, startTime: clip.startTime, sourceClip: clip })) }, at)] : []), ...hold] });
+  });
   const newEnd = round(cursor, 6);
 
   // Clear room: remove what goes, then (one line) move the rest of the cut by the change in length.
@@ -818,7 +866,11 @@ export function summarizeAutoChanges(changes: readonly AutoChange[]): string {
   if (lengths) parts.push(`a picture length default on ${lengths} ${lengths === 1 ? "line" : "lines"}`);
   const faces = lines("face-assumed");
   if (faces) parts.push(`face position assumed on ${faces} ${faces === 1 ? "line" : "lines"}`);
-  const rest = open.filter((change) => !["pauses-cut", "word-boundary", "picture-length", "face-assumed"].includes(change.kind)).length;
+  const pictures = open.filter((change) => change.kind === "broll-added").length;
+  if (pictures) parts.push(`${pictures} ${pictures === 1 ? "picture" : "pictures"} put over your voice`);
+  const better = lines("better-clip");
+  if (better) parts.push(`a clearer clip on ${better} ${better === 1 ? "line" : "lines"}`);
+  const rest = open.filter((change) => !["pauses-cut", "word-boundary", "picture-length", "face-assumed", "broll-added", "better-clip"].includes(change.kind)).length;
   if (rest) parts.push(`${rest} other ${rest === 1 ? "change" : "changes"}`);
   return `${parts.join("; ")}.`.replace(/^./, (c) => c.toUpperCase());
 }

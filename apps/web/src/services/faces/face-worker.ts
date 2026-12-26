@@ -58,8 +58,8 @@ function glanceOf(pixels: ImageData): Glance {
 }
 
 const picture = new OffscreenCanvas(1, 1);
-interface Wanted { readonly glance?: boolean; readonly faces?: boolean }
-async function facesIn(source: CanvasImageSource, width: number, height: number, wanted: Wanted): Promise<{ faces: FoundFace[]; glance?: Glance }> {
+interface Wanted { readonly glance?: boolean; readonly faces?: boolean; readonly picture?: boolean }
+async function facesIn(source: CanvasImageSource, width: number, height: number, wanted: Wanted): Promise<{ faces: FoundFace[]; glance?: Glance; picture?: ImageBitmap }> {
   const scale = Math.min(1, LONG_EDGE / Math.max(width, height));
   const w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale));
   if (picture.width !== w || picture.height !== h) { picture.width = w; picture.height = h; }
@@ -67,7 +67,7 @@ async function facesIn(source: CanvasImageSource, width: number, height: number,
   context.drawImage(source, 0, 0, w, h);
   const pixels = context.getImageData(0, 0, w, h);
   const glance = wanted.glance ? glanceOf(pixels) : undefined;
-  if (wanted.faces === false) return { faces: [], glance };
+  if (wanted.faces === false) return { faces: [], glance, ...(wanted.picture ? { picture: await createImageBitmap(picture) } : {}) };
   // Before the shadows are lifted: how bright a face really is.
   const bare = wanted.glance ? new ImageData(new Uint8ClampedArray(pixels.data), w, h) : undefined;
   const lit = (faces: FoundFace[]) => ({ faces: bare ? faces.map((face) => ({ ...face, light: lightOf(bare, face) })) : faces, glance });
@@ -135,5 +135,5 @@ async function answer(request: FaceRequest): Promise<FaceReply> {
 let queue: Promise<unknown> = Promise.resolve();
 self.onmessage = (event: MessageEvent<FaceRequest>) => {
   queue = queue.then(() => answer(event.data)).catch((error) => ({ id: event.data.id, frames: [], ms: 0, detectMs: 0, error: error instanceof Error ? error.message : String(error) }) as FaceReply)
-    .then((reply) => (self as unknown as { postMessage(message: FaceReply): void }).postMessage(reply));
+    .then((reply) => (self as unknown as { postMessage(message: FaceReply, transfer: Transferable[]): void }).postMessage(reply, reply.frames.flatMap((frame) => (frame.picture ? [frame.picture] : []))));
 };

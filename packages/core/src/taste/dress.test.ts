@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import type { Clip } from "../types/timeline";
+import { DEFAULT_LAYOUT_TRANSFORM } from "../video-plan/plan-layouts";
+import { dressLines, pictureWindows, unseen, type DressFacts, type DressLine, type SeenHead } from "./dress";
+import type { ShotLog } from "./shot-log";
+import { TASTE } from "./rules";
+import { checkVisuals, findPhrase, type VisualPlan } from "./visuals";
+
+const say = (text: string, from: number, each = 0.35) => text.split(" ").map((word, i) => ({ text: word, start: from + i * each, end: from + (i + 1) * each - 0.03 }));
+const clip = (id: string, mediaId: string, startTime: number, duration: number, inPoint = 0): Clip => ({
+  id, mediaId, trackId: "main", startTime, duration, inPoint, outPoint: inPoint + duration, effects: [], audioEffects: [], transform: DEFAULT_LAYOUT_TRANSFORM, volume: 1, keyframes: [], metadata: { planPart: "speech", planLineId: id },
+}) as unknown as Clip;
+const log = (mediaId: string, more: Partial<ShotLog["moments"][number]> = {}, seconds = 20): ShotLog => ({ version: 1, mediaId, name: `${mediaId}.mov`, seconds, width: 2160, height: 3840, looked: 1, described: true, moments: [{ start: 0, end: seconds, shows: "a roof full of tomato plants", light: 0.4, shake: 0, ...more }] });
+const HEAD: SeenHead = { head: { x: 0.35, y: 0.5, w: 0.25, h: 0.2 }, light: 0.4, faceLight: 0.4 };
+let n = 0;
+const facts = (more: Partial<DressFacts> = {}): DressFacts => ({
+  canvas: { width: 1080, height: 1920 }, sizes: { cam: { width: 2160, height: 3840, seconds: 60 }, roof: { width: 2160, height: 3840, seconds: 20 }, photo: { width: 3000, height: 4000, still: true } },
+  shots: { roof: log("roof"), photo: { ...log("photo"), still: true } }, seen: () => HEAD, pictureTrackId: "broll", newId: (hint) => `${hint}-${(n += 1)}`, ...more,
+});
+const line = (id: string, text: string, start: number, seconds: number): DressLine => ({ lineId: id, layout: "face-full", start, end: start + seconds, clips: [clip(id, "cam", start, seconds, start)], words: say(text, start + 0.05) });
+const FIRST = line("a", "We plant tomatoes on the roof every single spring", 0, 3.4);
+const plan = (words: string, mediaId = "roof", more = {}): VisualPlan => ({ a: { pictures: [{ words, mediaId, at: 2, ...more }] } });
+
+describe("dressing the cut", () => {
+  it("puts a picture on its words, muted and over the speaker, whose voice goes on", () => {
+    const { lines, added } = dressLines([FIRST], plan("tomatoes on the roof"), facts());
+    const picture = lines[0].clips.find((item) => item.metadata?.planPart === "visual")!;
+    expect(picture.volume).toBe(0);
+    expect(picture.startTime).toBeCloseTo(FIRST.words[2].start - 0.08, 2);
+    expect(picture.startTime + picture.duration).toBeGreaterThanOrEqual(FIRST.words[5].end);
+    expect(picture.inPoint).toBe(2);
+    expect(added).toHaveLength(1);
+    const speech = lines[0].clips.filter((item) => item.metadata?.planPart === "speech");
+    expect(speech.reduce((sum, item) => sum + item.duration, 0)).toBeCloseTo(3.4);
+    speech.forEach((item, i) => i && expect(item.inPoint).toBeCloseTo(speech[i - 1].outPoint));
+  });
+  it("never shows a flash of a picture, or of the speaker between two", () => {
+    const windows = pictureWindows(FIRST, { pictures: [{ words: "tomatoes", mediaId: "roof", at: 0 }, { words: "every single spring", mediaId: "photo", at: 0 }] });
+    expect(windows).toHaveLength(2);
+    for (const window of windows) expect(window.end - window.start).toBeGreaterThanOrEqual(TASTE.brollSeconds - 0.11);
+    expect(windows[1].start - windows[0].end === 0 || windows[1].start - windows[0].end >= 0.8).toBe(true);
+    for (const window of windows) expect(window.wordAt - window.start).toBeLessThanOrEqual(0.35);
+  });
+  it("frames the speaker on their face, and the next line another size", () => {
+    const { lines } = dressLines([FIRST, line("b", "Last year the birds ate them", 3.4, 2.4)], {}, facts());
+    const [a, b] = lines.map((item) => item.clips[0]);
+    expect(a.metadata?.planFramed).toBe(true);
+    expect(a.transform.crop!.height).toBeLessThan(0.8);
+    expect(Math.abs(a.transform.crop!.height - b.transform.crop!.height) / a.transform.crop!.height).toBeGreaterThan(TASTE.differ);
+  });
+  it("lets no shot stand still too long: a push, or two framings when they want no zooms", () => {
+    const long = line("a", "We plant tomatoes on the roof every single spring, and then we wait for them to come up", 0, 6);
+    expect(dressLines([long], {}, facts()).lines[0].clips[0].keyframes.length).toBeGreaterThan(0);
+    const cut = dressLines([long], {}, facts({ style: { noPush: true } })).lines[0].clips;
+    expect(cut.length).toBe(2);
+    expect(cut.every((item) => !item.keyframes.length)).toBe(true);
+    expect(cut[0].transform.crop).not.toEqual(cut[1].transform.crop);
+    const held = dressLines([long], { a: { pictures: [], held: true } }, facts()).lines[0].clips;
+    expect(held).toHaveLength(1);
+    expect(held[0].keyframes).toEqual([]);
+  });
+  it("leaves a clip without a face as it was filmed, and one that is dark gets its shadows lifted", () => {
+    expect(dressLines([FIRST], {}, facts({ seen: () => ({ head: null }) })).lines[0].clips[0].transform).toEqual(DEFAULT_LAYOUT_TRANSFORM);
+    expect(dressLines([FIRST], {}, facts({ seen: () => ({ ...HEAD, faceLight: 0.07 }) })).lines[0].clips[0].colorGrading).toBeTruthy();
+    expect(dressLines([FIRST], {}, facts()).lines[0].clips[0].colorGrading).toBeUndefined();
+  });
+  it("gives a photo a slow push", () => {
+    const { lines } = dressLines([FIRST], plan("tomatoes on the roof", "photo"), facts());
+    expect(lines[0].clips.find((item) => item.metadata?.planPart === "visual")!.keyframes.length).toBeGreaterThan(0);
+  });
+  it("makes nothing over the speaker when they want to stay on screen", () => {
+    expect(dressLines([FIRST], plan("tomatoes on the roof"), facts({ style: { noBroll: true } })).added).toEqual([]);
+    expect(dressLines([FIRST], plan("tomatoes on the roof", "roof", { asked: true }), facts({ style: { noBroll: true } })).added).toHaveLength(1);
+  });
+  it("tells a shot nobody can see", () => {
+    expect([unseen(HEAD), unseen({ head: null }), unseen({ ...HEAD, cut: 0.4 }), unseen({ ...HEAD, faceLight: 0.05 })]).toEqual([null, "no-face", "cut-off", "dark"]);
+  });
+});
+
+describe("the check before the cut", () => {
+  const lines = [{ id: "a", text: "We plant tomatoes on the roof every single spring", layout: "face-full" }] as never;
+  const check = (visuals: VisualPlan, more = {}) => checkVisuals(visuals, { lines, words: { a: FIRST.words }, shots: { roof: log("roof"), dark: log("dark", { trouble: ["dark"] }), cam: log("cam", { speaker: true }) }, talking: new Set(["cam"]), ...more }).map((problem) => problem.kind);
+  it("passes a picture that is there, on words that are in the line", () => expect(check(plan("tomatoes on the roof"))).toEqual([]));
+  it.each([
+    ["no-clip", plan("tomatoes", "gone")], ["words", plan("the green house")], ["trouble", plan("tomatoes", "dark")], ["talking", plan("tomatoes", "cam")], ["past-end", { a: { pictures: [{ words: "tomatoes", mediaId: "roof", at: 19.5 }] } }],
+  ] as const)("stops %s", (kind, visuals) => expect(check(visuals)).toEqual([kind]));
+  it("says when they want no B-roll", () => expect(check(plan("tomatoes"), { style: { noBroll: true } })).toEqual(["not-wanted"]));
+  it("finds a phrase heard a little differently, and not one that isn't said", () => {
+    expect(findPhrase(FIRST.words, "Tomatos on the roof")).toEqual({ first: 2, last: 5 });
+    expect(findPhrase(FIRST.words, "in the garden shed")).toBeNull();
+  });
+});

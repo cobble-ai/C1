@@ -4,11 +4,11 @@
  * so Cobble runs it by itself each time it has made a cut.
  */
 import {
-  asideSpans, captionsAside, drawnRect, measureTaste, TASTE,
+  asideSpans, captionsAside, drawnRect, madeFindings, measureTaste, TASTE,
   type Clip, type Finding, type LayoutSize, type MediaItem, type Project, type TasteBox, type TasteInput, type TasteReport, type TasteShot, type TasteText, type Transform,
 } from "@openreel/core";
 import { captureFrames } from "../agent-bridge/session";
-import { frameOf, madeClips, readMade, takesOver, drawnBox } from "../agent-bridge/made-clips";
+import { frameOf, lookAtMade, madeClips, readMade, takesOver, drawnBox } from "../agent-bridge/made-clips";
 import { cutWords } from "../agent-bridge/style-cut";
 import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 import { captionBox } from "../services/faces/caption-clear";
@@ -47,7 +47,7 @@ interface Piece { start: number; end: number; top: Shown | null; under: Shown | 
 function pieces(project: Project, canvas: LayoutSize, talking: (id: string) => boolean): Piece[] {
   const seconds = contentSeconds(project);
   const clips = project.timeline.tracks.filter((track) => !track.hidden && (track.type === "video" || track.type === "image")).flatMap((track) => track.clips);
-  const edges = [...new Set([0, seconds, ...clips.flatMap((clip) => [clip.startTime, clip.startTime + clip.duration])].map((time) => Math.round(time * 1000) / 1000))].filter((time) => time >= 0 && time <= seconds).sort((a, b) => a - b);
+  const edges = [...new Set([0, seconds, ...clips.flatMap((clip) => [clip.startTime, clip.startTime + clip.duration])].map((time) => Math.min(seconds, Math.max(0, Math.round(time * 1000) / 1000))))].sort((a, b) => a - b);
   const out: Piece[] = [];
   for (let i = 1; i < edges.length; i += 1) {
     const [start, end] = [edges[i - 1], edges[i]];
@@ -129,14 +129,14 @@ export async function tasteInput(project: Project): Promise<TasteInput> {
   const covers = madeClips(project).filter((overlay) => overlay.params?.background === "solid" && (overlay.params?.place ?? "full") === "full");
 
   // The shots, a long one looked into for cuts of its own.
-  const shots: Array<Piece & { moves: boolean }> = [];
+  const shots: Array<Piece & { moves: boolean; inside?: boolean }> = [];
   for (const piece of pieces(project, canvas, talking)) {
     const top = piece.top;
     const push = !!top && pushed(top.clip, piece.start, piece.end);
     if (!top || piece.end - piece.start <= TASTE.stillShot * 0.6) { shots.push({ ...piece, moves: push }); continue; }
     const inside = await insideClip(top.media, sourceTime(top.clip, piece.start), sourceTime(top.clip, piece.end));
     const at = [piece.start, ...inside.cuts.map((time) => piece.start + (time - sourceTime(top.clip, piece.start)) / (top.clip.speed || 1)).filter((time) => time > piece.start + 0.15 && time < piece.end - 0.15), piece.end];
-    for (let i = 1; i < at.length; i += 1) shots.push({ ...piece, start: at[i - 1], end: at[i], moves: push || inside.moves });
+    for (let i = 1; i < at.length; i += 1) shots.push({ ...piece, start: at[i - 1], end: at[i], moves: push || inside.moves, ...(at.length > 2 ? { inside: true } : {}) });
   }
 
   // Faces and light, from the footage under each shot, and light again from the drawn frame: a grade counts.
@@ -176,13 +176,12 @@ export async function tasteInput(project: Project): Promise<TasteInput> {
     return {
       start, end, speaker: (talking(top.media.id) || spoken) && !!pick && spoken, own: voice, face: place?.box ?? null, headCut: cut, moves: shot.moves,
       ...(light === undefined ? {} : { light }), ...(faceLight === undefined ? {} : { faceLight }), enlarged: enlargedBy(transformAt(top.clip, middle - top.clip.startTime), top.source, canvas),
-      source: top.media.id, ...(top.clip.metadata?.held ? { held: true } : {}), ...(typeof cue === "number" ? { wordAt: top.clip.startTime + cue } : {}),
+      source: top.media.id, ...(shot.inside ? { inside: true } : {}), ...(voice && !pick && chosen[top.media.id]?.kind === "talking" ? { noFace: true } : {}), ...(top.clip.metadata?.held ? { held: true } : {}), ...(typeof cue === "number" ? { wordAt: top.clip.startTime + cue } : {}),
     };
   });
 
   const texts = await textsOf(project, canvas);
-  const shown = new Set(project.timeline.tracks.filter((track) => !track.hidden).map((track) => track.id));
-  const cues = captionsAside((project.timeline.subtitles ?? []).filter((cue) => !cue.hidden), asideSpans(project.codeOverlays, (project.textClips ?? []).filter((clip) => shown.has(clip.trackId))));
+  const cues = captionsShown(project);
   return {
     seconds, frame: canvas, texts, shots: made,
     words: [...cutWords(project)].sort((a, b) => a.start - b.start),
@@ -206,9 +205,18 @@ function brightness(canvas: HTMLCanvasElement, part: TasteBox = { x: 0, y: 0, w:
   return Math.round((sum / (data.length / 4) / 255) * 1000) / 1000;
 }
 
-export async function measureLook(project: Project): Promise<TasteReport & { input: TasteInput }> {
+/** The measured half in full: the taste rules, and made clips that are broken, too small or over the face (prompt 27). */
+export interface Measured extends TasteReport { readonly input: TasteInput; readonly made: readonly Finding[] }
+export async function measureLook(project: Project): Promise<Measured> {
   const input = await tasteInput(project);
-  return { ...measureTaste(input), input };
+  const taste = measureTaste(input);
+  // Gone too soon is said once, with its seconds.
+  const made = madeFindings(await lookAtMade(project)).filter((item) => item.kind !== "made-short" || !taste.findings.some((other) => other.kind === "taste-short" && Math.abs(other.at - item.at) < 0.2));
+  return { ...taste, input, made };
 }
 
-export const lookFindings = async (project: Project): Promise<Finding[]> => [...(await measureLook(project)).findings];
+/** The captions as they are drawn: without the ones that stepped aside for a title. */
+export function captionsShown(project: Project) {
+  const shown = new Set(project.timeline.tracks.filter((track) => !track.hidden).map((track) => track.id));
+  return captionsAside((project.timeline.subtitles ?? []).filter((cue) => !cue.hidden), asideSpans(project.codeOverlays, (project.textClips ?? []).filter((clip) => shown.has(clip.trackId))));
+}
