@@ -27,7 +27,12 @@ export interface DraftClip {
   /** Import order. */
   readonly order: number;
   readonly words: readonly TimedWord[];
+  /** Taken for B-roll by its words alone: used only when one or two things are said in it. A room full of talk is not the script. */
+  readonly quiet?: boolean;
 }
+
+/** More different sentences than this in a clip with little talk is other people talking. */
+const QUIET_CLIP_LINES = 2;
 
 export interface DraftSentence {
   readonly mediaId: string;
@@ -37,6 +42,19 @@ export interface DraftSentence {
   readonly tokens: readonly MatchToken[];
 }
 
+/**
+ * Two- and three-word scraps that are never a line of the video: what the listener makes of a quiet room ("Thank you.",
+ * "you you"), and what people say to themselves before they start (prompt 29: a founder's plan opened on "Thank you.").
+ */
+const SCRAP = /^(?:(?:thank you|thanks|oh|ok|okay|yeah|yes|no|right|so|um+|uh+|you|bye|hmm+|and|alright|sorry|cut|action|go)\b[\s,.!?…]*)+$|^(?:(?:oh |ok |okay )?(?:thank you|thanks)(?: so much| very much)?(?: for watching)?|let'?s go|here we go|one more(?: time)?|try again|are we (?:rolling|recording|good)|is it recording)[\s.!?…]*$/i;
+/** A goodbye, tried a few ways ("See you tomorrow.", "See you at the launch."): one video says one. */
+const GOODBYE = /^(?:and |so |okay,? |all right,? )?(?:see you|see ya|bye|goodbye|catch you|until (?:next|tomorrow)|thanks for watching)\b/i;
+const GOODBYE_WORDS = 7;
+const isGoodbye = (sentence: DraftSentence) => GOODBYE.test(sentence.text) && sentence.tokens.length <= GOODBYE_WORDS;
+
+/** Words that hang on to the line before: "And four months ago" is a start of "Four months ago, I left school". */
+const JOINER = new Set(["and", "but", "so", "then", "because"]);
+
 const FILLER_START = /^(?:(?:um+|uh+|uhm|erm|er|ah|so|like|okay|ok)[,.]?\s+)+/i;
 
 /** Words to sentences, by punctuation and pauses. */
@@ -45,9 +63,9 @@ export function splitSentences(mediaId: string, words: readonly TimedWord[]): Dr
   let current: TimedWord[] = [];
   const flush = () => {
     if (!current.length) return;
-    const text = current.map((w) => w.text.trim()).filter(Boolean).join(" ").replace(/\s+([,.!?;:])/g, "$1");
+    const text = current.map((w) => w.text.trim()).filter(Boolean).join(" ").replace(/\s+([,.!?;:])/g, "$1").replace(/(\w)\s+-(\w)/g, "$1-$2");
     const tokens = normaliseWords(current);
-    if (tokens.length >= DRAFT_MIN_WORDS) out.push({ mediaId, text, start: current[0].start, end: current[current.length - 1].end, tokens });
+    if (tokens.length >= DRAFT_MIN_WORDS && !SCRAP.test(text) && !/^\W*\*.*\*\W*$/.test(text)) out.push({ mediaId, text, start: current[0].start, end: current[current.length - 1].end, tokens });
     current = [];
   };
   words.forEach((word, i) => {
@@ -76,7 +94,8 @@ function distinctCoverage(a: readonly MatchToken[], b: readonly MatchToken[]): n
  * it is either a start of the longer (a false start; the longer may itself open with one) or most of its length.
  */
 export function sameLine(a: readonly MatchToken[], b: readonly MatchToken[]): boolean {
-  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  const bare = (tokens: readonly MatchToken[]) => (tokens.length > DRAFT_MIN_WORDS && JOINER.has(tokens[0].norm) ? tokens.slice(1) : tokens);
+  const [short, long] = a.length <= b.length ? [bare(a), bare(b)] : [bare(b), bare(a)];
   if (short.length < DRAFT_MIN_WORDS) return false;
   const found = bestCoverage(
     short.map((t) => t.norm),
@@ -121,10 +140,17 @@ const restarts = (tokens: readonly MatchToken[]) => tokens.length - normaliseTex
 
 /** The words a line shows: fillers off the front, a capital first letter, end punctuation kept. */
 export function cleanLineText(text: string): string {
-  let t = text.trim().replace(FILLER_START, "").replace(/^[,;:\s]+/, "").trim();
+  let t = text.trim().replace(/^["“”']+(?=[^"“”]*$)/, "").replace(FILLER_START, "").replace(/^[,;:\s]+/, "").trim();
   if (!t) return "";
   t = t[0].toUpperCase() + t.slice(1);
   return t;
+}
+
+/** Broken off ("Tomorrow, I found out...", "My last startup,"), with a go at the same words that got to the end. */
+function leftHanging(sentence: DraftSentence, all: readonly DraftSentence[]): boolean {
+  if (/[^.][.!?]["')\]”’]*$/.test(sentence.text) || !/(?:\.\.\.|…|[,-])["'”’]*$/.test(sentence.text)) return false;
+  const start = sentence.tokens.filter((token) => !JOINER.has(token.norm)).slice(0, 2).map((token) => token.norm).join(" ");
+  return all.some((other) => other !== sentence && other.tokens.length > sentence.tokens.length && other.tokens.filter((token) => !JOINER.has(token.norm)).map((token) => token.norm).join(" ").startsWith(start) && /[.!?]["'”’]*$/.test(other.text) && !/\.\.\.$/.test(other.text));
 }
 
 export interface DraftOptions {
@@ -135,12 +161,24 @@ export interface DraftOptions {
 
 export function draftPlanFromClips(clips: readonly DraftClip[], options: DraftOptions = {}): VideoPlan {
   const layout = options.defaultLayout ?? "face-close";
-  const sentences = [...clips].sort((a, b) => a.order - b.order).flatMap((c) => splitSentences(c.mediaId, c.words));
+  const said = [...clips].sort((a, b) => a.order - b.order).flatMap((c) => {
+    const lines = splitSentences(c.mediaId, c.words);
+    if (!c.quiet) return lines;
+    const different = lines.filter((line, i) => !lines.slice(0, i).some((earlier) => sameLine(earlier.tokens, line.tokens)));
+    return different.length <= QUIET_CLIP_LINES ? lines.filter((line) => line.text.split(" ").length > DRAFT_MIN_WORDS) : [];
+  });
+  const sentences = said.filter((sentence) => !leftHanging(sentence, said));
   const groups: DraftSentence[][] = [];
   for (const sentence of sentences) {
-    const group = groups.find((g) => g.some((member) => sameLine(member.tokens, sentence.tokens)));
+    const group = groups.find((g) => g.some((member) => sameLine(member.tokens, sentence.tokens) || (isGoodbye(member) && isGoodbye(sentence))));
     if (group) group.push(sentence);
     else groups.push([sentence]);
+  }
+  // It is said last, whichever clip it was filmed in.
+  const goodbye = groups.findIndex((group) => group.every(isGoodbye));
+  if (goodbye >= 0) {
+    const [last] = groups.splice(goodbye, 1);
+    groups.push(last.slice(-1));
   }
   const lines: PlanLine[] = groups
     .map((group) => {

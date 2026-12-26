@@ -44,7 +44,7 @@ describe("requestProxyFallback", () => {
     for (let i = 0; i < 5; i++) expect(requestProxyFallback(requested, "uhd", deps)).toBe("already-requested");
     expect(queue).toHaveBeenCalledTimes(1);
     expect(queue).toHaveBeenCalledWith(["uhd"]);
-    expect(decoderLimitMessage("queued")).toMatch(/proxy is being built/);
+    expect(decoderLimitMessage("queued")).toMatch(/making a lighter copy/);
   });
 
   it("does not queue with proxies off and tells the user to turn them on; unqueueable media keeps the plain notice", () => {
@@ -52,7 +52,7 @@ describe("requestProxyFallback", () => {
     const requested: ProxyRequestLedger = new Map();
     expect(requestProxyFallback(requested, "m", { proxiesOn: () => false, queue })).toBe("proxies-off");
     expect(queue).not.toHaveBeenCalled();
-    expect(decoderLimitMessage("proxies-off")).toMatch(/Turn on proxies/);
+    expect(decoderLimitMessage("proxies-off")).toMatch(/Shift\+P/);
     expect(requestProxyFallback(requested, "m", { proxiesOn: () => true, queue })).toBe("unavailable");
     expect(decoderLimitMessage("unavailable")).toBe(DECODER_LIMIT_MESSAGE);
   });

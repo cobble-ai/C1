@@ -48,6 +48,7 @@ import { clipIdsInOrder, orderKept } from "./line-order";
 import { placedTranscriptWords } from "./placed-words";
 import { cutWords, markFirstCut } from "./style-cut";
 import { markCut, readStyle, updateStyle } from "./style-tools";
+import { keepCaptionsOffFaces } from "../services/faces/caption-clear";
 import { captionLook, pauseCuts } from "../services/style/style-apply";
 import { colourName, KEY_LABEL } from "../services/style/style-profile";
 import { activeStyle, findStyle, useStyleStore } from "../stores/style-store";
@@ -66,7 +67,7 @@ import { handleInterchangeTool, INTERCHANGE_TOOLS } from "./interchange-tools";
 import { COLOR_AUDIO_EDITS, COLOR_AUDIO_TOOLS, exportWithSettings, handleColorAudioTool, hasExportParams, type ColorAudioHost } from "./color-audio-tools";
 import { applyCaptionLook, captionExtrasFrom, captionExtrasMissing, handlePictureTool, hasCaptionExtras, hideCaptionsUnderText, PICTURE_TOOLS, textSpans } from "./picture-tools";
 import { CANVAS_TOOLS, handleCanvasTool } from "./canvas-tools";
-import { handlePlanTool, PLAN_TOOLS } from "./plan-tools";
+import { handlePlanTool, PLAN_TOOLS, videoNote } from "./plan-tools";
 import { VIEW_TOOLS } from "./view-tool-names";
 import { REVIEW_TOOLS } from "./review-tool-names";
 import { BUDDY_TOOLS } from "./buddy-tool-names";
@@ -651,6 +652,8 @@ async function readFrames(times: number[], region?: FrameRegion): Promise<AgentR
   return { text: `${notes.join(" ")}${offScreen() ? ` This is ${theCut().versionId}, which is not on screen.` : ""}`, images, isError: images.length === 0 };
 }
 
+export const captionsMoved = (at: number): string => `In their usual place the captions would be on a face, so all of them sit at ${at}% of the frame's height instead (edit_captions with position or y moves them).`;
+
 function chunkCues(cues: readonly Subtitle[], maxWords: number): Subtitle[] {
   const next: Subtitle[] = [];
   for (const cue of cues) {
@@ -793,7 +796,8 @@ async function applyStyle(input: Record<string, unknown>): Promise<AgentResult> 
     return fail(`Not done. ${said.join("; ")}. There are no caption words on the timeline and no transcript words inside the clips, so the captions were not made.`);
   }
   const height = project.settings.height;
-  const styled = next.map((cue) => ({ ...cue, style: captionLook(values, height, cue.style ?? SUBTITLE_STYLE_PRESETS.default) }));
+  // In the style's place, unless that is on somebody's face there (prompt 29).
+  const { cues: styled, moved } = await keepCaptionsOffFaces(project, next.map((cue) => ({ ...cue, style: captionLook(values, height, cue.style ?? SUBTITLE_STYLE_PRESETS.default) })));
   const look = styled[0]?.style;
   const before = viewFrom(project);
   const result = await editChecked("Apply style", [action("subtitle/setAll", { subtitles: styled })], [
@@ -803,7 +807,7 @@ async function applyStyle(input: Record<string, unknown>): Promise<AgentResult> 
   if (result.isError) return fail(`Not done. ${said.join("; ")}, but the captions were not changed. ${result.text}`);
   markFirstCut(style.id);
   return {
-    text: `Done. Applied “${style.name}”: ${styled.length} captions of at most ${values.wordsPerCaption} ${values.wordsPerCaption === 1 ? "word" : "words"}, ${values.captionWeight} ${colourName(values.captionColor)} text with ${values.captionEdge === "box" ? "a box" : values.captionEdge === "outline" ? "an outline" : "a soft shadow"}; ${said.join("; ")}. ${KEY_LABEL.hook} in this style: ${values.hook}; cuts a minute: ${values.cutsPerMinute}. Remembered this cut, so Refine can tell what the person changes by hand next.`,
+    text: `Done. Applied “${style.name}”: ${styled.length} captions of at most ${values.wordsPerCaption} ${values.wordsPerCaption === 1 ? "word" : "words"}, ${values.captionWeight} ${colourName(values.captionColor)} text with ${values.captionEdge === "box" ? "a box" : values.captionEdge === "outline" ? "an outline" : "a soft shadow"}; ${said.join("; ")}.${moved === undefined ? "" : ` ${captionsMoved(moved)}`} ${KEY_LABEL.hook} in this style: ${values.hook}; cuts a minute: ${values.cutsPerMinute}. Remembered this cut, so Refine can tell what the person changes by hand next.`,
   };
 }
 
@@ -985,7 +989,7 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
   if (INSPIRATION_TOOLS.has(tool)) return handleInspirationTool(tool, input);
   // Lazy: plan-refs reaches the bridge client through the study tools.
   if (tool === "read_reference") return (await import("../services/plan-refs/plan-refs")).readReference(input);
-  if (PLAN_MATCH_TOOLS.has(tool)) return handlePlanMatchTool(tool, input);
+  if (PLAN_MATCH_TOOLS.has(tool)) return videoNote(tool, await handlePlanMatchTool(tool, input));
   if (CUT_PLAN_TOOLS.has(tool)) return handleCutTool(tool, input);
   if (CHECK_TOOLS.has(tool)) return handleCheckTool(tool);
   // Lazy: the review reaches the bridge client and the panel, which reach back here.
@@ -1698,7 +1702,11 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
       for (let index = actions.length - 1; index >= 0; index -= 1) if (actions[index].type === "subtitle/setStyle") actions.splice(index, 1);
     }
     if (position) {
-      cues = cues.map((cue) => ({ ...cue, style: { ...(cue.style ?? SUBTITLE_STYLE_PRESETS.default), position } }));
+      // A height set before would win over the new position, so it goes, unless this call sets one.
+      cues = cues.map(({ cueSettings, ...cue }) => {
+        const { line: _line, snapToLines: _snap, lineAlign: _align, ...kept } = cueSettings ?? {};
+        return { ...cue, style: { ...(cue.style ?? SUBTITLE_STYLE_PRESETS.default), position }, ...(Object.keys(kept).length ? { cueSettings: kept } : {}) };
+      });
       for (let index = actions.length - 1; index >= 0; index -= 1) if (actions[index].type === "subtitle/setStyle") actions.splice(index, 1);
       const style = cues[0]?.style;
       const last = expectations.findIndex((item) => item.kind === "caption-style");
@@ -1729,11 +1737,18 @@ export async function handleTool(tool: string, args: unknown): Promise<AgentResu
         if (last >= 0) expectations[last] = expected; else expectations.push(expected);
       }
     }
+    // New captions keep off faces, unless this call says where they go.
+    if (created && position === undefined && extras.y === undefined) {
+      const off = await keepCaptionsOffFaces(project, cues);
+      cues = off.cues;
+      if (off.moved !== undefined) extraNotes.push(captionsMoved(off.moved));
+    }
     if (created || wordsPerCaption !== undefined || size !== undefined || position !== undefined || styleName === "pop-words" || hasCaptionExtras(extras)) {
       actions.unshift(action("subtitle/setAll", { subtitles: cues }));
     }
     const done = await editChecked("Edit captions", actions, expectations, before);
-    if (done.isError || !hasCaptionExtras(extras)) return done;
+    if (done.isError) return done;
+    if (!hasCaptionExtras(extras)) return extraNotes.length ? { ...done, text: `${done.text} ${extraNotes.join(" ")}` } : done;
     const missing = captionExtrasMissing(extras, projectNow(), extraFamily);
     if (missing) {
       await theCut().undo();

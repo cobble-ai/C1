@@ -34,7 +34,7 @@ export function EditorExportControl({ state, disabled, compact = false, style, o
   >
     {status === "idle" ? <>{!compact && <EditorHeaderIcon kind="export" />}{t("Export")}</>
       : status === "exporting" ? <><span className="tabular-nums">{Math.round(state.progress)}%</span>{!compact && <X className="editor-export-state-icon" />}</>
-        : status === "error" ? <><span className="min-w-0 truncate">{compact ? t("Retry") : state.error}</span>{!compact && <X className="editor-export-state-icon" />}</>
+        : status === "error" ? <><span className="min-w-0 truncate">{compact ? t("Retry") : t("Export failed")}</span>{!compact && <X className="editor-export-state-icon" />}</>
           : <>{!compact && <Check className="editor-export-state-icon" />}{compact ? t("Saved") : t("Saved!")}</>}
   </Button>;
 }

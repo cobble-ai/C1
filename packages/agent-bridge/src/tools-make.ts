@@ -5,7 +5,7 @@ const versionId = z.string().optional().describe("The version this is for, from 
 const value = z.union([z.string(), z.number(), z.boolean(), z.array(z.union([z.string(), z.number()]))]);
 const settings = z.record(z.string(), value).optional().describe("Settings by key: text, numbers, colours, speed. Lists are one string a line: [\"Jan: 200\", \"Mar: 1,000\"].");
 const place = z.union([z.string(), z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })]).optional()
-  .describe("Where it sits: full, top, middle, lower third, upper half, lower half, left half, right half, top left, top right, bottom left, bottom right, or a region { x, y, w, h }, each 0 to 1 of the frame.");
+  .describe("Where it sits: full, top, middle, lower third, upper half, lower half, left half, right half, top left, top right, bottom left, bottom right, or a region { x, y, w, h }, each 0 to 1 of the frame. On a new clip leave it out unless the person said where: Cobble finds the faces in the footage and picks a place clear of them for as long as the clip is on screen.");
 const numbersFrom = z.string().optional().describe("Where its figures came from, for the person to read: “You said: from 200 to 1,000 over 3 months”, “Measured by Cobble: the cut's length”. Needed whenever it shows a number.");
 const fields = z.array(z.object({
   key: z.string().describe("The name your code reads from params."),
@@ -35,7 +35,7 @@ export const makeTools: BridgeTool[] = [
       "Make a graphic and put it on the timeline: a title, a number, a chart, a list, a box round part of the picture, or anything else that can be drawn. Use this for every new graphic. " +
       "Prefer a template; write your own only when none fits (code, name and fields; it comes back as a preview first, and a second call with previewId adds it). It takes the video's own font and colours unless you pass others. " +
       "Figures come only from the person or from Cobble's own measurements, and the editor checks: if one is missing, ask with ask_tiny_question, never invent one or fill in points between. " +
-      "It returns a frame. Look at it before you say it is done: text large, short, on screen long enough to read twice, and never over the speaker's face unless asked. For a full-screen card pass place full and background solid. One undo.",
+      "It returns a frame. Look at it before you say it is done: text large, short, on screen long enough to read twice, and never over the speaker's face unless asked. Where the face is gets measured in the footage, all the time the clip is on screen: the reply says where the clip went, when that was only a guess (no face was found), and, for a place you gave that is on a face, the nearest clear one. For a full-screen card pass place full and background solid. One undo.",
     readOnly: false,
     destructive: false,
     inputSchema: z.object({
@@ -65,7 +65,7 @@ export const makeTools: BridgeTool[] = [
   {
     name: "look_at_frame",
     title: "Look at your work",
-    description: "Frames of the cut as it will be exported, with what Cobble measured on the made clips there: text too small for a phone, gone too soon to read twice, or over the speaker's face. Pass a made clip's id (times are then its own seconds; none is the moment everything has arrived), or times in timeline seconds.",
+    description: "Frames of the cut as it will be exported, with what Cobble measured on the made clips there: text too small for a phone, gone too soon to read twice, or over the speaker's face at any moment it is on screen (found in the footage; it says when that is a guess). Pass a made clip's id (times are then its own seconds; none is the moment everything has arrived), or times in timeline seconds.",
     readOnly: true,
     destructive: false,
     inputSchema: z.object({ versionId, id: z.string().optional(), times: z.array(z.number()).max(6).optional() }),

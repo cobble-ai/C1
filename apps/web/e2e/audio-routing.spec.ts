@@ -2,9 +2,13 @@ import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { clipLocator, clipsOf, openEditor, readState, settle, setZoom, splitIntoThree, clickClip } from "./helpers";
+import { clipLocator, clipsOf, openFiveTrackEditor as openEditor, readState, settle, setZoom, splitIntoThree, clickClip, showExtras } from "./helpers";
+import { openBlank } from "./home-doors";
 import { AUDIO_FIXTURE_PATH } from "./global-setup";
 import { E2E_FFPROBE } from "./env";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Audio buses, sends and submix routing (Audio Track Mixer), real Chrome:
@@ -607,7 +611,8 @@ test.describe("Audio buses, sends and submix routing", () => {
     const projectId = await page.evaluate(() => E().project.getState().project.id as string);
     await page.evaluate(() => E().project.getState().forceSave());
     await page.reload();
-    await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 }).catch(() => undefined);
+    await openBlank(page); // Home comes first after a reload
+    await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
     const recovered = await page.evaluate(async (savedProjectId) => {
       const store = (window as unknown as { __openreelE2E: { project: { getState(): any; setState(v: unknown): void } } }).__openreelE2E.project;
       store.setState({ project: { ...store.getState().project, id: savedProjectId } });

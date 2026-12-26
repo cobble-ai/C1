@@ -3,7 +3,10 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MCC_HELLO, SCC_POSITIONED, STL_TELETEXT } from "../../../packages/core/src/captions/fixtures";
-import { chooseFileMenu, importInput, openEditor, press, undo } from "./helpers";
+import { chooseFileMenu, importInput, openEditor, press, undo, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Caption files (SCC, EBU-STL, MCC) dropped on / picked in the Project panel and imported from

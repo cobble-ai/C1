@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openEditor, press, seek } from "./helpers";
+import { openEditor, press, seek, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Caption translation in real Chrome. A test double stands in for the browser's on-device

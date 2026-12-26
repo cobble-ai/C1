@@ -48,7 +48,7 @@ test("a ProRes file on the web is converted or explained, never silently blank",
     await page.getByRole("menuitem", { name: "Add to timeline" }).click();
     await seek(page, 0.5);
     const reason = page.getByTestId("preview-failure-reason");
-    await expect(reason).toContainText(/cannot decode/i, { timeout: 20_000 });
+    await expect(reason).toContainText(/can.t show this/i, { timeout: 20_000 });
     await expect(reason).toContainText(/proxy|desktop app/i);
   }
 });

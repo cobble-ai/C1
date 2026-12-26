@@ -1,5 +1,9 @@
 import { test } from "@playwright/test";
 import { runMulticamAudioLockFlow, runMulticamFlow, runMulticamPersistenceFlow, runMulticamRetimeFlow, runMulticamTimecodeDialogFlow } from "./multicam-flow";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Multicam hardening in real Chrome (GPU): sync by audio on three generated

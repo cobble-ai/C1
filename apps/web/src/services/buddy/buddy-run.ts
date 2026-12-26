@@ -7,6 +7,8 @@
 import type { RunEvent } from "@openreel/agent-bridge";
 import { compareWithUsual, type BuddyReel, type BuddyStatus } from "@openreel/agent-bridge/buddy-types";
 import { onCompanionControl, sendToCompanion, subscribeBridge } from "../../agent-bridge/client";
+import { onBridgeGone } from "../../agent-bridge/bridge-gone";
+import { claudeProblem, type PlainProblem } from "../plain-errors";
 import { bridgeBehind, usePanel } from "../../agent-bridge/agent-panel";
 import { dayKey } from "../posted";
 import { useInspirationStore } from "../../stores/inspiration-store";
@@ -72,12 +74,12 @@ export function buddyPrompt(reels: readonly BuddyReel[], all: readonly BuddyReel
     waiting.length ? `Already on Home (don't repeat): ${waiting.map((idea) => `“${idea}”`).join("; ")}.` : "",
     "Do this: 1. memory_read for the ids. 2. For each reel with an id, study_reel, then study_reel again with its breakdown (the real numbers only). 3. At most two web searches, only about a topic their past videos are already about, and only if it would help an idea; never about the person, and no name of theirs in the search. 4. ideas with action add, once.",
     own ? "Build each idea on something real from their life or a past video, and borrow a structure for it when one fits. Say each idea in at most 12 words." : "",
-    "Before you add an idea, ask what the video would need that they have not told you: the steps, what happened, how it ended, what they think. If there is anything, add ask: one tiny question for it, with 2 or 3 short, plain answers. Don't promise a turn, a problem or an ending they never mentioned. Don't offer a video they already made; if it is close, cite that video too and say what is new. Make the ideas different from each other. End with one short line.",
+    "Before you add an idea, ask what the video would need that they have not told you: the steps, what happened, how it ended, what they think. If there is anything, add ask: one tiny question for it, with 2 or 3 short, plain answers. Don't take anything for granted in it: “where do you make them?” only when they said they make them, else ask whether (“Does Alex bring you anything?”, not “What does Alex bring you?”). The idea says what is filmed, never what it will show: not what changed, why, or how it helped. Every noun in the idea is theirs, or is how it is filmed: no place, person, object or step they never said, unless ask asks whether it is so. Borrow a reel's shape in the idea itself; the card shows only what was measured. Don't promise a turn, a problem or an ending they never mentioned. Don't offer a video they already made; if it is close, cite that video too and say what this one shows. You know a past video's title, format and hook, never what was in it, so don't describe or compare it. Call people by name, by what they are, or “they”; never guess he or she. Don't say when they work, or that something helped somebody, unless they said so. Make the ideas different from each other. End with one short line.",
   ].filter(Boolean).join("\n\n");
 }
 
 /** How a run ended: whether it finished by itself, its last words, and why not. */
-export interface RunOutcome { ok: boolean; said: string; stopped?: boolean }
+export interface RunOutcome { ok: boolean; said: string; stopped?: boolean; /** What stopped it, when known. */ problem?: PlainProblem }
 let ending: Promise<RunOutcome> | null = null;
 
 function start(prompt: string, options: { talk?: boolean; web?: boolean }): Promise<RunOutcome> {
@@ -87,18 +89,20 @@ function start(prompt: string, options: { talk?: boolean; web?: boolean }): Prom
   ending = new Promise((resolve) => {
     const finish = (outcome: RunOutcome, note = "") => {
       off();
+      offGone();
       window.clearTimeout(timer);
       run.id = null;
       useBuddy.setState({ doing: "", note });
       resolve(outcome);
     };
     const off = onCompanionControl((message) => {
-      if (message.type === "paired") return finish({ ok: false, said: "" });
+      if (message.type === "paired") return finish({ ok: false, said: "", problem: { kind: "connection-lost" } });
       if (message.type !== "run" || message.runId !== runId) return;
       const event = message.event as RunEvent;
       if (event.kind === "web") run.web = [...new Set([...run.web, ...event.urls])].slice(-60);
-      if (event.kind === "end") finish({ ok: event.ok, said: event.ok ? event.text ?? "" : "", ...(event.stopped ? { stopped: true } : {}) }, event.ok || event.stopped ? "" : "Cobble stopped before it had ideas. It tries again later.");
+      if (event.kind === "end") finish({ ok: event.ok, said: event.ok ? event.text ?? "" : "", ...(event.stopped ? { stopped: true } : event.ok ? {} : { problem: claudeProblem(event.text, { signedOut: event.signedOut }) }) }, event.ok || event.stopped ? "" : "Cobble stopped before it had ideas. It tries again later.");
     });
+    const offGone = onBridgeGone(() => finish({ ok: false, said: "", problem: { kind: "connection-lost" } }));
     const timer = window.setTimeout(() => { sendToCompanion({ type: "run-stop", runId }); finish({ ok: false, said: "" }, "That took too long, so Cobble stopped. It tries again later."); }, options.talk ? TALK_MS : LIMIT_MS);
     useBuddy.setState({ doing: "thinking", note: "" });
     if (!sendToCompanion({ type: "buddy-start", runId, prompt, model: usePanel.getState().model, web: options.web === true, ...(options.talk ? { talk: true } : {}) })) finish({ ok: false, said: "" });

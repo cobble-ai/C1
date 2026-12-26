@@ -343,7 +343,7 @@ export const RepairSection: React.FC<RepairSectionProps> = ({ clipId }) => {
 
       {analysis && (
         <div className="flex flex-col gap-1.5" data-testid="repair-spectrogram">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[13px] font-semibold uppercase tracking-wide text-fg-muted">{t("Spectrogram")}</span>
             <div className="flex gap-1" role="group" aria-label={t("Spectrogram source")}>
               <Button

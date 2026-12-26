@@ -69,7 +69,7 @@ export interface SourceTranscriptState {
   /** Hash a media id had when last seen, to notice a relink. */
   seenHash: Record<string, string>;
   /** Look the media's transcript up in the cache (hashes the file, never transcribes). */
-  refresh: (media: MediaItem) => Promise<SourceTranscriptEntry>;
+  refresh: (media: MediaItem, next?: { willTranscribe?: boolean }) => Promise<SourceTranscriptEntry>;
   refreshAll: (items: readonly MediaItem[]) => Promise<void>;
   /**
    * Transcribe in the background. Clips go one at a time, in the order asked; the rest wait. A clip that failed can be
@@ -100,7 +100,7 @@ export function createSourceTranscriptStore(deps: SourceTranscriptDeps): StoreAp
     const patch = (mediaId: string, change: Partial<SourceTranscriptEntry>) =>
       put(mediaId, { ...(get().entries[mediaId] ?? { status: "idle" }), ...change });
 
-    const refresh = async (media: MediaItem): Promise<SourceTranscriptEntry> => {
+    const refresh = async (media: MediaItem, next?: { willTranscribe?: boolean }): Promise<SourceTranscriptEntry> => {
       const blob = await deps.blobOf(media);
       if (!blob) return put(media.id, { status: "offline" });
       const hash = await deps.hash(blob);
@@ -114,7 +114,12 @@ export function createSourceTranscriptStore(deps: SourceTranscriptDeps): StoreAp
       const { raw } = await deps.storage.get(hash);
       const resolved = resolveCachedTranscript(raw, hash, media.metadata.duration);
       if (resolved.record) return put(media.id, { status: "ready", mediaHash: hash, ...withTranscript(resolved.record) });
-      return put(media.id, { status: "none", mediaHash: hash, ...(relinked ? { relinked: true } : {}) });
+      const none: SourceTranscriptEntry = { status: "none", mediaHash: hash, ...(relinked ? { relinked: true } : {}) };
+      // About to be heard: it never looks finished in between. The last clip did, for a moment, and New video went on
+      // to the plan without it (prompt 29).
+      if (next?.willTranscribe) put(media.id, { ...none, status: "queued", progress: null, message: "Waiting" });
+      else put(media.id, none);
+      return none;
     };
 
     const finish = async (media: MediaItem, cues: readonly Subtitle[], engine: string, hash: string, done?: string) => {

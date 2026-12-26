@@ -5,9 +5,12 @@ import { mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FIXTURE_PATH } from "./global-setup";
-import { clickClip, clipsOf, openEditor, openHookPage, press, programMean, readState, seek, settle, splitIntoThree, undo } from "./helpers";
+import { clickClip, clipsOf, openEditor, openHookPage, press, programMean, readState, seek, settle, setZoom, splitIntoThree, undo, showExtras } from "./helpers";
 import { E2E_FFMPEG, E2E_FFPROBE, SOFTWARE_GPU } from "./env";
 import { openBlank } from "./home-doors";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Smart render + export isolation, checked in real Chrome.
@@ -273,7 +276,9 @@ test("on a long timeline with one 2 s effect, smart render is much faster than a
     "-y", "-v", "error",
     "-f", "lavfi", "-i", `testsrc2=size=640x360:rate=30:duration=${SECONDS}`,
     "-f", "lavfi", "-i", `sine=frequency=440:sample_rate=48000:duration=${SECONDS}`,
-    "-c:v", "libx264", "-g", "30", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", longFile,
+    // Whole AAC frames only, so the sound ends inside the picture (see global-setup.ts).
+    "-af", `atrim=end_sample=${Math.floor((SECONDS * 48_000) / 1024) * 1024}`,
+    "-c:v", "libx264", "-g", "30", "-pix_fmt", "yuv420p", "-c:a", "aac", longFile,
   ]);
   await page.addInitScript(() => {
     try {
@@ -296,7 +301,11 @@ test("on a long timeline with one 2 s effect, smart render is much faster than a
     const st = h.project.getState().project.settings;
     if (st.width !== 640 || st.height !== 360) await h.project.getState().updateSettings({ width: 640, height: 360 });
   });
+  // A clip is selected by clicking its middle: zoom out until 90 s is all in view.
+  await setZoom(page, SOFTWARE_GPU ? 20 : 10);
   await splitIntoThree(page); // cuts at 2 s and 4 s
+  await seek(page, 2); // zooming keeps the playhead where it is on screen, so the piece after it stays in view
+  await setZoom(page, 60); // the 2 s piece is wide enough to click, not its trim edges
   const [, middle] = clipsOf(await readState(page), "Main");
   await clickClip(page, middle.id);
   await page.getByRole("button", { name: "Effects", exact: true }).first().click();
@@ -305,6 +314,7 @@ test("on a long timeline with one 2 s effect, smart render is much faster than a
   await card.scrollIntoViewIfNeeded();
   await card.dblclick();
   await settle(page, 1200);
+  expect(clipsOf(await readState(page), "Main")[1].effects).toBe(1);
 
   const smartId = await enqueue(page, { settings: { ...MP4_SMALL }, presetLabel: `Smart ${SECONDS}s` });
   const fullId = await enqueue(page, { settings: { ...MP4_SMALL, smartRender: false }, presetLabel: `Full ${SECONDS}s` });
@@ -416,7 +426,9 @@ test("smart render copies a source whose start_time is nonzero and off the frame
     "-c:v", "libx264", "-g", "30", "-keyint_min", "30", "-sc_threshold", "0", "-bf", "2", "-pix_fmt", "yuv420p",
     // tagged BT.709 limited range, so the copied stream and the re-rendered frames agree on colour
     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:a", "aac",
-    "-output_ts_offset", String(START), "-shortest", startFile,
+    "-af", `atrim=end_sample=${Math.floor((SECONDS * 48_000) / 1024) * 1024}`, // the sound ends inside the picture (see global-setup.ts)
+    // ffmpeg 9 picks a finer movie timescale by default, which would store 43 frames exactly
+    "-movie_timescale", "1000", "-output_ts_offset", String(START), startFile,
   ]);
   const fixtureProbe = probe(startFile);
   expect(Number(stream(fixtureProbe, "video").start_time)).toBeCloseTo(START, 2);
@@ -446,6 +458,7 @@ test("smart render copies a source whose start_time is nonzero and off the frame
     if (st.width !== 640 || st.height !== 360) await h.project.getState().updateSettings({ width: 640, height: 360 });
   });
   // Cut at 20 s and 21 s of media time (the file's own timeline, which starts at 1.433 s) and put an effect on the middle piece.
+  await setZoom(page, 20); // the middle of 45 s is in view, where a clip is clicked
   for (const t of [20, 21]) {
     await seek(page, t);
     const s = await readState(page);
@@ -455,6 +468,7 @@ test("smart render copies a source whose start_time is nonzero and off the frame
     await press(page, "s");
   }
   await expect.poll(async () => clipsOf(await readState(page), "Main").length).toBe(3);
+  await setZoom(page, 40); // the 1 s piece is wide enough to click, and still in view
   const [, middle] = clipsOf(await readState(page), "Main");
   await clickClip(page, middle.id);
   await page.getByRole("button", { name: "Effects", exact: true }).first().click();

@@ -6,6 +6,8 @@
 import { insideVideo, madeFindings, readFirstWatch, viewerFindings, watchText, watchTimes, type Finding, type FirstWatch, type Project, type SoundReport, type WatchPack } from "@openreel/core";
 import type { BlindTask, RunEvent } from "@openreel/agent-bridge";
 import { getBridgeSnapshot, onCompanionControl, sendToCompanion } from "../agent-bridge/client";
+import { onBridgeGone } from "../agent-bridge/bridge-gone";
+import { claudeProblem, problemWords } from "../services/plain-errors";
 import { bridgeBehind, usePanel } from "../agent-bridge/agent-panel";
 import { captureFrames } from "../agent-bridge/session";
 import { cutWords } from "../agent-bridge/style-cut";
@@ -65,6 +67,7 @@ export function askBlind(task: BlindTask, text: string, images: WatchImage[] = [
     const stop = () => sendToCompanion({ type: "run-stop", runId });
     const finish = (work: () => void) => {
       off();
+      offGone();
       window.clearTimeout(timer);
       signal?.removeEventListener("abort", aborted);
       work();
@@ -75,8 +78,9 @@ export function askBlind(task: BlindTask, text: string, images: WatchImage[] = [
       if (message.type !== "run" || message.runId !== runId) return;
       const event = message.event as RunEvent;
       if (event.kind !== "end") return;
-      finish(() => (event.ok ? resolve(event.text) : reject(new Error(event.text || "I stopped before the end. Run it again."))));
+      finish(() => (event.ok ? resolve(event.text) : reject(new Error(problemWords(claudeProblem(event.text, { signedOut: event.signedOut }))))));
     });
+    const offGone = onBridgeGone(() => finish(() => reject(new Error(problemWords({ kind: "connection-lost" })))));
     const timer = window.setTimeout(() => { stop(); finish(() => reject(new Error("That took too long to watch. Run it again."))); }, LIMIT_MS);
     signal?.addEventListener("abort", aborted);
     if (signal?.aborted) return aborted();

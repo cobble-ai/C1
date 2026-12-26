@@ -17,7 +17,7 @@ export function dayName(postedAt: number | null, now: number, locale?: string): 
 export const timesLabel = (times: number): string => (times >= 10 || Number.isInteger(times) ? String(Math.round(times)) : times.toFixed(1).replace(/\.0$/, ""));
 
 /** A saved line in the middle of a sentence. Only words that are never a name lose their capital. */
-const lower = (text: string) => (/^(You|Your|People|Everyone|Someone|Nobody|The|A|An|It|They|There|This|That|My|Never|Always)\b/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text);
+const lower = (text: string) => (/^(You|Your|People|Everyone|Someone|Nobody|The|A|An|It|He|She|His|Her|We|Our|Their|They|There|This|That|My|Never|Always|One|Two|Three|Some|Most|Every|Last|When|After|Before)\b/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text);
 
 export function sourceText(source: IdeaSource, t: Translate = plain, now = Date.now(), locale?: string): string {
   switch (source.kind) {
@@ -33,7 +33,9 @@ export function sourceText(source: IdeaSource, t: Translate = plain, now = Date.
       const did = source.times === undefined
         ? t("too few numbers yet to say how it's doing")
         : source.times >= 1.2 ? t("did {times}× their usual", { times: timesLabel(source.times) }) : source.times <= 0.8 ? t("did less than their usual") : t("did about their usual");
-      return source.take ? t("{who} {did}. The structure: {take}", { who, did: source.times === undefined ? `(${did})` : did, take: source.take }) : `${who} ${did}`;
+      // Its length only. Cobble's own count of the cuts was out by half on two reels in three (prompt 29).
+      const how = source.seconds === undefined ? "" : t("{seconds} seconds long.", { seconds: source.seconds });
+      return how ? `${who} ${source.times === undefined ? `(${did})` : did}. ${how}` : `${who} ${did}`;
     }
   }
 }

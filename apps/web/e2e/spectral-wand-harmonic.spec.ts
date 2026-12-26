@@ -3,8 +3,11 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { clickClip, importInput, openEditor, settle } from "./helpers";
+import { clickClip, importInput, openFiveTrackEditor as openEditor, settle, showExtras } from "./helpers";
 import { E2E_FFMPEG } from "./env";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Spectral editing with the magic wand, the harmonic tool and per-channel edits, in real Chrome with real audio.
@@ -146,6 +149,8 @@ interface Stage {
 }
 async function readStage(page: Page): Promise<Stage> {
   const stage = page.getByTestId("spectral-stage");
+  // The inspector is lower than the section is long: bring the whole stage into view, or a drag starts outside it.
+  await stage.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const box = await stage.boundingBox();
   if (!box) throw new Error("spectral stage is not visible");
   const num = async (name: string) => Number(await stage.getAttribute(name));

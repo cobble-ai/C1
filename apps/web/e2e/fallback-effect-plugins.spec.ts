@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { ensurePluginOutDir, runWgslPluginFlow } from "./effect-plugins-lib";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // No WebGPU adapter in these projects: WGSL-only plugins are bypassed (never a crash) and the CPU fallback
 // of film grain renders in the sandboxed worker. The GPU path is covered by effect-plugins.spec.ts.

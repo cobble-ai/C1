@@ -7,6 +7,8 @@ import { translateNow } from "@openreel/i18n/translate";
 import { agentCommands, MANAGED, copyConnectCommand, getBridgeSnapshot, rotateBridgeToken, startAgentBridge, subscribeBridge } from "./client";
 import { usePanel } from "./agent-panel";
 import { BRIDGE_FILE, BRIDGE_URL, bridgeCommands, hostedEditor } from "../services/hosted";
+import { connectWords, startAgainWords } from "../services/plain-errors";
+import { FixSteps } from "../components/connection/ConnectionHelp";
 import { SHOW_SETUP } from "../services/first-run";
 
 const STATUS: Record<ReturnType<typeof getBridgeSnapshot>["status"], string> = {
@@ -18,7 +20,7 @@ const STATUS: Record<ReturnType<typeof getBridgeSnapshot>["status"], string> = {
 };
 
 function bridgeText(snapshot: ReturnType<typeof getBridgeSnapshot>): string {
-  if (!snapshot.managed) return translateNow(STATUS[snapshot.status]);
+  if (!snapshot.managed) return translateNow(snapshot.status === "impostor" && hostedEditor() ? "Found a bridge that belongs to another tab" : STATUS[snapshot.status]);
   if (snapshot.status === "paired") return snapshot.agents.length ? translateNow("Connected: {agents}", { agents: snapshot.agents.join(", ") }) : translateNow("Paired, waiting for an agent");
   if (snapshot.status === "refused") return translateNow("Cobble is open in another tab");
   if (snapshot.status === "impostor") return translateNow(STATUS.impostor);
@@ -68,6 +70,9 @@ export function AgentBridgeChip({ compact = false }: { compact?: boolean } = {})
     window.setTimeout(() => setCopied(false), 1200);
   };
   const line = connectionLine(snapshot, cli);
+  // Paired, but Claude Code is missing or signed out: the button says that, and what opens is how to fix it.
+  const broken = paired && (cli?.state === "signed-out" || cli?.state === "missing");
+  const needs = broken ? connectWords(cli, true) : t("Connect");
   const hosted = hostedEditor();
   // The command that starts this tab's bridge again: the same one Connect copies, or the hosted file's command.
   const copyRestart = async () => {
@@ -94,10 +99,10 @@ export function AgentBridgeChip({ compact = false }: { compact?: boolean } = {})
           className="cb-chip"
           data-tall
           data-testid={line.outdated ? "agent-restart" : "agent-connect"}
-          aria-label={line.outdated ? t("Restart the bridge") : t("Connect an agent")}
+          aria-label={line.outdated ? t("Restart the bridge") : needs !== t("Connect") ? needs : t("Connect an agent")}
           onClick={() => window.dispatchEvent(new Event(SHOW_SETUP))}
         >
-          {line.outdated ? t("Restart the bridge") : t("Connect")}
+          {line.outdated ? t("Restart the bridge") : needs}
         </button>
       </div>
     );
@@ -142,9 +147,13 @@ export function AgentBridgeChip({ compact = false }: { compact?: boolean } = {})
       {!line.ok && !line.outdated && (
         <Popover>
           <PopoverTrigger asChild>
-            <button type="button" className="cb-chip" data-tall data-testid="agent-connect" aria-label={t("Connect an agent")}>{t("Connect")}</button>
+            <button type="button" className="cb-chip" data-tall data-testid="agent-connect" aria-label={paired && needs !== t("Connect") ? needs : t("Connect an agent")}>{needs}</button>
           </PopoverTrigger>
           <PopoverContent side={compact ? "bottom" : "top"} align="end" className="flex w-[280px] flex-col gap-3 rounded-panel p-4">
+            {broken ? <FixSteps />
+              : snapshot.status === "refused" && snapshot.managed ? <p className="text-ui-xs text-fg-2">{t("Cobble is open in another tab. Close that one.")}</p>
+                : snapshot.managed && !paired ? <><h2 className="text-ui-sm font-semibold text-fg">{t("Cobble's bridge isn't running")}</h2><p className="text-ui-xs text-fg-2">{startAgainWords(true)}</p></>
+                  : <>
             <h2 className="text-ui-sm font-semibold text-fg">{t("Connect an agent")}</h2>
             <p className="text-ui-xs text-fg-2">{t("Copy the command, then paste it into your agent’s terminal once. It connects to this project and nothing leaves your computer.")}</p>
             <button type="button" className="cb-btn" data-primary onClick={() => void copy()}>
@@ -155,6 +164,7 @@ export function AgentBridgeChip({ compact = false }: { compact?: boolean } = {})
                 <RotateCcw aria-hidden />{t("Reset the connection")}
               </button>
             )}
+            </>}
           </PopoverContent>
         </Popover>
       )}

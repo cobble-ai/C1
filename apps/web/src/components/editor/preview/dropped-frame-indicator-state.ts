@@ -1,8 +1,12 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { droppedFrameLevel } from "@openreel/core";
+import { showOpenReelExtras } from "../../../cobble-extras";
 
-/** Per-viewer preference: Premiere's "Show Dropped Frame Indicator". On by default, like Premiere. */
+/**
+ * Per-viewer preference: Premiere's "Show Dropped Frame Indicator". Off until asked for (the preview's menu), on with the
+ * extra panels: "370" on their own video meant nothing to a stranger (prompt 29).
+ */
 interface DroppedFrameIndicatorPrefs {
   enabled: boolean;
   setEnabled: (enabled: boolean) => void;
@@ -11,7 +15,7 @@ interface DroppedFrameIndicatorPrefs {
 export const useDroppedFrameIndicatorPrefs = create<DroppedFrameIndicatorPrefs>()(
   persist(
     (set) => ({
-      enabled: true,
+      enabled: showOpenReelExtras(),
       setEnabled: (enabled) => set({ enabled }),
     }),
     {

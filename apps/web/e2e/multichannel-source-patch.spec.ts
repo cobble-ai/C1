@@ -4,7 +4,10 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { validateXmeml } from "@openreel/core/interchange/index";
-import { chooseFileMenu, importInput, openEditor, readSource, seek, settle, undo } from "./helpers";
+import { chooseFileMenu, importInput, openFiveTrackEditor as openEditor, readSource, seek, settle, undo, showExtras } from "./helpers";
+
+// The track headers' and monitors' extra controls are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Multichannel source patching, checked in real Chrome with ffmpeg-generated media:

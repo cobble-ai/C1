@@ -312,7 +312,7 @@ function App() {
   return (
     <div className="h-screen h-[100dvh] w-screen bg-background text-text-primary overflow-clip">
       {/* overflow: clip, not hidden: a hidden box can still be scrolled by code (scrollIntoView), which slid the whole app up. */}
-      <MobileBlocker />
+      {!isSharePage && <MobileBlocker />}
       <Suspense fallback={null}>
         <KieAIPollerHost />
       </Suspense>
@@ -352,7 +352,11 @@ function App() {
               onNext={async (project, action) => {
                 if (action === "plan-next") await startPlanVideo();
                 else if (action === "script") navigate("script", { projectId: project.id });
-                else if (action === "make-cut") navigate("plan", { projectId: project.id });
+                else if (action === "make-cut") {
+                  // Left halfway through adding clips: back to that screen, with the script still there.
+                  const { unfinishedVideo } = await import("./services/new-video-handoff");
+                  navigate(unfinishedVideo(project.id) ? "new-video" : "plan", { projectId: project.id });
+                }
               }}
               onClose={hasOpenProject ? () => navigate("editor") : undefined}
               onFootage={async (files) => {

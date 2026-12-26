@@ -1,8 +1,11 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { clickClip, openEditor, focusEditor } from "./helpers";
+import { clickClip, openEditor, focusEditor, showExtras } from "./helpers";
 import { awaitPaint, frameRun, installProbes, resetLong, seedClips, withProfile, withTrace, type FrameResult, type OpResult } from "./timeline-perf-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Click-to-paint and frame-pacing budget for big sequences, measured in the PRODUCTION bundle

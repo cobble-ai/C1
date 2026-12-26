@@ -13,18 +13,21 @@ import { FolderOpen } from "lucide-react";
 import { useT } from "@openreel/i18n/react";
 import { startAgentBridge } from "../../agent-bridge/client";
 import { startAutoTranscribe } from "../../services/auto-transcribe";
-import { forgetPlanTextForNewVideo, peekPlanTextForNewVideo, takeClipsForNewVideo } from "../../services/new-video-handoff";
+import { finishedClips, forgetPlanTextForNewVideo, keepUnfinished, peekPlanTextForNewVideo, takeClipsForNewVideo, unfinishedVideo } from "../../services/new-video-handoff";
 import { useRouter } from "../../hooks/use-router";
 import { useProjectStore } from "../../stores/project-store";
 import { useSourceTranscripts } from "../../stores/source-transcript-store";
 import { useClipKinds } from "../../video-plan/new-video-kinds";
 import { createVideoProject, importClips, savePlanAndKinds, skipToEditor, videoNameFrom, type BrokenClip, type PlanChoice } from "../../video-plan/new-video-actions";
+import { DEFAULTS, nameVideoFromPlan } from "../../video-plan/journey-actions";
+import { isDefaultName } from "../../video-plan/video-name";
 import { useVideoPlan } from "../../video-plan/plan-commands";
 import { askAgentToTidy } from "../../video-plan/script-context";
 import "../editor/shell/shell.css";
 import "./new-video/new-video.css";
 import { BrokenRow, ClipRow, PendingRow } from "./new-video/ClipRow";
 import { PlanPanel, usePastedPlan, type PlanTab } from "./new-video/PlanPanel";
+import { modelDownload, useListeningLeft } from "./new-video/listening";
 import { PathBar } from "./PathBar";
 import { Cobble } from "../brand/Cobble";
 import { TourMark } from "./TourMark";
@@ -40,13 +43,14 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
   const ownRef = useRef<string | undefined>(projectId);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const taken = useRef(false);
+  const goneOn = useRef(false);
   const [over, setOver] = useState(false);
   const [adding, setAdding] = useState<string[]>([]);
   const [broken, setBroken] = useState<BrokenClip[]>([]);
   const [error, setError] = useState("");
   const [leaving, setLeaving] = useState<"" | "skip" | "continue">("");
   // The sample shoot leaves its plan here, already pasted.
-  const [pasted, setPasted] = useState(peekPlanTextForNewVideo);
+  const [pasted, setPasted] = useState(() => peekPlanTextForNewVideo() || unfinishedVideo(projectId)?.text || "");
   useEffect(() => forgetPlanTextForNewVideo(), []);
   const [tidied, setTidied] = useState(false);
   const [chosenTab, setChosenTab] = useState<PlanTab | null>(null);
@@ -54,13 +58,23 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
 
   const openId = useProjectStore((s) => (s.hasOpenProject ? s.project.id : undefined));
   const mine = ownId !== undefined && openId === ownId;
+  // A video that was planned first already has its name; one that starts here is called by its first clip until it has a plan.
+  const name = useProjectStore((s) => s.project.name);
   const library = useProjectStore((s) => s.project.mediaLibrary.items);
   const items = useMemo(() => (mine ? library.filter((item) => !item.isPlaceholder) : []), [mine, library]);
+  // A file that is in already has its own row: it is not also shown as being added.
+  const waiting = useMemo(() => {
+    const here = items.map((item) => item.name);
+    return adding.filter((file) => { const at = here.indexOf(file); if (at >= 0) here.splice(at, 1); return at < 0; });
+  }, [adding, items]);
   const planState = useVideoPlan();
   const existing = mine && planState && planState.plan.lines.length > 0 ? planState : undefined;
   const entries = useSourceTranscripts((s) => s.entries);
   const { kinds, retag } = useClipKinds(items, mine ? planState?.mediaKinds : undefined);
   const parsed = usePastedPlan(pasted);
+  // Kept until the person goes on, so closing the tab halfway loses nothing.
+  const hasPlan = Boolean(existing);
+  useEffect(() => { if (mine && ownId && !hasPlan && !goneOn.current) keepUnfinished(ownId, pasted); }, [mine, ownId, hasPlan, pasted]);
 
   const tab: PlanTab = chosenTab ?? (existing ? "script" : "paste");
   // A plan that appears (the agent tidied the paste) is what to look at.
@@ -135,7 +149,14 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
   /** Every clip with sound has its words, and there is at least one. */
   const heard = progress.total > 0 && progress.pending === 0 && items.every((item) => entries[item.id]?.status !== "error" && entries[item.id]?.status !== "offline");
   const pastedLines = parsed?.counts.lines ?? 0;
-  const why = busy && adding.length > 0 ? t("Wait for your clips to finish adding.")
+  const download = progress.pending > 0 ? modelDownload(entries) : null;
+  const left = useListeningLeft(items, entries, progress.pending > 0);
+  const listening = download && download.done >= download.total ? t("Getting ready to listen. This can take 2 minutes.")
+    : download ? t("Downloading what I listen with, just this once: {done} of {total} MB.", download)
+    : left === null ? t("Heard {done} of {total} clips.", { done: progress.done, total: progress.total })
+    : left === 0 ? t("Heard {done} of {total} clips. Less than a minute left.", { done: progress.done, total: progress.total })
+    : t("Heard {done} of {total} clips. About {minutes} min left.", { done: progress.done, total: progress.total, minutes: left });
+  const why = busy && adding.length > 0 ? t("Adding your clips. {count} to go.", { count: Math.max(1, waiting.length) })
     : !items.length ? "add"
     : tab === "paste" && parsed && pastedLines === 0 ? t("I found no lines in that. Change it, or clear it.")
     : "";
@@ -152,6 +173,9 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
     setError("");
     try {
       await savePlanAndKinds(choice(), kinds);
+      await nameVideoFromPlan();
+      goneOn.current = true;
+      finishedClips(ownRef.current);
       navigate("plan", { projectId: ownRef.current });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("That did not work. Try again."));
@@ -161,11 +185,11 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
 
   // Pressed while transcribing: go on by itself once every clip is transcribed.
   useEffect(() => {
-    if (waitingToGo && progress.pending === 0 && !why && !busy) {
+    if (waitingToGo && items.length > 0 && progress.pending === 0 && !why && !busy) {
       setWaitingToGo(false);
       void goOn();
     }
-  }, [waitingToGo, progress.pending, why, busy]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [waitingToGo, items.length, progress.pending, why, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const skip = async () => {
     setLeaving("skip");
@@ -174,6 +198,8 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
       await queue.current;
       if (!ownRef.current) await ensureProject(t("New video"));
       await skipToEditor();
+      goneOn.current = true;
+      if (ownRef.current) finishedClips(ownRef.current);
       navigate("editor");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("That did not work. Try again."));
@@ -182,11 +208,14 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
   };
 
   const clipCount = items.length;
+  /** Something is still being added or heard: the button waits for it, and says so. */
+  const byItself = waitingToGo ? ` ${t("Then I'll go on by myself.")}` : "";
+  const waits = progress.pending > 0 || adding.length > 0;
   return (
     <div className="editor-shell cb-nv" data-testid="new-video-screen" data-project-id={ownId}>
       <header className="cb-nv-bar">
         <a href="#/home">{t("Home")}</a>
-        <h1>{t("New video")}</h1>
+        <h1 data-testid="nv-title">{existing && !isDefaultName(name, DEFAULTS()) ? name : t("New video")}</h1>
       </header>
       {mine ? <PathBar current="clips" /> : <PathBar current="clips" facts={{ ...EMPTY_FACTS, start: "filmed" }} />}
       <TourMark mark="new-video" projectId={ownId} />
@@ -222,7 +251,7 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
                   onRemove={() => void useProjectStore.getState().deleteMedia(item.id)}
                 />
               ))}
-              {adding.map((name, index) => <PendingRow key={`${name}-${index}`} name={name} />)}
+              {waiting.map((name, index) => <PendingRow key={`${name}-${index}`} name={name} />)}
               {broken.map((clip, index) => <BrokenRow key={`${clip.name}-${index}`} clip={clip} onDismiss={() => setBroken((known) => known.filter((_, at) => at !== index))} />)}
             </ul>
           )}
@@ -241,22 +270,22 @@ export const NewVideoScreen: React.FC<{ projectId?: string }> = ({ projectId }) 
       </div>
       <footer className="cb-nv-foot">
         {clipCount > 0 && <span className="cb-nv-cobble"><Cobble size={56} place="new-video" here={{ awake: true, working: progress.pending > 0 }} /></span>}
-        {error ? <p className="cb-nv-error" role="alert" data-testid="nv-error">{error}</p> : <p className="cb-nv-why" data-testid="nv-why" role="status">{(why === "add" ? "" : why) || (waitingToGo && progress.pending > 0 ? t("I'll go on by myself when I've heard them all.") : heard ? t("Heard every word. Ready when you are.") : "")}</p>}
+        {error ? <p className="cb-nv-error" role="alert" data-testid="nv-error">{error}</p> : <p className="cb-nv-why" data-testid="nv-why" role="status">{(why === "add" ? "" : why && adding.length > 0 ? `${why}${byItself}` : why) || (progress.pending > 0 ? `${listening}${byItself}` : heard ? t("Heard every word. Ready when you are.") : "")}</p>}
         <button type="button" className="cb-nv-btn" data-testid="nv-skip" disabled={busy} onClick={() => void skip()}>{t("Skip to editor")}</button>
         {progress.pending > 0 && !why && (
-          <button type="button" className="cb-nv-btn" data-quiet data-testid="nv-continue-anyway" disabled={busy} onClick={() => void goOn()}>{t("Continue anyway")}</button>
+          <button type="button" className="cb-nv-btn" data-quiet data-testid="nv-continue-anyway" disabled={busy} onClick={() => void goOn()}>{t("Go on with what's heard")}</button>
         )}
         <button
           type="button"
           className="cb-nv-btn cb-main"
           data-solid
           data-testid="nv-continue"
-          data-waiting={progress.pending > 0 || undefined}
-          aria-pressed={progress.pending > 0 ? waitingToGo : undefined}
-          disabled={busy || Boolean(why)}
-          onClick={() => (progress.pending > 0 ? setWaitingToGo(true) : void goOn())}
+          data-waiting={waits || undefined}
+          aria-pressed={waits ? waitingToGo : undefined}
+          disabled={leaving !== "" || (Boolean(why) && adding.length === 0)}
+          onClick={() => (waits ? setWaitingToGo(!waitingToGo) : void goOn())}
         >
-          {progress.pending > 0 ? t("Listening… {done} of {total}", { done: progress.done, total: progress.total }) : t("Continue")}
+          {waits ? t("Continue when heard") : t("Continue")}
         </button>
       </footer>
     </div>

@@ -9,6 +9,8 @@ export interface Notification {
   message?: string;
   duration?: number;
   dismissible?: boolean;
+  /** Already in the problem log under its own name. */
+  noted?: boolean;
 }
 
 interface NotificationState {

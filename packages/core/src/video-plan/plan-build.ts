@@ -22,6 +22,9 @@ import { spokenPlan } from "./plan-gaps";
 import type { Action } from "../types/actions";
 import type { Project } from "../types/project";
 import type { Clip, Track, Transform } from "../types/timeline";
+import { inPlaceSimilarity } from "./plan-match-align";
+import { normaliseText } from "./plan-match-normalise";
+import { FUZZY_MIN_LENGTH, IN_PLACE_MIN_SIMILARITY } from "./plan-match-constants";
 import { lineLabels, lineSignature } from "./plan-state";
 import { layoutFrame, type LayoutPoint, type LayoutSize } from "./plan-layouts";
 import { planSpeech, speechLength, speechTimeAt, type PlanWord, type SpeechPlan } from "./plan-build-speech";
@@ -147,6 +150,10 @@ export function pictureTrackOf(tracks: readonly Track[], speaker: Track | undefi
   return tracks.find((track, index) => track.type === "video" && track.name === "B-roll" && index < speakerIndex);
 }
 
+/** A picture on a line nobody says: at least this long, or as long as the words take to say. */
+const PICTURE_ONLY_MIN_SECONDS = 1.2;
+const PICTURE_ONLY_WORDS_PER_SECOND = 2.6;
+
 const lineName = (label: string) => (label === "Hook" ? "The hook" : label === "End" ? "The end" : `Line ${label}`);
 const lineNameLower = (label: string) => (label === "Hook" ? "the hook" : label === "End" ? "the end" : `line ${label}`);
 const secs = (value: number) => `${round(value, 1)} s`;
@@ -182,8 +189,9 @@ const bare = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ""
  */
 export function captionTexts(heard: readonly string[], planText: string): string[] {
   const planned = planText.split(/\s+/).filter(Boolean);
-  const a = heard.map(bare);
   const b = planned.map(bare);
+  // "sixteen" heard where the plan writes 16 is that word, and the caption is the plan's: digits read faster.
+  const a = heard.map(bare).map((word) => { const [number, more] = normaliseText(word); return !more && number !== word && /^\d+$/.test(number ?? "") && b.includes(number) ? number : word; });
   // lcs[i][j]: the longest common run of a[i..] and b[j..].
   const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i -= 1) {
@@ -202,6 +210,25 @@ export function captionTexts(heard: readonly string[], planText: string): string
       j += 1;
     } else if (lcs[i + 1][j] >= lcs[i][j + 1]) i += 1;
     else j += 1;
+  }
+  // The word heard where the line's own word belongs, and near it in letters, is that word said unclearly: the plan's
+  // spelling, not the recogniser's guess ("usups" was "users"). Only at the line's two ends, where the matcher takes
+  // such a word in, and never for a short one ("found" in the middle stays what was said).
+  const lined = new Map<number, number>();
+  for (let x = 0, y = 0; x < a.length && y < b.length; ) {
+    if (a[x] && a[x] === b[y]) lined.set(x++, y++);
+    else if (lcs[x + 1][y] >= lcs[x][y + 1]) x += 1;
+    else y += 1;
+  }
+  const near = (x: number, y: number) =>
+    a[x]?.length >= FUZZY_MIN_LENGTH && b[y]?.length >= FUZZY_MIN_LENGTH && inPlaceSimilarity(b[y], a[x]) >= IN_PLACE_MIN_SIMILARITY;
+  const ends = [...lined.entries()];
+  if (ends.length) {
+    // Word for word only: "back end" for "backend" is two words for one, and stays as heard.
+    const [lastX, lastY] = ends[ends.length - 1];
+    if (a.length - lastX === b.length - lastY) for (let k = 1; near(lastX + k, lastY + k); k += 1) out[lastX + k] = planned[lastY + k];
+    const [firstX, firstY] = ends[0];
+    if (firstX === firstY) for (let k = 1; near(firstX - k, firstY - k); k += 1) out[firstX - k] = planned[firstY - k];
   }
   // A line ends a sentence: its last word takes the plan's closing mark, so a caption never runs into the next line.
   const close = planned[planned.length - 1]?.match(/[.!?…]+["”’)]*$/)?.[0];
@@ -489,6 +516,30 @@ export function buildCutFromPlan(
         build: { lineId: line.id, label, status: "missing", start: from, end: from, clipIds: [], note },
       };
     };
+    // Nobody says it, but a picture was put on it (a shot of the goal on a wall, a silent shot): the picture still
+    // goes in, for as long as the words would take. Before prompt 29 it was dropped and the cut had a black hole.
+    const shown = match && !match.speech && !match.candidates.length ? match.picture : undefined;
+    const shownMedia = shown ? mediaOf.get(shown.mediaId) : undefined;
+    if (match && shown && shownMedia) {
+      const spokenWords = line.text.trim() ? line.text.trim().split(/\s+/).length : 0;
+      const want = options.stillToFilm?.[line.id] || (spokenWords ? Math.max(PICTURE_ONLY_MIN_SECONDS, spokenWords / PICTURE_ONLY_WORDS_PER_SECOND) : shown.sourceOut - shown.sourceIn);
+      const room = shownMedia.type === "image" || !(shownMedia.metadata.duration > 0) ? want : Math.min(want, shownMedia.metadata.duration);
+      const at = shownMedia.type === "image" ? 0 : Math.max(0, Math.min(shown.sourceIn, (shownMedia.metadata.duration > 0 ? shownMedia.metadata.duration : Infinity) - room));
+      const size = { width: shownMedia.metadata.width, height: shownMedia.metadata.height };
+      const frame = layoutFrame({ layout: "broll-over-voice", canvas, speakerSize: size, pictureSize: size });
+      if (room > 0.04 && frame.picture && pictureTrackId) {
+        use(used, shown.mediaId, at, at + room);
+        const clip = baseClip(newId(`pc-${line.id}-picture`), shown.mediaId, pictureTrackId, from, at, at + room, frame.picture, 0, { [PLAN_LINE_META_KEY]: line.id, planLayout: line.layout, planPart: "picture" });
+        return {
+          clips: [clip], end: from + room, decisions: [], autoChanges: [], captionWords: [],
+          build: {
+            lineId: line.id, label, status: "placed", start: round(from, 6), end: round(from + room, 6), layout: line.layout, clipIds: [clip.id],
+            picture: { mediaId: shown.mediaId, sourceIn: round(at, 3), sourceOut: round(at + room, 3) },
+            ...(spokenWords ? { note: "No clip says this line, so it only shows its picture." } : {}),
+          },
+        };
+      }
+    }
     if (!match || match.status === "missing") return missing("No clip matches this line.");
     const decisions: PlanDecision[] = [];
     const autoChanges: AutoChange[] = [];

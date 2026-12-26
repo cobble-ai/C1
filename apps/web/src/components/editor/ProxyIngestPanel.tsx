@@ -25,6 +25,7 @@ import { useIngestPresetsStore } from "../../services/ingest-presets-store";
 import { CreateProxiesDialog } from "./CreateProxiesDialog";
 import { useProjectStore } from "../../stores/project-store";
 import { useUIStore } from "../../stores/ui-store";
+import { showOpenReelExtras } from "../../cobble-extras";
 import { usePreviewProxyStore } from "../../stores/preview-proxy-store";
 import type { PreviewProxyPreset } from "../../services/preview-proxy-cache";
 import {
@@ -520,7 +521,8 @@ export const ProxyStateBadge: React.FC<{ mediaId: string }> = ({ mediaId }) => {
     proxyAvailable: !missing && (entryPersistedReady || nativeFileExists),
     job: entryStatus === "error" ? "error" : undefined,
   });
-  if (state !== "missing-proxy" && state !== "missing-full" && state !== "failed") return null;
+  // A missing original matters to anyone; a missing or failed lighter copy only to somebody who asked for them.
+  if (state !== "missing-full" && !(showOpenReelExtras() && (state === "missing-proxy" || state === "failed"))) return null;
   return (
     <span data-testid="proxy-badge" data-state={state} className="pointer-events-none absolute bottom-1 right-1 z-10 max-w-[calc(100%-8px)] truncate rounded bg-yellow-600/90 px-1.5 py-0.5 text-[13px] text-white">
       {PROXY_STATE_LABEL[state]}

@@ -218,7 +218,9 @@ export function renderRuntimeThumbnail(source: TemplateThumbSource): Promise<str
     const backdrop = await loadSample();
     let template = source.template;
     if (!template) {
-      const saved = await engines().templates.loadTemplate(source.id);
+      // The list only has a template's summary. One that is not kept here is asked from the template service.
+      const saved = (await engines().templates.loadTemplate(source.id))
+        ?? (await (await import("../../services/template-cloud-service")).templateCloudService.getTemplate(source.id));
       if (!saved) return null;
       template = saved as unknown as ScriptableTemplate;
     }

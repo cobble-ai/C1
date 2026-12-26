@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   clickClip,
   clipsOf,
-  openEditor,
+  openFiveTrackEditor as openEditor,
   readSource,
   readState,
   seek,
@@ -11,7 +11,11 @@ import {
   splitIntoThree,
   undo,
   redo,
+  showExtras,
 } from "./helpers";
+
+// The track headers' and monitors' extra controls are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 const MEDIA = "Select media three-scenes.mp4";
 

@@ -42,7 +42,8 @@ describe("recorded audio stream extraction", () => {
   it("extracts every stream into distinct audio-only media with independent waveforms", async () => {
     const source = video(2);
     const tracks = await extractAudioTracks(source);
-    expect(extract.mock.calls).toEqual([[source.blob, 0], [source.blob, 1]]);
+    // As long as the video, so the clip's out point stays inside the new file.
+    expect(extract.mock.calls).toEqual([[source.blob, 0, { minSeconds: 10 }], [source.blob, 1, { minSeconds: 10 }]]);
     expect(tracks.map((track) => track.name)).toEqual(["Recording - Audio 1.wav", "Recording - Audio 2.wav"]);
     expect(new Set(tracks.map((track) => track.id)).size).toBe(2);
     expect(tracks.map((track) => track.waveformData?.[0])).toEqual([expect.closeTo(0.1), expect.closeTo(0.9)]);

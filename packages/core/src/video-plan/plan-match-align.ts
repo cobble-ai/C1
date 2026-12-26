@@ -25,9 +25,12 @@ import {
   FUZZY_MIN_LENGTH,
   FUZZY_MIN_SIMILARITY,
   FUZZY_WORTH,
+  IN_PLACE_MAX_GAP_SECONDS,
+  IN_PLACE_MAX_WORDS,
+  IN_PLACE_MIN_SIMILARITY,
   MAX_ATTEMPTS_PER_CLIP,
 } from "./plan-match-constants";
-import { wordSimilarity, type MatchToken } from "./plan-match-normalise";
+import { editDistance, wordSimilarity, type MatchToken } from "./plan-match-normalise";
 
 export interface Attempt {
   /** Token indexes (inclusive) of the first and last matched word. */
@@ -159,6 +162,45 @@ interface Pair {
   readonly sim: number;
 }
 
+/** How alike a line's word and the word heard where it should be are, 0..1. Numbers are never guessed. */
+export function inPlaceSimilarity(planned: string, heard: string): number {
+  if (/\d/.test(planned) || /\d/.test(heard)) return planned === heard ? 1 : 0;
+  return 1 - editDistance(planned, heard) / Math.max(planned.length, heard.length, 1);
+}
+
+/**
+ * The line's first or last word said unclearly ("it got 23 usups" for "it got 23 users"): the recogniser wrote
+ * something near it, right where it belongs. Without this the attempt stopped one word short and the cut ended in the
+ * middle of the sentence. Only words next to the ones that matched, without a breath between, and only when they look
+ * alike; the first one that does not stops it.
+ */
+function heardInPlace(line: readonly string[], tokens: readonly MatchToken[], pairs: Pair[]): void {
+  if (pairs.length < 2) return;
+  const near = (i: number, t: number, gap: number) => {
+    if (i < 0 || i >= line.length || t < 0 || t >= tokens.length || gap > IN_PLACE_MAX_GAP_SECONDS) return false;
+    return inPlaceSimilarity(line[i], tokens[t].norm) >= IN_PLACE_MIN_SIMILARITY;
+  };
+  const tail = pairs[pairs.length - 1];
+  let i = tail.line[tail.line.length - 1] + 1;
+  let t = tail.tokens[tail.tokens.length - 1] + 1;
+  if (line.length - i <= IN_PLACE_MAX_WORDS) {
+    while (near(i, t, t < tokens.length ? tokens[t].start - tokens[t - 1].end : Infinity)) {
+      pairs.push({ line: [i], tokens: [t], sim: FUZZY_WORTH });
+      i += 1;
+      t += 1;
+    }
+  }
+  i = pairs[0].line[0] - 1;
+  t = pairs[0].tokens[0] - 1;
+  if (i + 1 <= IN_PLACE_MAX_WORDS) {
+    while (near(i, t, t >= 0 ? tokens[t + 1].start - tokens[t].end : Infinity)) {
+      pairs.unshift({ line: [i], tokens: [t], sim: FUZZY_WORTH });
+      i -= 1;
+      t -= 1;
+    }
+  }
+}
+
 /** Walks back from the best cell; returns matched pairs in order and the unmatched tokens inside the span. */
 function traceback(line: readonly string[], tokens: readonly MatchToken[], best: Best): { pairs: Pair[]; first: number; last: number } {
   const pairs: Pair[] = [];
@@ -187,6 +229,7 @@ function traceback(line: readonly string[], tokens: readonly MatchToken[], best:
     }
   }
   pairs.reverse();
+  heardInPlace(line, tokens, pairs);
   const first = pairs.length ? pairs[0].tokens[0] : offset + best.j - 1;
   const lastPair = pairs[pairs.length - 1];
   const last = lastPair ? lastPair.tokens[lastPair.tokens.length - 1] : first;

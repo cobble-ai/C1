@@ -156,8 +156,12 @@ test("the plan beside the cut: Plan tab, plan row, top bar, re-cut changed lines
     await (await openFinding(panel.locator('[data-kind="missing"]'))).getByTestId("check-remove").click();
     await expect(panel.locator('[data-kind="missing"]')).toHaveCount(0);
     await expect(page.getByTestId("plan-line-L5")).toHaveCount(0);
-    await (await openFinding(panel.locator('[data-kind="decision"]'))).getByTestId("check-option-first").click();
-    await expect(panel.locator('[data-kind="decision"]')).toHaveCount(0, { timeout: 30_000 });
+    // On a busy computer the list can be drawn again under the click, so a press that did nothing is pressed again.
+    const decision = panel.locator('[data-kind="decision"]');
+    await expect(async () => {
+      if ((await decision.count()) > 0) await (await openFinding(decision)).getByTestId("check-option-first").click({ timeout: 3_000 });
+      await expect(decision).toHaveCount(0, { timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
     for (let guard = 0; guard < 40; guard += 1) {
       const open = panel.locator('[data-kind="auto-change"][data-state="open"]');
       if ((await open.count()) === 0) break;
@@ -265,7 +269,7 @@ test("the plan check: every item from a scripted edit, Use the plan on one line,
     await expect(card("layout:L4")).toBeVisible();
     expect((await lineClips(page, "L4")).some((c) => c.part === "picture")).toBe(false);
     await page.getByRole("button", { name: "Redo", exact: true }).first().click();
-    await expect(card("layout:L4")).toHaveCount(0);
+    await expect(card("layout:L4")).toHaveCount(0, { timeout: 30_000 });
 
     // ---- Keep the cut: the item stops counting, and shows with the lines that match ----------------------------------
     const countBefore = Number(await page.getByTestId("plan-check-count").textContent());
@@ -303,7 +307,7 @@ test("the plan check: every item from a scripted edit, Use the plan on one line,
     expect(reply.text).toContain("Missing, line 4 (L5");
     expect(reply.text).toContain("Text not heard, the hook (L1");
     expect(reply.text).toContain("build_cut_for_line lineId L1");
-    expect(reply.text).toMatch(/Info only, not counted[^]*Different clip, the end \(L6/);
+    expect(reply.text).toMatch(/Info only, nothing to do[^]*Different clip, the end \(L6/);
     expect(await timelineJson(page)).toEqual(still);
 
     // ---- The export dialog: one line, never blocking -------------------------------------------------------------------

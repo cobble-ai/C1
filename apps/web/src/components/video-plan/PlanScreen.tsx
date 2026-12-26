@@ -13,12 +13,15 @@ import { useRouter } from "../../hooks/use-router";
 import { useVideoPlan } from "../../video-plan/plan-commands";
 import { clipStates, startPlanMatching, transcribingProgress, type ClipState } from "../../video-plan/plan-matching";
 import { assignClip, chooseSpeech, draftFromClips, dropLine, editLineText, moveLine, reorderLines, setLineLayout } from "../../video-plan/plan-choices";
-import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
+import { getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../agent-bridge/client";
 import { errorText, lineName } from "./cut/cut-words";
 import { ClipPicker, type PickerTarget } from "./plan/ClipPicker";
 import { ClipThumb } from "./plan/ClipThumb";
+import { canTidy, freshDrafts, restoreDraft, stopTidy, tidyDraft, useTidy } from "../../video-plan/tidy-draft";
+import { installAgentPanel, usePanel } from "../../agent-bridge/agent-panel";
 import { CLIP_DRAG, PlanRow, type RowActions } from "./plan/PlanRow";
 import "./plan/plan.css";
+import { goAddClips } from "../../video-plan/journey-actions";
 import { PathBar } from "./PathBar";
 import { Cobble } from "../brand/Cobble";
 import { TourMark } from "./TourMark";
@@ -39,9 +42,16 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
   const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot);
   const [picker, setPicker] = useState<PickerTarget | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  /** The words of a line just taken out, with Undo beside them. */
+  const [taken, setTaken] = useState<string | null>(null);
+  const tidy = useTidy();
+  const tidying = tidy.projectId === project.id ? tidy.state : "idle";
+  const claudeReady = usePanel((panel) => panel.cli?.state === "ready");
   const [announce, setAnnounce] = useState("");
 
   useEffect(() => startPlanMatching(), []);
+  // This screen kept no connection of its own: Claude went to sleep between New video and the editor (prompt 29).
+  useEffect(() => { installAgentPanel(); return startAgentBridge(); }, []);
   // Every clip with sound is transcribed without being asked (the editor's own queue), here too.
   useEffect(() => {
     void import("../../services/auto-transcribe").then((m) => m.startAutoTranscribe());
@@ -68,7 +78,10 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
       editText: (lineId, text) => void editLineText(lineId, text).then(report),
       setLayout: (lineId, layout) => void setLineLayout(lineId, layout).then(report),
       choose: (lineId, span) => void chooseSpeech(lineId, span).then(report),
-      drop: (lineId) => void dropLine(lineId).then(report),
+      drop: (lineId) => {
+        const words = lines.find((line) => line.id === lineId)?.text ?? "";
+        void dropLine(lineId).then((result) => { report(result); if (result.success) setTaken(words); });
+      },
       openPicker: (target) => setPicker(target),
       dropClip: (lineId, mediaId, slot) => {
         const clip = clipsById.get(mediaId);
@@ -105,28 +118,38 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
     setPicker(null);
   };
 
-  const makeCut = () => navigate("cut", { projectId: project.id });
+  const makeCut = () => {
+    stopTidy();
+    navigate("cut", { projectId: project.id });
+  };
   const source = state?.plan.source;
   const sourceBadge = source === "pasted" ? t("From your paste") : source === "drafted-from-clips" ? t("Cobble's draft") : t("Your script");
   const talkingReady = clips.some((c) => c.kind === "talking" && (c.words?.length ?? 0) > 0);
-  const agentConnected = bridge.agents.length > 0;
+  const agentConnected = bridge.agents.length > 0 || claudeReady;
 
   // No plan (or an empty one, as New video leaves with "No plan"): Cobble drafts one from the clips by itself,
   // once, when transcription is done. The button stays for a draft that failed or is wanted again.
   const noLines = !state || state.plan.lines.length === 0;
   const drafted = useRef(false);
+  const draftNow = () => void draftFromClips().then((result) => { if (result.success) freshDrafts.add(project.id); report(result); setDraftedAt(Date.now()); });
   useEffect(() => {
     if (!noLines || !talkingReady || waiting > 0 || drafted.current) return;
     drafted.current = true;
-    void draftFromClips().then(report);
+    draftNow();
   }, [noLines, talkingReady, waiting]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const improveDraft = async () => {
-    const { usePanel } = await import("../../agent-bridge/agent-panel");
-    const sent = usePanel.getState().send(
-      "Improve this video plan, which Cobble drafted from the clips: pick a better hook and end, and merge lines that are fragments of one sentence. Change it only through the plan tools, keep the line order otherwise, and keep the person's words.",
-    );
-    setMessage(sent ? t("On it.") : t("I'm asleep. Connect Claude, then try again."));
+  // Then the person's own Claude puts it in order, once, without being asked. Leaving the screen lets it finish.
+  // Opening the video pairs again, which takes a moment.
+  const paired = bridge.status === "paired" && bridge.checked && !bridge.outdated;
+  const [draftedAt, setDraftedAt] = useState(0);
+  const drafts = source === "drafted-from-clips" && lines.length > 1;
+  useEffect(() => {
+    if (!drafts || !claudeReady || !paired || waiting > 0 || !freshDrafts.has(project.id)) return;
+    if (tidyDraft()) freshDrafts.delete(project.id);
+  }, [drafts, draftedAt, claudeReady, paired, waiting, project.id]);
+
+  const improveDraft = () => {
+    if (!tidyDraft()) setMessage(canTidy() ? t("There's nothing to put in order yet.") : t("I'm asleep. Connect Claude, then try again."));
   };
 
   return (
@@ -149,18 +172,37 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
 
       {noLines ? (
         <main className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-          <Cobble size={160} place="check-plan" />
-          <h2 className="text-[18px] font-semibold">{talkingReady ? t("No plan yet. I can draft one.") : t("I'll draft a plan when I've heard your clips.")}</h2>
-          <button type="button" data-testid="plan-draft" disabled={!talkingReady} className="min-h-[44px] rounded-[8px] bg-brand-accent px-4 text-[14px] font-semibold text-brand-on-accent disabled:opacity-50" onClick={() => void draftFromClips().then(report)}>
-            {t("Draft it")}
+          <Cobble size={160} place="check-plan" here={{ working: waiting > 0 }} />
+          <h2 className="text-[18px] font-semibold">{talkingReady && waiting === 0 ? t("No plan yet. I can draft one.") : t("I'll draft a plan when I've heard your clips.")}</h2>
+          <button type="button" data-testid="plan-draft" disabled={!talkingReady} data-quiet={waiting > 0 || undefined} className={`min-h-[44px] rounded-[8px] px-4 text-[14px] font-semibold disabled:opacity-50 ${waiting > 0 ? "border border-border hover:bg-hover" : "bg-brand-accent text-brand-on-accent"}`} onClick={draftNow}>
+            {waiting > 0 ? t("Draft it now") : t("Draft it")}
           </button>
+          <button type="button" data-testid="plan-paste" className="min-h-[44px] px-4 text-[14px] text-fg-2 underline" onClick={() => goAddClips(project.id)}>{t("I have a script")}</button>
         </main>
       ) : (
         <div className="flex min-h-0 flex-1">
           <main className="min-w-0 flex-1 overflow-y-auto">
-            {source === "drafted-from-clips" && agentConnected && (
+            {tidying === "working" && (
+              <p role="status" data-testid="plan-tidying" className="flex min-h-[44px] items-center gap-3 border-b border-border px-4 py-2 text-[13px] text-fg-2">
+                <span>{t("Putting what you said in a good order…")}</span>
+                <button type="button" className="min-h-[44px] underline hover:text-fg" onClick={stopTidy}>{t("Stop")}</button>
+              </p>
+            )}
+            {tidying === "done" && (
+              <p role="status" data-testid="plan-tidied" className="flex min-h-[44px] items-center gap-3 border-b border-border px-4 py-2 text-[13px]">
+                <span data-own>{tidy.said}</span>
+                <button type="button" data-testid="plan-tidy-undo" className="min-h-[44px] shrink-0 text-fg-2 underline hover:text-fg" onClick={() => void restoreDraft()}>{t("Back to the first draft")}</button>
+              </p>
+            )}
+            {taken !== null && (
+              <p role="status" data-testid="plan-taken" className="flex min-h-[44px] items-center gap-3 border-b border-border px-4 py-2 text-[13px]">
+                <span className="min-w-0 truncate">{t("Took out “{line}”", { line: taken })}</span>
+                <button type="button" data-testid="plan-taken-undo" className="min-h-[44px] shrink-0 text-fg-2 underline hover:text-fg" onClick={() => { setTaken(null); void useProjectStore.getState().undo(); }}>{t("Undo")}</button>
+              </p>
+            )}
+            {source === "drafted-from-clips" && agentConnected && tidying !== "working" && (
               <div className="flex items-center gap-2 border-b border-border px-4 py-2 text-[13px] text-fg-2">
-                <button type="button" data-testid="plan-improve" className="flex min-h-[44px] items-center gap-1 text-accent" onClick={() => void improveDraft()}>
+                <button type="button" data-testid="plan-improve" className="flex min-h-[44px] items-center gap-1 text-accent" onClick={improveDraft}>
                   <Sparkles size={14} aria-hidden />
                   {t("Improve the draft")}
                 </button>
@@ -192,7 +234,7 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
                       }}
                       className="flex min-h-[44px] cursor-grab items-center gap-2 rounded-[8px] border border-border p-1"
                     >
-                      <ClipThumb media={clip.media} kind={clip.kind} span={{ sourceIn: 0, sourceOut: Math.min(4, clip.media.metadata.duration ?? 4) }} small />
+                      <ClipThumb media={clip.media} kind={clip.kind} span={{ sourceIn: 0, sourceOut: Math.min(4, clip.media.metadata.duration ?? 4) }} whole small />
                       <span className="min-w-0 flex-1">
                         <span data-own className="block truncate text-[13px]">{clip.media.name}</span>
                         <span className="block text-[13px] text-fg-2">{KIND_WORD(t, clip.kind)}</span>
@@ -227,27 +269,27 @@ export const PlanScreen: React.FC<{ projectId?: string }> = () => {
 
       {state && (
         <footer className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">
-          <span className="-my-3 self-end"><Cobble size={56} place="check-plan" here={{ asking: waiting === 0 && counts.needsYou + counts.missing > 0, working: waiting > 0 }} /></span>
+          <span className="-my-3 self-end"><Cobble size={56} place="check-plan" here={{ asking: waiting === 0 && counts.needsYou + counts.missing > 0, working: waiting > 0 || tidying === "working" }} /></span>
           <span data-testid="plan-counts" data-transcribing={waiting > 0 || undefined} data-matched={counts.matched} data-needs={counts.needsYou} data-missing={counts.missing} className="text-[14px]">
             {waiting > 0 && counts.matched === 0
               ? t("Listening… {done} of {total}", { done: transcribing.done, total: transcribing.total })
               : counts.needsYou + counts.missing === 0 ? t("Every line has a clip.")
-              : [counts.needsYou > 0 ? t("{count} to pick", { count: counts.needsYou }) : "", counts.missing > 0 ? t("{count} without a clip", { count: counts.missing }) : ""].filter(Boolean).join(" · ")}
+              : [counts.needsYou > 0 ? counts.needsYou === 1 ? t("Pick a clip for 1 line") : t("Pick a clip for {count} lines", { count: counts.needsYou }) : "", counts.missing > 0 ? t("{count} without a clip", { count: counts.missing }) : ""].filter(Boolean).join(" · ")}
           </span>
           <span className="ml-auto text-[13px] text-fg-2" data-testid="plan-cut-note">
-            {withSpeech === 0
+            {noLines ? "" : withSpeech === 0
               ? t("One line needs a clip first.")
               : waiting > 0
                 ? t("Still listening to {count}.", { count: waiting })
-                : ""}
+                : tidying === "working" ? t("Better in a moment, when the lines are in order.") : ""}
           </span>
           {waiting > 0 ? (
             <button type="button" data-testid="plan-make-cut" disabled={withSpeech === 0} className="min-h-[44px] rounded-[8px] bg-brand-accent px-4 text-[14px] font-semibold text-brand-on-accent disabled:opacity-50" onClick={makeCut}>
               {t("Make it with what's ready")}
             </button>
           ) : (
-            <button type="button" data-testid="plan-make-cut" disabled={withSpeech === 0} className="min-h-[44px] rounded-[8px] bg-brand-accent px-4 text-[14px] font-semibold text-brand-on-accent disabled:opacity-50" onClick={makeCut}>
-              {t("Make the cut")}
+            <button type="button" data-testid="plan-make-cut" data-quiet={tidying === "working" || undefined} disabled={withSpeech === 0} className={`min-h-[44px] rounded-[8px] px-4 text-[14px] font-semibold disabled:opacity-50 ${tidying === "working" ? "border border-border hover:bg-hover" : "bg-brand-accent text-brand-on-accent"}`} onClick={makeCut}>
+              {tidying === "working" ? t("Make it now") : t("Make the cut")}
             </button>
           )}
         </footer>

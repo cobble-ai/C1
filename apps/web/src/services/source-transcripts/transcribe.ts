@@ -1,3 +1,5 @@
+import { hostedEditor } from "../hosted";
+import { isDiskFull } from "../plain-errors";
 import type { MediaItem, Subtitle, SubtitleWord } from "@openreel/core";
 import { backgroundTasks } from "@openreel/core/tasks/task-registry";
 import { WHISPER_SAMPLE_RATE } from "../../utils/whisper-audio";
@@ -45,6 +47,12 @@ export function wordChunksToCues(chunks: readonly WorkerChunk[], duration: numbe
     const previousEnd = words[words.length - 1]?.endTime ?? 0;
     const startTime = Math.min(limit, Math.max(0, chunk.timestamp?.[0] ?? previousEnd));
     const endTime = Math.min(limit, Math.max(startTime, chunk.timestamp?.[1] ?? startTime + 0.2));
+    // "co" and "-founder" are one word: apart, a caption began with "-founder have been".
+    const before = words[words.length - 1];
+    if (before && /^-\p{L}/u.test(text) && /\p{L}$/u.test(before.text)) {
+      words[words.length - 1] = { ...before, text: before.text + text, endTime: Math.max(before.endTime, endTime) };
+      continue;
+    }
     words.push({ text, startTime, endTime });
   }
   const cues: Subtitle[] = [];
@@ -64,6 +72,24 @@ export function wordChunksToCues(chunks: readonly WorkerChunk[], duration: numbe
     current = [];
   });
   return cues;
+}
+
+/** All of it a sound in brackets ("*sigh*"), or a word the listener makes of a quiet room. */
+const SOUND = /^[*([♪][^*)\]]*[*)\]♪]?$/;
+const NOISE = /^(?:(?:thank|thanks|you|for|watching|okay|ok|um+|uh+|oh|yeah|bye|so|much|very|hmm+)\b[\s,.!?…]*)+$/i;
+/** Seconds the shortest word takes to say. */
+const WORD_SECONDS = 0.15;
+
+/**
+ * Takes out what nobody said. In a quiet clip the listener writes "Thank you." again and again (prompt 29: forty times
+ * in one clip of hands on a keyboard, which then counted as somebody talking). It goes when it is too short to have
+ * been said, or when the clip has two or more of them and not one real line.
+ */
+export function dropNoiseCues(cues: Subtitle[]): Subtitle[] {
+  const words = cues.filter((cue) => !SOUND.test(cue.text.trim()));
+  const noise = words.filter((cue) => NOISE.test(cue.text.trim()));
+  const nothingSaid = noise.length >= 2 && !words.some((cue) => !NOISE.test(cue.text.trim()) && cue.text.trim().split(/\s+/).length >= 3);
+  return words.filter((cue) => !NOISE.test(cue.text.trim()) || !(nothingSaid || cue.endTime - cue.startTime < WORD_SECONDS * cue.text.trim().split(/\s+/).length));
 }
 
 /** Whisper phrase chunks as cues in source seconds (word timings inside a phrase are estimated by the transcript model). */
@@ -144,8 +170,8 @@ export async function transcribeAudioBlob(
   const duration = media.metadata.duration > 0 ? media.metadata.duration : audio.duration;
   const idPrefix = `st-${media.id.slice(0, 8)}`;
   const spans = findSpeechSpans(audio.samples, WHISPER_SAMPLE_RATE);
-  const finish = (cues: Subtitle[], engine: string, engineLabel: string, note?: string): TranscribeOutcome => ({
-    cues,
+  const finish = (heard: Subtitle[], engine: string, engineLabel: string, note?: string): TranscribeOutcome => ({
+    cues: dropNoiseCues(heard),
     engine,
     engineLabel,
     ...(note ? { note } : {}),
@@ -190,13 +216,15 @@ export async function transcribeAudioBlob(
         return finish(wordChunksToCues(chunks, duration, idPrefix), recordEngineOf(result.engine), `${result.engine} on this computer`);
       } catch (error) {
         if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
+        // A full disk stops the browser's model too: say that, instead of trying what can't work.
+        if (isDiskFull(error)) throw new PlainError("The disk is full, so this clip could not be transcribed. Free some space, then try again.");
         if (setting === "companion") throw new PlainError("Cobble's speech engine on this computer stopped. Try again.");
         note = "Cobble's speech engine on this computer stopped, so this clip was transcribed in the browser instead.";
       }
     } else if (setting === "companion") {
       throw new PlainError(
         status === null
-          ? "Cobble's speech engine is not running. Start Cobble with pnpm cobble, then try again."
+          ? hostedEditor() ? "Cobble's speech engine is not running. Start the bridge, then try again." : "Cobble's speech engine is not running. Start Cobble with pnpm cobble, then try again."
           : "Cobble's speech engine on this computer is not ready. Try again in a minute.",
       );
     }
@@ -235,7 +263,9 @@ export async function transcribeAudioBlob(
     return finish(toCues(result.chunks, duration, idPrefix), result.words ? "whisper-words" : "whisper", BROWSER_LABEL, note);
   } catch (error) {
     if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
-    const reason = plainTranscribeError(error);
+    // Not one byte of the model arrived: it was the download, whatever the model's own error says.
+    const { ready, total } = browserModelState();
+    const reason = plainTranscribeError(!ready && total === 0 && !isDiskFull(error) ? new Error("The speech model download failed") : error);
     if (!note) throw new PlainError(reason);
     throw new PlainError(`Cobble's speech engine on this computer stopped, and the browser could not take over: ${reason.charAt(0).toLowerCase()}${reason.slice(1)}`);
   } finally {

@@ -38,6 +38,16 @@ Runs on this computer, in the companion, with Metal. Audio is written to a priva
 
 The speech test makes its audio with the `say` command that ships with macOS. It is run by the test only and nothing from it is committed or distributed.
 
+## Finding faces
+
+Runs in the browser, in a worker, on the person's own computer. No picture and no result leaves it, and nothing is downloaded when it runs: the wasm comes from the installed package through the build, and both models are in this repo (`apps/web/src/services/faces/models`). Each licence was read on the publisher's own page, linked here.
+
+| Name | Licence | Purpose |
+| --- | --- | --- |
+| `@mediapipe/tasks-vision` 0.10.35 (Google) | Apache-2.0: the package's own `package.json`, [the npm registry](https://registry.npmjs.org/@mediapipe/tasks-vision/0.10.35) and [the LICENSE file of its source](https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE) | Runs the face detector. Already a dependency; nothing added. |
+| BlazeFace short range, `blaze_face_short_range.tflite` (Google), 229,746 bytes, SHA-256 `b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f` | Apache-2.0: [its model card](https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20%28Short%20Range%29.pdf), June 9, 2021 | Finds faces near the camera. From [Google's model page](https://developers.google.com/edge/mediapipe/solutions/vision/face_detector): [the file](https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite). |
+| BlazeFace full range, sparse, `blaze_face_full_range_sparse.tflite` (Google), 676,746 bytes, SHA-256 `2c3728e6da56f21e21a320433396fb06d40d9088f2247c05e5635a688d45dfe1` | Apache-2.0: [its model card](https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Sparse%20Model%20Card%20%28Full%20Range%29.pdf), March 31, 2021 | Finds smaller faces, further away. From the same place: [the file](https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_full_range/float16/latest/blaze_face_full_range_sparse.tflite). |
+
 ## The sample shoot
 
 `apps/web/public/sample` ships with Cobble. Everything in it was made by `eval/make-sample.mjs` in this repo. It repeats the words and pauses of the `retakes` eval shoot, but not its voice: that one is macOS `say`, whose licence does not allow giving the recording away.

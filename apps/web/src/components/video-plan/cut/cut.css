@@ -17,9 +17,10 @@
 .cb-cut-question, .cb-cut-done, .cb-cut-failed, .cb-cut-again { margin-top: 28px; border-top: 1px solid var(--border); padding-top: 20px; }
 .cb-cut-count { margin: 0 0 6px; font-size: 13px; color: var(--fg-2); }
 .cb-cut-thumbs { display: flex; gap: 8px; margin: 0 0 14px; flex-wrap: wrap; }
-.cb-cut-thumb { margin: 0; width: 112px; }
-.cb-cut-thumb img, .cb-cut-thumb > span { display: block; width: 112px; height: 63px; object-fit: cover; border-radius: 6px; background: var(--bg-2); }
-.cb-cut-thumb figcaption { margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--fg-2); }
+.cb-cut-thumb { display: grid; gap: 2px; justify-items: start; width: 128px; padding: 4px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--fg-2); text-align: left; font: inherit; font-size: 13px; }
+.cb-cut-thumb:hover { background: var(--hover); color: var(--fg); }
+.cb-cut-thumb .name { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-cut-thumb .at { display: inline-flex; align-items: center; gap: 4px; }
 .cb-cut-options { display: flex; flex-direction: column; gap: 8px; }
 .cb-cut-rec { margin-left: auto; padding-left: 12px; font-size: 13px; font-weight: 500; }
 .cb-cut-options .cb-btn { justify-content: flex-start; }

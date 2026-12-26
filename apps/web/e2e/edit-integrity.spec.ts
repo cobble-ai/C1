@@ -7,7 +7,7 @@ import {
   clickClip,
   clipLocator,
   clipsOf,
-  openEditor,
+  openFiveTrackEditor as openEditor,
   press,
   readSource,
   readState,
@@ -18,7 +18,11 @@ import {
   undo,
   redo,
   importInput,
+  showExtras,
 } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Edit integrity: the edit paths that were never browser-driven (Paste Insert,

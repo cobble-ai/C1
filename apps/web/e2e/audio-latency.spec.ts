@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openEditor, settle } from "./helpers";
+import { openFiveTrackEditor as openEditor, settle } from "./helpers";
 
 /**
  * Effect latency and plugin delay compensation, measured with impulses in real

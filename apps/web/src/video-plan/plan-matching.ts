@@ -23,6 +23,7 @@ import {
 import { useProjectStore } from "../stores/project-store";
 import { getSourceTranscriptStore, type SourceTranscriptEntry } from "../stores/source-transcript-store";
 import { hasSound } from "../services/auto-transcribe";
+import { findStart, knownStart, onStartsChanged } from "../services/clip-picture";
 
 /** Transcription states that are still on their way to words. */
 const WAITING = new Set(["idle", "checking", "queued", "transcribing"]);
@@ -78,6 +79,7 @@ export function matchClips(clips: readonly ClipState[], state: ProjectVideoPlan 
       order,
       words: c.words ?? [],
       ...(state?.mediaDescriptions?.[c.media.id] ? { description: state.mediaDescriptions[c.media.id] } : {}),
+      ...(c.kind === "broll" && knownStart(c.media.id) ? { startsAt: knownStart(c.media.id) } : {}),
     }));
 }
 
@@ -86,7 +88,7 @@ const lineKey = (line: PlanLine) => JSON.stringify([normaliseText(line.text).joi
 
 /** What the matches depend on in the clips. */
 function clipsKey(clips: readonly MatchClip[]): string {
-  return JSON.stringify(clips.map((c) => [c.mediaId, c.kind, c.duration, c.words?.length ?? -1, c.words?.[0]?.start ?? 0, c.words?.[c.words.length - 1]?.end ?? 0, c.description ?? ""]));
+  return JSON.stringify(clips.map((c) => [c.mediaId, c.kind, c.duration, c.words?.length ?? -1, c.words?.[0]?.start ?? 0, c.words?.[c.words.length - 1]?.end ?? 0, c.description ?? "", c.startsAt ?? 0]));
 }
 
 const sameMatches = (a: readonly LineMatch[], b: readonly LineMatch[]) => JSON.stringify(a) === JSON.stringify(b);
@@ -160,7 +162,11 @@ export function startPlanMatching(delayMs = 150): () => void {
         return;
       }
       const entries = getSourceTranscriptStore().getState().entries;
-      const clipsNow = clipsKey(matchClips(clipStates(project.mediaLibrary.items, state, entries), state));
+      const states = clipStates(project.mediaLibrary.items, state, entries);
+      // Once every clip is heard, B-roll is looked through for where something happens in it, so a picture does not
+      // start on the empty room before the shot. Not before: hearing the clips comes first.
+      if (!states.some((clip) => clip.waiting)) for (const clip of states) if (clip.kind === "broll") void findStart(clip.media);
+      const clipsNow = clipsKey(matchClips(states, state));
       const linesNow = new Map(state.plan.lines.map((l) => [l.id, lineKey(l)]));
       const changed = state.plan.lines.filter((l) => lastLines.get(l.id) !== linesNow.get(l.id)).map((l) => l.id);
       const full = clipsNow !== lastClips || state.plan.id !== lastPlanId;
@@ -188,11 +194,13 @@ export function startPlanMatching(delayMs = 150): () => void {
     const offTranscripts = getSourceTranscriptStore().subscribe((s, prev) => {
       if (s.entries !== prev.entries) soon();
     });
+    const offStarts = onStartsChanged(soon);
     run();
     stop = () => {
       if (timer) clearTimeout(timer);
       offProject();
       offTranscripts();
+      offStarts();
       stop = null;
     };
   }

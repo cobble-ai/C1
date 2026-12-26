@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { existsSync, mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { tmpdir } from "node:os";
-import { clickClip, clipsOf, importInput, openEditor, readState, seek, settle } from "./helpers";
+import { clickClip, clipsOf, importInput, openFiveTrackEditor as openEditor, readState, seek, settle } from "./helpers";
 import { openBlank } from "./home-doors";
 
 /**

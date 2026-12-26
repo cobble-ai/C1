@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { clickClip, openHookPage, readState, seek, settle, snapStable, clipsOf } from "./helpers";
+import { clickClip, openHookPage, readState, seek, settle, snapStable, clipsOf, showExtras } from "./helpers";
 import { bandMeans, ensureLumetriFixtures, openWithClips } from "./lumetri-basic-lib";
 import {
   EXAMPLES,
@@ -17,9 +17,12 @@ import {
   uploadPlugin,
 } from "./effect-plugins-lib";
 
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
+
 /**
  * Effect plugin SDK, end to end in a real browser:
- *  - install a .orplugin from a file through Effects > Manage plugins (and reject a broken one),
+ *  - install a .orplugin from a file through View > Panels > Manage plugins (and reject a broken one),
  *  - apply it from the Effects panel, keyframe a parameter, export, and compare the exported frame
  *    with the preview,
  *  - remove the plugin: the effect stays as a placeholder and the picture falls back; reinstall restores it,

@@ -1,5 +1,9 @@
 import { test } from "@playwright/test";
 import { runMulticamFlow } from "./multicam-flow";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // The same multicam flow with no GPU at all: the pure software renderer must
 // play, cut, flatten and export the angles with the same results.

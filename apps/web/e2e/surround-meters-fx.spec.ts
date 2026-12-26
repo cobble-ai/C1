@@ -3,8 +3,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { importInput, openEditor, settle } from "./helpers";
+import { importInput, openFiveTrackEditor as openEditor, settle, showExtras } from "./helpers";
 import { surroundPanGains } from "../../../packages/core/src/audio/surround";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * 5.1 meters and effects, checked in real Chrome:

@@ -1,3 +1,4 @@
+import { notAdded, tellNotAdded } from "../../services/import-failures";
 import { useEditorWorkspaceStore } from "../../stores/editor-workspace-store";
 import { translateNow } from "@openreel/i18n/translate";
 import { useT } from "@openreel/i18n/react";
@@ -1864,6 +1865,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
                       useProjectStore.getState().project.mediaLibrary.items.map(i => i.id)
                     );
                     const result = await importMedia(file);
+                    if (!result.success) tellNotAdded([await notAdded(file, result.error?.message)]);
                     if (result.success) {
                       const newItem = useProjectStore
                         .getState()
@@ -1882,6 +1884,7 @@ export const Timeline: React.FC<{ onOpenMedia?: () => void }> = ({ onOpenMedia }
                     }
                   } catch (err) {
                     console.error("[Timeline] External file drop failed:", err);
+                    tellNotAdded([await notAdded(file, err)]);
                   }
                 }
                 return;

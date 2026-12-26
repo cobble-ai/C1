@@ -23,7 +23,7 @@ vi.mock("../../services/media-storage", () => ({
   saveMediaBlob,
   deleteMediaBlob: vi.fn(async () => {}),
 }));
-vi.mock("../notification-store", () => ({ toast: { warning } }));
+vi.mock("../notification-store", () => ({ toast: { warning }, useNotificationStore: { getState: () => ({ notifications: [], addNotification: warning }) } }));
 
 const decodedAudio = () => ({
   success: true,
@@ -292,8 +292,7 @@ describe("Media slice asynchronous imports", () => {
     expect(result.success).toBe(true);
     expect(store.getState().project.mediaLibrary.items).toHaveLength(1);
     expect(warning).toHaveBeenCalledWith(
-      "Media could not be saved in browser storage",
-      expect.stringContaining("clip.wav"),
+      expect.objectContaining({ title: "The disk is full", message: expect.stringContaining("Keep the original files"), duration: 0 }),
     );
     consoleError.mockRestore();
   });

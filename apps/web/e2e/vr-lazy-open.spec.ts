@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { clipsOf, openEditor, readState, seek, settle } from "./helpers";
+import { clipsOf, openEditor, readState, seek, settle, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Independent check of the lazy VR runtime contract (the runtime chunk is loaded on first use and no frame is ever drawn

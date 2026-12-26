@@ -76,6 +76,17 @@ export const setPreviewSequencePar = (par: number | undefined | null): void => {
 
 export const getPreviewSequencePar = (): number => previewSequencePar;
 
+let previewLayoutScale = 1;
+
+/**
+ * How much smaller the Program canvas is than the project (1: the same). Letters, borders and shapes are measured in the
+ * project's pixels, so on a smaller canvas (a big project, or the computer short of memory) they are laid out at the
+ * project's size and shrunk with the picture. Before, captions grew to twice their size in the middle of playing.
+ */
+export const setPreviewLayoutScale = (scale: number | undefined | null): void => {
+  previewLayoutScale = scale && scale > 0 && Number.isFinite(scale) ? Math.min(1, scale) : 1;
+};
+
 async function getThreeJSRenderer(
   width: number,
   height: number,
@@ -659,8 +670,8 @@ export const renderTextClipToCanvas = (
   canvasHeight: number,
   time: number,
 ): void | Promise<void> => {
-  // Lay out in display space (stored width x PAR), then squeeze into the stored canvas.
-  const canvasWidth = displayLayoutWidth(storedWidth, previewSequencePar);
+  // Lay out in display space (stored width x PAR) at the project's size, then squeeze into the stored canvas.
+  const canvasWidth = displayLayoutWidth(Math.round(storedWidth / previewLayoutScale), previewSequencePar);
   const clipLocalTime = time - textClip.startTime;
   const { opacity, transform, style, visibleText } = titleEngine.getAnimatedTextState(textClip, clipLocalTime);
   if (opacity <= 0 || visibleText.length === 0) return;
@@ -695,6 +706,7 @@ const renderTextClipLayer = (
   needsThree: boolean,
 ): void | Promise<void> => {
   const { opacity, transform, style, visibleText } = state;
+  const layoutHeight = Math.round(canvasHeight / previewLayoutScale);
   if (needsThree) {
     const animatedTextClip: TextClip = {
       ...textClip,
@@ -706,10 +718,10 @@ const renderTextClipLayer = (
       },
     };
 
-    return getThreeJSRenderer(canvasWidth, canvasHeight).then((renderer) => {
+    return getThreeJSRenderer(canvasWidth, layoutHeight).then((renderer) => {
       if (!renderer || renderer !== threeJSRenderer) return;
       renderer.clear();
-      const mesh = renderer.renderTextClip(animatedTextClip, canvasWidth, canvasHeight);
+      const mesh = renderer.renderTextClip(animatedTextClip, canvasWidth, layoutHeight);
       if (mesh) {
         renderer.getScene().add(mesh);
         ctx.drawImage(renderer.render(), 0, 0, storedWidth, canvasHeight);
@@ -724,7 +736,7 @@ const renderTextClipLayer = (
   const rendered = titleEngine.renderText(
     textClip,
     canvasWidth,
-    canvasHeight,
+    layoutHeight,
     clipLocalTime,
   );
   ctx.drawImage(rendered.canvas, 0, 0, storedWidth, canvasHeight);
@@ -1401,8 +1413,8 @@ export const renderShapeClipToCanvas = (
   canvasHeight: number,
   time: number,
 ): void | Promise<void> => {
-  // Lay out in display space (stored width x PAR), then squeeze into the stored canvas.
-  const canvasWidth = displayLayoutWidth(storedWidth, previewSequencePar);
+  // Lay out in display space (stored width x PAR) at the project's size, then squeeze into the stored canvas.
+  const canvasWidth = displayLayoutWidth(Math.round(storedWidth / previewLayoutScale), previewSequencePar);
   const clipLocalTime = time - clip.startTime;
 
   let baseTransform = clip.transform;
@@ -1452,6 +1464,18 @@ export const renderShapeClipToCanvas = (
   );
 };
 
+/** Runs `draw` in the project's pixels on a canvas that is smaller than the project. */
+const withProjectScale = (ctx: CanvasRenderingContext2D, draw: () => void): void => {
+  if (previewLayoutScale === 1) return draw();
+  ctx.save();
+  ctx.scale(previewLayoutScale, previewLayoutScale);
+  try {
+    draw();
+  } finally {
+    ctx.restore();
+  }
+};
+
 const renderGraphicClipLayer = (
   ctx: CanvasRenderingContext2D,
   transformedClip: GraphicClipUnion,
@@ -1461,8 +1485,9 @@ const renderGraphicClipLayer = (
   time: number,
   needsThree: boolean,
 ): void | Promise<void> => {
+  const layoutHeight = Math.round(canvasHeight / previewLayoutScale);
   if (needsThree) {
-    return getThreeJSRenderer(canvasWidth, canvasHeight).then((renderer) => {
+    return getThreeJSRenderer(canvasWidth, layoutHeight).then((renderer) => {
       if (!renderer || renderer !== threeJSRenderer) return;
       renderer.clear();
       let mesh: THREE.Mesh | THREE.Group | null = null;
@@ -1470,7 +1495,7 @@ const renderGraphicClipLayer = (
         mesh = renderer.renderSVGClip(
           transformedClip as SVGClip,
           canvasWidth,
-          canvasHeight,
+          layoutHeight,
         );
       } else if (
         transformedClip.type === "sticker" ||
@@ -1479,13 +1504,13 @@ const renderGraphicClipLayer = (
         mesh = renderer.renderStickerClip(
           transformedClip as StickerClip,
           canvasWidth,
-          canvasHeight,
+          layoutHeight,
         );
       } else {
         mesh = renderer.renderShapeClip(
           transformedClip as ShapeClip,
           canvasWidth,
-          canvasHeight,
+          layoutHeight,
         );
       }
       if (mesh) {
@@ -1495,13 +1520,13 @@ const renderGraphicClipLayer = (
     });
   }
 
-  withDisplaySpace(ctx, storedWidth, previewSequencePar, () => {
+  withProjectScale(ctx, () => withDisplaySpace(ctx, Math.round(storedWidth / previewLayoutScale), previewSequencePar, () => {
     if (transformedClip.type === "svg") {
       renderSVGClip(
         ctx,
         transformedClip as SVGClip,
         canvasWidth,
-        canvasHeight,
+        layoutHeight,
         time,
       );
     } else if (
@@ -1512,7 +1537,7 @@ const renderGraphicClipLayer = (
         ctx,
         transformedClip as StickerClip,
         canvasWidth,
-        canvasHeight,
+        layoutHeight,
         time,
       );
     } else {
@@ -1520,10 +1545,10 @@ const renderGraphicClipLayer = (
         ctx,
         transformedClip as ShapeClip,
         canvasWidth,
-        canvasHeight,
+        layoutHeight,
       );
     }
-  });
+  }));
 };
 
 export const getActiveSubtitles = (
@@ -1542,9 +1567,13 @@ export const renderSubtitleToCanvas = (
   canvasHeight: number,
   currentTime?: number,
 ): void => {
-  withDisplaySpace(ctx, storedWidth, previewSequencePar, (canvasWidth) => {
-    renderSubtitleInDisplaySpace(ctx, subtitle, canvasWidth, canvasHeight, currentTime);
-  });
+  const k = previewLayoutScale;
+  const style = subtitle.style;
+  // A shadow's blur and offset are in canvas pixels whatever the scale, so they shrink here.
+  const shown = k === 1 || !style?.shadowColor ? subtitle : { ...subtitle, style: { ...style, shadowBlur: (style.shadowBlur ?? 0) * k, shadowOffsetX: (style.shadowOffsetX ?? 0) * k, shadowOffsetY: (style.shadowOffsetY ?? 0) * k } };
+  withProjectScale(ctx, () => withDisplaySpace(ctx, Math.round(storedWidth / k), previewSequencePar, (canvasWidth) => {
+    renderSubtitleInDisplaySpace(ctx, shown, canvasWidth, Math.round(canvasHeight / k), currentTime);
+  }));
 };
 
 const renderSubtitleInDisplaySpace = (

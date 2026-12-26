@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boxOf, clipsOf, diffSnaps, openEditor, readState, seek, settle, snap, snapStable, undo } from "./helpers";
+import { boxOf, clipsOf, diffSnaps, openEditor, readState, seek, settle, snap, snapStable, undo, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Wave 7 composition, in real Chrome on real canvas pixels: an HSL secondary, a breadth-batch

@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { expectIsotropicBlur, expectRotatedSquare, PAR_CASES, runBlurredDot, runBlurredVideo, runRotatedSquare } from "./sequence-par-geometry-lib";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Fallback projects (`fallback-nowebgpu`: WebGPU off, `fallback-software`: no GPU at all): the Canvas2D monitor and

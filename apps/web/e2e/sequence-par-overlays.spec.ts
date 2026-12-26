@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { hideMain } from "./essential-graphics-lib";
-import { openEditor, seek, settle } from "./helpers";
+import { openFiveTrackEditor as openEditor, seek, settle, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Real-browser check that a circle authored on a non-square-PAR sequence is a circle where people look at it:

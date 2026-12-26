@@ -10,7 +10,7 @@ export const SETUP_HINT = "Copy the command from the setup screen in Cobble and 
 export type StandaloneCommand =
   | { kind: "connector" }
   | { kind: "check" }
-  | { kind: "serve"; origins: string[]; port: number; tokenFile?: string };
+  | { kind: "serve"; origins: string[]; port: number; /** The person chose it: no other is tried. */ portAsked?: boolean; tokenFile?: string };
 
 export class UsageError extends Error {}
 
@@ -64,6 +64,7 @@ export function parseStandaloneArgs(argv: string[]): StandaloneCommand {
   }
   const origins: string[] = [];
   let port = DEFAULT_BRIDGE_PORT;
+  let asked = false;
   let tokenFile: string | undefined;
   for (let at = 0; at < argv.length; at += 1) {
     const arg = argv[at];
@@ -79,6 +80,7 @@ export function parseStandaloneArgs(argv: string[]): StandaloneCommand {
     } else if (flag === "--port") {
       const raw = take();
       port = Number(raw);
+      asked = true;
       if (!/^\d+$/.test(raw) || !Number.isInteger(port) || port < 1 || port > 65535) throw new UsageError("--port must be a whole number from 1 to 65535.");
     } else if (flag === "--token-file") {
       tokenFile = take();
@@ -89,5 +91,5 @@ export function parseStandaloneArgs(argv: string[]): StandaloneCommand {
   if (!origins.length) {
     throw new UsageError(`Cobble's bridge needs to know which editor may use it (--editor-origin). ${SETUP_HINT}`);
   }
-  return { kind: "serve", origins: [...new Set(origins)], port, tokenFile };
+  return { kind: "serve", origins: [...new Set(origins)], port, ...(asked ? { portAsked: true } : {}), tokenFile };
 }

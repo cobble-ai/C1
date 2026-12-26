@@ -4,15 +4,17 @@ import {
   clickClip,
   clipsOf,
   drag,
-  openEditor,
+  openFiveTrackEditor as openEditor,
   press,
   readState,
   redo,
   setZoom,
   splitIntoThree,
   undo,
-  type ClipState,
-} from "./helpers";
+  type ClipState, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 const PPS = 100;
 

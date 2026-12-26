@@ -2,8 +2,11 @@ import { expect, test } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { E2E_FFMPEG } from "./env";
-import { clipLocator, importInput, press, settle } from "./helpers";
+import { addEditingTracks, clipLocator, importInput, press, settle, showExtras } from "./helpers";
 import { generateCameras, openMulticamEditor, type Hook } from "./multicam-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Timeline > Synchronize > By Audio: a camera clip (cam-red, scratch audio) and a
@@ -17,6 +20,7 @@ const FRAME = 1 / 30;
 
 test("sync-merge synchronize by audio aligns a camera clip with a separate recorder file (undoable)", async ({ page }) => {
   await openMulticamEditor(page);
+  await addEditingTracks(page); // the recorder goes on an audio track
   const recorder = join(generateCameras(), "recorder.wav");
   execFileSync(
     E2E_FFMPEG,

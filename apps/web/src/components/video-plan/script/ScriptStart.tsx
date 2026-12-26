@@ -7,6 +7,7 @@
  */
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Clapperboard, Lightbulb, Sparkles } from "lucide-react";
+import { notReadyWords } from "../../../services/plain-errors";
 import { useT } from "@openreel/i18n/react";
 import { findInstagramLinks } from "@openreel/agent-bridge/ig-links";
 import { focusInspirationPaste } from "../../../video-plan/script-view-store";
@@ -60,7 +61,7 @@ export function ScriptStart({ onWriteMyself, pill }: ScriptStartProps) {
           return hasIdea ? startWithIdea(text, { context, attachments }) : tellStory(text, { context, attachments });
         }}
       />
-      {waiting && !ready && <p className="cb-s2-start-wait" role="status" data-testid="script-start-wait">{t("I'm asleep. Connect Claude, or paste a script you wrote.")}</p>}
+      {waiting && !ready && <p className="cb-s2-start-wait" role="status" data-testid="script-start-wait">{bridge.status === "offline" || bridge.status === "connecting" ? t("I'm asleep. Connect Claude, or paste a script you wrote.") : notReadyWords({ status: bridge.status, cli })}</p>}
       <div className="cb-s2-start-chips">
         <button type="button" className="cb-s2-startchip" data-testid="script-start-idea" aria-pressed={hasIdea} onClick={() => setHasIdea((on) => !on)}>
           <Lightbulb aria-hidden />{hasIdea ? t("Something happened instead") : t("I have an idea")}

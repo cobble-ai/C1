@@ -4,6 +4,8 @@ import { PairingGate } from "../../../packages/agent-bridge/src/pairing";
 import { EditorRelay } from "../../../packages/agent-bridge/src/relay";
 import { startBridgeHttp, type BridgeHttp } from "../../../packages/agent-bridge/src/http";
 import { openEditor } from "./helpers";
+import { expectPaired, readBridgeToken } from "./cobble-bridge";
+
 function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const server = createServer();
@@ -56,9 +58,8 @@ test("a scripted MCP client drives the headless editor", async ({ page }) => {
   const port = await freePort();
   await openEditor(page, undefined, `/?bridgePort=${port}`);
 
-  const chip = page.getByTestId("agent-bridge-chip");
-  await expect(chip).toBeVisible();
-  const token = (await chip.locator("code").first().textContent() ?? "").trim();
+  await expect(page.getByTestId("agent-bridge-chip")).toBeVisible();
+  const token = await readBridgeToken(page);
   expect(token.length).toBeGreaterThanOrEqual(16);
 
   const gate = new PairingGate();
@@ -67,7 +68,7 @@ test("a scripted MCP client drives the headless editor", async ({ page }) => {
   let http: BridgeHttp | undefined;
   try {
     http = await startBridgeHttp({ port, gate, relay, editorOrigins: [new URL(page.url()).origin] });
-    await expect(chip).toContainText("Paired", { timeout: 15_000 });
+    await expectPaired(page);
 
     const wrong = await fetch(`http://127.0.0.1:${port}/mcp`, {
       method: "POST",

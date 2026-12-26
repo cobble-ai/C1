@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { AUDIO_FIXTURE_PATH } from "./global-setup";
-import { clipsOf, openEditor, press, readSource, readState, seek, settle, undo, importInput } from "./helpers";
+import { clipsOf, openEditor, press, readSource, readState, seek, settle, undo, importInput, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Premiere-style Project panel: bins, labels, list view columns, subclips.
@@ -205,7 +208,8 @@ test.describe("Project panel", () => {
     expect(await historyLength(page)).toBe(beforeComment + 1);
 
     // ---- (e) search by any column / a chosen column ----
-    const search = page.getByLabel("Search media");
+    const search = page.getByRole("textbox", { name: "Search media" });
+    if (!(await search.isVisible())) await page.getByTestId("media-search").click(); // the field opens from its button
     await search.fill("pull quote");
     await expect(page.getByTestId("media-row")).toHaveCount(1);
     await page.getByRole("button", { name: "Search in column" }).click();
@@ -327,7 +331,8 @@ test.describe("Project panel", () => {
     await page.getByRole("button", { name: "List view" }).click();
     await expect(page.getByTestId("media-list")).toBeVisible();
     // Show every row: search for a term every synthetic row matches ("clip").
-    const search = page.getByLabel("Search media");
+    const search = page.getByRole("textbox", { name: "Search media" });
+    if (!(await search.isVisible())) await page.getByTestId("media-search").click(); // the field opens from its button
     const filterAll = await timed(async () => {
       await search.fill("clip");
       await expect(page.getByTestId("search-scope")).toContainText(`${N} results`);

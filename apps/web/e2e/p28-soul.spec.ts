@@ -10,11 +10,11 @@ import { closeKnows, connect, home, jsonLines, openKnows, type Setup } from "./b
  *   3. "Is this you?" is asked once
  *   4. the mascot follows a real run: thinking, working, done, stuck
  */
-const idea = (words: string, ask?: object) => `call ideas ${JSON.stringify({ action: "add", ideas: [{ idea: words, why: "It is your own week.", sources: [{ kind: "memory", id: "$memId" }], ...(ask ? { ask } : {}) }] })}`;
+const idea = (words: string, ask?: object) => `call ideas ${JSON.stringify({ action: "add", ideas: [{ idea: words, sources: [{ kind: "memory", id: "$memId" }], ...(ask ? { ask } : {}) }] })}`;
 const TALK = [
   { match: "and they answered “A customer emailed at 3 am”", commands: ["call memory_read {}", "sleep 700", idea("Read the 3 am customer email out loud"), "say That email is a story."] },
-  { match: "said “more like that” to|and said “more like that”", commands: ["call memory_read {}", "sleep 400", idea("A whole day of customer emails, screen only", { question: "Did you write back?", answers: ["That night", "Next morning"] }), "say Same email, other side."] },
-  { match: "They said “not that” to", commands: ["call memory_read {}", "sleep 400", idea("The inbox in silence, captions do the talking"), "say Okay, a different way in."] },
+  { match: "said “more like that” to|and said “more like that”", commands: ["call memory_read {}", "sleep 400", idea("A whole day of customer emails, told in order", { question: "Did you write back?", answers: ["That night", "Next morning"] }), "say Same email, other side."] },
+  { match: "They said “not that” to", commands: ["call memory_read {}", "sleep 400", idea("One email in silence, captions do the talking"), "say Okay, a different way in."] },
   { match: "Now:\\nPlan this idea: ", commands: ['call offer_angles {"cards":[{"title":"Read it cold","why":"a"},{"title":"Answer line by line","why":"b"}]}', "say Two ways in."] },
 ];
 const EDITOR = [
@@ -59,17 +59,17 @@ test("1. the idea back and forth: a typed answer, more like that, not that, plan
     await expect(page.getByTestId("idea-source")).toHaveCount(0);
 
     await page.getByTestId("idea-more").click();
-    await expect(words).toHaveText("A whole day of customer emails, screen only", { timeout: 60_000 });
+    await expect(words).toHaveText("A whole day of customer emails, told in order", { timeout: 60_000 });
     await page.getByTestId("idea-not").click();
-    await expect(words).toHaveText("The inbox in silence, captions do the talking", { timeout: 60_000 });
+    await expect(words).toHaveText("One email in silence, captions do the talking", { timeout: 60_000 });
     // Every turn went through the person's own agent, and nothing it was given is a creator's words.
     const prompts = jsonLines(setup.log).map((line) => line.prompt).filter((prompt) => prompt.startsWith("Today is"));
     expect(prompts).toHaveLength(3);
-    expect(prompts[2]).toContain("Not for them, so nothing like: “A whole day of customer emails, screen only”");
+    expect(prompts[2]).toContain("Not for them, so nothing like: “A whole day of customer emails, told in order”");
 
     await page.getByTestId("idea-plan").click();
     await expect(page.getByTestId("stage-strip")).toHaveAttribute("data-stage", "angle", { timeout: 60_000 });
-    await expect(page.getByTestId("agent-panel")).toContainText("The inbox in silence, captions do the talking");
+    await expect(page.getByTestId("agent-panel")).toContainText("One email in silence, captions do the talking");
     await expect(page.getByTestId("angle-card")).toHaveCount(2, { timeout: 60_000 });
   } finally { await setup.companion.close(); }
 });
@@ -83,14 +83,14 @@ test("1b. plan it asks the idea's one tiny question first, and typing answers it
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("idea-words")).toHaveText("Read the 3 am customer email out loud", { timeout: 60_000 });
     await page.getByTestId("idea-more").click();
-    await expect(page.getByTestId("idea-words")).toHaveText("A whole day of customer emails, screen only", { timeout: 60_000 });
+    await expect(page.getByTestId("idea-words")).toHaveText("A whole day of customer emails, told in order", { timeout: 60_000 });
     await page.getByTestId("idea-plan").click();
     await expect(page.getByTestId("talk-question")).toHaveText("Did you write back?");
     await page.getByTestId("talk-type").click();
     await page.getByRole("textbox", { name: "Tell Cobble" }).fill("Two days later");
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("stage-strip")).toHaveAttribute("data-stage", "angle", { timeout: 60_000 });
-    await expect(page.getByTestId("agent-panel")).toContainText("A whole day of customer emails, screen only");
+    await expect(page.getByTestId("agent-panel")).toContainText("A whole day of customer emails, told in order");
     expect(jsonLines(setup.log).at(-1)!.prompt).toContain("Two days later");
   } finally { await setup.companion.close(); }
 });

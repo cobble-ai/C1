@@ -14,8 +14,10 @@ import {
   shape,
   splitIntoThree,
   undo,
-  type ClipState,
-} from "./helpers";
+  type ClipState, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 const PPS = 100; // pixels per second while dragging, so 1 frame is ~3.3px
 

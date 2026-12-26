@@ -50,22 +50,28 @@ async function studied(page: Page): Promise<void> {
   });
 }
 
-async function setup(page: Page, options: { angle?: string; stamp?: string } = {}) {
+async function turnDown(page: Page, angle = "") {
+  // The first cut comes out at one level (prompt 29), so this one is turned down as a whole, and one clip far more:
+  // two measured things for the sound lens to find and fix.
+  return page.evaluate(async (angle) => {
+    const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
+    const { runPlanActions, planAction } = await import("/src/video-plan/plan-commands.ts" as string);
+    const project = useProjectStore.getState().project;
+    const spoken = project.timeline.tracks.flatMap((t: { clips: unknown[] }) => t.clips).filter((c: { metadata?: Record<string, unknown> }) => c.metadata?.planPart === "speech") as Array<{ id: string; volume: number; metadata: Record<string, unknown> }>;
+    const clip = spoken.find((c) => c.metadata.planLineId === "L3")!;
+    await runPlanActions("Turn it down", [...spoken.map((c) => planAction("audio/setVolume", { clipId: c.id, volume: c.volume * 10 ** ((c.id === clip.id ? -13 : -3) / 20) })), ...(angle ? [planAction("plan/setBrief", { patch: { angle: { text: angle, by: "person" } } })] : [])]);
+    return clip.id;
+  }, angle);
+}
+
+async function setup(page: Page, options: { angle?: string; stamp?: string; later?: boolean } = {}) {
   await page.setViewportSize({ width: 1440, height: 900 });
   const port = await freePort();
   const shoot = makeShoot();
   await openShoot(page, shoot, `/?bridgePort=${port}`);
   await buildCut(page);
   await studied(page);
-  // One clip much quieter than the rest: something measured for the sound lens to find and fix.
-  const quiet = await page.evaluate(async (angle) => {
-    const { useProjectStore } = await import("/src/stores/project-store.ts" as string);
-    const { runPlanActions, planAction } = await import("/src/video-plan/plan-commands.ts" as string);
-    const project = useProjectStore.getState().project;
-    const clip = project.timeline.tracks.flatMap((t: { clips: unknown[] }) => t.clips).find((c: { metadata?: Record<string, unknown> }) => c.metadata?.planLineId === "L3" && c.metadata?.planPart === "speech") as { id: string; volume: number };
-    await runPlanActions("Turn one down", [planAction("audio/setVolume", { clipId: clip.id, volume: clip.volume * 10 ** (-9 / 20) }), ...(angle ? [planAction("plan/setBrief", { patch: { angle: { text: angle, by: "person" } } })] : [])]);
-    return clip.id;
-  }, options.angle ?? "");
+  const quiet = options.later ? "" : await turnDown(page, options.angle);
   const work = mkdtempSync(join(tmpdir(), "cobble-p25-"));
   writeFileSync(join(work, "playbook.json"), JSON.stringify([{ blind: true, match: "The video is", commands: [`say ${WATCHED}`] }, { blind: true, match: "The maker meant", commands: ['say {"same": false}'] }]));
   const env = { ...process.env, COBBLE_AGENT_CLI: FAKE, FAKE_AGENT_PLAYBOOK: join(work, "playbook.json"), FAKE_AGENT_LOG: join(work, "agent.log"), FAKE_AGENT_RESULT_LAST_SAY: "1" };
@@ -92,13 +98,14 @@ async function runAll(page: Page) {
   await expect(page.getByTestId("review-stop")).toHaveCount(0, { timeout: 180_000 });
 }
 
-const undoDepth = (page: Page) => page.evaluate(() => (window as unknown as Hook).__openreelE2E.project.getState().actionExecutor.getHistory().getUndoStackSize());
+/** Undo steps, as a person counts them: a fix that sets the volume, a gain and a limiter is one. */
+const undoDepth = (page: Page) => page.evaluate(() => (window as unknown as Hook).__openreelE2E.project.getState().actionExecutor.getHistory().getDisplayHistory().length);
 const playhead = (page: Page) => page.evaluate(async () => (await import("/src/stores/timeline-store.ts" as string)).useTimelineStore.getState().playheadPosition as number);
 const finding = (page: Page, id: string | RegExp) => panel(page).locator(typeof id === "string" ? `[data-finding-id="${id}"]` : `[data-testid="finding"]`).first();
 
 test("Check the cut: run all, click a finding, Fix, undo, run again, ignore, all clear, export", async ({ page }) => {
   test.setTimeout(420_000);
-  const { companion } = await setup(page);
+  const { companion } = await setup(page, { later: true });
   try {
     // The plan's own items are the person's to answer first, so the end of this test can be "nothing left".
     await page.evaluate(async () => {
@@ -114,6 +121,8 @@ test("Check the cut: run all, click a finding, Fix, undo, run again, ignore, all
         else throw new Error(`not expected: ${item.kind}`);
       }
     });
+    // After the answers: one of them cuts a line again, at the level of the first cut.
+    await turnDown(page);
     await page.getByTestId("plan-check-button").click();
     await expect(panel(page).getByRole("heading", { name: "Check the cut" })).toBeVisible();
     // One orange button at a time: the panel's while it is open.

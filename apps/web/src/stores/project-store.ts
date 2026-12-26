@@ -1,3 +1,6 @@
+import { translateNow } from "@openreel/i18n/translate";
+import { noteProblem } from "../services/problem-log";
+import { isDiskFull } from "../services/plain-errors";
 import { lutToJson, lutFromJson, applySequenceSettings, applyTimelineToolEdits, reconcileMulticamAudio, validateTimelineToolEdits, clonePlain, type TimelineToolPlan } from "@openreel/core";
 import { readOnlyReason } from "../services/project-lock";
 import { cloneProjectForEdit } from "./project/clone-project-for-edit";
@@ -3079,12 +3082,17 @@ export const useProjectStore = create<ProjectState>()(
           if (!autoSaveNotificationsInitialized) {
             autoSaveNotificationsInitialized = true;
             let failureNotificationId: string | null = null;
-            autoSaveManager.on("error", () => {
+            autoSaveManager.on("error", (failure) => {
               if (failureNotificationId) return;
+              const full = isDiskFull((failure as { error?: unknown } | undefined)?.error);
+              noteProblem(full ? "save-disk-full" : "save-failed");
               failureNotificationId = useNotificationStore.getState().addNotification({
                 type: "warning",
-                title: "Automatic saving is unavailable",
-                message: "Your edits are still in this tab. Save a project copy and keep the original media files before closing it.",
+                noted: true,
+                title: translateNow("Your edits aren't being saved"),
+                message: full
+                  ? translateNow("The disk is full. Free some space and keep this tab open: saving starts again by itself.")
+                  : translateNow("They are still in this tab. Keep it open, and save a copy from the File menu."),
                 duration: 0,
               });
             });

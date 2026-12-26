@@ -449,6 +449,8 @@ export interface MediaMetadata {
   readonly soundLibraryId?: string;
   /** Set when the file came straight from the in-app recorder; independent of the file name. */
   readonly recordedTake?: "screen" | "webcam" | "voiceover";
+  /** The file's own sound was out of step with its picture, and was lined up when it came in (prompt 29). */
+  readonly soundLinedUp?: boolean;
   readonly duration: number; // In seconds
   readonly width: number; // For video/image
   readonly height: number; // For video/image

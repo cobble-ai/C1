@@ -2,6 +2,7 @@
 import React, { useEffect, useRef } from "react";
 import { Film, MonitorPlay, Mic } from "lucide-react";
 import type { ClipKind, ClipSpan, MediaItem } from "@openreel/core";
+import { useClipPicture } from "../../../services/clip-picture";
 
 const urls = new Map<string, string>();
 
@@ -51,7 +52,9 @@ export function playSpan(media: MediaItem, span: Pick<ClipSpan, "sourceIn" | "so
 const KindIcon: React.FC<{ kind: ClipKind | null }> = ({ kind }) =>
   kind === "screen" ? <MonitorPlay size={16} aria-hidden /> : kind === "broll" ? <Film size={16} aria-hidden /> : <Mic size={16} aria-hidden />;
 
-export const ClipThumb: React.FC<{ media: MediaItem; kind: ClipKind | null; span?: Pick<ClipSpan, "sourceIn" | "sourceOut">; small?: boolean }> = ({ media, kind, span, small }) => {
+export const ClipThumb: React.FC<{ media: MediaItem; kind: ClipKind | null; span?: Pick<ClipSpan, "sourceIn" | "sourceOut">; /** The whole clip: a picture from its middle; `span` is only what hovering plays. */ whole?: boolean; small?: boolean; large?: boolean }> = ({ media, kind, span, whole, small, large }) => {
+  const picture = useClipPicture(media, whole ? undefined : span);
+  const { width = 0, height = 0 } = media.metadata ?? {};
   const stopRef = useRef<(() => void) | null>(null);
   useEffect(() => () => stopRef.current?.(), []);
   const start = () => {
@@ -63,7 +66,8 @@ export const ClipThumb: React.FC<{ media: MediaItem; kind: ClipKind | null; span
     stopRef.current?.();
     stopRef.current = null;
   };
-  const size = small ? "h-9 w-16" : "h-12 w-20";
+  // An upright clip gets an upright picture: a strip across its middle is a wall or a shirt, and every clip looks the same.
+  const size = large ? (height > width ? "h-32 w-[72px]" : "h-[67px] w-[120px]") : height > width ? (small ? "h-16 w-9" : "h-20 w-[45px]") : small ? "h-9 w-16" : "h-12 w-20";
   return (
     <span
       className={`relative grid ${size} shrink-0 place-items-center overflow-hidden rounded-[6px] bg-bg-3 text-fg-2`}
@@ -71,7 +75,7 @@ export const ClipThumb: React.FC<{ media: MediaItem; kind: ClipKind | null; span
       onMouseLeave={end}
       data-testid="clip-thumb"
     >
-      {media.thumbnailUrl ? <img src={media.thumbnailUrl} alt="" className="h-full w-full object-cover" draggable={false} /> : <KindIcon kind={kind} />}
+      {picture ? <img src={picture} alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false} /> : <KindIcon kind={kind} />}
     </span>
   );
 };

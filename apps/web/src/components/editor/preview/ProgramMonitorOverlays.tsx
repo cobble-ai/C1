@@ -17,7 +17,9 @@ import {
 import { getPreviewCanvas } from "../scopes/preview-canvas-registry";
 import { applyFalseColor, FALSE_COLOR_BANDS } from "@openreel/core/video/scopes-extra";
 import { refreshProgramFrame } from "./program-frame-control";
+import { showOpenReelExtras } from "../../../cobble-extras";
 import { DroppedFrameIndicator } from "./DroppedFrameIndicator";
+import { useDroppedFrameIndicatorPrefs } from "./dropped-frame-indicator-state";
 import { WhiteBalanceEyedropperLayer } from "./WhiteBalanceEyedropperLayer";
 import { useT } from "@openreel/i18n/react";
 
@@ -471,14 +473,18 @@ const EyedropperLayer: React.FC = () => {
 export const ProgramMonitorOverlays: React.FC = () => {
   useSecondaryViewSync();
   useKeyPickerSync();
+  // Both are in the preview's menu; their buttons sit on the footage only for somebody who uses them.
+  const extras = showOpenReelExtras();
+  const dropped = useDroppedFrameIndicatorPrefs((state) => state.enabled);
+  const falseColor = useColorMonitorStore((state) => state.falseColor);
   return (
     <>
       <KeyPickerLayer />
       <ComparisonOverlayGate />
-      <FalseColorToggle />
+      {(extras || falseColor) && <FalseColorToggle />}
       <EyedropperLayer />
       <WhiteBalanceEyedropperLayer />
-      <DroppedFrameIndicator />
+      {(extras || dropped) && <DroppedFrameIndicator />}
     </>
   );
 };

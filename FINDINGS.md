@@ -1,5 +1,9 @@
 # Findings
 
+## Prompt 29
+
+See [reference/p29-report.md](reference/p29-report.md): ready for real founders. Two real videos cut from Peter's own clips, 26 kinds of failure said in plain words, five strangers timed (13.5 minutes down to 7.5), and no made-up facts in the last five sets of ideas. Decisions in [reference/p29-decisions.md](reference/p29-decisions.md).
+
 ## Prompt 28
 
 See [reference/p28-report.md](reference/p28-report.md): Cobble as someone you work with. One idea at a time on a new Home, the mascot where it speaks and works, half the words on every screen, nothing taken away. Fresh judges chose the new screen in 13 pairs out of 13. Decisions in [reference/p28-decisions.md](reference/p28-decisions.md).

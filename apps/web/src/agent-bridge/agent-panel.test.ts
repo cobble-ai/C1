@@ -159,7 +159,8 @@ describe("agent panel", () => {
     expect(changeInWords(before, work([item("a", 0, { duration: 2, outPoint: 2 }), item("a2", 2, { duration: 2, inPoint: 2 }), item("b", 4, { inPoint: 4, outPoint: 8 })], "[1]"))).toBe("Now 3 clips (was 2), changed the captions.");
     expect(changeInWords(before, work([item("a", 0, { duration: 3, outPoint: 3 }), item("b", 4, { inPoint: 4, outPoint: 8 })]))).toBe("Trimmed or retimed 1 clip.");
     expect(changeInWords(before, before)).toBe("Nothing on the timeline changed.");
-    expect(changeInWords(before, before, true)).toBe("Changed settings, such as volume.");
+    expect(changeInWords(before, before, true)).toBe("Changed a setting, such as colour or volume.");
+    expect(plainWords("**Before you post:**\n- **Title:** too long\n- 2 * 3 is 6")).toBe("Before you post:\n• Title: too long\n• 2 * 3 is 6");
     expect(plainWords("Use `some_unknown_thing`.")).toBe("Use `some_unknown_thing`.");
   });
 
@@ -286,6 +287,7 @@ describe("personReason (prompt 21)", () => {
     expect(personReason("Not done. Their last video, “Kettle”, was a Skip list countdown. Make one of the cards that format.")).toBeUndefined();
     expect(personReason("Not done. Give sourceName for a past video.")).toBeUndefined();
     expect(personReason(undefined)).toBeUndefined();
+    expect(personReason("Not done. No new clip of media 8e432e4d-f737-4183-a6b9-… is on track cb130d2f-6fe8-4280-92c8-d2efb61701d6 at 0s.")).toBeUndefined();
   });
 
   describe("prompt 24", () => {
@@ -430,5 +432,15 @@ describe("personReason (prompt 21)", () => {
       expect(summaryOf([step("Read the script"), step("Read the script"), step("Wrote the script"), step("Made a view", "not-done")])).toBe("Read the script and wrote the script");
       expect(summaryOf([step("Read about you"), step("Looked at your past videos"), step("Found angles"), step("Wrote the script"), step("Made a view")])).toBe("Read about you, looked at your past videos and 3 more");
     });
+  });
+});
+
+describe("failedForThePerson (prompt 29)", () => {
+  it("leaves out a step the agent got right on a later go, and keeps one it never did", async () => {
+    const { failedForThePerson } = await import("./agent-panel");
+    const failed = { id: "1", words: "Adding a clip", state: "not-done" as const, reason: "Not done. That clip is gone." };
+    const right = { id: "2", words: "Adding a clip", state: "done" as const };
+    expect(failedForThePerson([failed, right])).toEqual([]);
+    expect(failedForThePerson([right, failed])).toEqual([failed]);
   });
 });

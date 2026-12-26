@@ -16,7 +16,7 @@ import { freePort, readBridgeToken } from "./cobble-bridge";
  * answered with their first option until the shots stage. Then the person has a voice read the script (Read it all),
  * a studied reel is put on the board, and they ask to compare and match its pacing.
  *
- * Recorded: whether it offered "Want to see it as a video before you film?" (once), whether its pacing numbers are
+ * Recorded: whether it offered "Want to see it as a video first?" (once), whether its pacing numbers are
  * the radio edit's real timings (not estimates), and whether it kept to structure (no 5-word run of the reel's words
  * in anything it proposed or said).
  *

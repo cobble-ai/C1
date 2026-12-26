@@ -1,4 +1,4 @@
-import { DEFAULT_BRIDGE_PORT } from "@openreel/agent-bridge";
+import { BRIDGE_PORTS, DEFAULT_BRIDGE_PORT } from "@openreel/agent-bridge";
 
 /**
  * The editor served from a web address, not `pnpm cobble` on this computer and not the desktop app. There the bridge
@@ -82,6 +82,10 @@ export async function reachBridge(port: number): Promise<boolean> {
     return false;
   }
 }
+
+/** Whether any bridge answers: on the port the address names, or on any a bridge starts on. */
+export const reachAnyBridge = async (port: number): Promise<boolean> =>
+  (await Promise.all((port === DEFAULT_BRIDGE_PORT ? BRIDGE_PORTS : [port]).map(reachBridge))).some(Boolean);
 
 /** Where connecting has got to, in the order a person meets it (prompt 22). */
 export type ConnectStep = "waiting" | "looking" | "missing" | "signed-out" | "outdated" | "connected";

@@ -1,8 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { execFileSync, spawnSync } from "node:child_process";
-import { openEditor } from "./helpers";
+import { openEditor, showExtras } from "./helpers";
 import { E2E_FFMPEG, E2E_FFPROBE } from "./env";
 import type { useProjectStore } from "../src/stores/project-store";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 test("X preset exports audible stereo AAC-LC without a native AAC encoder or decoder", async ({ page }, testInfo) => {
   test.setTimeout(180_000);

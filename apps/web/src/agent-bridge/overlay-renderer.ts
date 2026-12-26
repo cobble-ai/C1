@@ -157,6 +157,10 @@ export async function overlayPicture(overlay: CodeOverlay, local: number, projec
   return picture ?? null;
 }
 
+/** A box that dims the rest goes under every other graphic: it is the picture it dims, not a number beside it. */
+export const inDrawingOrder = (overlays: readonly CodeOverlay[]): readonly CodeOverlay[] =>
+  overlays.some((overlay) => overlay.template === "highlight-box") ? [...overlays].sort((a, b) => Number(b.template === "highlight-box") - Number(a.template === "highlight-box")) : overlays;
+
 /** Errors of the overlays in this project, by overlay id. */
 export function overlayErrors(project: Project): Map<string, string> {
   const size = sizeOf(project);
@@ -213,7 +217,7 @@ export function installOverlayPainter(): void {
   installed = true;
   setOverlayPainter(async (ctx, project, time, width, height) => {
     if (typeof document === "undefined") return;
-    for (const overlay of project.codeOverlays ?? []) {
+    for (const overlay of inDrawingOrder(project.codeOverlays ?? [])) {
       // The next graphic starts drawing before it is on screen, so playback and an export do not stop at its first frame.
       if (overlay.start > time && overlay.start - time < SOON) startSoon(overlay, project);
       if (time < overlay.start || time >= overlay.start + overlay.duration) continue;

@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openEditor, settle } from "./helpers";
+import { openFiveTrackEditor as openEditor, settle, showExtras } from "./helpers";
 import { AUDIO_FIXTURE_PATH } from "./global-setup";
 import { openBlank } from "./home-doors";
+
+// The track headers' and monitors' extra controls are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Audio output device picker + solo-safe tracks, real Chrome:

@@ -29,6 +29,8 @@ export interface MatchClip {
   readonly words?: readonly TimedWord[];
   /** Screen and B-roll clips: a one-line description, when an agent wrote one. */
   readonly description?: string;
+  /** B-roll: where something happens in it (seconds), when that is known. */
+  readonly startsAt?: number;
 }
 
 export interface MatchPlanInput {
@@ -148,7 +150,7 @@ export function matchPlan(input: MatchPlanInput): MatchPlanResult {
   // Pictures, in plan order.
   const pictureClips: PictureClip[] = clips
     .filter((c) => c.kind !== "talking")
-    .map((c) => ({ mediaId: c.mediaId, name: c.name, kind: c.kind, duration: c.duration, description: c.description }));
+    .map((c) => ({ mediaId: c.mediaId, name: c.name, kind: c.kind, duration: c.duration, description: c.description, startsAt: c.kind === "broll" ? c.startsAt : undefined }));
   const fixedPictures = new Map<string, { picture?: ClipSpan; status: PictureStatus; chosenBy: "cobble" | "person" }>();
   for (const line of lines) {
     const prev = previous.get(line.id);

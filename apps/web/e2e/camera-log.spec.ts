@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { ensureLumetriFixtures, openColorGrading, openWithClips, bandMeans } from "./lumetri-basic-lib";
-import { openHookPage, settle, snapStable, undo } from "./helpers";
+import { openHookPage, settle, snapStable, undo, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Camera log input presets. Two flows:

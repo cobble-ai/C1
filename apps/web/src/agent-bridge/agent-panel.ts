@@ -1,3 +1,5 @@
+import { CONNECTION_LOST } from "../services/plain-errors";
+import { hostedEditor } from "../services/hosted";
 import { styleNotesContext } from "../services/style-notes";
 import type { MessageAttachment } from "../stores/plan-refs-store";
 import { create } from "zustand";
@@ -7,6 +9,7 @@ import { useProjectStore } from "../stores/project-store";
 import { useVersions } from "../stores/versions-store";
 import { changeBetween, workOf, wordsFor, type Work } from "./agent-work";
 import { getBridgeSnapshot, onCompanionControl, sendToCompanion, subscribeBridge } from "./client";
+import { onBridgeGone } from "./bridge-gone";
 import { checkpointOf, handEditsSince, restoreCheckpoint, saveCheckpoint } from "./checkpoints";
 import { addVersions, projectOfVersion, removeVersion, switchToVersion } from "./version-timeline";
 
@@ -21,12 +24,20 @@ export type StepState = "running" | "done" | "not-done" | "refused";
 /**
  * Why a step was not done, for the person: the tool's first line. A refusal that names another tool ("Offer angles
  * with offer_angles first"), a field name ("sourceName") or the person in the third person ("Their last video…") is
- * guidance for the agent, not news for the person, so it shows no reason (prompt 21).
+ * guidance for the agent, not news for the person, so it shows no reason (prompt 21). Nor does one with ids in it
+ * ("No new clip of media 8e432e4d-… is on track cb130d2f-…", prompt 29).
  */
 export function personReason(text: string | undefined): string | undefined {
   const line = text ? plainWords(text).split("\n")[0] : "";
   if (!line || /\b[a-z]+_[a-z_]+\b|\b[a-z]+[A-Z][A-Za-z]*\b/.test(line) || /\b(?:the person|their|they)\b/i.test(line)) return undefined;
+  if (/\b[0-9a-f]{8}-[0-9a-f]{4}\b/i.test(line)) return undefined;
   return line;
+}
+
+/** The failed steps a person must know about: not the ones the agent got right on a later go. */
+export function failedForThePerson(steps: PanelStep[]): PanelStep[] {
+  return steps.filter((step, index) => step.state === "not-done" && Boolean(step.reason)
+    && !steps.slice(index + 1).some((later) => later.state === "done" && later.words === step.words));
 }
 
 export interface PanelStep {
@@ -343,7 +354,7 @@ export function changeInWords(before: Work | undefined, after: Work | undefined,
   if (added) parts.push(`added ${plural(added, "title or graphic", "titles or graphics")}`);
   if (removed) parts.push(`removed ${plural(removed, "title or graphic", "titles or graphics")}`);
   if (before.captions !== after.captions) parts.push("changed the captions");
-  if (!parts.length) return edited ? "Changed settings, such as volume." : script ? "Changed the script." : "Nothing on the timeline changed.";
+  if (!parts.length) return edited ? "Changed a setting, such as colour or volume." : script ? "Changed the script." : "Nothing on the timeline changed.";
   const text = parts.join(", ");
   return `${text[0].toUpperCase()}${text.slice(1)}.`;
 }
@@ -371,12 +382,15 @@ export async function onPlanScreen(ms = 5_000): Promise<void> {
 /** Which tool each running step is, kept out of what is shown. */
 const stepTools = new Map<string, string>();
 
-/** The agent's words, without tool names or code blocks. */
+/** The agent's words, without tool names, code blocks or the marks of bold and lists (the chat shows plain text). */
 export function plainWords(text: string): string {
   return text
     .replace(/```[\s\S]*?```/g, "")
     .replace(/`?mcp__cobble__([a-z_]+)`?/g, (_, name: string) => wordsFor(name).doing.toLowerCase())
     .replace(/`([a-z]+_[a-z_]+)`/g, (whole, name: string) => (wordsFor(name).doing === "Working" ? whole : wordsFor(name).doing.toLowerCase()))
+    .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+    .replace(/^([ \t]*)[-*] (?=\S)/gm, "$1• ")
+    .replace(/^#{1,4} (?=\S)/gm, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
@@ -623,6 +637,8 @@ export const usePanel = create<PanelState>((set, get) => ({
   },
   restartBridge: () => {
     if (get().running()) return;
+    // The downloaded bridge has nothing that would start it again, and the old file would only be old again.
+    if (hostedEditor()) return set({ restart: "manual" });
     const asked = sendToCompanion({ type: "bridge-restart" });
     set({ restart: asked ? "asked" : "manual" });
     if (!asked) return;
@@ -632,6 +648,10 @@ export const usePanel = create<PanelState>((set, get) => ({
       const now = getBridgeSnapshot();
       if (get().restart === "asked" && now.status === "paired" && now.outdated && now.token === before.token) set({ restart: "manual" });
     }, 6_000);
+    // It stopped and nothing started it again: the same.
+    window.setTimeout(() => {
+      if (get().restart === "asked" && getBridgeSnapshot().status !== "paired") set({ restart: "manual" });
+    }, RESTART_WAIT_MS);
   },
   prepareReplace: (id, options) => {
     const { cards } = get();
@@ -705,7 +725,8 @@ export const usePanel = create<PanelState>((set, get) => ({
     return get().send("Carry on from where you stopped.", card.sessionId ? { resume: card.sessionId } : undefined);
   },
   stop: (id) => {
-    sendToCompanion({ type: "run-stop", runId: id });
+    // With the connection gone nothing would answer: the request has ended with it, so the card ends here.
+    if (!sendToCompanion({ type: "run-stop", runId: id })) onRunEvent(id, { kind: "end", ok: false, stopped: true, exitCode: null, text: "" });
   },
   apply: (id, inNewVersion) => {
     const card = get().cards.find((item) => item.id === id);
@@ -759,6 +780,16 @@ export function openVersion(versionId: string): void {
 
 let installed = false;
 
+/** How long a restarted bridge gets to pair again before the steps to do it by hand are shown. */
+const RESTART_WAIT_MS = 20_000;
+
+/** The bridge stops its runs when the editor's connection drops, so a request that was going has ended. */
+function endLostRuns(): void {
+  for (const card of usePanel.getState().cards) {
+    if (card.state === "starting" || card.state === "running") onRunEvent(card.id, { kind: "end", ok: false, exitCode: null, text: CONNECTION_LOST });
+  }
+}
+
 /** Listen to the companion. Safe to call more than once. */
 export function installAgentPanel(): void {
   if (installed) return;
@@ -788,6 +819,7 @@ export function installAgentPanel(): void {
   if (getBridgeSnapshot().status === "paired") { lastPaired = Date.now(); greet(); }
   // A held message goes once a fresh bridge pairs (after Restart).
   let pairedNow = getBridgeSnapshot().status === "paired";
+  onBridgeGone(endLostRuns);
   subscribeBridge(() => {
     const paired = getBridgeSnapshot().status === "paired";
     if (paired || pairedNow) lastPaired = Date.now();
@@ -798,9 +830,7 @@ export function installAgentPanel(): void {
     if (message.type === "paired") {
       greet();
       // A run that was going when the editor lost the companion has ended with it.
-      for (const card of usePanel.getState().cards) {
-        if (card.state === "starting" || card.state === "running") onRunEvent(card.id, { kind: "end", ok: false, exitCode: null, text: "The companion restarted, so this request stopped." });
-      }
+      endLostRuns();
       return;
     }
     if (message.type === "agent-cli") usePanel.setState({ cli: message as unknown as AgentCliStatus });

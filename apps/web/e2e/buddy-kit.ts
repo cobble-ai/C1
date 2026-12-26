@@ -31,7 +31,7 @@ export async function home(page: Page): Promise<number> {
   return port;
 }
 
-export async function connect(page: Page, port: number, reels: StandInReel[], playbookLines: readonly { match: string; commands: string[] }[], chip = "home-agent"): Promise<Setup> {
+export async function connect(page: Page, port: number, reels: StandInReel[], playbookLines: readonly { match: string; commands: string[] }[], chip = "home-agent", /** Started before the page is there, as `pnpm cobble` is for the next tab. */ ahead?: { token: string; editorUrl: string }): Promise<Setup> {
   const work = mkdtempSync(join(tmpdir(), "cobble-p26-"));
   const playbook = join(work, "playbook.json");
   writeFileSync(playbook, JSON.stringify(playbookLines));
@@ -39,13 +39,13 @@ export async function connect(page: Page, port: number, reels: StandInReel[], pl
   const clock = { at: NOW - 3 * DAY };
   let runs: AgentRuns | null = null;
   const buddy = new Buddy({ dir: join(work, "buddy"), client: standIn.service.client, busy: () => runs?.busy() != null, now: () => clock.at, pauseMs: 5 });
-  const companion = await startCompanion(page, port, { instagram: standIn.service, buddy });
+  const companion = await startCompanion(page, port, { instagram: standIn.service, buddy, token: ahead?.token });
   const sessionFile = join(work, "session.json");
-  writeSession(sessionFile, { token: companion.token, bridgePort: port, editorUrl: page.url(), pid: process.pid });
+  writeSession(sessionFile, { token: companion.token, bridgePort: port, editorUrl: ahead?.editorUrl ?? page.url(), pid: process.pid });
   const log = join(work, "agent.log");
   const results = join(work, "results.log");
   runs = new AgentRuns({ relay: companion.relay, sessionFile, connector: CONNECTOR, workDir: join(work, "work"), env: { ...process.env, COBBLE_AGENT_CLI: FAKE, FAKE_AGENT_PLAYBOOK: playbook, FAKE_AGENT_LOG: log, FAKE_AGENT_RESULTS_LOG: results, FAKE_AGENT_RESULT_LAST_SAY: "1" } });
-  await expect(page.getByTestId(chip).first()).toHaveAttribute("data-bridge", "paired", { timeout: 15_000 });
+  if (!ahead) await expect(page.getByTestId(chip).first()).toHaveAttribute("data-bridge", "paired", { timeout: 15_000 });
   await runs.check();
   return { companion, buddy, runs, standIn: standIn as Setup["standIn"], clock, log, results };
 }

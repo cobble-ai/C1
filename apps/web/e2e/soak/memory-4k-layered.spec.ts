@@ -90,6 +90,7 @@ test("4K layered long-GOP: scrub, play and toggle proxies under the memory gate"
   });
 
   await page.addInitScript(installProbes);
+  await page.addInitScript(() => localStorage.setItem("cobble-show-openreel-extras", "1"));
   // Console warnings/errors and page errors by message, printed at the end.
   const consoleTally = new Map<string, number>();
   const tally = (kind: string, text: string): void => {

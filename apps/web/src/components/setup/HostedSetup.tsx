@@ -3,7 +3,9 @@ import { Button } from "@openreel/ui";
 import { useT } from "@openreel/i18n/react";
 import { connectNow, getBridgeSnapshot, startAgentBridge, subscribeBridge } from "../../agent-bridge/client";
 import { installAgentPanel, usePanel } from "../../agent-bridge/agent-panel";
+import { noteProblem } from "../../services/problem-log";
 import { SHOW_SETUP } from "../../services/first-run";
+import { SomethingWrongLink } from "../connection/ConnectionHelp";
 import { Cobble } from "../brand/Cobble";
 import {
   BRIDGE_FILE,
@@ -19,7 +21,7 @@ import {
   connectStep,
   loopbackPermission,
   maskToken,
-  reachBridge,
+  reachAnyBridge,
 } from "../../services/hosted";
 
 const DOWNLOADED_KEY = "cobble-bridge-downloaded";
@@ -77,7 +79,7 @@ function CopyLine({ text, shown = text, label, testId }: { text: string; shown?:
   const [copied, setCopied] = useState(false);
   const done = () => {
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
+    window.setTimeout(() => setCopied(false), 6_000);
   };
   return (
     <div className="flex items-start gap-2">
@@ -130,6 +132,8 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   const [hidden, setHidden] = useState(() => stored(SKIPPED_KEY, sessionStorage));
   const [closing, setClosing] = useState(false);
   /** The step the person opened; without one, the first that is not done. */
+  /** "I have it": ticked on their word until the bridge has looked. */
+  const [haveIt, setHaveIt] = useState(false);
   const [picked, setPicked] = useState<StepId | null>(null);
 
   useEffect(() => startAgentBridge(), []);
@@ -185,8 +189,9 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   const connect = async () => {
     setTried(true);
     // From the click: Chrome shows its prompt for the first request to this computer made from a user gesture.
-    const reached = await reachBridge(bridge.port);
+    const reached = await reachAnyBridge(bridge.port);
     setUnreachable(!reached);
+    if (!reached) noteProblem("bridge-no-answer");
     setPermission(await loopbackPermission());
     connectNow();
   };
@@ -200,8 +205,8 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
   else if (step === "missing" || step === "signed-out") waiting = t("The bridge is running.");
   // Only once Connect was pressed and didn't pair: some Chrome profiles report "denied" for a site that still reaches
   // the bridge (prompt 22's stranger test paired by itself under that answer).
-  else if (permission === "denied" && tried) waiting = t("Chrome is blocking me. Click the icon left of the address bar, open Site settings, allow Local network access, then reload.");
-  else if (bridge.status === "impostor") waiting = t("Something else answered on the bridge's port, or the bridge was started from another tab. Stop it (Ctrl+C in its window) and run the command above again.");
+  else if (permission === "denied" && tried && unreachable) waiting = t("Chrome is blocking me. Click the icon left of the address bar, open Site settings, allow Local network access, then reload.");
+  else if (bridge.status === "impostor") waiting = t("An older bridge is still running, so I left it alone. Copy the command, run it in a new Terminal window, then press Connect.");
   else if (bridge.status === "refused") waiting = t("Cobble is open in another tab. Close that one.");
   else if (tried && unreachable) waiting = t("No answer yet. Is that window still open?");
   // "The command above" is there only while its step is open; before that, waiting is all there is to do.
@@ -227,20 +232,21 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
               <p>{kind === "safari" ? t("Safari blocks the connection to your computer, so the agent can't work here. Open this page in Chrome or Edge.") : t("Cobble's connection to your computer is tested in Chrome and Edge only. Open this page in one of them.")}</p>
             </Step>
           )}
-          <Step id="claude" open={current === "claude"} onOpen={setPicked} n={++n} done={agentOk} title={agentOk ? t("Claude Code is ready") : t("Install Claude Code")}>
+          <Step id="claude" open={current === "claude"} onOpen={setPicked} n={++n} done={agentOk || (haveIt && step !== "missing" && step !== "signed-out")} title={agentOk ? t("Claude Code is ready") : t("Install Claude Code")}>
             {!agentOk && (
               <>
                 <p data-testid="hosted-agent-line">{agentLine}</p>
                 {fixLine && <CopyLine testId="hosted-fix" text={fixLine} label={t("Copy")} />}
                 {(step === "missing" || step === "signed-out") && <Button type="button" variant="secondary" data-testid="hosted-check" onClick={() => checkCli()}>{t("Check again")}</Button>}
                 {!fixLine && <a className="inline-flex min-h-[44px] items-center text-fg underline underline-offset-4" href={CLAUDE_CODE_INSTALL_URL} target="_blank" rel="noreferrer">{t("Claude Code install page")}</a>}
-                {step !== "missing" && step !== "signed-out" && <Button type="button" className="ml-4" data-testid="hosted-have-it" onClick={() => setPicked(downloadDone ? "run" : "download")}>{t("I have it")}</Button>}
+                {step !== "missing" && step !== "signed-out" && <Button type="button" className="ml-4" data-testid="hosted-have-it" onClick={() => { setHaveIt(true); setPicked(downloadDone ? "run" : "download"); }}>{t("I have it")}</Button>}
               </>
             )}
           </Step>
           <Step id="download" open={current === "download"} onOpen={setPicked} n={++n} done={downloadDone} title={t("Download the bridge")}>
             {!bridgeOk && (
               <>
+                <p>{t("A small file that lets this page talk to Claude on your computer.")}</p>
                 <a
                   data-testid="hosted-download"
                   className="inline-flex min-h-[44px] items-center text-fg underline underline-offset-4"
@@ -254,7 +260,7 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
                 >
                   {t("Download {file}", { file: BRIDGE_FILE })}
                 </a>
-                <p>{t("Needs Node.js 22.")} <a className="text-fg underline underline-offset-4" href={NODE_URL} target="_blank" rel="noreferrer">{t("Get Node.js")}</a></p>
+                <p>{t("Needs Node.js 22 or newer.")} <a className="text-fg underline underline-offset-4" href={NODE_URL} target="_blank" rel="noreferrer">{t("Get Node.js")}</a></p>
                 {sha && <details><summary className="min-h-[32px] cursor-pointer">{t("Check the file")}</summary><p className="break-all font-mono text-[13px]" data-testid="hosted-sha">SHA-256 {sha}</p></details>}
               </>
             )}
@@ -297,6 +303,7 @@ export function HostedSetup({ embedded = false }: { embedded?: boolean } = {}) {
         >
           {allDone ? t("Continue") : t("Skip for now")}
         </Button>
+        {!allDone && <SomethingWrongLink />}
       </div>
     </div>
   );

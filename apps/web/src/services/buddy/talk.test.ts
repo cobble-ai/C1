@@ -6,7 +6,7 @@ import { memoryLines } from "./memory";
 import type { KnownLine } from "./knows";
 import { allWords } from "./words";
 
-const idea = (id: string, extra: Partial<Idea> = {}): Idea => ({ id, idea: "Read Carl's bug reports out loud", why: "", sources: [], at: 1, state: "open", ...extra } as Idea);
+const idea = (id: string, extra: Partial<Idea> = {}): Idea => ({ id, idea: "Read Carl's bug reports out loud", sources: [], at: 1, state: "open", ...extra } as Idea);
 const facts = (extra: Partial<TalkFacts> = {}): TalkFacts => ({ thinking: false, creators: [], name: "", myHandle: "", ideas: [], asking: null, known: 0, opened: [], askMe: false, nudge: null, agent: "ready", failed: false, ...extra });
 
 beforeEach(() => { localStorage.clear(); forgetTalk(); });

@@ -30,7 +30,6 @@ export function IdeaCard({ idea, here, disabled }: { idea: Idea; /** In the chat
           return <li key={`${source.kind}:${source.id}`} className="cb-idea-from" data-testid="idea-source" data-kind={source.kind}>{url ? <a href={url} target="_blank" rel="noopener noreferrer">{text}</a> : text}</li>;
         })}
       </ul>
-      <p data-testid="idea-why">{idea.why}</p>
       {ask && (
         <div className="cb-idea-ask" data-testid="idea-ask">
           <p>{ask.question}</p>

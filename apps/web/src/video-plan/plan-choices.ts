@@ -8,6 +8,7 @@ import {
   lineCandidates,
   needsPicture,
   pickAttempt,
+  pictureStart,
   type ActionResult,
   type ClipSpan,
   type LayoutId,
@@ -17,6 +18,7 @@ import {
 import { useProjectStore } from "../stores/project-store";
 import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 import { planAction, planState, runPlanActions } from "./plan-commands";
+import { findStart } from "../services/clip-picture";
 import { clipStates, matchClips } from "./plan-matching";
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
@@ -57,14 +59,18 @@ export function assignClip(lineId: string, mediaId: string, slot: "speech" | "pi
   return span ? chooseSpeech(lineId, span) : notDone("That clip is no longer in the project. Pick another clip.");
 }
 
-export function assignPicture(lineId: string, mediaId: string) {
+export async function assignPicture(lineId: string, mediaId: string) {
   const { project } = useProjectStore.getState();
   const media = project.mediaLibrary.items.find((m) => m.id === mediaId);
   if (!media) return notDone("That clip is no longer in the project. Pick another clip.");
+  // A screen recording is shown from its start; B-roll from where something happens in it, if that is found quickly.
+  const kind = clipStates([media], project.videoPlan, getSourceTranscriptStore().getState().entries)[0]?.kind;
+  const start = kind === "broll" ? await Promise.race([findStart(media, true), new Promise<number>((resolve) => setTimeout(resolve, 4000, 0))]) : 0;
   const m = currentMatch(lineId);
   const seconds = m.speech ? m.speech.sourceOut - m.speech.sourceIn : DEFAULT_PICTURE_SECONDS;
   const duration = media.metadata.duration ?? seconds;
-  const picture: ClipSpan = { mediaId, sourceIn: 0, sourceOut: round(Math.min(duration, seconds)) };
+  const from = pictureStart({ startsAt: start, duration }, seconds);
+  const picture: ClipSpan = { mediaId, sourceIn: round(from), sourceOut: round(Math.min(duration, from + seconds)) };
   return setMatch("Choose a picture for a line", { ...m, picture, pictureStatus: "matched" as PictureStatus, pictureChosenBy: "person" });
 }
 
@@ -103,12 +109,12 @@ export function moveLine(lineId: string, by: -1 | 1) {
   return reorderLines(next);
 }
 
-/** No plan yet: draft one from the Talking clips that have words (deterministic). */
+/** No plan yet: draft one from what is said in the clips (deterministic). Not from one the person called B-roll or a screen recording. */
 export function draftFromClips(defaultLayout?: LayoutId) {
   const { project } = useProjectStore.getState();
   const clips = matchClips(clipStates(project.mediaLibrary.items, project.videoPlan, getSourceTranscriptStore().getState().entries), project.videoPlan)
-    .filter((c) => c.kind === "talking" && c.words?.length)
-    .map((c) => ({ mediaId: c.mediaId, order: c.order, words: c.words! }));
+    .filter((c) => c.words?.length && (c.kind === "talking" || (c.kind === "broll" && project.videoPlan?.mediaKinds?.[c.mediaId]?.chosenBy !== "person")))
+    .map((c) => ({ mediaId: c.mediaId, order: c.order, words: c.words!, quiet: c.kind !== "talking" }));
   const plan = draftPlanFromClips(clips, { defaultLayout });
   if (!plan.lines.length) return notDone("No sentences were found in the clips yet. Wait for them to be transcribed, then try again.");
   return runPlanActions("Draft a plan from the clips", [planAction("plan/set", { plan, matches: [] })]);

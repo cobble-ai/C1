@@ -116,6 +116,7 @@ test("screenshots of each state", async ({ page }) => {
       await page.waitForTimeout(800);
       await shot(page, "04-inspector-clip");
       // The rest of the clip inspector, scrolled to the fades.
+      await page.getByTestId("inspector-volume").getByRole("button", { name: "Volume and fades" }).click();
       await page.getByTestId("inspector-fades").scrollIntoViewIfNeeded();
       await page.waitForTimeout(300);
       await shot(page, "04b-inspector-clip-fades");

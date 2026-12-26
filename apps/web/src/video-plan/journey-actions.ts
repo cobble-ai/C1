@@ -6,7 +6,8 @@ import { useProjectStore } from "../stores/project-store";
 import { createVideoProject } from "./new-video-actions";
 import { isDefaultName, nameFromPlan, shortName } from "./video-name";
 
-const DEFAULTS = () => [translateNow("Untitled video"), "Untitled video", "New video"];
+/** The names a new video starts with, before it has one of its own. */
+export const DEFAULTS = () => [translateNow("Untitled video"), "Untitled video", "New video"];
 
 /** The story is told: until the plan has a better one, the video is called by their first words, not "Untitled video". */
 export async function nameVideoFromStory(words: string): Promise<void> {
@@ -20,9 +21,9 @@ export async function nameVideoFromStory(words: string): Promise<void> {
 /** Leaving planning: a video still called "Untitled video" takes its name from the plan (its angle, else its hook). */
 export async function nameVideoFromPlan(): Promise<void> {
   const { project, hasOpenProject, renameProject } = useProjectStore.getState();
-  // The name it got from the story (nameVideoFromStory) is still Cobble's, so the plan may better it.
-  const story = shortName(project.videoPlan?.plan.brief?.story?.text ?? "");
-  if (!hasOpenProject || !isDefaultName(project.name, [...DEFAULTS(), ...(story ? [story] : [])])) return;
+  // The name it got from the story stays: it is in the person's words, and a video renamed under them halfway looked
+  // like another video (prompt 29).
+  if (!hasOpenProject || !isDefaultName(project.name, DEFAULTS())) return;
   const name = nameFromPlan(project.videoPlan?.plan);
   if (name) await renameProject(name).catch(() => undefined);
 }

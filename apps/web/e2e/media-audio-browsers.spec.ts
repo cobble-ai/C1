@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openEditor } from "./helpers";
+import { openEditor, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Media and audio browsers: no contradictory states.

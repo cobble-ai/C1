@@ -4,7 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { validateOtio, validateXmeml } from "@openreel/core/interchange/index";
-import { chooseFileMenu, clipsOf, openEditor, readState, shape, splitIntoThree, undo } from "./helpers";
+import { chooseFileMenu, clipsOf, openEditor, readState, shape, splitIntoThree, undo, showExtras } from "./helpers";
+
+// The track headers' and monitors' extra controls are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 interface E2E {
   __openreelE2E: {

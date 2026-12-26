@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boxOf, drag, focusEditor, openEditor, redo, undo } from "./helpers";
+import { boxOf, drag, focusEditor, openEditor, redo, undo, showExtras } from "./helpers";
 import { seedClips } from "./timeline-perf-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Independent edge cases for big selections (verifier): full-fidelity undo/redo of batched delete/paste/drag,

@@ -13,11 +13,12 @@ describe("undecodable video explanation", () => {
     expect(describeCodec("mpeg4")).toBe("MPEG4");
   });
 
-  it("tells a web user why and what to do, and does not send a desktop user to the desktop app", () => {
+  it("tells a web user why and what to do, and sends nobody to a desktop app", () => {
     const web = undecodableMessage("ProRes", false);
-    expect(web).toMatch(/This browser cannot decode ProRes/);
-    expect(web).toMatch(/preview proxy/);
-    expect(web).toMatch(/desktop app/);
+    expect(web).toMatch(/This browser can't show ProRes/);
+    expect(web).toMatch(/MP4 \(H\.264\)/);
+    expect(web).toMatch(/proxy/);
+    expect(web).not.toMatch(/desktop app/);
     const desktop = undecodableMessage("ProRes", true);
     expect(desktop).not.toMatch(/browser/);
     expect(desktop).toMatch(/on disk/);

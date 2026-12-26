@@ -12,6 +12,7 @@ import {
   placeholderTimeline,
   stillToFilmLengths,
   readLayoutFromTracks,
+  SOUND_TARGET,
   SUBTITLE_STYLE_PRESETS,
   summarizeAutoChanges,
   type Action,
@@ -27,6 +28,7 @@ import {
 import { useProjectStore } from "../stores/project-store";
 import { getSourceTranscriptStore } from "../stores/source-transcript-store";
 import { activeStyle } from "../stores/style-store";
+import { keepCaptionsOffFaces, placedByHand } from "../services/faces/caption-clear";
 import { captionLook } from "../services/style/style-apply";
 import { DEFAULT_STYLE, type StyleValues } from "../services/style/style-profile";
 import { cuesFromPlacedWords } from "../agent-bridge/caption-cues";
@@ -59,6 +61,8 @@ export interface BuildSummary {
   /** Lines whose layout on the timeline is not the plan's, after the build. */
   readonly layoutsOff: string[];
   readonly orderOk: boolean;
+  /** The captions sit at this percent of the frame's height: their usual place was on a face. */
+  readonly captionsAt?: number;
   readonly seconds: number;
 }
 
@@ -199,6 +203,23 @@ export interface RunBuildOptions {
 
 export type RunBuildOutcome = { ok: true; result: BuildCutResult; summary: BuildSummary } | { ok: false; error: string };
 
+/**
+ * Every spoken clip at the level phones play at, so the first cut can be heard (prompt 29: real clips came out 9 dB
+ * too quiet, one line 10 dB under the next). Only what this build placed: a volume set by hand elsewhere stays.
+ * A cut that can't be measured keeps its own sound, and the sound check says so.
+ */
+async function levelVoices(project: Project, onlyLineId?: string): Promise<Action[]> {
+  try {
+    const { MAX_SOUND_SECONDS, contentSeconds, planSoundFix, soundClips } = await import("../cut-review/sound");
+    if (contentSeconds(project) > MAX_SOUND_SECONDS) return [];
+    const clipIds = soundClips(project).filter((clip) => clip.role === "voice" && (!onlyLineId || clip.key === onlyLineId)).map((clip) => clip.id);
+    return clipIds.length ? await planSoundFix(project, { kind: "even-out", clipIds, toLufs: SOUND_TARGET.lufs }) : [];
+  } catch (error) {
+    console.warn("[cobble] the voices were not levelled:", error);
+    return [];
+  }
+}
+
 let running: Promise<RunBuildOutcome> | null = null;
 
 /** Build the cut (or one line of it) in the open project. One call is one undo step. */
@@ -275,6 +296,7 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
   const s = store();
   s.beginHistoryGroup(options.description ?? (options.lineId ? "Re-cut a line from the plan" : "Make the cut from the plan"));
   let error: string | undefined;
+  let captionsAt: number | undefined;
   let applied = 0;
   const run = async (actions: readonly Action[]) => {
     for (const action of actions) {
@@ -303,12 +325,20 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
       if (made.changed || made.markerIds.length) await run([planAction("codeOverlay/setAll", { overlays: made.overlays }), ...made.markerIds.map((markerId) => planAction("marker/remove", { markerId }))]);
       const existing = after.timeline.subtitles ?? [];
       const fresh = captionCues(result.captionWords, after, values, existing[0]?.style);
-      const subtitles = options.lineId ? spliceCues(existing, result.range, fresh.map((cue) => ({ ...cue, ...(existing[0]?.style ? { style: existing[0].style } : {}) }))) : fresh;
+      // A height or a position the person gave the captions stays; otherwise they keep off faces (prompt 29).
+      const byHand = placedByHand(existing, projectId);
+      const moved = existing.some((cue) => cue.style && cue.style.position !== values.captionPosition);
+      const all = (options.lineId ? spliceCues(existing, result.range, fresh.map((cue) => ({ ...cue, ...(existing[0]?.style ? { style: existing[0].style } : {}) }))) : fresh)
+        .map((cue) => (byHand && !cue.cueSettings ? { ...cue, cueSettings: byHand } : cue));
+      const placed = byHand || (moved && options.lineId) ? { cues: all } : await keepCaptionsOffFaces(store().project, all);
+      captionsAt = placed.moved;
+      const subtitles = placed.cues;
       await run([
         planAction("subtitle/setAll", { subtitles }),
         planAction("plan/setDecision", { decisions: result.decisions }),
         planAction("plan/setState", { patch: { autoChanges: result.autoChanges, built: options.lineId ? { at: result.built.at, lines: { ...(planNow.built?.lines ?? {}), ...pick(result.built.lines, options.lineId) } } : result.built } }),
       ]);
+      if (!error) await run(await levelVoices(store().project, options.lineId));
     }
   } finally {
     store().endHistoryGroup();
@@ -332,6 +362,7 @@ async function runBuild(options: RunBuildOptions): Promise<RunBuildOutcome> {
     autoChanges: summarizeAutoChanges(result.autoChanges),
     layoutsOff: check.layoutsOff,
     orderOk: check.orderOk,
+    ...(captionsAt === undefined ? {} : { captionsAt }),
     seconds: Math.round((Date.now() - startedAt) / 100) / 10,
   };
   report({ stage: "done", finishedAt: Date.now(), summary });

@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { expectRealFootage, expectWbFlow, runWbEyedropperFlow, runWbRealFootageFlow } from "./color-wb-eyedropper-lib";
 import { openRealFootage } from "./looks-luts-lib";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Runs under fallback-nowebgpu and fallback-software (playwright.config.ts): no WebGPU (and, for the second
 // project, no GPU), so the Program monitor is the Canvas2D / software frame. Same flow, same result.

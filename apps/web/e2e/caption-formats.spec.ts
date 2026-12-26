@@ -4,8 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { clipsOf, importInput, openEditor, readState, seek, settle } from "./helpers";
+import { clipsOf, importInput, openEditor, readState, seek, settle, showExtras } from "./helpers";
 import { openBlank } from "./home-doors";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 const REAL_FOOTAGE = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "real-interview.mp4");
 

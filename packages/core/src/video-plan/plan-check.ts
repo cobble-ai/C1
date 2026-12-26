@@ -164,6 +164,20 @@ function wordsUnder(clip: Clip, words: readonly TimedWord[]): TimedWord[] {
   });
 }
 
+/**
+ * Whether a clip nobody tied to the line plays its words: put in by hand, or by Claude, with another tool (prompt 29:
+ * "Missing" stood beside a line the person had just heard).
+ */
+function heardElsewhere(tracks: readonly Track[], line: PlanLine, words: CheckOptions["words"]): boolean {
+  const said = normaliseText(line.text);
+  if (!said.length) return false;
+  return tracks.some((track) => !track.hidden && !track.muted && track.clips.some((clip) => {
+    if (planTagOf(clip) || clip.volume === 0) return false;
+    const heard = wordsUnder(clip, words?.[clip.mediaId] ?? []);
+    return heard.length > 0 && (bestCoverage(said, normaliseWords(heard))?.coverage ?? 0) >= COMPLETE_COVERAGE;
+  }));
+}
+
 const overlapShare = (a: { from: number; to: number }, b: { from: number; to: number }) => {
   const overlap = Math.min(a.to, b.to) - Math.max(a.from, b.from);
   const shorter = Math.min(a.to - a.from, b.to - b.from);
@@ -217,7 +231,10 @@ export function compareCutToPlan(
     // Prompt 27: a graphic made for this line is its picture. With nothing to say, the line is done.
     const made = (project.codeOverlays ?? []).find((overlay) => overlay.made?.lineId === line.id);
     if (!list.length && made && !line.text.trim()) continue;
+    if (!list.length && heardElsewhere(tracks, line, options.words)) continue;
     if (!list.length) {
+      // Prompt 29: the line was matched to a clip and that clip is not in the cut, so somebody took it out on purpose.
+      const left = !made && matchOf.get(line.id)?.speech !== undefined;
       // Prompt 23: a line still to film keeps its place in the cut, under a "Still to film" marker.
       const hold = (project.timeline.markers ?? []).find((marker) => marker.label === `Still to film · ${label === "Hook" ? "The hook" : label === "End" ? "The end" : `Line ${label}`}`);
       items.push({
@@ -227,8 +244,8 @@ export function compareCutToPlan(
         state: "open",
         severity: "warning",
         plan: line.text ? `“${line.text}”` : layoutWords(line.layout),
-        cut: made ? "The graphic is in, but nobody says the line yet." : hold ? `Still to film, at ${clock(hold.time)}.` : "Not in the cut.",
-        params: { line: label, ...(made ? { made: 1 } : {}), ...(hold ? { at: clock(hold.time) } : {}) },
+        cut: made ? "The graphic is in, but nobody says the line yet." : hold ? `Still to film, at ${clock(hold.time)}.` : left ? "Taken out of the cut." : "Not in the cut.",
+        params: { line: label, ...(left && !hold ? { left: 1 } : {}), ...(made ? { made: 1 } : {}), ...(hold ? { at: clock(hold.time) } : {}) },
         ...(hold ? { start: round(hold.time, 6), end: round(hold.time + (hold.duration ?? 0), 6) } : {}),
         signature: "missing",
       });
@@ -428,7 +445,8 @@ export function lineChecks(project: Project, plan: VideoPlan, items: readonly Ch
   return plan.lines.map((line, index) => {
     const mine = items.filter((item) => item.lineId === line.id && LINE_KINDS.has(item.kind) && item.state === "open");
     const list = tagged.get(line.id) ?? [];
-    const mark: LineMark = !list.length ? "none" : mine.length ? "differs" : "match";
+    // With no clip of its own the line is missing only when the check says so: it may be a graphic, or said by a clip put in by hand.
+    const mark: LineMark = !list.length ? (items.some((item) => item.lineId === line.id && item.kind === "missing") ? "none" : "match") : mine.length ? "differs" : "match";
     return {
       lineId: line.id,
       label: labels[index],

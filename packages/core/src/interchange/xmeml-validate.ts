@@ -170,6 +170,26 @@ export function validateXmeml(source: string): string[] {
             requireText(fx, "effectid", `${xw}/effect`);
             if (childText(fx, "effecttype") !== "transition") bad(`${xw}/effect`, '<effecttype> must be "transition"');
           }
+        } else if (el.name === "generatoritem") {
+          // A title: a generator with a place in the sequence and the Text effect that carries its words.
+          const gw = `${tw}/generatoritem`;
+          if (kind !== "video") bad(gw, "a generator belongs on a video track");
+          if (!el.attrs.id) bad(gw, "missing id attribute");
+          requireText(el, "name", gw);
+          requireNumber(el, "duration", gw);
+          requireRate(el, gw);
+          const start = requireNumber(el, "start", gw);
+          const end = requireNumber(el, "end", gw);
+          requireNumber(el, "in", gw);
+          requireNumber(el, "out", gw);
+          if (start !== undefined && end !== undefined && end <= start) bad(gw, "<end> must be after <start>");
+          const fx = child(el, "effect");
+          if (!fx) bad(gw, "missing <effect>");
+          else {
+            requireText(fx, "effectid", `${gw}/effect`);
+            if (childText(fx, "effecttype") !== "generator") bad(`${gw}/effect`, '<effecttype> must be "generator"');
+            if (!childrenNamed(fx, "parameter").some((p) => childText(p, "parameterid") === "str")) bad(`${gw}/effect`, "a title needs its text (parameter str)");
+          }
         } else if (el.name !== "enabled" && el.name !== "locked") {
           bad(tw, `unexpected element <${el.name}>`);
         }

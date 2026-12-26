@@ -197,6 +197,10 @@ function linesFromInput(raw: unknown, existing: readonly PlanLine[]): { lines: P
   return { lines };
 }
 
+const plainWords = (text: string) => text.toLowerCase().replace(/[’']/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** The script starts with these words, whether as one line or split over the first few. */
+const opensWith = (lines: readonly string[], hook: string) => plainWords(lines.join(" ")).startsWith(plainWords(hook));
+
 async function planSet(input: Record<string, unknown>): Promise<AgentResult> {
   const state = planState();
   const notYet = linesNotYet(state);
@@ -206,6 +210,11 @@ async function planSet(input: Record<string, unknown>): Promise<AgentResult> {
   if ("problem" in built) return fail(`Not done. ${built.problem}`);
   const shape = structureProblem(built.lines);
   if (shape) return fail(`Not done. ${shape} Put the hook first and the end line last.`);
+  // Prompt 29: the hook the person picked was shortened to fit the word limit, and came out as broken English.
+  const picked = state?.plan.brief?.hook;
+  if (!existing.length && picked?.by === "person" && !opensWith(built.lines.map((line) => line.text), picked.text)) {
+    return fail(`Not done. They picked the hook “${picked.text}”. Start the script with it word for word, even when it is over the word limit; suggest a shorter one after, if you have one.`);
+  }
   const conflicts = overwriteConflicts(existing, built.lines);
   if (conflicts.length && input.confirmOverwrite !== true) {
     return fail(`Not done. This would replace or remove ${conflicts.length === 1 ? "a line" : `${conflicts.length} lines`} the person wrote, so nothing was changed. ${ownedQuestions(conflicts)} If they say yes, call plan_set again with confirmOverwrite true; to keep a line, pass its id with its words unchanged.`);
@@ -636,6 +645,8 @@ async function offerFormats(input: Record<string, unknown>): Promise<AgentResult
     const source = str(c.source);
     const sourceName = str(c.sourceName)?.trim();
     if (!format || !hook || !length) return fail(`Not done. Card ${i + 1} needs a format, a hook and a rough length.`);
+    const { hookWords } = currentScriptRules().rules;
+    if (hookWords.on && hook.split(/\s+/).length > hookWords.limit) return fail(`Not done. Card ${i + 1}'s hook is ${hook.split(/\s+/).length} words and their limit is ${hookWords.limit}. Write a whole sentence that fits: the hook they pick goes in the script word for word.`);
     if (source !== "past-video" && source !== "inspiration" && source !== "common") return fail(`Not done. Card ${i + 1}'s source is past-video, inspiration or common.`);
     let named: string | undefined;
     let reel: FormatReel | undefined;
@@ -683,7 +694,21 @@ async function offerFormats(input: Record<string, unknown>): Promise<AgentResult
   return { text: `Done. ${cards.length} format cards are in the chat; they can edit a hook, ask for 3 more hooks or write their own, then pick.${usualNote} Stop now and wait: their pick comes back as their next message. Write no script lines.` };
 }
 
+/**
+ * Changing the plan never changes a cut that is already made. Claude added a line to the plan and told a stranger it
+ * was in the video (prompt 29), so the answer says it each time.
+ */
+export function videoNote(tool: string, result: AgentResult, state = planState()): AgentResult {
+  if (result.isError || !state?.built || !["plan_set", "plan_edit_line", "plan_insert_line", "plan_remove_line", "plan_reorder", "plan_set_layout", "plan_choose_clip"].includes(tool)) return result;
+  const how = tool === "plan_remove_line" ? "take the line's clips out with edit_delete" : tool === "plan_reorder" ? "move the clips with edit_reorder" : "put it in with build_cut_for_line";
+  return { ...result, text: `${result.text}\nOnly the plan changed. The video is still the same: ${how}, then look with read_timeline. Never say it is in the video before that.` };
+}
+
 export async function handlePlanTool(tool: string, args: Record<string, unknown>): Promise<AgentResult> {
+  return videoNote(tool, await runPlanTool(tool, args));
+}
+
+async function runPlanTool(tool: string, args: Record<string, unknown>): Promise<AgentResult> {
   if (!useProjectStore.getState().hasOpenProject) return fail("Not done. Open a project in Cobble first.");
   if (tool === "plan_read") return { text: describePlan(planState()) };
   if (tool === "plan_set") {

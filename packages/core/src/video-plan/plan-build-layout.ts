@@ -98,7 +98,7 @@ export function planLayoutForClip(project: Project, request: LayoutRequest): Lay
     split: request.split,
   });
   actions.push(act("transform/update", { clipId: speaker.clip.id, transform: frame.speaker, replace: true }));
-  if (frame.faceAssumed) notes.push("No face detection: the face was taken to be in the upper third of the frame.");
+  if (frame.faceAssumed) notes.push("Not measured: the face was taken to be in the upper third of the frame.");
   let pictureClipId: string | undefined;
   if (pictureClip && frame.picture) {
     if (pictureClip.track.locked) return fail(`${pictureClip.track.name} is locked.`);

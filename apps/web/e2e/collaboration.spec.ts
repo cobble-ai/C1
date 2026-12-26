@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page, type WebSocketRoute } from "@playwright/test";
 import { RoomCore, type ClientMessage, type Outgoing } from "../../../packages/collab/src/index";
-import { chooseFileMenu, clickClip, clipsOf, openEditor, press, readState, seek, settle } from "./helpers";
+import { chooseFileMenu, clickClip, clipsOf, openEditor, press, readState, seek, settle, showExtras } from "./helpers";
 
 /**
  * Two (and three) real browsers editing one project through the real client engine. The cloud
@@ -128,6 +128,7 @@ test.describe("real-time collaboration", () => {
         await cloud.attach(ctx);
       }
       const alice = await ctxA.newPage();
+      await showExtras(alice); // Collaborate is one of the extras (src/cobble-extras.ts).
       await openEditor(alice);
       const invites = await startSession(alice, "Alice");
       expect(invites.editor).toContain("#/editor?collab=");
@@ -136,6 +137,7 @@ test.describe("real-time collaboration", () => {
 
       // Bob follows the editor link, confirms, and gets Alice's project.
       const bob = await ctxB.newPage();
+      await showExtras(bob); // Collaborate is one of the extras (src/cobble-extras.ts).
       await joinByLink(bob, invites.editor, "Bob");
       // The invite key left the address bar.
       expect(bob.url()).not.toContain(EDITOR_KEY);
@@ -165,6 +167,7 @@ test.describe("real-time collaboration", () => {
 
       // A view-only guest sees the project but cannot change it.
       const vera = await ctxV.newPage();
+      await showExtras(vera); // Collaborate is one of the extras (src/cobble-extras.ts).
       await joinByLink(vera, invites.viewer, "Vera");
       await expect.poll(async () => mainClips(vera), { timeout: 20_000 }).toEqual(await mainClips(alice));
       await split(vera, 1);

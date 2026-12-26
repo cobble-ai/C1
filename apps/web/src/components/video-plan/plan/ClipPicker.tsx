@@ -93,7 +93,7 @@ export const ClipPicker: React.FC<{
           <h3 className="mb-1 text-[13px] font-medium text-fg-2">{t("Every clip")}</h3>
           {[...every, ...others].map((clip) => (
             <button key={clip.media.id} type="button" data-pick data-testid="picker-clip" className={row} onClick={() => onClip(clip.media.id)}>
-              <ClipThumb media={clip.media} kind={clip.kind} span={{ sourceIn: 0, sourceOut: Math.min(4, clip.media.metadata.duration ?? 4) }} small />
+              <ClipThumb media={clip.media} kind={clip.kind} span={{ sourceIn: 0, sourceOut: Math.min(4, clip.media.metadata.duration ?? 4) }} whole small />
               <span className="min-w-0 flex-1 truncate text-[13px]">{clip.media.name}</span>
               <span className="text-[13px] text-fg-2">{seconds(clip.media.metadata.duration ?? 0)}</span>
             </button>

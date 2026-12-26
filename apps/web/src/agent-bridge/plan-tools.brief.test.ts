@@ -55,6 +55,27 @@ describe("the order: angle, then format and hook, then lines", () => {
     expect(planState()!.plan.brief).toBeUndefined();
   });
 
+  it("the hook they picked goes in word for word, over the limit or not", async () => {
+    const hook = "Two months ago I left school for this, and tomorrow I find out if it was worth it.";
+    await call("set_brief", { story: "s", angle: "A", format: "F", hook });
+    const shorter = await call("plan_set", { lines: [{ role: "hook", text: "Tomorrow I find out this time." }, { role: "end", text: "See you tomorrow." }] });
+    expect(shorter.isError).toBe(true);
+    expect(shorter.text).toContain(hook);
+    expect(planState()!.plan.lines).toHaveLength(0);
+    // Split over the first lines is still their hook.
+    const split = await call("plan_set", { lines: [{ role: "hook", text: "Two months ago I left school for this," }, { text: "and tomorrow I find out if it was worth it." }, { role: "end", text: "See you tomorrow." }] });
+    expect(split.isError).toBeFalsy();
+    // Once there is a script, they can ask for another hook.
+    expect((await call("plan_set", { confirmOverwrite: true, lines: [{ role: "hook", text: "Was it worth it?" }, { role: "end", text: "See you tomorrow." }] })).isError).toBeFalsy();
+  });
+
+  it("a hook on a card fits the word limit, so nothing has to shorten it later", async () => {
+    await call("set_brief", { angle: "A" });
+    const long = await call("offer_formats", { cards: [{ ...FORMATS.cards[0], hook: "Two months ago I left school for this, and tomorrow I find out if it was worth it." }, FORMATS.cards[1]] });
+    expect(long.isError).toBe(true);
+    expect(long.text).toContain("limit is 12");
+  });
+
   it("offer_formats waits for an angle", async () => {
     await call("set_brief", { story: "something happened" });
     expect((await call("offer_formats", FORMATS)).text).toContain("not picked an angle");

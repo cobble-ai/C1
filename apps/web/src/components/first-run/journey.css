@@ -123,14 +123,16 @@
 .cb-path li { display: flex; align-items: center; }
 .cb-path-step { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
 /* One track: done is filled, this one is bright, the rest is still to come. */
-.cb-path-piece { width: 24px; height: 4px; flex: none; border-radius: 2px; background: var(--surface-3); transition: background-color var(--dur) var(--ease); }
+.cb-path-piece { width: 40px; height: 4px; flex: none; border-radius: 2px; background: var(--surface-3); transition: background-color var(--dur) var(--ease); }
 [data-state="done"] > .cb-path-piece, [data-done] > .cb-path-piece { background: var(--text-muted); }
 [data-state="current"] > .cb-path-piece, [data-current] > .cb-path-piece { background: var(--text); }
 :is(button.cb-path-step, .cb-s3-strip button:not(:disabled)):hover > .cb-path-piece { background: var(--emph); }
 .cb-path-now { display: inline-flex; align-items: center; gap: var(--space-0); margin-left: var(--space-2); color: var(--text-muted); font-size: 13px; white-space: nowrap; }
 .cb-path-now b { color: var(--text); font-weight: 600; }
 .cb-path-now svg { width: 14px; height: 14px; }
-button.cb-path-step:focus-visible { outline: 2px solid var(--emph); outline-offset: 1px; }
+.cb-path-help { min-height: 44px; margin-left: auto; padding: 0 var(--space-1); background: transparent; color: var(--text-muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.cb-path-help:hover { color: var(--text); }
+:is(button.cb-path-step, .cb-path-help):focus-visible { outline: 2px solid var(--emph); outline-offset: 1px; }
 
 /* ---- Film and the end screen ------------------------------------------------------------------------------------- */
 .cb-film, .cb-done { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--fg); font-size: 13px; }

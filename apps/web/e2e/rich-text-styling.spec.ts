@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { settle } from "./helpers";
+import { settle, showExtras } from "./helpers";
 import { openBlank } from "./home-doors";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Rich title styling (Premiere Essential Graphics style): type a title in the inspector, bold and colour one word

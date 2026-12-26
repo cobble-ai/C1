@@ -106,7 +106,30 @@ export const importInput = (page: Page): Locator => page.locator('[data-tour="as
 export const showExtras = (page: Page): Promise<unknown> =>
   page.addInitScript(() => localStorage.setItem("cobble-show-openreel-extras", "1"));
 
-export async function openEditor(page: Page, fixturePath = FIXTURE_PATH, entry = "/"): Promise<void> {
+/**
+ * A new project has only Main; Titles, B-roll, Dialogue and Music are made when something first goes on them
+ * (src/stores/project/ensure-track.ts). Projects saved before that have all five, and the multi-track specs are about
+ * such a timeline: this gives the open project the missing ones, in their old order, without an undo step.
+ */
+export async function addEditingTracks(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const store = (window as unknown as { __openreelE2E: { project: { getState(): any; setState(state: unknown): void } } }).__openreelE2E.project;
+    const { project } = store.getState();
+    const tracks = [
+      ["text", "Titles", "general"], ["video", "B-roll", "general"], ["video", "Main", "general"],
+      ["audio", "Dialogue", "dialogue"], ["audio", "Music", "music"],
+    ].map(([type, name, role]) => project.timeline.tracks.find((t: any) => t.name === name) ?? {
+      id: crypto.randomUUID(), name, type, role, mode: "standard", clips: [], transitions: [],
+      locked: false, hidden: false, muted: false, solo: false,
+    });
+    store.setState({ project: { ...project, timeline: { ...project.timeline, tracks } } });
+  });
+}
+
+/** `openEditor` on a project that has the five editing tracks. */
+export const openFiveTrackEditor = (page: Page, fixturePath = FIXTURE_PATH, entry = "/"): Promise<void> => openEditor(page, fixturePath, entry, true);
+
+export async function openEditor(page: Page, fixturePath = FIXTURE_PATH, entry = "/", fiveTracks = false): Promise<void> {
   await page.addInitScript(() => {
     try {
       localStorage.setItem("openreel-onboarding-complete", "true");
@@ -129,7 +152,7 @@ export async function openEditor(page: Page, fixturePath = FIXTURE_PATH, entry =
       await page.goto(entry);
       await openBlank(page);
       entered = true;
-      await openEditorBody(page, fixturePath);
+      await openEditorBody(page, fixturePath, fiveTracks);
       return;
     } catch (error) {
       if (attempt >= 1 || loadsAfterEntry === 0) throw error;
@@ -140,8 +163,9 @@ export async function openEditor(page: Page, fixturePath = FIXTURE_PATH, entry =
   }
 }
 
-async function openEditorBody(page: Page, fixturePath: string): Promise<void> {
+async function openEditorBody(page: Page, fixturePath: string, fiveTracks: boolean): Promise<void> {
   await page.locator('canvas[aria-label^="Program frame"]').waitFor({ timeout: 60_000 });
+  if (fiveTracks) await addEditingTracks(page);
   const fileName = basename(fixturePath);
   await importInput(page).setInputFiles(fixturePath);
   const card = page.getByLabel(`Select media ${fileName}`);
@@ -224,9 +248,29 @@ export const redo = (page: Page) => press(page, "Meta+Shift+z");
 
 /** Select a timeline clip by clicking its centre. */
 export async function clickClip(page: Page, clipId: string): Promise<void> {
-  const box = await clipLocator(page, clipId).boundingBox();
-  if (!box) throw new Error(`clip ${clipId} not visible`);
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  // Click the middle of the part of the clip that is on screen. A lane below the visible part of the timeline, or a
+  // clip beside it, is scrolled to first: a click at a hidden clip's middle lands on whatever covers that place.
+  const spot = await clipLocator(page, clipId).evaluate((el) => {
+    const visible = () => {
+      const r = el.getBoundingClientRect();
+      let [left, top, right, bottom] = [r.left, r.top, r.right, r.bottom];
+      for (let a = el.parentElement; a; a = a.parentElement) {
+        const style = getComputedStyle(a);
+        const view = a.getBoundingClientRect();
+        if (style.overflowX !== "visible") [left, right] = [Math.max(left, view.left), Math.min(right, view.right)];
+        if (style.overflowY !== "visible") [top, bottom] = [Math.max(top, view.top), Math.min(bottom, view.bottom)];
+      }
+      return { x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top, tall: r.height };
+    };
+    let part = visible();
+    if (part.width < 4 || part.height < part.tall / 2) {
+      el.scrollIntoView({ block: "center", inline: "center" });
+      part = visible();
+    }
+    return part;
+  });
+  if (spot.width <= 0 || spot.height <= 0) throw new Error(`clip ${clipId} not visible`);
+  await page.mouse.click(spot.x, spot.y);
   await settle(page, 250);
 }
 
@@ -418,8 +462,11 @@ export async function openHookPage(page: Page): Promise<void> {
  * collapsed and the choice never fired. Hovering the leaf makes every replayed move land on the leaf.
  * Each attempt re-opens whatever level a slow runner closed, so the whole path is retried, not one step.
  */
-export async function chooseFileMenu(page: Page, path: string[]): Promise<void> {
-  const trigger = page.getByRole("menubar", { name: "Application menu" }).getByText("File", { exact: true });
+export const chooseFileMenu = (page: Page, path: string[]): Promise<void> => chooseMenu(page, "File", path);
+
+/** The same for any menu of the application menu bar. */
+export async function chooseMenu(page: Page, menu: string, path: string[]): Promise<void> {
+  const trigger = page.getByRole("menubar", { name: "Application menu" }).getByText(menu, { exact: true });
   const items = path.map((name) => page.getByRole("menuitem", { name }).first());
   await expect(async () => {
     if (!(await items[0].isVisible())) {

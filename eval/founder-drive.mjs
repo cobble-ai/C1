@@ -22,6 +22,12 @@
  *   { op: "eval", js }                                        page.evaluate of an expression (for reading state)
  *   { op: "goto", path }
  *   { op: "note", video, step, kind, text }                   a note for the run log (confusing, bug, missing view)
+ *   { op: "at", x, y }                                        a click at a place on the screen, for driving by sight (prompt 29)
+ *   { op: "keys", value }                                     typing into whatever has the cursor
+ *   { op: "paste", value }                                    the same in one go
+ *   { op: "scroll", x, y, by }                                the wheel over a place
+ *   { op: "choose", paths: [...] }                            answers the file picker the last click opened
+ *   { op: "drop", x, y, paths: [...] }                        files dragged from the desktop onto a place
  *   { op: "stop" }
  */
 import { spawn } from "node:child_process";
@@ -123,7 +129,10 @@ page.on("download", async (download) => {
   await download.delete().catch(() => {});
   appendFileSync(join(out, "steps.jsonl"), `${JSON.stringify({ at: Date.now(), op: "download", file })}\n`);
 });
-await page.goto(`${editorUrl}?bridgePort=${bridgePort}`);
+let chooser = null;
+page.on("filechooser", (picker) => { chooser = picker; });
+// With COBBLE_FOUNDER_BRIDGE=none and no port of its own, the page finds the bridge the person starts, as it does for them.
+await page.goto(process.env.COBBLE_FOUNDER_BRIDGE === "none" && !process.env.COBBLE_FOUNDER_BRIDGE_PORT ? editorUrl : `${editorUrl}?bridgePort=${bridgePort}`);
 
 const locate = (step) => {
   let target;
@@ -162,6 +171,30 @@ async function run(step) {
       const path = join(out, "shots", `${step.name}.png`);
       await page.screenshot({ path, fullPage: false });
       return { path };
+    }
+    case "at": await page.mouse.click(step.x, step.y); await delay(400); return { picker: chooser ? "a file picker is open: use choose" : undefined };
+    case "keys": await page.keyboard.type(step.value, { delay: 5 }); return {};
+    case "paste": await page.keyboard.insertText(step.value); return {};
+    case "scroll": await page.mouse.move(step.x, step.y); await page.mouse.wheel(0, step.by); await delay(300); return {};
+    case "choose": {
+      if (!chooser) throw new Error("no file picker is open");
+      const picker = chooser;
+      chooser = null;
+      await picker.setFiles(step.paths);
+      return {};
+    }
+    case "drop": {
+      // Playwright can't drag from the desktop: the files go through a hidden input into a real drop on what is there.
+      const input = await page.evaluateHandle(() => { const el = document.createElement("input"); el.type = "file"; el.multiple = true; el.style.display = "none"; document.body.append(el); return el; });
+      await input.setInputFiles(step.paths);
+      await input.evaluate((el, { x, y }) => {
+        const data = new DataTransfer();
+        for (const file of el.files) data.items.add(file);
+        const target = document.elementFromPoint(x, y);
+        for (const type of ["dragenter", "dragover", "drop"]) target.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data, clientX: x, clientY: y }));
+        el.remove();
+      }, { x: step.x, y: step.y });
+      return {};
     }
     case "eval": return { value: await page.evaluate(step.js) };
     case "goto": await page.goto(new URL(step.path, editorUrl).toString()); return {};

@@ -26,9 +26,11 @@ import {
   type Project,
   type VideoExportSettings,
 } from "@openreel/core";
+import { exportProblem, plainExportError } from "../services/plain-errors";
+import { noteError, noteProblem } from "../services/problem-log";
 import { useProjectStore } from "./project-store";
 import { useUIStore } from "./ui-store";
-import { toast } from "./notification-store";
+import { toast, useNotificationStore } from "./notification-store";
 import { extForFormat } from "../services/export-runner";
 import { renderCacheService } from "../services/render-cache-service";
 import { ExportJobCancelled, cancelRunningExportJob, runExportJob } from "../services/export-queue/export-queue-runner";
@@ -245,9 +247,12 @@ export const useExportQueueStore = create<ExportQueueStore>((set, get) => {
       } else if (error instanceof ExportJobCancelled || (error instanceof DOMException && error.name === "AbortError")) {
         apply((s) => cancelExportJob(s, job.id, Date.now()), true);
       } else {
-        const message = error instanceof Error ? error.message : "Export failed";
+        const message = plainExportError(error);
+        const kind = exportProblem(error);
+        noteProblem(`export-${kind}`);
+        if (kind === "failed") noteError(error);
         apply((s) => failExportJob(s, job.id, Date.now(), message), true);
-        toast.error(translateNow("Export failed"), `${job.outputName}: ${message}`);
+        useNotificationStore.getState().addNotification({ type: "error", noted: true, title: translateNow("Export failed"), message: `${job.outputName}: ${message}`, duration: 0 });
       }
     } finally {
       // The pump is single-flight, so a retried attempt cannot start before this run unwound.

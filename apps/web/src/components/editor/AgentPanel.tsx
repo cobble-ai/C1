@@ -7,9 +7,12 @@ import {
 import type { AgentMode, AgentModelId } from "@openreel/agent-bridge/protocol";
 import { AGENT_MODELS } from "@openreel/agent-bridge";
 import { getBridgeSnapshot, subscribeBridge } from "../../agent-bridge/client";
-import { bridgeBehind, chatContext, installAgentPanel, openVersion, shortElapsed, summaryOf, usePanel, type PanelStep, type RunCard } from "../../agent-bridge/agent-panel";
+import { bridgeBehind, chatContext, failedForThePerson, installAgentPanel, openVersion, shortElapsed, summaryOf, usePanel, type PanelStep, type RunCard } from "../../agent-bridge/agent-panel";
+import { FixSteps, ProblemCard, RestartLine, useNotReady, WhyLine } from "../connection/ConnectionHelp";
+import { claudeProblem, replyProblem } from "../../services/plain-errors";
 import { AgentBridgeChip } from "../../agent-bridge/AgentBridgeChip";
 import { requestMediaImport } from "../../services/import-request";
+import { useProjectStore } from "../../stores/project-store";
 import { useVersions } from "../../stores/versions-store";
 import { fullTime, relativeTime } from "../../video-plan/relative-time";
 import { useT } from "@openreel/i18n/react";
@@ -102,51 +105,6 @@ function Picker<T extends string>({ testId, label, value, items, onPick, disable
   );
 }
 
-function Command({ text }: { text: string }) {
-  const t = useT();
-  const [copied, setCopied] = useState(false);
-  return (
-    <span className="mt-1 flex items-center gap-1 rounded-[6px] border border-border px-2 py-1">
-      <code className="min-w-0 flex-1 select-text truncate font-mono text-[13px] text-fg">{text}</code>
-      <button
-        type="button"
-        className="cb-chip"
-        aria-label={t("Copy")}
-        onClick={() => void navigator.clipboard?.writeText(text).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1200); }, () => undefined)}
-      >
-        {copied ? <Check size={12} /> : <Copy size={12} />}
-      </button>
-    </span>
-  );
-}
-
-/** What to do when no agent can be started: the real commands, in order. */
-function FixSteps() {
-  const t = useT();
-  const cli = usePanel((state) => state.cli);
-  const check = usePanel((state) => state.check);
-  if (!cli || cli.state === "ready" || cli.state === "checking") return null;
-  const codex = cli.kind === "codex";
-  return (
-    <div data-testid="agent-panel-fix" className="cb-fix">
-      <p className="mb-2 flex items-center gap-1 font-medium text-fg"><CircleAlert size={14} />
-        {cli.state === "missing" ? t("Claude Code isn't installed yet") : cli.name ? t("{name} is not signed in", { name: cli.name }) : t("Claude Code isn't signed in")}
-      </p>
-      <ol className="list-decimal space-y-2 pl-4">
-        {cli.state === "missing" && <>
-          <li>{t("Paste this in Terminal")}<Command text="curl -fsSL https://claude.ai/install.sh | bash" /></li>
-          <li>{t("Then this, and sign in")}<Command text="claude" /></li>
-          <li className="text-fg-2 list-none"><details><summary>{t("Or use Codex")}</summary><Command text="npm install -g @openai/codex" /><Command text="codex login" /></details></li>
-        </>}
-        {cli.state === "signed-out" && (codex
-          ? <li>{t("Paste this in Terminal, and sign in")}<Command text="codex login" /></li>
-          : <li>{t("Paste this in Terminal, and sign in")}<Command text="claude" /></li>)}
-      </ol>
-      <button type="button" data-testid="agent-panel-check" className="cb-chip mt-2" onClick={check}>{t("Check again")}</button>
-    </div>
-  );
-}
-
 function StepLine({ step }: { step: PanelStep }) {
   const icon = step.state === "done" ? <Check size={12} />
     : step.state === "refused" ? <Ban size={12} />
@@ -213,7 +171,7 @@ function WorkDetails({ card }: { card: RunCard }) {
   return (
     <div className="cb-work-open" data-testid="agent-work-details">
       {card.steps.length > 0 && <ul className="cb-steps">{card.steps.map((step) => <StepLine key={step.id} step={step} />)}</ul>}
-      {(card.notes ?? []).map((note, index) => <p key={index} className="cb-work-note" data-testid="agent-work-note">{note}</p>)}
+      {(card.notes ?? []).filter((note) => !replyProblem(note)).map((note, index) => <p key={index} className="cb-work-note" data-testid="agent-work-note">{note}</p>)}
     </div>
   );
 }
@@ -225,29 +183,6 @@ function CopyButton({ text, label, testId }: { text: string; label: string; test
       onClick={() => void navigator.clipboard?.writeText(text).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1200); }, () => undefined)}>
       {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
     </button>
-  );
-}
-
-/** The one line for a stale bridge, with Restart. Shown before a run, and when a tool was refused in one. */
-export function RestartLine() {
-  const t = useT();
-  const restart = usePanel((state) => state.restart);
-  const busy = usePanel((state) => Boolean(state.running()));
-  const bridge = useSyncExternalStore(subscribeBridge, getBridgeSnapshot, getBridgeSnapshot);
-  const coming = restart === "asked" || bridge.status !== "paired";
-  return (
-    <div className="cb-restart" data-testid="bridge-restart-line" role="status">
-      <p>{t("Cobble updated. Restart the bridge to carry on.")}</p>
-      {restart === "manual" ? (
-        <p className="cb-s2-muted" data-testid="bridge-restart-manual">
-          {bridge.managed ? t("Stop Cobble with Ctrl+C in its Terminal, then run pnpm cobble again.") : t("Stop the bridge with Ctrl+C in its Terminal, download it again and run its command.")}
-        </p>
-      ) : (
-        <button type="button" className="cb-chip" data-testid="bridge-restart" disabled={coming || busy} onClick={() => usePanel.getState().restartBridge()}>
-          <RotateCcw size={12} aria-hidden /> {coming ? t("Restarting…") : t("Restart")}
-        </button>
-      )}
-    </div>
   );
 }
 
@@ -341,9 +276,6 @@ function UserMessage({ card, attachmentView }: { card: RunCard; attachmentView?:
 /** They asked for a change (in English; elsewhere the reply speaks for itself). */
 const ASKS_CHANGE = /^(?!.*\?\s*$).*\b(add|put|make|cut|remove|delete|trim|change|move|slow|speed|captions?|title|text|shorten|split|turn|set|fix|replace|undo)\b/is;
 
-/** A step that failed in a way the person must know about stays outside the collapsed part. */
-const mattersOutside = (step: PanelStep) => step.state === "not-done" && Boolean(step.reason);
-
 function Reply({ card, place, extras, cobble }: { card: RunCard; /** Cobble beside this one: the latest, in version 3. */ cobble?: boolean; place: AgentPanelProps["place"]; extras?: AgentPanelProps["turnExtras"] }) {
   const t = useT();
   const panel = usePanel();
@@ -353,14 +285,21 @@ function Reply({ card, place, extras, cobble }: { card: RunCard; /** Cobble besi
   const [open, setOpen] = useState(false);
   const busy = Boolean(panel.running());
   const applyVersion = card.apply?.versionId ? versions.versions.find((version) => version.id === card.apply?.versionId) : undefined;
-  const result = card.result ?? "";
-  const failedSteps = live ? [] : card.steps.filter(mattersOutside);
+  const raw = card.result ?? "";
+  const failedSteps = live ? [] : failedForThePerson(card.steps);
   // "What changed" only when the timeline changed, and never on Plan (the script beside the chat shows its own).
   const timelineEdits = (card.edits ?? 0) > (card.scriptEdits ?? 0);
   const showChange = place !== "plan" && !live && !card.fromTerminal && timelineEdits && Boolean(card.changeWords) && card.changeWords !== "Nothing on the timeline changed.";
+  // The plan changed under a cut that was already made: whatever the reply says, the video is as it was.
+  const builtAt = useProjectStore((state) => state.project.videoPlan?.built?.at);
+  const planOnly = place !== "plan" && card.state === "done" && !card.fromTerminal && !card.undone && !timelineEdits && (card.scriptEdits ?? 0) > 0 && builtAt !== undefined && Number(builtAt) < (card.startedAt ?? 0);
   // They asked for a change and none was made: said plainly, whatever the reply says. 
   const nothingChanged = place !== "plan" && card.state === "done" && card.mode === "agent" && !card.fromTerminal && card.untouched && !card.edits && !card.undone && !card.plan && ASKS_CHANGE.test(card.prompt);
-  const cutShort = card.state === "stopped" || (card.state === "failed" && !card.signedOut && !card.denied);
+  // What stopped it, in plain words: its raw text (an API error, a sign-in line) is never shown.
+  const problem = live || card.fromTerminal || card.denied || card.state === "stopped" ? null
+    : card.state === "failed" ? claudeProblem(card.result, { signedOut: card.signedOut }) : replyProblem(card.result);
+  const result = problem ? "" : raw;
+  const cutShort = card.state === "stopped";
   return (
     <div className="cb-msg-agent" data-cobble={cobble || undefined}>
       {cobble && <Cobble size={48} place="chat" className="cb-msg-cobble" />}
@@ -390,9 +329,10 @@ function Reply({ card, place, extras, cobble }: { card: RunCard; /** Cobble besi
       {!live && result && !card.fromTerminal && (
         <div className="cb-reply-acts"><CopyButton text={result} label={t("Copy")} testId="agent-card-copy" /></div>
       )}
-      {!live && card.signedOut && <p className="cb-said">{t("{name} is not signed in. See the steps above.", { name: card.agent })}</p>}
+      {problem && <ProblemCard card={card} problem={problem} />}
 
       {nothingChanged && <p className="cb-said" data-testid="agent-card-nothing">{t("Nothing on the timeline changed.")}</p>}
+      {planOnly && <p className="cb-said" data-testid="agent-card-plan-only">{t("Only the plan changed. The video is the same.")}</p>}
       {showChange && (
         // Its own words come first; what changed on the timeline is with the steps, one tap away.
         <div className={open || !result || card.undone || card.plan ? "cb-differs" : "sr-only"}>
@@ -410,7 +350,7 @@ function Reply({ card, place, extras, cobble }: { card: RunCard; /** Cobble besi
 
       {cutShort && (
         <p className="cb-cutshort" data-testid="agent-card-cut-short">
-          <span className={result && card.state !== "stopped" ? "sr-only" : undefined}>{card.state === "stopped" ? t("Stopped before it finished.") : t("This stopped before it finished.")}</span>
+          <span>{t("Stopped before it finished.")}</span>
           {card.sessionId && !card.apply && <button type="button" className="cb-chip" data-testid="agent-card-continue" disabled={busy} onClick={() => panel.continueRun(card.id)}><CornerDownRight size={12} aria-hidden /> {t("Continue")}</button>}
         </p>
       )}
@@ -582,7 +522,12 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
   const paired = bridge.status === "paired";
   const ready = paired && panel.cli?.state === "ready";
   const codex = panel.cli?.kind === "codex";
+  // Pressed Enter with Claude not there: say why, under what they typed, which stays in the box.
+  const [tried, setTried] = useState(false);
+  const why = useNotReady();
+  useEffect(() => { if (ready) setTried(false); }, [ready]);
   const send = (words: string) => {
+    if (!ready) setTried(true);
     if (!ready || running) return false;
     const prompt = attached.length ? `${words.trim()}\n\n${translateNow("Attached media, now in the project's media: {names}", { names: attached.join(", ") })}` : words;
     if (!panel.send(prompt)) return false;
@@ -617,7 +562,7 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
         </button>
       </header>}
       <div ref={scroller} className="cb-chat-scroll" data-testid="chat-scroll">
-        {paired && <FixSteps />}
+        {paired && !panel.cards.at(-1)?.signedOut && <FixSteps />}
         {paired && panel.cli?.state === "checking" && <p className="cb-said">{t("Looking for Claude Code or Codex on this computer…")}</p>}
         {panel.cards.length === 0 && !panel.waiting && emptyState ? (
           <div data-testid="agent-panel-empty" className="cb-empty">{emptyState}</div>
@@ -642,6 +587,7 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
       </div>
       {aboveComposer}
       <Perch inThread={inThread || asking}>{!composer && <AgentBridgeChip compact />}</Perch>
+      {!composer && tried && why && <WhyLine words={why} />}
       {composer ?? (<>
       <div
         className="cb-composer"
@@ -694,7 +640,7 @@ export function AgentPanel({ emptyState, after, placeholder, aboveComposer, comp
           {running ? (
             <button type="button" data-testid="agent-panel-stop" className="cb-send" aria-label={t("Stop")} title={t("Stop")} onClick={() => panel.stop(running.id)}><Square aria-hidden /></button>
           ) : (
-            <button type="button" data-testid="agent-panel-send" aria-label={t("Send")} title={t("Send")} disabled={!ready || !text.trim()} className="cb-send" onClick={submit}><ArrowUp aria-hidden /></button>
+            <button type="button" data-testid="agent-panel-send" aria-label={t("Send")} title={t("Send")} disabled={!text.trim()} className="cb-send" onClick={submit}><ArrowUp aria-hidden /></button>
           )}
         </div>
       </div>

@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ensureLumetriFixtures, openWithClips } from "./lumetri-basic-lib";
-import { press, settle } from "./helpers";
+import { press, settle, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // HDR workflow: the sequence colour space (Rec.709 / Rec.2100 PQ / Rec.2100 HLG) is an undoable Preview setting that
 // defaults to Rec.709, switches the scopes to nits, and the tone-mapped SDR preview of a graded HDR frame equals the

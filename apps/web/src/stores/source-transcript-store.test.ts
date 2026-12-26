@@ -84,6 +84,18 @@ describe("source transcript store", () => {
     expect(store.getState().entries.m2.status).toBe("offline");
   });
 
+  it("a clip about to be heard never looks finished in between", async () => {
+    const blob = new Blob(["a"]);
+    const { store } = setup({ m1: blob }, new Map([[blob, "H1"]]));
+    const seen: string[] = [];
+    store.subscribe((state) => { seen.push(state.entries.m1?.status ?? ""); });
+    expect((await store.getState().refresh(media("m1"), { willTranscribe: true })).status).toBe("none");
+    await store.getState().transcribe(media("m1"));
+    expect(seen).toContain("queued");
+    expect(seen).not.toContain("none");
+    expect(store.getState().entries.m1.status).toBe("ready");
+  });
+
   it("ignores a corrupt stored value", async () => {
     const blob = new Blob(["a"]);
     const backend = new MemoryTranscriptBackend();

@@ -1,3 +1,4 @@
+import { notAdded, tellNotAdded, type NotAdded } from "../../services/import-failures";
 import { addAudioOnlyToTimeline } from "../../services/audio-only";
 import { hasSound } from "../../services/auto-transcribe";
 import { showOpenReelExtras } from "../../cobble-extras";
@@ -523,7 +524,8 @@ const MediaThumbnail: React.FC<{
         className={`workspace-media-thumbnail bg-bg-2 border relative group cursor-pointer transition-all overflow-hidden ${borderClass}`}
       >
         {/* Thumbnail or placeholder */}
-        {item.type === "video" && <PreviewProxyBadge mediaId={item.id} />}
+        {/* How the preview is made to keep up says nothing to somebody cutting a video. */}
+        {item.type === "video" && showOpenReelExtras() && <PreviewProxyBadge mediaId={item.id} />}
         {item.type === "video" && <ProxyStateBadge mediaId={item.id} />}
         {item.type === "audio" && audioPeaks.length > 0 && !item.isPlaceholder ? (
           <div className="workspace-media-audio-wave" data-testid="media-audio-wave" aria-hidden="true">
@@ -772,11 +774,6 @@ export const AssetsPanel: React.FC = () => {
   const setSearchQuery = useProjectPanelStore((s) => s.setQuery);
   const findNonce = useProjectPanelStore((s) => s.findNonce);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (!findNonce) return;
-    searchInputRef.current?.focus();
-    searchInputRef.current?.select();
-  }, [findNonce]);
   const panelView = useProjectPanelStore((s) => s.view);
   const panelSort = useProjectPanelStore((s) => s.sort);
   const setPanelSort = useProjectPanelStore((s) => s.setSort);
@@ -788,6 +785,15 @@ export const AssetsPanel: React.FC = () => {
   const cards = !useCompactEditor();
   const [searchOpen, setSearchOpen] = useState(false);
   const searchShown = !cards || searchOpen || searchQuery !== "";
+  // Find (Cmd/Ctrl+F) opens the folded search field first: it takes the focus as it appears.
+  const foundNonce = useRef(findNonce);
+  useEffect(() => {
+    if (findNonce === foundNonce.current) return;
+    foundNonce.current = findNonce;
+    setSearchOpen(true);
+    searchInputRef.current?.focus();
+    searchInputRef.current?.select();
+  }, [findNonce]);
   const ttsHasUnsaved = useTtsAudioStore((s) => s.generatedAudio !== null && !s.isAudioSaved);
 
   const setActiveTab = useCallback((tab: AssetsTab) => {
@@ -950,6 +956,8 @@ export const AssetsPanel: React.FC = () => {
         else fileArray.push(...sequence.frames);
       }
       setIsImporting(true);
+      const failed: NotAdded[] = [];
+      let importing: File | null = null;
       try {
         for (const sequence of sequences) {
           if (!owns()) return;
@@ -963,16 +971,20 @@ export const AssetsPanel: React.FC = () => {
         for (let i = 0; i < fileArray.length; i++) {
           if (!owns()) return;
           const file = fileArray[i];
+          importing = file;
           setImportProgress(`Importing ${file.name} (${i + 1}/${fileArray.length})...`);
           const imported = await importMedia(file, stage => {
             if (owns()) setImportProgress(`${stage} · ${file.name} (${i + 1}/${fileArray.length})`);
           });
+          if (imported && !imported.success && owns()) failed.push(await notAdded(file, imported.error?.message));
           if (imported?.success && imported.actionId && owns()) void import("../../services/xmp-import").then((m) => m.applyImportedXmp(imported.actionId!, file));
           if (!owns()) return;
         }
       } catch (error) {
         console.error("Import failed:", error);
+        if (importing && owns()) failed.push(await notAdded(importing, error));
       } finally {
+        tellNotAdded(failed);
         if (mediaImportRequest.current === owner) {
           mediaImportRequest.current = null;
           setIsImporting(false);

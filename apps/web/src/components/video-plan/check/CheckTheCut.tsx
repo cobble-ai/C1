@@ -20,7 +20,7 @@ import { comparableReels, reelPacingInput } from "../../../video-plan/pacing";
 import { contentSeconds } from "../../../cut-review/sound";
 import { compareNow, isStale, NO_REEL, openOf, openReview, pickReel, reviewRunning, runReview, RUN_ORDER, setCloseness, stopReview, useReview, type LensState } from "../../../cut-review/review-store";
 import { canvasesNow, createCanvas, openCanvas } from "../../../video-plan/canvas/canvas-store";
-import { RestartLine } from "../../editor/AgentPanel";
+import { RestartLine } from "../../connection/ConnectionHelp";
 import { ReelAbove } from "../script/ReelAbove";
 import { errorText } from "../cut/cut-words";
 import { useBeside } from "./BesideLast";

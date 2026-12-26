@@ -11,7 +11,7 @@ interface PreviewUi {
 export const usePreviewUi = create<PreviewUi>()((set) => ({ reading: false, setReading: (reading) => set({ reading }) }));
 
 
-export const PREVIEW_OFFER_QUESTION = "Want to see it as a video before you film?";
+export const PREVIEW_OFFER_QUESTION = "Want to see it as a video first?";
 
 export const usePreviewOffers = create<{ offered: string[]; mark: (projectId: string) => void }>()(
   persist(

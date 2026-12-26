@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clipsOf, openEditor, readState, seek, settle, shape, undo, redo } from "./helpers";
+import { clipsOf, openFiveTrackEditor as openEditor, readState, seek, settle, shape, undo, redo, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Transcript-based editing against the generated three-scenes.mp4 (6 s, picture

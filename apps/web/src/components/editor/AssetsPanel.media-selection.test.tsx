@@ -6,6 +6,7 @@ import { AssetsPanel } from "./AssetsPanel";
 import { createEmptyProject } from "../../stores/project/project-helpers";
 import { useProjectStore } from "../../stores/project-store";
 import { useTimelineStore } from "../../stores/timeline-store";
+import { useProjectPanelStore } from "../../stores/project-panel-store";
 import { useUIStore } from "../../stores/ui-store";
 import { useSourceMonitorStore } from "../../stores/source-monitor-store";
 
@@ -39,6 +40,13 @@ describe("asset selection and insertion", () => {
     expect(footer()).toHaveTextContent("1 item · 1.0 KB");
     await act(async () => { await useProjectStore.getState().undo(); });
     expect(footer()).toHaveTextContent("2 items · 2.0 KB");
+  });
+
+  it("opens the folded search field for Find (Cmd/Ctrl+F) and puts the cursor in it", () => {
+    const view = render(<AssetsPanel />);
+    expect(view.queryByRole("textbox", { name: "Search media" })).toBeNull();
+    act(() => useProjectPanelStore.getState().requestFind());
+    expect(view.getByRole("textbox", { name: "Search media" })).toHaveFocus();
   });
 
   it("keeps a populated media library idle during playback and inserts at the current time", async () => {

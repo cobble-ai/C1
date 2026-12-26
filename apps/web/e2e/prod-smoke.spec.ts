@@ -2,10 +2,13 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openEditor } from "./helpers";
+import { openEditor, showExtras } from "./helpers";
 import { runParity } from "./essential-graphics-parity";
 import { runPickFlow } from "./color-secondary-lib";
 import { CAMERAS, generateCameras, historyLength, openCreateDialog, openMulticamEditor, readCuts } from "./multicam-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Cold-start smoke subset for the PRODUCTION bundle (`pnpm --filter @openreel/web test:e2e:prod`).

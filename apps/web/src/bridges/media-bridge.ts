@@ -281,7 +281,7 @@ export class MediaBridge {
 
       // No silent failure: say why this clip will not preview here instead of leaving a blank monitor.
       const codecWarning = result.warnings?.find((warning) => warning.startsWith(CODEC_UNSUPPORTED_PREFIX));
-      if (codecWarning) toast.warning(translateNow("This video can't be previewed here"), `${file.name}: ${codecWarning}`);
+      if (codecWarning) toast.warning(translateNow("This video can't be previewed here"), translateNow("{name}: save it as MP4 (H.264) and add that. Its sound still works.", { name: file.name }));
       const proxyNotice = result.warnings?.find((warning) => warning.startsWith(PRO_MEDIA_PROXY_PREFIX));
       if (proxyNotice) toast.info(translateNow("Editing a browser proxy"), `${file.name}: ${proxyNotice.slice(PRO_MEDIA_PROXY_PREFIX.length).trim()}`);
 

@@ -5,10 +5,12 @@ import { claimNativeSource, probeFootageShape, isRawFileName, type Action, type 
 import { buildRawMediaItem } from "../../services/raw-import";
 import type { ProjectState } from "../project-store";
 import { getMediaBridge, initializeMediaBridge } from "../../bridges/media-bridge";
+import { tellNotKept } from "../../services/import-failures";
 import { saveMediaBlob, deleteMediaBlob } from "../../services/media-storage";
 import { toast } from "../notification-store";
 import { useSettingsStore } from "../settings-store";
 import { nativePathForFile } from "../../services/native-path";
+import { lineUpSound } from "../../services/late-sound";
 import { sourceTimecodeMetadata } from "../../services/source-timecode";
 
 /** Colour tags for the item's metadata: the desktop's ffmpeg tags win over the container's (they read the real stream). */
@@ -62,7 +64,8 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
   const replacementRequests = new Map<string, symbol>();
 
   const slice: MediaSlice = {
-    importMedia: async (file, onProgress, source, options) => {
+    importMedia: async (chosen, onProgress, source, options) => {
+      let file = chosen;
       const { project, actionExecutor } = get();
       const cancelled = () => options?.signal?.aborted || options?.isCurrent?.() === false;
       const cancelledResult = () => ({ success: false, error: { code: "INVALID_PARAMS" as const, message: "Media import was cancelled." } });
@@ -106,7 +109,7 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
             await saveMediaBlob(rawProject.id, newRawItem.id, newRawItem.blob as Blob, newRawItem.metadata);
           } catch (err) {
             console.error("[ProjectStore] Failed to persist media blob:", err);
-            toast.warning(translateNow("Media could not be saved in browser storage"), translateNow("Keep the original {name} so you can relink it after reloading.", { name: String(file.name) }));
+            tellNotKept(err, String(file.name));
           }
           return { success: true, actionId: newRawItem.id };
         } catch (error) {
@@ -122,6 +125,11 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
           await initializeMediaBridge();
         }
         if (!ownsRequest()) return unavailableResult();
+
+        // A file whose own sound track is out of step with its picture comes in lined up (prompt 29, real clips).
+        const linedUp = await lineUpSound(file);
+        if (!ownsRequest()) return unavailableResult();
+        if (linedUp) file = linedUp;
 
         const isLargeFile = file.size > 50 * 1024 * 1024;
         const importResult = await mediaBridge.importFile(file, true, isLargeFile, onProgress, { untracked: true, signal: options?.signal });
@@ -195,7 +203,7 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
             );
             if (!ownsRequest()) return unavailableResult();
             if (thumbs.length > 0) {
-              thumbnailUrl = thumbs[0].dataUrl;
+              thumbnailUrl = thumbs[thumbs.length >> 1].dataUrl;
               filmstripThumbnails.push(
                 ...thumbs.map((thumb) => ({
                   timestamp: thumb.timestamp,
@@ -231,6 +239,7 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
             audioTrackCount: processedMedia.metadata.audioTrackCount,
             ...(processedMedia.metadata.audioStreamChannels ? { audioStreamChannels: processedMedia.metadata.audioStreamChannels } : {}),
             fileSize: file.size,
+            ...(linedUp ? { soundLinedUp: true } : {}),
             hasVideo: processedMedia.metadata.hasVideo,
             hasAudio: processedMedia.metadata.hasAudio,
             ...detectedSourceColor(processedMedia.metadata.sourceColor, nativeSourceColor),
@@ -244,9 +253,9 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
             filmstripThumbnails.length > 0 ? filmstripThumbnails : undefined,
           ...(nativeSource ? { nativeSource } : {}),
           sourceFile: {
-            name: file.name,
-            size: file.size,
-            lastModified: file.lastModified,
+            name: chosen.name,
+            size: chosen.size,
+            lastModified: chosen.lastModified,
             ...(nativePathForFile(file) ? { path: nativePathForFile(file) } : {}),
           },
           importedAt: Date.now(),
@@ -284,10 +293,7 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
           );
         } catch (err) {
           console.error("[ProjectStore] Failed to persist media blob:", err);
-          toast.warning(
-            translateNow("Media could not be saved in browser storage"),
-            translateNow("Keep the original {name} so you can relink it after reloading.", { name: String(file.name) }),
-          );
+          tellNotKept(err, String(file.name));
         }
 
         if (mediaType === "video" && !thumbnailUrl) {
@@ -310,7 +316,7 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
                   const updatedItems = [...currentProject.mediaLibrary.items];
                   updatedItems[mediaIndex] = {
                     ...updatedItems[mediaIndex],
-                    thumbnailUrl: thumbs[0].dataUrl,
+                    thumbnailUrl: thumbs[thumbs.length >> 1].dataUrl,
                     filmstripThumbnails: thumbs.map((t) => ({
                       timestamp: t.timestamp,
                       url: t.dataUrl,
@@ -468,7 +474,7 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
             );
             if (!ownsReplacement()) return unavailableResult();
             if (thumbs.length > 0) {
-              thumbnailUrl = thumbs[0].dataUrl;
+              thumbnailUrl = thumbs[thumbs.length >> 1].dataUrl;
               filmstripThumbnails.push(
                 ...thumbs.map((thumb) => ({
                   timestamp: thumb.timestamp,
@@ -557,10 +563,7 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
           );
         } catch (error) {
           console.error("[ProjectStore] Failed to persist replacement media:", error);
-          toast.warning(
-            translateNow("Replacement media could not be saved in browser storage"),
-            translateNow("Keep the original {name} so you can relink it after reloading.", { name: String(file.name) }),
-          );
+          tellNotKept(error, String(file.name));
         }
 
         if (updatedItem.type === "video" && !updatedItem.thumbnailUrl) {
@@ -585,7 +588,7 @@ export function createMediaSlice(set: Set, get: Get): MediaSlice {
                     item.id === mediaId
                       ? {
                           ...item,
-                          thumbnailUrl: thumbs[0].dataUrl,
+                          thumbnailUrl: thumbs[thumbs.length >> 1].dataUrl,
                           filmstripThumbnails: thumbs.map((thumb) => ({
                             timestamp: thumb.timestamp,
                             url: thumb.dataUrl,

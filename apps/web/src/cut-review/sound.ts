@@ -117,11 +117,29 @@ interface ClipChange {
   audioEffects?: Clip["audioEffects"];
 }
 
-/** The clip with its gain changed by `gainDb`. Clip volume stops at +12 dB. */
-function louder(clip: Clip, gainDb: number): ClipChange {
-  const scale = Math.min(4 / Math.max(1e-6, loudest(clip)), 10 ** (gainDb / 20));
+const MOST_VOLUME = 4;
+/** The lift a clip gets on top of its volume carries this in its id, so the next pass (and the next check) finds it. */
+const LIFT = "cobble-level-";
+const liftOf = (clip: Clip) => clip.audioEffects.find((effect) => effect.type === "gain" && effect.id.startsWith(LIFT));
+const liftBy = (clip: Clip): number => { const value = liftOf(clip)?.params.value; return typeof value === "number" ? value : 1; };
+
+/**
+ * The clip with its gain changed by `gainDb`. Clip volume stops at +12 dB; a voice filmed from across the room needs
+ * more (prompt 29: a real one was still 9 dB too quiet), so the rest goes into a gain before the limiter, 12 dB at most.
+ */
+export function louder(clip: Clip, gainDb: number): ClipChange {
+  const now = Math.max(1e-6, loudest(clip));
+  const wanted = now * liftBy(clip) * 10 ** (gainDb / 20);
+  const lift = Math.min(4, Math.max(1, wanted / MOST_VOLUME));
+  const scale = Math.min(MOST_VOLUME, wanted / lift) / now;
   const lane = clip.automation?.volume;
-  return lane?.length ? { automation: { ...clip.automation, volume: lane.map((point) => ({ ...point, value: point.value * scale })) } } : { volume: clip.volume * scale };
+  const volume: ClipChange = lane?.length ? { automation: { ...clip.automation, volume: lane.map((point) => ({ ...point, value: point.value * scale })) } } : { volume: clip.volume * scale };
+  if (Math.abs(lift - liftBy(clip)) < 1e-6) return volume;
+  const rest = clip.audioEffects.filter((effect) => effect !== liftOf(clip));
+  // Before the limiter, which keeps the peaks down after it.
+  const limiter = rest.findIndex((effect) => effect.type === "brickwallLimiter");
+  const at = limiter < 0 ? rest.length : limiter;
+  return { ...volume, audioEffects: lift > 1 ? [...rest.slice(0, at), { id: `${LIFT}${crypto.randomUUID()}`, type: "gain", params: { value: lift }, enabled: true }, ...rest.slice(at)] : rest };
 }
 
 /** The clip's effects with a peak limiter that keeps it under the ceiling after its volume (the volume comes last). */

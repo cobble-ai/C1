@@ -4,6 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runAuthoringFlow, runImportFlow } from "./essential-graphics-lib";
 import { runParity } from "./essential-graphics-parity";
+import { showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * The Essential Graphics flow on the fallback renderers: the `fallback-nowebgpu` project
@@ -30,6 +34,7 @@ test("fallback: lower third controls, protected intro/outro, template round trip
   const file = join(dir, "e2e.openreel-template");
   const result = await runAuthoringFlow(page, file);
   const second = await (await browser.newContext({ baseURL: testInfo.project.use.baseURL })).newPage();
+  await showExtras(second);
   if (testInfo.project.name === "fallback-nowebgpu") {
     await second.addInitScript(() => {
       try {

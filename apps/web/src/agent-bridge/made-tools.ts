@@ -5,15 +5,17 @@
  * never added, and Claude's own code is shown as a 1-second preview before it is.
  */
 import {
-  isGraphicShot, lineLabels, madeFindings, madeTemplate, MADE_FONTS, MADE_KIT_GUIDE, MADE_LOOK_FIELDS, MADE_PLACES, MADE_TEMPLATES, secondsToReadTwice,
+  coversFace, isGraphicShot, lineLabels, madeFindings, madeTemplate, MADE_FONTS, MADE_KIT_GUIDE, MADE_LOOK_FIELDS, MADE_PLACES, MADE_TEMPLATES, secondsToReadTwice,
   type Action, type CodeOverlay, type MadeField, type OverlayParam, type Project,
 } from "@openreel/core";
 import { runAsOneUndoStep } from "@openreel/agent-bridge";
 import { currentPlaceholderTimeline } from "../video-plan/preview";
 import { usePanel } from "./agent-panel";
 import {
-  aloneFrames, changesFigures, givenFigures, lookOne, madeById, madeClips, measuredFacts, overlapping, placeOfLine, readable, readMade, settingsFor, settledAt, shotsUnder, startParams, unprovenFigures, videoLook, TYPED,
+  aloneFrames, changesFigures, drawnBox, givenFigures, lookOne, madeById, madeClips, measuredFacts, placeOfLine, readable, readMade, settingsFor, settledAt, shotsUnder, startParams, unprovenFigures, videoLook, TYPED,
 } from "./made-clips";
+import { choosePlace, clearNear, placeKeys, placeWords, withRegion, type Chosen } from "./made-place";
+import { dimsFace, freeStretches, roomNotes } from "./made-room";
 import { useMadePreviews } from "./made-previews";
 import { MADE_TOOLS } from "./made-tool-names";
 import { action, captureFrames, fail, isRecord, num, projectNow, secs, str, type AgentResult } from "./session";
@@ -52,7 +54,8 @@ function templates(input: Record<string, unknown>): AgentResult {
       ...MADE_TEMPLATES.map((item) => `- ${item.id}: ${item.description} ${item.seconds} s, place ${item.params.place}. Settings: ${item.fields.filter((field) => !look.has(field.key)).map((field) => fieldLine(field, item.params[field.key])).join("; ")}.${item.numbers ? " Needs numbersFrom." : ""}`),
       `Every made clip also has: color, accent (bars, lines, big numbers and boxes), background (none | card | solid), backgroundColor, font (${MADE_FONTS.join(", ")}), speed (0.5 is half as fast), opacity, align, place (${MADE_PLACES.join(" | ")}; region with x, y, w, h, each 0 to 1).`,
       `This video's own look, used unless you pass something else: ${JSON.stringify(videoLook(project))}. ${project.settings.width}×${project.settings.height}, ${project.settings.frameRate} frames a second.`,
-      "Where to put it: a talking head's face is in the upper third and the captions near the bottom, so lower third or lower half is clear of both; the top is only clear when no face is there.",
+      "Where to put it: leave place out unless the person asks for one. Cobble finds the faces in the footage, all the time the clip is on screen, and picks a place clear of them and of the captions. Pass a place that is on a face and the reply says so, with the nearest clear one.",
+      `When to put it: ${roomToday(project)}`,
       `Measured by Cobble, for numbers: ${measuredFacts(project).join("; ") || "nothing yet"}.`,
       made.length ? `Made clips in this cut: ${made.map((item) => `${item.id} (${item.made!.name}) at ${secs(item.start)} for ${secs(item.duration)}, settings ${JSON.stringify(item.params ?? {})}`).join("; ")}.` : "No made clips in this cut yet.",
       graphics.length ? `Graphic shots in the plan (pass lineId to make_clip): ${graphics.join("; ")}.` : "",
@@ -60,6 +63,12 @@ function templates(input: Record<string, unknown>): AgentResult {
       MADE_KIT_GUIDE,
     ].filter(Boolean).join("\n"),
   };
+}
+
+/** The stretches to use for a graphic that is about no moment in particular. */
+function roomToday(project: Project): string {
+  const gaps = freeStretches(project);
+  return `when its words are said; one that belongs to no words goes where it hides nothing. ${gaps.length ? `Clear of other graphics and of screen recordings now: ${gaps.map((gap) => `${secs(gap.start)} to ${secs(gap.end)}`).join(", ")}.` : "No stretch is clear of other graphics and of screen recordings: keep it short, and never two at once."}`;
 }
 
 /* ---- Making ---- */
@@ -110,8 +119,6 @@ function placeSettings(value: unknown): Record<string, OverlayParam> | string {
   if (region.some((part) => part === undefined || part < 0 || part > 1)) return "A region is x, y, w and h, each 0 to 1 of the frame.";
   return { place: "region", x: region[0]!, y: region[1]!, w: region[2]!, h: region[3]! };
 }
-const REGION_FIELDS: MadeField[] = (["x", "y", "w", "h"] as const).map((key, i) => ({ key, label: ["Left", "Top", "Width", "Height"][i], type: "number", min: 0, max: 1, step: 0.01 }));
-const withRegion = (fields: readonly MadeField[], params: Record<string, OverlayParam>): readonly MadeField[] => (params.place === "region" && !fields.some((field) => field.key === "x") ? [...fields, ...REGION_FIELDS] : fields);
 
 /** The first figure problem, in words for the agent; undefined when every figure shown was given or measured. */
 function figureProblem(overlay: CodeOverlay, texts: Array<{ text: string; px: number }>, project: Project): string | undefined {
@@ -136,12 +143,17 @@ let count = 0;
 const newId = () => `made-${Date.now().toString(36)}-${(count += 1)}`;
 
 /** What is on screen now, with what a viewer would trip over: a preview frame of the cut, or of the clip alone. */
-async function shown(overlay: CodeOverlay, project: Project, onTimeline: boolean): Promise<{ images: Array<{ mimeType: string; data: string }>; notes: string[] }> {
+async function shown(overlay: CodeOverlay, project: Project, onTimeline: boolean, chosen: Chosen | null = null): Promise<{ images: Array<{ mimeType: string; data: string }>; notes: string[] }> {
   const reading = await readMade(overlay, project);
   const look = await lookOne(overlay, project, reading);
+  const box = drawnBox(reading);
+  // When Cobble chose the place, every other one was tried already: placeNote says how that went.
+  const onFace = onTimeline && !chosen && box && coversFace(look);
+  const clear = onFace ? await clearNear(overlay, project, box) : undefined;
   const notes = madeFindings([look]).map((finding) => `${finding.text}${finding.detail ? ` (${finding.detail}${finding.kind === "made-face" && look.faceAt !== undefined ? `, worst at ${secs(look.faceAt)}` : ""})` : ""}`);
+  if (onFace) notes.push(clear ? `The nearest clear place is ${placeWords(clear.place)}: pass it as place, unless the person asked for it to be there.` : "No place is clear of the face all that time: make it shorter, smaller, or start it at another moment.");
   if (onTimeline) {
-    for (const other of await overlapping(overlay, project)) notes.push(`It sits over ${other.id} (${other.made!.name}), on screen from ${secs(other.start)} to ${secs(other.start + other.duration)}: move it, or change its time.`);
+    notes.push(...await roomNotes(overlay, project, reading));
     // The finished picture, and one frame of each other shot it runs over.
     const settled = overlay.start + settledAt(overlay.duration);
     const at = [settled, ...shotsUnder(project, overlay).filter((time) => Math.abs(time - settled) > 0.4)].slice(0, 3).sort((a, b) => a - b);
@@ -154,7 +166,14 @@ async function shown(overlay: CodeOverlay, project: Project, onTimeline: boolean
 
 const problems = (notes: string[]) => (notes.length > 1 ? `Fix before you say it is done: ${notes.slice(1).join(" ")}` : "Look at it before you say it is done: is the text readable, is anything covered?");
 
-async function add(overlay: CodeOverlay, project: Project, line?: { id: string; label: string }): Promise<AgentResult> {
+/** How the place was chosen, for the reply: nothing to say when it is simply clear of a face that was found. */
+function placeNote(chosen: Chosen | null): string {
+  if (!chosen) return "";
+  if (!chosen.clear) return ` No place is clear of the ${chosen.guess ? "place a face usually is" : "face"} all that time, so it is where it covers least, about ${Math.max(1, Math.round(chosen.spot.cover * 100))}%, at ${placeWords(chosen.spot.place)}. Make it shorter or smaller, or start it at another moment.`;
+  return chosen.guess ? ` It is at ${placeWords(chosen.spot.place)}, but that is a guess: no face was found in the footage there, so it was taken to be where a face usually is. Look at the frame.` : ` It is at ${placeWords(chosen.spot.place)}, clear of the face for as long as it is on screen (measured).`;
+}
+
+async function add(overlay: CodeOverlay, project: Project, line?: { id: string; label: string }, chosen: Chosen | null = null): Promise<AgentResult> {
   const actions: Action[] = [];
   const others = project.codeOverlays ?? [];
   let placed: CodeOverlay | null = overlay;
@@ -172,13 +191,10 @@ async function add(overlay: CodeOverlay, project: Project, line?: { id: string; 
   if (error) return fail(`Not done. ${error}`);
   rememberVersion();
   const at = placed ?? overlay;
-  const { images, notes } = await shown(at, projectNow(), Boolean(placed));
+  const { images, notes } = await shown(at, projectNow(), Boolean(placed), chosen);
   const need = secondsToReadTwice((await readMade(at, projectNow())).texts);
-  return { text: `Done. Made ${at.id} (${at.made!.name})${placed ? ` at ${secs(at.start)} for ${secs(at.duration)}` : ""}.${where}${need > at.duration ? ` Its words need about ${need} s.` : ""} ${notes[0]} ${problems(notes)} Change it with edit_made_clip.`, images };
+  return { text: `Done. Made ${at.id} (${at.made!.name})${placed ? ` at ${secs(at.start)} for ${secs(at.duration)}` : ""}.${where}${need > at.duration ? ` Its words need about ${need} s.` : ""} ${notes[0]} ${problems(notes)}${placeNote(chosen)} Change it with edit_made_clip.`, images };
 }
-
-/** Tried in turn when a template's own place is on the speaker's face. */
-const CLEAR_PLACES: Array<Record<string, OverlayParam>> = [{ place: "lower half" }, { place: "region", x: 0.06, y: 0.56, w: 0.88, h: 0.265 }, { place: "lower third" }, { place: "top" }];
 
 async function makeClip(input: Record<string, unknown>): Promise<AgentResult> {
   const project = projectNow();
@@ -230,19 +246,20 @@ async function makeClip(input: Record<string, unknown>): Promise<AgentResult> {
   if (reading.error) return fail(`Not done. It does not draw: ${reading.error}`);
   // Nobody chose a length: long enough to read twice, then.
   if (num(input.duration) === undefined && !card) overlay.duration = Math.min(10, Math.max(duration, secondsToReadTwice(reading.texts)));
-  // Nobody chose a place either: the first one clear of the face in every shot it runs over, else where the template puts it.
+  // Nobody chose a place either: one that is clear of every face, all the time it is on screen. A line's graphic is
+  // judged where the line is in the cut; before it is there, there is nothing to be clear of.
   let read = reading;
-  if (template && !lineId && !["place", "x", "y", "w", "h"].some((key) => key in checked.params)) {
-    for (const place of [{ place: params.place }, ...CLEAR_PLACES]) {
-      const there = { ...overlay, params: { ...params, ...place } };
-      const drawn = await readMade(there, project);
-      if (drawn.error || madeFindings([await lookOne(there, project, drawn)]).some((finding) => finding.kind === "made-face" || finding.kind === "made-small")) continue;
-      overlay.params = there.params;
-      overlay.made = { ...overlay.made!, fields: withRegion(fields, there.params) };
-      read = drawn;
-      break;
+  let chosen: Chosen | null = null;
+  const spot = lineId ? placeOfLine(project, lineId, lineLabels(lines)[index]) : { start: overlay.start, duration: overlay.duration };
+  if (spot && !placeKeys.some((key) => key in checked.params)) {
+    chosen = await choosePlace({ ...overlay, start: spot.start, duration: spot.duration }, project);
+    if (chosen) {
+      overlay.params = { ...params, ...chosen.spot.place };
+      overlay.made = { ...overlay.made!, fields: withRegion(fields, overlay.params) };
+      read = chosen.spot.reading;
     }
   }
+  if (!("dim" in checked.params) && !lineId && await dimsFace(overlay, project)) overlay.params = { ...overlay.params, dim: 0 };
   const wrong = figureProblem(overlay, read.texts, project);
   if (wrong) return fail(`Not done. ${wrong}`);
   const hasFigures = template ? template.numbers : reading.texts.some((item) => /\d/.test(item.text));
@@ -252,10 +269,10 @@ async function makeClip(input: Record<string, unknown>): Promise<AgentResult> {
     const runId = usePanel.getState().running()?.id;
     useMadePreviews.getState().show({ id: overlay.id, projectId: project.id, overlay, state: "shown", ...(runId ? { runId } : {}) });
     const images = await aloneFrames(overlay, project, [0.2, 0.5, 1].map((at) => Math.min(at, duration - 0.05)).concat(settledAt(duration)));
-    const notes = madeFindings([await lookOne(overlay, project, reading)]).map((finding) => finding.text);
-    return { text: `Not on the timeline yet. The person sees a 1-second preview in the chat. Below: the clip alone on grey at 0.2 s, 0.5 s, 1 s and settled. ${notes.length ? `Fix first: ${notes.join(" ")} ` : ""}If it is right, call make_clip with previewId ${overlay.id} to add it; if not, call make_clip with better code.`, images };
+    const notes = madeFindings([await lookOne(overlay, project, read)]).map((finding) => finding.text);
+    return { text: `Not on the timeline yet. The person sees a 1-second preview in the chat. Below: the clip alone on grey at 0.2 s, 0.5 s, 1 s and settled. ${notes.length ? `Fix first: ${notes.join(" ")} ` : ""}If it is right, call make_clip with previewId ${overlay.id} to add it; if not, call make_clip with better code.${placeNote(chosen)}`, images };
   }
-  return add(overlay, project, lineId ? { id: lineId, label: lineLabels(lines)[index] } : undefined);
+  return add(overlay, project, lineId ? { id: lineId, label: lineLabels(lines)[index] } : undefined, chosen);
 }
 
 /** The preview goes on the timeline: Claude's next call, or the person's Add it. */
@@ -354,9 +371,14 @@ async function lookAt(input: Record<string, unknown>): Promise<AgentResult> {
   if (error || !frames.length) return fail(`Not done. ${error ?? "The frames could not be read."}`);
   const under = madeClips(project).filter((item) => at.some((time) => time >= item.start && time < item.start + item.duration));
   const said: string[] = [];
-  for (const item of under) said.push(...madeFindings([await lookOne(item, project)]).map((finding) => `${item.id}: ${finding.text}${finding.detail ? ` (${finding.detail})` : ""}`));
+  let guess = false;
+  for (const item of under) {
+    const look = await lookOne(item, project);
+    guess ||= Boolean(look.faceGuess);
+    said.push(...madeFindings([look]).map((finding) => `${item.id}: ${finding.text}${finding.detail ? ` (${finding.detail})` : ""}`));
+  }
   return {
-    text: [`The cut at ${at.map(secs).join(", ")}.`, ...notes, under.length ? `Made clips on screen: ${under.map((item) => `${item.id} (${item.made!.name})`).join(", ")}. ${said.length ? `Measured problems: ${said.join(" ")}` : "Measured: the text is large enough, on long enough, and off the speaker's face (where a face is taken to be; look for yourself)."}` : "No made clip is on screen there.", offScreen() ? `This is ${theCut().versionId}, which is not on screen.` : ""].filter(Boolean).join(" "),
+    text: [`The cut at ${at.map(secs).join(", ")}.`, ...notes, under.length ? `Made clips on screen: ${under.map((item) => `${item.id} (${item.made!.name})`).join(", ")}. ${said.length ? `Measured problems: ${said.join(" ")}` : `Measured: the text is large enough, on long enough, and off every face for as long as it is on screen.${guess ? " No face was found in some of the footage, so there it was taken to be where a face usually is: look for yourself." : ""}`}` : "No made clip is on screen there.", offScreen() ? `This is ${theCut().versionId}, which is not on screen.` : ""].filter(Boolean).join(" "),
     images: frames.map(({ canvas }) => ({ mimeType: "image/jpeg", data: canvas.toDataURL("image/jpeg", 0.8).split(",")[1] ?? "" })),
   };
 }

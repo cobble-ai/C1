@@ -153,6 +153,31 @@ test.describe("New video", () => {
     expect(state.media).toHaveLength(6);
   });
 
+  test("Continue pressed while clips are still being added is remembered, and goes on by itself once they are heard", async ({ page }) => {
+    test.setTimeout(240_000);
+    await toHome(page);
+    // Test clips are in within a moment, so the page presses the button itself, the instant it can be pressed.
+    await page.evaluate(() => {
+      const watch = new MutationObserver(() => {
+        const go = document.querySelector<HTMLButtonElement>('[data-testid="nv-continue"][data-waiting]');
+        if (!go || go.disabled) return;
+        watch.disconnect();
+        (window as unknown as { clipsWhenPressed: number }).clipsWhenPressed = document.querySelectorAll('[data-testid="nv-clip"]').length;
+        go.click();
+      });
+      watch.observe(document.body, { childList: true, subtree: true, attributes: true });
+    });
+    await page.getByTestId("home-files").setInputFiles(SIX.map(clip));
+    const go = page.getByTestId("nv-continue");
+    await expect(go).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
+    expect(await page.evaluate(() => (window as unknown as { clipsWhenPressed: number }).clipsWhenPressed), "pressed while clips were still being added").toBeLessThan(6);
+    await expect(go).toHaveText("Continue when heard");
+    await expect(page.getByTestId("nv-why")).toContainText("Then I'll go on by myself.");
+    await expect(page.getByTestId("nv-clip")).toHaveCount(6, { timeout: 120_000 });
+    await adoptWords(page, SHARES);
+    await expect(page.getByTestId("plan-screen")).toBeAttached({ timeout: 60_000 });
+  });
+
   test("clips with no script pasted, Continue: the plan view drafts a plan from the clips", async ({ page }) => {
     test.setTimeout(240_000);
     await toHome(page);
@@ -209,8 +234,8 @@ test.describe("New video", () => {
     await expect(page.getByTestId("nv-clip")).toHaveCount(1, { timeout: 120_000 });
     await expect(page.getByTestId("nv-broken")).toHaveCount(2);
     const broken = page.getByTestId("nv-broken");
-    await expect(broken.filter({ hasText: "broken.mp4" })).toContainText("Cobble could not read this file.");
-    await expect(broken.filter({ hasText: "notes.txt" })).toContainText("This is not a video, audio or image file.");
+    await expect(broken.filter({ hasText: "broken.mp4" })).toContainText("This file is broken or not a kind I can read.");
+    await expect(broken.filter({ hasText: "notes.txt" })).toContainText("This isn't a video, sound or picture.");
     await expect(broken.first()).toHaveAttribute("data-broken", "true");
     const color = await broken.first().evaluate((row) => getComputedStyle(row.querySelector(".bad")!).color);
     expect(color).toBe("rgb(255, 99, 105)"); // --danger (src/brand/app-tokens.css)
@@ -272,7 +297,8 @@ test.describe("New video", () => {
 
     await page.getByTestId("nv-files").setInputFiles([clip("talk-1.mp4")]);
     await expect(page.getByTestId("nv-clip")).toHaveCount(1, { timeout: 120_000 });
-    await page.getByTestId("nv-continue").click();
+    // The clip is still being listened to, and nothing here needs its words.
+    await page.getByTestId("nv-continue-anyway").click();
     await expect(page.getByTestId("plan-screen")).toBeAttached({ timeout: 30_000 });
     const plan = await planState(page);
     expect(plan.plan.lines.map((l: any) => l.text)).toEqual(["Plan first.", "Then film.", "Then cut."]);

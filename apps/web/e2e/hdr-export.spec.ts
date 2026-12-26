@@ -3,8 +3,11 @@ import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { FIXTURE_DIR } from "./global-setup";
-import { settle } from "./helpers";
+import { settle, showExtras } from "./helpers";
 import { ensureLumetriFixtures, openWithClips } from "./lumetri-basic-lib";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 // Sequence working colour space (Rec.709 / Rec.2020) and HDR export tagging. Where this browser has a
 // 10-bit HEVC encoder the spec exports a real PQ file and reads its colour tags back with ffprobe; where it

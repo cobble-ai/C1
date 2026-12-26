@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildTranscript, type MediaItem } from "@openreel/core";
-import { transcribeMediaItem, wordChunksToCues } from "./transcribe";
+import { dropNoiseCues, transcribeMediaItem, wordChunksToCues } from "./transcribe";
 import { closeWhisperWorker, IDLE_CLOSE_MS, setWhisperWorkerFactory, whisperWorkerOpen } from "./browser-whisper";
 import type { CompanionDeps, SpeechStatus } from "./speech-companion";
 import { NO_SOUND } from "./progress-words";
@@ -31,7 +31,27 @@ const chunk = (text: string, start: number | null, end: number | null) => ({
   timestamp: [start, end] as [number | null, number | null],
 });
 
+describe("what nobody said", () => {
+  const cue = (text: string, startTime: number, endTime: number) => ({ id: text, text, startTime, endTime });
+  const left = (cues: ReturnType<typeof cue>[]) => dropNoiseCues(cues).map((item) => item.text);
+
+  it("takes the invented thank-yous out of a clip where nobody talks", () => {
+    expect(left([cue("Thank you.", 0.4, 1.5), cue("you", 5.2, 5.25), cue("*sigh *", 22, 22.9), cue("Okay.", 24, 24.6), cue("Thank you.", 30, 30.2)])).toEqual([]);
+  });
+
+  it("keeps a thank you that was said, and drops one too short to say", () => {
+    expect(left([cue("Thank you.", 0.8, 0.95), cue("I left school to build an app.", 2, 4), cue("Thank you.", 5, 5.6)])).toEqual(["I left school to build an app.", "Thank you."]);
+    expect(left([cue("Okay.", 3, 3.5)])).toEqual(["Okay."]);
+  });
+});
+
 describe("wordChunksToCues", () => {
+  it("joins a word the listener split at its hyphen", () => {
+    const [cue] = wordChunksToCues([chunk(" my", 0, 0.2), chunk(" co", 0.2, 0.4), chunk("-founder", 0.4, 0.9), chunk(" and", 0.9, 1)], 5, "t");
+    expect(cue.words!.map((word) => word.text)).toEqual(["my", "co-founder", "and"]);
+    expect(cue.words![1]).toMatchObject({ startTime: 0.2, endTime: 0.9 });
+  });
+
   it("keeps each word's own time and splits cues at sentences and silences", () => {
     const cues = wordChunksToCues(
       [chunk(" Hello", 0.5, 0.8), chunk(" there.", 0.8, 1.2), chunk(" Next", 1.3, 1.6), chunk(" bit", 3, 3.4)],
@@ -248,6 +268,13 @@ describe("transcribeMediaItem", () => {
     expect(outcome.note).toMatch(/transcribed in the browser instead/);
     expect(companion.calls.filter((call) => call.path.startsWith("/speech/transcribe"))).toHaveLength(1);
     expect(worker.requests).toHaveLength(1);
+  });
+
+  it("says the disk is full when the companion could not write, and does not try the browser", async () => {
+    const worker = stubWorker(browserReply);
+    const companion = fakeCompanion({ transcribe: () => ndjson({ type: "error", message: "ENOSPC: no space left on device, write" }) });
+    await expect(transcribeMediaItem(media(), { companion: companion.deps })).rejects.toThrow("The disk is full, so this clip could not be transcribed. Free some space, then try again.");
+    expect(worker.requests).toEqual([]);
   });
 
   it("says both when the companion fails and the browser cannot take over", async () => {

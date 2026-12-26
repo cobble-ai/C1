@@ -1,6 +1,6 @@
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { hideMain } from "./essential-graphics-lib";
-import { clipsOf, openEditor, readState, seek, settle } from "./helpers";
+import { clipsOf, openFiveTrackEditor as openEditor, readState, seek, settle } from "./helpers";
 
 /**
  * Real-pixel checks for the two sequence-PAR geometry gaps, shared by the WebGPU project (`gpu`) and the

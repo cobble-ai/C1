@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openEditor } from "./helpers";
+import { openEditor, showExtras } from "./helpers";
+
+// These controls are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Unified background-task panel: export-queue jobs and tracked work show up in one popover with
@@ -23,7 +26,7 @@ const openPanel = async (page: Page) => {
 
 test("background tasks panel lists export jobs and forwards cancel and retry", async ({ page }) => {
   await openEditor(page);
-  await expect(page.getByTestId("editor-status-bar").getByTestId("background-tasks-button")).toBeVisible();
+  await expect(page.getByRole("banner").getByTestId("background-tasks-button")).toBeVisible();
 
   // Pause the queue so the job stays queued, then add one.
   const jobId = await page.evaluate(() => {

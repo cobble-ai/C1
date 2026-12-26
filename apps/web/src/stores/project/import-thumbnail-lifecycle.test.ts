@@ -21,7 +21,7 @@ vi.mock("../../services/media-storage", () => ({
   saveMediaBlob: persisted,
   deleteMediaBlob: vi.fn(),
 }));
-vi.mock("../notification-store", () => ({ toast: { warning } }));
+vi.mock("../notification-store", () => ({ toast: { warning }, useNotificationStore: { getState: () => ({ notifications: [], addNotification: warning }) } }));
 
 const decoded = () => ({
   success: true,

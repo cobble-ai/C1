@@ -3,6 +3,9 @@
  * guess made up front), and what to do when something goes wrong.
  */
 
+import { hostedEditor } from "../hosted";
+import { isDiskFull } from "../plain-errors";
+
 /** Measures how fast a value (a fraction, or bytes) grows, over the last few seconds. */
 export class RateMeter {
   private samples: Array<{ t: number; v: number }> = [];
@@ -85,6 +88,8 @@ export class PlainError extends Error {
 export const NO_SOUND = "This clip has no sound, so there is nothing to transcribe.";
 export const OFFLINE = "This footage is offline. Relink it, then try again.";
 
+const hosted = (): boolean => typeof window !== "undefined" && hostedEditor();
+
 /** Any failure as one or two plain sentences that say what to do next. No stack traces, codes or library names. */
 export function plainTranscribeError(error: unknown): string {
   if (error instanceof PlainError) return error.message;
@@ -94,17 +99,22 @@ export function plainTranscribeError(error: unknown): string {
   if (code === "no-audio" || name === "NoAudioTrackError" || /no (decodable )?audio|no sound|matches no streams|does not contain any stream/i.test(text)) {
     return NO_SOUND;
   }
-  if (name === "QuotaExceededError" || /quota/i.test(text)) {
+  if (isDiskFull(error)) {
     return "There is not enough storage space for the speech model. Free some disk space, then try again.";
   }
   if (name === "RangeError" || /out of memory|allocation failed|array buffer allocation|memory access out of bounds|OOM/i.test(text)) {
-    return "This clip is too long to transcribe in the browser. Start Cobble with pnpm cobble so it can transcribe on this computer, then try again.";
+    return hosted()
+      ? "This clip is too long to transcribe in the browser. Start the bridge so this computer can do it, then try again."
+      : "This clip is too long to transcribe in the browser. Start Cobble with pnpm cobble so it can transcribe on this computer, then try again.";
   }
   if (/fetch|network|download|load failed|failed to load|ERR_|offline|connection/i.test(text)) {
     return "The speech model could not be downloaded. Check your internet connection, then try again.";
   }
   if (/decode|could not be read|unsupported|codec|invalid data|demux/i.test(text)) {
     return "The sound of this clip could not be read. Try converting it to MP4 or WAV, then try again.";
+  }
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return "There is no internet, and the speech model isn't on this computer yet. Go online once, then try again.";
   }
   return "Transcription stopped before it finished. Try again.";
 }

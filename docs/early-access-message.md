@@ -1,5 +1,5 @@
-hey sid, cobble's ready for you to try: <link>
+hey <name>, cobble's ready for you: <link>
 
-open it in chrome or edge and sign in with the email code. the setup screen walks you through it: install claude code, download the bridge, run one command. full guide: <guide link>
+open it on your computer, in chrome or edge. the guide takes about 10 minutes: <guide link>
 
-try the sample shoot first, then one of your own videos with a script pasted in. send me what broke, where you got stuck, and how long your first video took
+then drop one clip in, so it can download what it needs to hear you (1.6 GB, once). have 5 to 15 clips ready for a video you'd post anyway. we'll make it together tomorrow

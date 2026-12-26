@@ -3,8 +3,11 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { importInput, openEditor, settle } from "./helpers";
+import { importInput, openFiveTrackEditor as openEditor, settle, showExtras } from "./helpers";
 import { E2E_FFPROBE } from "./env";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * Pro audio, checked in real Chrome:
@@ -317,7 +320,7 @@ test("Brickwall Limiter keeps the exported true peak under its ceiling and Low-P
   console.log(`[limiter] peak before ${peak(before.left).toFixed(4)} -> after ${peak(limited.left).toFixed(4)} (ceiling ${ceiling.toFixed(4)})`);
   expect(peak(limited.left), "left").toBeLessThanOrEqual(ceiling);
   expect(peak(limited.right), "right").toBeLessThanOrEqual(ceiling);
-  expect(peak(limited.left), "it limits rather than mutes").toBeGreaterThan(ceiling * 0.8);
+  expect(peak(limited.left), "it limits rather than mutes (a mono clip plays 3 dB down on each side)").toBeGreaterThan((ceiling / Math.SQRT2) * 0.8);
 
   await mute("Music", true);
   await mute("Dialogue", false);

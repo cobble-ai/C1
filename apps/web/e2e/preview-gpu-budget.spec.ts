@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clickClip, clipsOf, openEditor, programMean, readState, seek, settle } from "./helpers";
+import { clickClip, clipsOf, openEditor, programMean, readState, seek, settle, showExtras } from "./helpers";
+
+// These panels are hidden in Cobble unless the extras are on (src/cobble-extras.ts).
+test.beforeEach(({ page }) => showExtras(page));
 
 /**
  * GPU budget of the effect-preview pipeline (root cause of "GPU device lost ... Program goes black"): the previews used to

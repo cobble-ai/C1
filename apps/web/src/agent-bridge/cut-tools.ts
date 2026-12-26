@@ -7,7 +7,9 @@ import { runAsOneUndoStep } from "@openreel/agent-bridge";
 import { arrangeSplit, frameInHalf, lineLabels, planLayoutForClip, type LayoutId, type PlanDecision, type ProjectVideoPlan } from "@openreel/core";
 import { useProjectStore } from "../stores/project-store";
 import { answerDecision, runCutBuild, undoAutoChange, type RunBuildOutcome } from "../video-plan/plan-build-apply";
-import { action, fail, isRecord, projectNow, secs, str, num, type AgentResult } from "./session";
+import { action, captionsMoved, fail, isRecord, projectNow, secs, str, num, type AgentResult } from "./session";
+import { takesOver } from "./made-clips";
+import { freeStart } from "./made-room";
 import { afterTheCut } from "../video-plan/standing-asks";
 import { offScreen, rememberVersion, theCut } from "./version-timeline";
 
@@ -117,7 +119,13 @@ async function applyLayout(input: Record<string, unknown>): Promise<AgentResult>
 /** Graphics keep their place when the picture under them moves, so a box can be left pointing at nothing: say which to look at. */
 function graphicsThere(start: number, end: number): string {
   const there = (projectNow().codeOverlays ?? []).filter((item) => item.made && item.start < end - 0.05 && item.start + item.duration > start + 0.05);
-  return there.length ? ` The picture moved under ${there.map((item) => `${item.id} (${item.made!.name})`).join(", ")}: check each still points at the right thing and is off the face, and move it with edit_made_clip if not.` : "";
+  if (!there.length) return "";
+  const ways = there.map((item) => {
+    const free = takesOver(item) ? null : freeStart(projectNow(), item);
+    return `${item.id} (${item.made!.name})${free !== null && Math.abs(free - item.start) > 0.2 ? `, which has room at ${secs(free)}` : ""}`;
+  });
+  const dims = there.filter((item) => item.template === "highlight-box" && Number(item.params?.dim ?? 0.45) > 0).map((item) => item.id);
+  return `${dims.length ? ` ${dims.join(" and ")} darkens the rest of the picture, their face too if it is there now: then set its dim to 0.` : ""} The picture changed under ${ways.join(" and ")}. Each must still point at the right thing, and hide neither the face nor what the person just asked to see: move it with edit_made_clip now, in this reply, and don't ask.`;
 }
 
 /** A split that is there already: turned, swapped, or one half moved and zoomed inside its box. One undo step. */
@@ -185,6 +193,7 @@ function replyFor(outcome: RunBuildOutcome, lineId: string | null): AgentResult 
       head,
       `Lines: ${lines.join("; ")}.`,
       check,
+      summary.captionsAt === undefined ? "" : captionsMoved(summary.captionsAt),
       open.length ? `Questions (the recommended answer is in use until the person answers; ask only these, then call build_cut_for_line with lineId, decisionId and answer): ${questionList(open)}` : "No questions.",
       `Changes Cobble made that nobody asked for, to report in one line: ${summary.autoChanges}${changes.length ? ` (each can be undone with build_cut_for_line and undoChangeId: ${changes.map((change) => `${change.id}`).join(", ")})` : ""}`,
       "One undo step. Look at a frame of each layout with read_frames before reporting.",

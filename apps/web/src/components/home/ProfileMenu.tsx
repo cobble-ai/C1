@@ -12,6 +12,7 @@ import { greetingName, useProfileStore } from "../../stores/profile-store";
 import { SyncControl } from "../sync/SyncControl";
 import { runSetupAgain } from "../first-run/first-run-gate";
 import { KnowsScreen } from "../buddy/KnowsScreen";
+import { openProblemReport } from "../../services/problem-log";
 import { openSetup } from "./ConnectionPill";
 
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
@@ -76,6 +77,7 @@ export function ProfileMenu({ onStyle }: { onStyle?: () => void } = {}) {
           <li role="none"><button type="button" role="menuitem" data-testid="menu-style" onClick={pick(() => (onStyle ? onStyle() : window.dispatchEvent(new Event("cobble:style"))))}>{t("Your style")}</button></li>
           <li role="none"><button type="button" role="menuitem" data-testid="menu-settings" onClick={pick(() => setSettings(true))}>{t("Settings")}</button></li>
           <li role="none"><button type="button" role="menuitem" data-testid="menu-setup" onClick={pick(openSetup)}>{t("Setup")}</button></li>
+          <li role="none"><button type="button" role="menuitem" data-testid="menu-something-wrong" onClick={pick(openProblemReport)}>{t("Something wrong?")}</button></li>
           {sync && <li role="none"><hr /><div className="px-1 py-1"><SyncControl /></div></li>}
         </ul>
       )}

@@ -1267,7 +1267,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
               />
               <div className="space-y-1">
                 <DialogTitle className="text-[15px] font-semibold">
-                  {t("Export Video")}
+                  {t("Export video")}
                 </DialogTitle>
                 <DialogDescription className="sr-only">
                   {t("Choose a ready-made preset or fine-tune every setting.")}
