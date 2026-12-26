@@ -33,7 +33,7 @@ Everything sits within 3 px of the mockup, except these:
 
 ## Checks
 
-- **PASS:** types, translations (6 languages), app units 4289 (7 skipped), bridge units 243 (1 skipped), production build, 12 browser tests for Home, 16 script checks, and every action from prompt 28's list found again by a script.
+- **PASS:** types, translations (6 languages), app units 4290 (7 skipped), bridge units 243 (1 skipped), production build, 12 browser tests for Home, 16 script checks, and every action from prompt 28's list found again by a script.
 - **Core units:** nothing in them changed. On `main`'s code: 7577 passed, one timed out while the Mac was busy and passed alone.
 - **The 54 browser test files that go through Home:** 202 passed, 1 failed, 19 skipped (each needs a switch, such as real footage or a real Claude). The one, the Light theme changing nothing, fails the same way on `main`. Another 14 failed in the first run. Five expected the old names or places, and were brought up to date. One was right: a draft you had named yourself was hidden as empty, now fixed. Eight pass on their own: I was changing the app while they ran. I didn't run the whole set.
 
