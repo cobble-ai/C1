@@ -50,9 +50,11 @@ export function rowProblem(ask: unknown, known: Known, existing: readonly Idea[]
   return null;
 }
 
+/** However it is put, the answer is the thing people ask about. */
+const PEOPLE_ASK = /\bpeople\b.*\bask/;
 /** Two rows that ask the same thing. */
 export function sameQuestion(a: string, b: string): boolean {
-  if (fold(a) === fold(b)) return true;
+  if (fold(a) === fold(b) || (PEOPLE_ASK.test(fold(a)) && PEOPLE_ASK.test(fold(b)))) return true;
   const [x, y] = [contentWords(a), contentWords(b)];
   return Math.min(x.length, y.length) >= 2 && overlap(a, b) >= 0.75;
 }

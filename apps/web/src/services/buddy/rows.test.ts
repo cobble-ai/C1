@@ -83,6 +83,11 @@ describe("dealing", () => {
     const next = dealRows(facts({ shown: Object.fromEntries(first.map((row) => [row.key, NOW])) }));
     expect(next.some((row) => first.some((other) => other.key === row.key))).toBe(false);
   });
+  it("an open question counts as asked once an idea asked the same", () => {
+    const asks = (shown: Record<string, number>) => dealRows(facts({ ideas: [idea("a", "Is there a part people keep asking about?", { state: "planned" })], shown }), 20).map((row) => row.key);
+    expect(asks({}).indexOf("open:asked")).toBeLessThan(OPEN_QUESTIONS.length - 1);
+    expect(asks({ a: NOW }).at(-1)).toBe("open:asked");
+  });
   it("✕ is kept", () => {
     notThisOne(dealRows(facts())[0]);
     expect(readRows().gone).toEqual(["open:broke"]);

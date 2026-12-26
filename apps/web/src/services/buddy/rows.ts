@@ -139,7 +139,9 @@ export function pool(facts: DealFacts): Row[] {
 export function dealRows(facts: DealFacts, count = ROWS, beside: readonly Row[] = []): Row[] {
   const all = pool(facts);
   const rank = new Map(all.map((row, index) => [row.key, index]));
-  const order = [...all].sort((a, b) => (facts.shown[a.key] ?? 0) - (facts.shown[b.key] ?? 0) || rank.get(a.key)! - rank.get(b.key)!);
+  // An open question counts as asked when an idea that is gone by now asked the same.
+  const asked = new Map(all.map((row) => [row.key, Math.max(facts.shown[row.key] ?? 0, ...(row.idea ? [] : facts.ideas).map((idea) => (facts.shown[idea.id] && idea.ask && sameQuestion(idea.ask.question, row.question) ? facts.shown[idea.id] : 0)))]));
+  const order = [...all].sort((a, b) => asked.get(a.key)! - asked.get(b.key)! || rank.get(a.key)! - rank.get(b.key)!);
   // One idea at least a time, however often the open ones were seen; two rows of Cobble's own about their life would be a lot.
   const taken: Row[] = [];
   const free = (row: Row) => ![...taken, ...beside].some((other) => other.key === row.key || sameQuestion(other.question, row.question));
